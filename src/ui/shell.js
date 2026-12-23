@@ -65,6 +65,16 @@ export class Shell {
     $('#dockTabs').innerHTML = T.map(([k, n]) => `<button type="button" data-k="${k}">${n}</button>`).join('') + `<span class="flex"></span><button type="button" class="ib" id="dockFold" aria-label="Panel összecsukása vagy kinyitása" title="Összecsukás / kinyitás">${icon('down')}</button>`;
     $('#dockTabs').querySelectorAll('[data-k]').forEach(b => b.onclick = () => (this.v.dock === b.dataset.k && this.dockOpen ? this.foldDock() : this.openDock(b.dataset.k)));
     $('#dockFold').onclick = () => (this.dockOpen ? this.foldDock() : this.openDock(this.v.dock || 'block'));
+    // telefonon a panel fejléce: név és bezárás, lefelé húzva is záródik
+    $('#dockClose').onclick = () => this.foldDock();
+    const H = $('#dockHead'), DK = $('#dock');
+    H.addEventListener('pointerdown', e => {
+      if (e.target.closest('button')) return;
+      const y0 = e.clientY; H.setPointerCapture(e.pointerId); let dy = 0;
+      const mv = ev => { dy = Math.max(0, ev.clientY - y0); DK.style.transform = `translateY(${dy}px)`; };
+      const up = () => { H.removeEventListener('pointermove', mv); DK.style.transform = ''; if (dy > 50) this.foldDock(); };
+      H.addEventListener('pointermove', mv); H.addEventListener('pointerup', up, { once: true }); H.addEventListener('pointercancel', () => { dy = 0; up(); }, { once: true });
+    });
     // számológép panel
     const P = $('#calcPanel');
     P.querySelectorAll('[data-calc]').forEach(b => b.onclick = () => this.openCalc(b.dataset.calc));
@@ -144,7 +154,8 @@ export class Shell {
     if (dual) {
       add('Nézet', 'A két oldal egy rajzon, összevonva', () => { v.layout = 'common'; A.applyLayout(); this.save(); }, { on: v.layout !== 'split', sep: 1 });
       add('Nézet', 'A két oldal külön, külön mozgathatóan', () => { v.layout = 'split'; A.applyLayout(); this.save(); }, { on: v.layout === 'split' });
-      [['below', 'Kódok a rajz alatt, egymás mellett'], ['side', 'Kódok a rajz két oldalán'], ['one', 'Egy kódkártya, Bal / Jobb váltóval']].forEach(([k, n], i) => add('Nézet', n, () => { v.dualCode = k; A.applyLayout(); this.save(); }, { on: (v.dualCode || 'below') === k, sep: !i, d: k === 'one' ? 'a leghelytakarékosabb' : '' }));
+      if (this.phone) add('Nézet', 'Fektetve a két program a rajz két oldalán', () => { v.landCode = v.landCode === 'one' ? 'side' : 'one'; A.applyLayout(); this.save(); }, { on: v.landCode !== 'one', sep: 1, d: 'kikapcsolva egy kártya, Bal / Jobb váltóval' });
+      else [['below', 'Kódok a rajz alatt, egymás mellett'], ['side', 'Kódok a rajz két oldalán'], ['one', 'Egy kódkártya, Bal / Jobb váltóval']].forEach(([k, n], i) => add('Nézet', n, () => { v.dualCode = k; A.applyLayout(); this.save(); }, { on: (v.dualCode || 'below') === k, sep: !i, d: k === 'one' ? 'a leghelytakarékosabb' : '' }));
     }
     add('Nézet', 'Buborék a szerszám mellett', () => this.flip('showLabels'), { on: !!v.showLabels, sep: 1 });
     add('Nézet', 'Szinkronkódok', () => this.flip('showSync'), { on: v.showSync !== false });
@@ -376,9 +387,9 @@ export class Shell {
   layout() {
     const A = this.app, ws = $('#ws'), v = this.v, S = v.size || (v.size = {}), B = document.body, ph = this.phone, land = B.classList.contains('land'), kp = B.classList.contains('kp-open');
     if (!ws || !A.editors.L) return;
-    const dual = A.activeSides().length === 2, tab = v.codeTab === 'R' ? 'R' : 'L', single = A.activeSides()[0];
+    const dual = A.activeSides().length === 2, tab = (ph && kp ? A.lastEdSide : v.codeTab) === 'R' ? 'R' : 'L', single = A.activeSides()[0];
     if (kp) $('#lineBar').classList.add('hidden');
-    const kind = !dual ? 'single' : ph ? 'one' : v.dualCode || 'below';
+    const kind = !dual ? 'single' : ph ? (land && !kp && !v.hideSim && !v.hideCode && v.landCode !== 'one' ? 'side' : 'one') : v.dualCode || 'below';
     const noSim = !!v.hideSim, noCode = !!v.hideCode, one = kind === 'single' || kind === 'one', cs = one ? (dual ? tab : single) : tab;
     B.classList.toggle('no-menubar', !this.menubarOn);
     B.classList.toggle('lb', !$('#lineBar').classList.contains('hidden'));
@@ -390,7 +401,8 @@ export class Shell {
     let cols, rows, areas; const dh = this.dockOpen ? `${S.dock || (v.dock === 'macro' ? 330 : kind === 'side' ? 236 : dual ? 168 : 178)}px` : 'auto';
     if (ph) {
       cols = land && !noSim && !noCode ? '1.2fr 1fr' : '1fr';
-      if (land) { rows = 'minmax(0,1fr)'; areas = noSim ? '"C"' : noCode ? '"S"' : '"S C"'; }
+      if (kind === 'side') { cols = 'minmax(0,1fr) minmax(0,1.25fr) minmax(0,1fr)'; rows = 'minmax(0,1fr)'; areas = '"L S R"'; }
+      else if (land) { rows = 'minmax(0,1fr)'; areas = noSim ? '"C"' : noCode ? '"S"' : '"S C"'; }
       else { rows = noSim || noCode ? 'minmax(0,1fr)' : kp ? 'minmax(0,.7fr) minmax(0,1fr)' : 'minmax(0,1fr) minmax(0,1fr)'; areas = noSim ? '"C"' : noCode ? '"S"' : '"S" "C"'; }
     } else if (noSim) { cols = one ? '1fr' : `${S.half ? S.half + 'fr ' + (1 - S.half) + 'fr' : '1fr 1fr'}`; rows = `minmax(0,1fr) ${dh}`; areas = one ? '"C" "D"' : '"L R" "D D"'; }
     else if (noCode) { cols = '1fr'; rows = `minmax(0,1fr) ${dh}`; areas = '"S" "D"'; }
@@ -407,6 +419,7 @@ export class Shell {
     for (const [k, id] of [['showLabels', '#btnLabels'], ['showSync', '#btnSync']]) $(id).setAttribute('aria-pressed', String(v[k] !== false && !!(v[k] ?? true)));
     $('#dockTabs').querySelectorAll('[data-k]').forEach(b => b.classList.toggle('on', this.dockOpen && b.dataset.k === (v.dock || 'block')));
     document.querySelectorAll('#dockBody > [data-dock]').forEach(d => d.classList.toggle('off', d.dataset.dock !== (v.dock || 'block')));
+    $('#dockHead b').textContent = { block: 'Mondat', tools: 'Szerszámok', macro: 'Makrók', sub: 'Alprogramok', warn: 'Jelzések' }[v.dock || 'block'];
     this.updateMachine(); this.updateHist();
     this.dockPos();
     cancelAnimationFrame(this.gr); this.gr = requestAnimationFrame(() => { this.grips(); this.updateCube(); });
@@ -453,7 +466,7 @@ export class Shell {
   onTimeline(nWarn) {
     this.nWarn = nWarn;
     const w = $('#dockTabs [data-k=warn]'), n = nWarn + this.app.missingRefs().length;
-    if (w) { w.textContent = n ? `${n} jelzés` : 'Nincs jelzés'; w.classList.toggle('alert', n > 0); }
+    if (w) { w.textContent = n ? `${n} jelzés` : this.phone ? 'Jelzés' : 'Nincs jelzés'; w.classList.toggle('alert', n > 0); }
     this.renderLanes(); this.dockSig = null; this.renderDock();
   }
   // a lejátszócsík: csatornánként a szerszámok, időarányosan, a várakozásokkal és a szinkronpontokkal
@@ -470,12 +483,13 @@ export class Shell {
         if (ch.wait[i] > 0.05) seg.push(g = { w: true, code: e.sync, t0: end, t1: ch.t1[i] });
       });
       const last = tr.length ? ch.t1[tr.length - 1] : 0; if (tl.dual && last < tot - 0.05) seg.push({ w: true, end: true, t0: last, t1: tot });
-      const lbl = tl.sides.length > 1 ? `<span class="lane-n">${A.isMT() ? (s === 'L' ? 'Felső' : 'Alsó') : s === 'L' ? 'Bal' : 'Jobb'}</span>` : '';
+      const lbl = tl.sides.length > 1 ? `<span class="lane-n">${A.isMT() ? (s === 'L' ? 'Felső' : 'Alsó') : s === 'L' ? 'Bal' : 'Jobb'}<b></b></span>` : '';
       return `<div class="lane">${lbl}<div class="segs">${seg.map(q => q.w
         ? `<div class="seg wait" style="left:${pc(q.t0)};width:${pc(q.t1 - q.t0)}" title="${q.end ? 'Kész, a másik oldal még dolgozik' : `Vár a másik oldalra, M${q.code}`}: ${fmtTime(q.t1 - q.t0)}"><span>${q.end ? 'kész' : `vár ${fmtTime(q.t1 - q.t0)}, M${q.code}`}</span></div>`
         : `<div class="seg" style="left:${pc(q.t0)};width:${pc(q.t1 - q.t0)}" title="${esc(`${q.k} ${q.name}`)}: ${fmtTime(q.t1 - q.t0)}"><i data-t0="${q.t0}" data-t1="${q.t1}"></i><span><b>${esc(q.k ? shortT(q.k) : '—')}</b> ${esc(q.name.replace(/^T\d+\s*/i, ''))}</span></div>`).join('')}</div></div>`;
-    }).join('') + (tl.dual && this.v.showSync !== false ? `<div class="syncs">${(() => { let prev = -99; return tl.syncs.map(s => { const p = s.t / tot * 100, l = p - prev > 5; if (l) prev = p; return `<i style="left:${p.toFixed(3)}%" title="M${s.code}">${l ? `<b class="${p > 94 ? 'r' : ''}">M${s.code}</b>` : ''}</i>`; }).join(''); })()}</div>` : '');
+    }).join('') + (tl.dual && this.v.showSync !== false ? `<div class="syncs">${(() => { let prev = -99; const gap = 42 / Math.max(120, box.clientWidth - 48) * 100; return tl.syncs.map(s => { const p = s.t / tot * 100, r = p > 100 - gap, at = r ? p - gap : p, l = at - prev > gap; if (l) prev = at; return `<i style="left:${p.toFixed(3)}%" title="M${s.code}">${l ? `<b class="${r ? 'r' : ''}">M${s.code}</b>` : ''}</i>`; }).join(''); })()}</div>` : '');
     this.dockPos();
+    this.nowSig = null;
     this.fills = [...box.querySelectorAll('.seg i')].map(i => [i, +i.dataset.t0, +i.dataset.t1]);
     this.onTime();
   }
@@ -485,7 +499,15 @@ export class Shell {
     $('#scrub').value = tot > 0 ? Math.round(t / tot * 10000) : 0; $('#scrub').setAttribute('aria-valuetext', clock(t));
     const ph = $('#playhead'); ph.style.display = tot ? '' : 'none'; ph.style.setProperty('--p', tot ? t / tot : 0);
     for (const [i, a, b] of this.fills || []) i.style.width = Math.max(0, Math.min(100, (t - a) / (b - a) * 100)) + '%';
-    this.renderBlock();
+    this.renderNow(); this.renderBlock();
+  }
+  // melyik szerszám dolgozik most: a rövid szakaszokon a sávon nem férne el a neve
+  renderNow() {
+    const tl = this.app.timeline, N = $('#nowTools'), ln = document.querySelectorAll('#lanes .lane-n b');
+    const now = tl && tl.total ? tl.sides.map(s => { const st = stateAt(tl.ch[s], this.app.time); return { s, t: st && st.e.tool ? shortT(st.e.tool) : '', name: st ? (st.e.toolName || '').replace(/^T\d+\s*/i, '') : '', wait: st && st.waiting ? st.e.sync : null }; }) : [];
+    const sig = JSON.stringify(now); if (sig === this.nowSig && N.dataset.n === String(ln.length)) return; this.nowSig = sig; N.dataset.n = ln.length;
+    now.forEach((q, i) => { if (ln[i]) { ln[i].textContent = q.t; ln[i].classList.toggle('w', q.wait != null); } });
+    N.innerHTML = now.map(q => `<div>${now.length > 1 ? `<small>${this.app.isMT() ? (q.s === 'L' ? 'Felső' : 'Alsó') : q.s === 'L' ? 'Bal' : 'Jobb'}</small>` : ''}<b>${esc(q.t || '—')}</b><span>${q.wait != null ? `vár, M${q.wait}` : esc(q.name)}</span></div>`).join('');
   }
 
   // ---------- Alsó panel ----------
