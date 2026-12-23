@@ -33,7 +33,7 @@ const SIDE_HU = { L: 'Bal', R: 'Jobb' };
 // program címke: szám → O0012, név → <O77>
 const progLabel = n => (typeof n === 'string' ? `<${n}>` : 'O' + String(n).padStart(4, '0'));
 const refKeyOf = r => (r && (r.path || r.uri || (r.tree && r.tree + '|' + r.path))) || null;
-const VERSION = '0.4.0';
+const VERSION = '0.4.1';
 
 class App {
   constructor() {
@@ -385,6 +385,7 @@ class App {
     $('#btnPlay').onclick = () => this.togglePlay();
     $('#btnNext').onclick = () => this.step(1);
     $('#btnPrev').onclick = () => this.step(-1);
+    $('#btnStart').onclick = () => this.toStart();
     $('#scrub').oninput = e => { this.pause(); this.setTime((this.timeline?.total || 0) * e.target.value / 10000); };
     this.bindMacroPanel();
     this.cof = new ContourPanel(this);
@@ -413,7 +414,7 @@ class App {
       else if (mod && k === 'q') { e.preventDefault(); this.closeAllPrograms(); }
       else if (mod && k === 'n') { e.preventDefault(); this.newProgram(this.focusSide()); }
       else if (mod && k === 'o') { e.preventDefault(); this.action('open' + this.focusSide()); }
-      else if (e.key === 'F5') { e.preventDefault(); this.togglePlay(); }
+      else if (e.key === 'F5') { e.preventDefault(); e.shiftKey ? this.toStart() : this.togglePlay(); }
       else if (e.key === 'F9') { e.preventDefault(); this.showEval(this.focusSide()); }
       else if (e.key === 'F10') { e.preventDefault(); this.step(e.shiftKey ? -1 : 1); }
       else if (e.key === 'Escape') { this.shell.closePopups(); if (this.mode !== 'info') this.setMode('info'); this.allViews().forEach(v => v.clearOverlays()); this.selection = { L: null, R: null }; SIDES.forEach(s => this.docs[s].editor.setPickLine(null, false)); this.renderViews(); }
@@ -1482,6 +1483,11 @@ class App {
     this.pause(); this.focusLine = null;
     this.setTime(dir > 0 ? nextBoundary(this.timeline, this.time) : prevBoundary(this.timeline, this.time));
   }
+  // a program legeleje: idő nulla, és minden oldalon a kód teteje
+  toStart() {
+    this.pause(); this.setTime(0);
+    for (const s of this.activeSides()) { const v = this.docs[s].editor.view; requestAnimationFrame(() => requestAnimationFrame(() => { v.scrollDOM.scrollTop = 0; })); }
+  }
   setTime(t) { this.focusLine = null; this.time = Math.max(0, Math.min(t, this.timeline ? this.timeline.total : 0)); this.refreshPlayback(true); }
   jumpToLine(side, line) {
     const d = this.docs[side];
@@ -1643,7 +1649,7 @@ class App {
       if (!st) { ed.setSimLine(null, false); continue; }
       // alprogramban: ugyanabban a fájlban lévő alprogramnál a valódi sor, külső alprogramnál a hívó (M98/G65) sor
       // világít, a külső alprogram pedig a szerkesztő alatti sávban látszik, a futó sorral
-      const e = st.e, inSub = e.prog !== 0, ext = inSub && !e.subLocal;
+      const e = this.time === 0 ? tl.ch[s].res.trace[0] : st.e, inSub = e.prog !== 0, ext = inSub && !e.subLocal;
       ed.setSimLine(!inSub || e.subLocal ? e.line : e.callLine, scroll && !this.editorHasFocus(s));
       this.showSubView(s, ext ? e : null, scroll);
     }

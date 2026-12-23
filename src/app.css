@@ -563,3 +563,4 @@ body[data-ui=win11] { --gap: 7px; --r: 8px; font-family: "Segoe UI Variable Text
 .sc h4 { margin: 16px 0 4px; } .sc-sum { font-size: 16px; font-weight: 600; margin: 4px 0 8px; } .phone .sc-c { flex-wrap: wrap; } .phone .sc-c .btn { width: 100%; }
 .sc-pick .btn.on i { box-shadow: 0 0 0 2px var(--on-accent); }
 .subview .cm-gutters { background: var(--c-gutterBg) !important; color: var(--c-gutterText) !important; border: 0; }
+.phone:not(.land) .tctl { gap: 2px; } .phone:not(.land) .tctl .ib { width: clamp(34px, 10.4vw, 48px); } .phone:not(.land) #timeLbl { min-width: 68px; }
