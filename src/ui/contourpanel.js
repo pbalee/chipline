@@ -9,7 +9,7 @@ const SIDE_HU = { L: 'Bal', R: 'Jobb' };
 export class ContourPanel {
   constructor(app) {
     this.app = app;
-    this.st = null;   // { side, a, b (a kontúr első és utolsó sora), picking, dir:{X,Y,Z}, val:{X,Y,Z} }
+    this.st = null;   // { side, a, b (a kontúr első és utolsó sora), picking, val:{X,Y,Z} }
     const P = $('#cofPanel'), head = P.querySelector('.mp-head');
     $('#cofClose').onclick = () => this.close();
     head.style.cursor = 'move'; head.style.touchAction = 'none';
@@ -30,7 +30,7 @@ export class ContourPanel {
   open(at, line) {
     const app = this.app;
     const side = this.mill ? 'L' : at || (app.focusSide ? app.focusSide() : app.activeSides()[0]);
-    if (!this.st || this.st.mill !== this.mill) this.st = { side, a: null, b: null, picking: null, dir: { X: 1, Y: 1, Z: 1 }, val: { X: '', Y: '', Z: '' }, mill: this.mill };
+    if (!this.st || this.st.mill !== this.mill) this.st = { side, a: null, b: null, picking: null, val: { X: '', Y: '', Z: '' }, mill: this.mill };
     this.st.n ||= 1;
     if (!app.activeSides().includes(this.st.side)) this.st.side = app.activeSides()[0];
     $('#cofPanel').classList.remove('hidden');
@@ -87,7 +87,7 @@ export class ContourPanel {
   }
   delta() {
     const d = {};
-    for (const a of this.axes) { const v = parseFloat(String(this.st.val[a]).replace(',', '.')); if (v) d[a] = Math.abs(v) * this.st.dir[a]; }
+    for (const a of this.axes) { const v = parseFloat(String(this.st.val[a] ?? '').replace(/[−–]/g, '-').replace(/\s+/g, '').replace(',', '.')); if (v) d[a] = v; }
     return d;
   }
   // a kontúr első eleme kezdőpontjának is mozdulnia kell: a tartomány az előző mozgó mondattól indul
@@ -189,16 +189,15 @@ export class ContourPanel {
     const lnRow = (k, name, pk) => `<div class="cof-row"><span class="cof-l">${name}</span><span class="cof-num"><button type="button" data-step="${k}" data-v="-1" aria-label="${name}: előző sor">−</button><input type="text" inputmode="numeric" data-line="${k}" value="${shown(st[k])}" placeholder="${st.byN ? 'N szám' : 'sor'}" aria-label="${name}: ${st.byN ? 'N szám' : 'sorszám'}"><button type="button" data-step="${k}" data-v="1" aria-label="${name}: következő sor">+</button></span>${pickBtn(pk, 'A rajzról')}</div><div class="cof-info" data-info="${k}">${this.lineInfo(k)}</div>`;
     const pickBtn = (k, lbl) => `<button type="button" data-pick="${k}" class="${st.picking === k ? 'on' : ''}">${st.picking === k ? '… érintsd meg a pályát' : lbl}</button>`;
     const axRow = a => `<div class="cof-ax"><span class="cof-l">${a}${!this.mill && a === 'X' ? ' <small>(átmérő)</small>' : ''}</span>
-      <button type="button" data-dir="${a}" data-v="-1" class="${st.dir[a] < 0 ? 'on' : ''}">${a}−</button>
-      <button type="button" data-dir="${a}" data-v="1" class="${st.dir[a] > 0 ? 'on' : ''}">${a}+</button>
-      <input type="text" inputmode="decimal" data-val="${a}" value="${esc(st.val[a])}" placeholder="0"> <small>mm</small></div>`;
+      <input type="text" inputmode="decimal" data-val="${a}" value="${esc(st.val[a])}" placeholder="0" aria-label="Eltolás ${a} irányban, előjellel"> <small>mm</small>
+      <button type="button" data-sgn="${a}" aria-label="${a} előjelének váltása" title="Előjel váltása">±</button></div>`;
     B.innerHTML = `<p class="note">Írd be a kontúr első és utolsó sorát, vagy jelöld ki a rajzon. A rajzon narancs a kijelölés, szaggatott az új helyzet.</p>
       ${dual ? `<div class="cof-row"><span class="cof-l">Program</span><select id="cofSideSel"><option value="L"${st.side === 'L' ? ' selected' : ''}>Bal revolver</option><option value="R"${st.side === 'R' ? ' selected' : ''}>Jobb revolver</option></select></div>` : ''}
       <div class="cof-row"><span class="cof-l">Számozás</span><button type="button" data-byn="" class="${st.byN ? '' : 'on'}">Sorszám</button><button type="button" data-byn="1" class="${st.byN ? 'on' : ''}">N szám</button></div>
       ${lnRow('a', 'Eleje', 'from')}${lnRow('b', 'Vége', 'to')}
       <div class="cof-row"><span class="cof-l"></span><button type="button" id="cofEd">A szerkesztő kijelölt soraiból</button></div>
       <hr>${this.axes.map(axRow).join('')}
-      <label class="cof-copy"><input type="checkbox" id="cofCopy" ${st.copy ? 'checked' : ''}><span><b>Másolás</b>, az eredeti is megmarad</span></label>
+      <button type="button" class="cof-copy" id="cofCopy" role="checkbox" aria-checked="${!!st.copy}"><i></i><span><b>Másolás</b>, az eredeti is megmarad</span></button>
       ${st.copy ? `<div class="cof-row"><span class="cof-l">Darab</span><span class="cof-num"><button type="button" data-n="-1" aria-label="Kevesebb másolat">−</button><input type="text" inputmode="numeric" data-cnt value="${st.n}" aria-label="Másolatok száma"><button type="button" data-n="1" aria-label="Több másolat">+</button></span><small>mindegyik ennyivel arrébb az előzőnél</small></div>
       <div class="cof-row"><span class="cof-l">Helye</span><button type="button" data-bef="" class="${st.before ? '' : 'on'}">Az eredeti után</button><button type="button" data-bef="1" class="${st.before ? 'on' : ''}">Az eredeti elé</button></div>
       <div class="cof-row"><span class="cof-l">Kiállás</span>${this.mill ? '<b>Z</b>' : `<button type="button" data-exit="X" class="${st.exit === 'Z' ? '' : 'on'}">X</button><button type="button" data-exit="Z" class="${st.exit === 'Z' ? 'on' : ''}">Z</button>`}<input type="text" inputmode="text" data-safe value="${esc(st.safe ?? '')}" aria-label="Kiállás helye"><small>${this.mill ? 'ide emelkedik' : 'ide áll ki'} a másolatok között</small></div>` : ''}<hr>
@@ -211,7 +210,10 @@ export class ContourPanel {
       i.oninput = () => { const t = i.value.trim(), v = t ? this.lineOf(t, k) : null; st[k] = v; st.picking = null; B.querySelector(`[data-info="${k}"]`).innerHTML = this.lineInfo(k, !!t && v == null); clearTimeout(this._t); this._t = setTimeout(() => { this.preview(); app.renderViews(); }, 250); };
       i.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); const n = k === 'a' ? B.querySelector('[data-line=b]') : null; if (n) n.focus(); else i.blur(); } };
     });
-    $('#cofCopy').onchange = e => { st.copy = e.target.checked; e.target.blur(); this.render(); app.renderViews(); };
+    // a teljes sor koppintható; a mousedown tiltása miatt a telefon billentyűzete nem csukódik be koppintás közben
+    const hold = b => { b.onmousedown = e => e.preventDefault(); };
+    hold($('#cofCopy'));
+    $('#cofCopy').onclick = () => { st.copy = !st.copy; if (B.contains(document.activeElement)) document.activeElement.blur(); this.render(); app.renderViews(); if (st.copy) $('#cofCopy').scrollIntoView({ block: 'nearest' }); };
     const setN = v => { st.n = Math.max(1, Math.min(50, v || 1)); };
     B.querySelectorAll('[data-n]').forEach(b => b.onclick = () => { setN(st.n + +b.dataset.n); this.render(); app.renderViews(); });
     B.querySelectorAll('[data-bef]').forEach(b => b.onclick = () => { st.before = !!b.dataset.bef; this.render(); });
@@ -232,7 +234,10 @@ export class ContourPanel {
       if (st.picking) app.status('Érintsd meg a szimuláción a kontúr ' + (st.picking === 'from' ? 'első' : 'utolsó') + ' elemét.');
       this.render();
     });
-    B.querySelectorAll('[data-dir]').forEach(b => b.onclick = () => { st.dir[b.dataset.dir] = +b.dataset.v; this.render(); app.renderViews(); });
+    B.querySelectorAll('[data-sgn]').forEach(b => {
+      hold(b);
+      b.onclick = () => { const a = b.dataset.sgn, i = B.querySelector(`[data-val="${a}"]`), t = i.value.trim(); i.value = st.val[a] = /^[-−–]/.test(t) ? t.slice(1) : '-' + t.replace(/^\+/, ''); this.preview(); app.renderViews(); };
+    });
     B.querySelectorAll('[data-val]').forEach(i => i.oninput = () => {
       st.val[i.dataset.val] = i.value;
       clearTimeout(this._t); this._t = setTimeout(() => { this.preview(); app.renderViews(); }, 250);
