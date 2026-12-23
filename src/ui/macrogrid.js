@@ -285,6 +285,7 @@ export class MacroGrid {
       return this.render(true);
     }
     if (a === 'nextPart') {
+      if (app.probe) return app.status('Megállás-próba közben nem léptethető a darab. Előbb zárd le a próbát.');
       const m = this.machine; const tl = app.timeline;
       if (!tl) return app.status('Nincs futtatható program.');
       m.macroUndo = { macrosL: { ...(m.macrosL || {}) }, macrosR: { ...(m.macrosR || {}) } };

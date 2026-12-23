@@ -2,6 +2,7 @@
 // nézetkocka, helyi menük, színek, számológép, telefonos kezelés. A program logikája: app.js.
 import { stateAt } from '../cnc/timeline.js';
 import { techAt } from '../cnc/interp.js';
+import { describeStop } from '../cnc/stopcheck.js';
 import { THEMES, THEME_GROUPS, COLOR_LABELS, COLOR_GROUPS, applyThemeCss, resolveTheme } from './themes.js';
 import { VIEW_LABELS } from './millview.js';
 import { fmt } from './simview.js';
@@ -175,6 +176,7 @@ export class Shell {
     add('Program', 'Újraszámolás', a('refresh'), { d: 'az alprogramokat is újraolvassa' });
     add('Program', 'Összehasonlítás másik programmal', a('cmp'), { sep: 1 });
     add('Program', 'Átvitel másik üzemmódba', () => A.action('moveMode'), { d: 'eszterga, marás, esztergamarás' });
+    if (!mill) add('Program', 'Megállás-próba', () => A.action('stops'), { sep: 1, d: 'lapkaszámlálók: mi áll meg, és mit csinál közben a másik oldal' });
     if (!mill) add('Program', 'Referenciapont (G28) megadása', () => A.action('ref'));
 
     add('Eszközök', 'Számológép', () => this.openCalc('calc')); add('Eszközök', 'Vágósebesség, fordulat, előtolás', () => this.openCalc('cut'), { d: 'forgácsolási számoló' });
@@ -289,6 +291,7 @@ export class Shell {
     $('#btnMachine').title = 'Gép: ebből jön az üzemmód, a revolverek száma és a nézet';
   }
   pickMachine(id) {
+    if (this.app.probe) { this.app.probe = null; $('#banner').classList.add('hidden'); }
     const A = this.app, m = A.settings.machines.find(x => x.id === id), mode = A.modeOf(m);
     if (mode !== A.modeOf(A.machine())) { A.settings.lastMachine = { ...(A.settings.lastMachine || {}), [mode]: id }; A.setMachineMode(mode); }
     A.useMachine(id);
@@ -482,10 +485,10 @@ export class Shell {
         if (end > ch.t0[i]) { if (g && g.k === k && !g.w) g.t1 = end; else seg.push(g = { k, name: e.toolName || '', t0: ch.t0[i], t1: end }); if (!g.name && e.toolName) g.name = e.toolName; }
         if (ch.wait[i] > 0.05) seg.push(g = { w: true, code: e.sync, t0: end, t1: ch.t1[i] });
       });
-      const last = tr.length ? ch.t1[tr.length - 1] : 0; if (tl.dual && last < tot - 0.05) seg.push({ w: true, end: true, t0: last, t1: tot });
+      const last = tr.length ? ch.t1[tr.length - 1] : 0; if (tl.dual && last < tot - 0.05) seg.push({ w: true, end: true, lab: tl.stop ? (tl.stop.alarms[s] ? 'kiállt' : tl.stop.held[s] ? `áll, M${tl.stop.held[s].code}` : 'kész') : 'kész', t0: last, t1: tot });
       const lbl = tl.sides.length > 1 ? `<span class="lane-n">${A.isMT() ? (s === 'L' ? 'Felső' : 'Alsó') : s === 'L' ? 'Bal' : 'Jobb'}<b></b></span>` : '';
       return `<div class="lane">${lbl}<div class="segs">${seg.map(q => q.w
-        ? `<div class="seg wait" style="left:${pc(q.t0)};width:${pc(q.t1 - q.t0)}" title="${q.end ? 'Kész, a másik oldal még dolgozik' : `Vár a másik oldalra, M${q.code}`}: ${fmtTime(q.t1 - q.t0)}"><span>${q.end ? 'kész' : `vár ${fmtTime(q.t1 - q.t0)}, M${q.code}`}</span></div>`
+        ? `<div class="seg wait" style="left:${pc(q.t0)};width:${pc(q.t1 - q.t0)}" title="${q.end ? (q.lab === 'kész' ? 'Kész, a másik oldal még dolgozik' : q.lab) : `Vár a másik oldalra, M${q.code}`}: ${fmtTime(q.t1 - q.t0)}"><span>${q.end ? q.lab : `vár ${fmtTime(q.t1 - q.t0)}, M${q.code}`}</span></div>`
         : `<div class="seg" style="left:${pc(q.t0)};width:${pc(q.t1 - q.t0)}" title="${esc(`${q.k} ${q.name}`)}: ${fmtTime(q.t1 - q.t0)}"><i data-t0="${q.t0}" data-t1="${q.t1}"></i><span><b>${esc(q.k ? shortT(q.k) : '—')}</b> ${esc(q.name.replace(/^T\d+\s*/i, ''))}</span></div>`).join('')}</div></div>`;
     }).join('') + (tl.dual && this.v.showSync !== false ? `<div class="syncs">${(() => { let prev = -99; const gap = 42 / Math.max(120, box.clientWidth - 48) * 100; return tl.syncs.map(s => { const p = s.t / tot * 100, r = p > 100 - gap, at = r ? p - gap : p, l = at - prev > gap; if (l) prev = at; return `<i style="left:${p.toFixed(3)}%" title="M${s.code}">${l ? `<b class="${r ? 'r' : ''}">M${s.code}</b>` : ''}</i>`; }).join(''); })()}</div>` : '');
     this.dockPos();
@@ -503,6 +506,10 @@ export class Shell {
   }
   // melyik szerszám dolgozik most: a rövid szakaszokon a sávon nem férne el a neve
   renderNow() {
+    { // megállás: riasztás (#3000) vagy párját váró szinkron, amikor a lejátszás odaér
+      const tl = this.app.timeline, M = $('#stopMsg'), on = !!(tl && tl.stop && this.app.time >= Math.min(tl.stop.from, tl.total) - 1e-6 && tl.total > 0), k = on ? JSON.stringify(describeStop(tl)) : '';
+      if (k !== this.stopSig) { this.stopSig = k; M.classList.toggle('off', !on); M.innerHTML = on ? describeStop(tl).map(q => `<div class="${q.stop ? 's' : q.bad ? 'b' : ''}">${esc(q.text)}</div>`).join('') : ''; }
+    }
     const tl = this.app.timeline, N = $('#nowTools'), ln = document.querySelectorAll('#lanes .lane-n b');
     const now = tl && tl.total ? tl.sides.map(s => { const st = stateAt(tl.ch[s], this.app.time); return { s, t: st && st.e.tool ? shortT(st.e.tool) : '', name: st ? (st.e.toolName || '').replace(/^T\d+\s*/i, '') : '', wait: st && st.waiting ? st.e.sync : null }; }) : [];
     const sig = JSON.stringify(now); if (sig === this.nowSig && N.dataset.n === String(ln.length)) return; this.nowSig = sig; N.dataset.n = ln.length;
@@ -553,6 +560,8 @@ export class Shell {
       let say = `${e.line + 1}. sor${e.n != null ? `, N${e.n}` : ''}: ${st.waiting ? `vár a másik oldalra, M${e.sync}` : e.segs.length ? mot.toLowerCase() : 'nincs mozgás'}`;
       if (e.tool) say += `, ${shortT(e.tool)} ${(e.toolName || '').replace(/^T\d+\s*/i, '')}`.trimEnd();
       if (e.warn) say += `. ${e.warn}`;
+      if (e.alarm) say = `${e.line + 1}. sor: kiáll, #3000=${e.alarm.code ?? ''} ${e.alarm.msg}`;
+      const hold = tl.stop && tl.stop.held[s]; if (hold && st.finished) say = `${e.line + 1}. sor: áll, a másik oldal M${hold.code} kódjára vár`;
       const F = [];
       if (!A.isMill()) {
         if (st.pos) F.push(['X', n3(2 * st.pos.r), 'mm, átmérő'], ['Z', n3(st.pos.z), 'mm']);

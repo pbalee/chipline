@@ -5,6 +5,7 @@ import { NcEditor } from './ui/editor.js';
 import { SimView, fmt } from './ui/simview.js';
 import { THEMES, THEME_GROUPS, COLOR_LABELS, COLOR_GROUPS, defaultSettings, defaultMachine, defaultMillMachine, defaultMillTurnMachine, applyThemeCss, resolveTheme } from './ui/themes.js';
 import { interpretMill } from './cnc/mill.js';
+import { openStopCheck } from './ui/stopview.js';
 import { MillView, MILL_PRESETS, tipLength, VIEW_LABELS, MT_NAMES } from './ui/millview.js';
 import { MacroGrid } from './ui/macrogrid.js';
 import { openCutCalc } from './ui/calc.js';
@@ -29,10 +30,10 @@ const $ = s => document.querySelector(s);
 const SIDES = ['L', 'R'];
 const SIDE_HU = { L: 'Bal', R: 'Jobb' };
 // fájlhivatkozás azonosítója (ugyanaz a fájl, akárhonnan nyitották)
-// program címke: szám → O0034, név → <O77>
+// program címke: szám → O0012, név → <O77>
 const progLabel = n => (typeof n === 'string' ? `<${n}>` : 'O' + String(n).padStart(4, '0'));
 const refKeyOf = r => (r && (r.path || r.uri || (r.tree && r.tree + '|' + r.path))) || null;
-const VERSION = '0.3.0';
+const VERSION = '0.4.0';
 
 class App {
   constructor() {
@@ -512,6 +513,7 @@ class App {
       if (a === 'lib') return this.browseLibrary();
       if (a === 'settings') return this.openSettings();
       if (a === 'ref') return this.openRefDialog();
+      if (a === 'stops') return openStopCheck(this);
       if (a === 'sample') return this.loadSample();
       if (a === 'calc') return openCutCalc(this);
       if (a === 'tools') return openToolList(this);
@@ -809,6 +811,15 @@ class App {
     }
     return r;
   }
+  // a betöltött alprogramok szövege; ami nyitva van egy fülön, annak a szerkesztett változata
+  subTexts(d) {
+    const live = (ref, t) => { const k = refKeyOf(ref); if (!k) return t; for (const sd of SIDES) for (const x of this.tabs[sd]) if (x !== d && refKeyOf(x.ref) === k) return this.docText(x); return t; };
+    return new Map([...[...(d.subs || new Map())].map(([n, v]) => [n, live(v.ref, v.text)]), ...[...(d.manualSubs || new Map())].map(([n, t]) => [n, live((d.manualInfo.get(n) || {}).ref, t)])]);
+  }
+  latheOpts(side) {
+    const m = this.machine();
+    return { ref: this.refFor(side), rapid: m.rapid, toolChange: m.toolChange, syncMin: m.syncMin, syncMax: m.syncMax, arcFlip: side === 'L' ? m.arcFlipL : m.arcFlipR, vars: (side === 'L' ? m.macrosL : m.macrosR) || {} };
+  }
   async recalcOnce(side, fresh) {
     this.subVer = (this.subVer || 0) + 1;
     const d = this.docs[side]; const m = this.machine();
@@ -816,9 +827,7 @@ class App {
     // alprogramok előtöltése
     await this.resolveSubsFor(d, side, text, fresh);
     // ha az alprogram fájlja nyitva van egy fülön, a fül (esetleg módosított) szövege számít
-    const refKey = refKeyOf;
-    const live = (ref, t) => { const k = refKey(ref); if (!k) return t; for (const sd of SIDES) for (const x of this.tabs[sd]) if (x !== d && refKey(x.ref) === k) return this.docText(x); return t; };
-    const subs = new Map([...[...(d.subs || new Map())].map(([n, v]) => [n, live(v.ref, v.text)]), ...[...(d.manualSubs || new Map())].map(([n, t]) => [n, live((d.manualInfo.get(n) || {}).ref, t)])]);
+    const subs = this.subTexts(d);
     if (m.type === 'mill') {
       const mopt = {
         control: m.control, rapid: m.rapid, rapidRot: m.rapidRot, toolChange: m.toolChange,
@@ -836,13 +845,9 @@ class App {
       } else { d.res = interpretMill(text, mopt); d.res2 = null; }
       return this.rebuildTimeline();
     }
-    d.res = interpret(text, {
-      ref: this.refFor(side),
-      resolveSub: n => subs.get(n) || null,
-      rapid: m.rapid, toolChange: m.toolChange, syncMin: m.syncMin, syncMax: m.syncMax,
-      arcFlip: side === 'L' ? m.arcFlipL : m.arcFlipR,
-      vars: (side === 'L' ? m.macrosL : m.macrosR) || {},
-    });
+    const lo = this.latheOpts(side);
+    if (this.probe) lo.vars = { ...lo.vars, ...(this.probe.over[side] || {}) };   // megállás-próba: ideiglenes makróértékek
+    d.res = interpret(text, { ...lo, resolveSub: n => subs.get(n) || null });
     this.rebuildTimeline();
   }
   rebuildTimeline() {
@@ -850,13 +855,13 @@ class App {
     const chans = {};
     for (const s of sides) if (this.docs[s].res) chans[s] = this.docs[s].res;
     if (this.isMT() && this.docs.L.res && this.docs.L.res2) chans.R = this.docs.L.res2;
-    this.timeline = Object.keys(chans).length ? buildTimeline(chans) : null;
+    this.timeline = Object.keys(chans).length ? buildTimeline(chans, { strict: !!this.probe }) : null;
     if (this.cof && this.cof.open_) setTimeout(() => this.cof.render(), 0);
     const tot = this.timeline ? this.timeline.total : 0;
     if (this.time > tot) this.time = tot;
     // diagnosztika a szerkesztőkbe
     const dual = sides.length === 2 && this.timeline && this.timeline.dual;
-    this.zeroIssues = dual ? this.checkZero(this.docs.L.res, this.docs.R.res) : [];
+    this.zeroIssues = dual && !this.timeline.stop ? this.checkZero(this.docs.L.res, this.docs.R.res) : [];
     // opcionális nyersdarab: gyorsjárat az anyagba (csak esztergán)
     const stk = this.stock();
     for (const s of SIDES) {
@@ -865,7 +870,7 @@ class App {
     }
     this.stockSim = null;
     if (stk && this.timeline) {
-      const chs = sides.filter(s => this.docs[s].res && this.timeline.ch[s]).map(s => ({ side: s, trace: this.docs[s].res.trace, t0: this.timeline.ch[s].t0 }));
+      const chs = sides.filter(s => this.docs[s].res && this.timeline.ch[s]).map(s => ({ side: s, trace: this.timeline.ch[s].res.trace, t0: this.timeline.ch[s].t0 }));
       this.stockSim = simulateStock(chs, stk);
       const hits = this.stockSim ? this.stockSim.hits : [];
       for (const h of hits) h.e.segs[h.seg].crash = true;
@@ -880,6 +885,7 @@ class App {
       const sync = [...d.res.trace, ...(two ? d.res2.trace : [])].filter(e => e.sync != null && e.prog === 0).map(e => {
         if (two) return e.syncOrphan || e.syncMismatch ? { line: e.line, cls: 'ln-sync-bad', msg: `M${e.sync}: nincs párja a másik csatornában` } : { line: e.line, cls: 'ln-sync', msg: `M${e.sync} szinkron: felső fej ↔ alsó revolver` };
         if (!dl) return { line: e.line, cls: 'ln-sync-skip', msg: `M${e.sync} szinkronkód – egy program fut, ezért átugorva` };
+        if (e.syncHeld) return { line: e.line, cls: 'ln-sync-bad', msg: `M${e.sync}: itt ragad, a másik oldal nem ér ehhez a kódhoz` };
         if (e.syncOrphan || e.syncMismatch) return { line: e.line, cls: 'ln-sync-bad', msg: `M${e.sync}: ${e.syncOrphan ? 'nincs párja a másik oldalon' : 'a másik oldalon más szinkronkód áll'}` };
         return { line: e.line, cls: 'ln-sync', msg: `M${e.sync} szinkron a másik revolverrel` };
       });
@@ -1306,7 +1312,7 @@ class App {
   macroValuesAt(side, T) {
     const d = this.docs[side]; const res = d.res;
     const vals = new Map(); const src = new Map();
-    const m = this.machine(); const pre = (side === 'L' ? m.macrosL : m.macrosR) || {};
+    const m = this.machine(); const pre = { ...((side === 'L' ? m.macrosL : m.macrosR) || {}), ...((this.probe && this.probe.over[side]) || {}) };
     for (const [k, v] of Object.entries(pre)) vals.set(+k, v);
     if (!res || !this.timeline || !this.timeline.ch[side]) return { vals, src };
     const ch = this.timeline.ch[side];
@@ -1325,7 +1331,7 @@ class App {
     const res = this.docs[side].res; const m = this.machine();
     const vals = new Map();
     for (const [k, v] of Object.entries(res.initialVars || {})) vals.set(+k, v);
-    for (const [k, v] of Object.entries((side === 'L' ? m.macrosL : m.macrosR) || {})) vals.set(+k, v);
+    for (const [k, v] of Object.entries({ ...((side === 'L' ? m.macrosL : m.macrosR) || {}), ...((this.probe && this.probe.over[side]) || {}) })) vals.set(+k, v);
     for (let i = 0; i < idx && i < res.trace.length; i++) { const e = res.trace[i]; if (e.assigns) for (const a of e.assigns) vals.set(a.n, a.v); }
     return vals;
   }
@@ -1489,6 +1495,7 @@ class App {
     this.pause();
     const ch = this.timeline.ch[side];
     this.focusLine = { side, line: d.res.trace[i].line };
+    if (!isFinite(ch.t0[i])) return this.status('Ez a sor nem fut le: a program előbb megáll.');
     this.time = ch.t0[i] + d.res.trace[i].dur; // a mondat végére állunk
     this.refreshPlayback(true);
   }

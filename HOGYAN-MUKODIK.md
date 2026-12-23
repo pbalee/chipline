@@ -2,7 +2,7 @@
 
 Ez a leírás azt mutatja be, mi történik a program belsejében: hogyan lesz egy NC programból kirajzolt pálya, idő és technológiai adat. A használatról a [README](README.md) szól.
 
-Érvényes a **0.3.0**-s verzióra.
+Érvényes a **0.4.0**-s verzióra.
 
 ---
 
@@ -221,3 +221,11 @@ A szimuláció a **dokumentált** Fanuc / Mazak EIA szabályokat és a valós pr
 - **Húzható elválasztók**: a munkaterület (`#ws`) rács, az oszlopszélességek CSS változókból jönnek (`--wL`, `--wR`). A szerkesztők szélén egy-egy vékony, abszolút pozíciós csík ül; húzáskor a szélességet a rács tényleges pixelméretére számolja vissza (a felület-nagyítást kiegyenlítve), és a beállításokba menti elrendezésenként külön (egy szerkesztő, két revolver, két revolver szimuláció nélkül). Telefonos szélességen (820 px alatt) a csíkok nem jelennek meg.
 - **Retró témák és egyéni színek**: a Windows 3.1 és XP téma gombjai, címsorai, listái és görgetősávjai a téma színváltozóiból (`--c-uiPanel`, `--c-uiAccent`, `--c-codeBg` …) számolnak, `color-mix()`-szel árnyalva, így az egyedi színek ezekre is hatnak.
 
+
+## Riasztás (#3000) és Megállás-próba
+
+- `#3000=n (üzenet)`: az adott oldal kiáll, a program többi része nem fut le. Két revolvernél ilyenkor a szinkron szigorú: a másik oldal a következő szinkronkódig megy, és ott marad. Ha előtte forgácsol, azt a szimuláció pirosan kiírja.
+- A **Megállás-próba** megkeresi azokat a feltételeket (`IF[#n EQ/GE/GT … ]GOTO` vagy `THEN`), amelyek `#3000`-hez vezetnek, a változót a határ elé állítja, és lefuttatja mindkét oldalt: külön-külön és egyszerre is.
+- Külön jelzi, ha a két oldal eltérő szinkronkódnál áll meg, ha újraindítás után azonnal megint riasztás jönne, és ha egy számlálót az adott típusnál növel, de nem vizsgál (vagy fordítva).
+- Ha a program egy makróváltozó értéke szerint választ típust, a típusok az ablak tetején választhatók.
+- Korlát: a vezérlő viselkedése riasztáskor és eltérő szinkronkódnál paraméterfüggő. A PLC által kezelt M kódok hatását a program nem ismeri.

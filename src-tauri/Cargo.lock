@@ -689,7 +689,7 @@ dependencies = [
 
 [[package]]
 name = "chipline"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "dirs 6.0.0",
  "dunce",
