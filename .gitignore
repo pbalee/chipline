@@ -1,0 +1,12 @@
+node_modules/
+www/
+dist/
+src/samples.gen.js
+android/app/build/
+android/build/
+android/.gradle/
+android/app/src/main/assets/public/
+android/local.properties
+*.log
+src-tauri/target/
+src-tauri/gen/

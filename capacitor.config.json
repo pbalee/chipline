@@ -1,0 +1,6 @@
+{
+  "appId": "hu.pbalee.chipline",
+  "appName": "ChipLine",
+  "webDir": "www",
+  "android": { "allowMixedContent": false }
+}

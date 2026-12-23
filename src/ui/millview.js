@@ -1,0 +1,507 @@
+// Maró szerszámpálya: 3D ortografikus nézet (felül / elöl / oldal / 3D), forgatás, zoom, mérés
+import { stateAt } from '../cnc/timeline.js';
+import { drawGrid, gridStep, gridLabel } from './grid.js';
+import { millSegPoint } from '../cnc/mill.js';
+
+const PRESETS = {
+  top: { yaw: 0, pitch: 0, name: 'Felülnézet (XY)' },
+  bottom: { yaw: 0, pitch: -180, name: 'Alulnézet' },
+  front: { yaw: 0, pitch: -90, name: 'Elölnézet (XZ)' },
+  back: { yaw: 180, pitch: -90, name: 'Hátulnézet' },
+  side: { yaw: -90, pitch: -90, name: 'Jobb oldalnézet (YZ)' },
+  left: { yaw: 90, pitch: -90, name: 'Bal oldalnézet' },
+  iso: { yaw: -35, pitch: -62, name: '3D – jobbról elölről' },
+  isoFL: { yaw: 35, pitch: -62, name: '3D – balról elölről' },
+  isoBR: { yaw: -145, pitch: -62, name: '3D – jobbról hátulról' },
+  isoBL: { yaw: 145, pitch: -62, name: '3D – balról hátulról' },
+  lathe: { yaw: 180, pitch: -90, roll: -90, name: 'Esztergarajz (Z vízszintes, X felfelé)' },
+};
+const D2R = Math.PI / 180;
+// esztergamarón a nézetek neve (Z vízszintes)
+const MT_NAMES = { top: 'Felülről (Z–Y)', bottom: 'Alulról', front: 'Esztergarajz (Z–X, elölről)', back: 'Hátulról', side: 'Homlok felől (X–Y)', left: 'Tokmány felől', iso: '3D – homlok felől', isoFL: '3D – tokmány felől', isoBR: '3D – homlok felől, hátulról', isoBL: '3D – tokmány felől, hátulról', lathe: 'Esztergarajz (Z vízszintes, X felfelé)' };
+// gombfeliratok (vízszintes esztergamaró / egyéb)
+export const VIEW_LABELS = {
+  mt: { top: 'Felül', bottom: 'Alul', front: 'Elöl', back: 'Hátul', side: 'Homlok', left: 'Tokmány', iso: '↗', isoFL: '↖', isoBR: '↘', isoBL: '↙', lathe: 'Eszterga' },
+  std: { top: 'Felül', bottom: 'Alul', front: 'Elöl', back: 'Hátul', side: 'Jobb', left: 'Bal', iso: '↗', isoFL: '↖', isoBR: '↘', isoBL: '↙', lathe: 'Eszterga' },
+};
+export { MT_NAMES };
+const f3 = v => (Math.abs(v) < 5e-4 ? 0 : v).toFixed(3);
+
+export class MillView {
+  constructor(canvas, app) {
+    this.cv = canvas; this.ctx = canvas.getContext('2d'); this.app = app;
+    this.yaw = PRESETS.iso.yaw; this.pitch = PRESETS.iso.pitch; this.preset = 'iso'; this.roll = 0;
+    this.k = 1; this.ox = 0; this.oy = 0; this.userMoved = false; this.fitted = false;
+    this.pointers = new Map(); this.measure = []; this.pick = null; this.lastTap = 0; this.orbit = false;
+    this.needs = false;
+    this.bind();
+    new ResizeObserver(() => this.resize()).observe(canvas.parentElement);
+  }
+  get res() { if (this._res) return this._res; const tl = this.app.timeline; return tl && tl.ch.L ? tl.ch.L.res : null; }
+  get frame() { return this.app.settings.view.millFrame || 'part'; }
+  pts(s) { return this.frame === 'mach' ? s.pm : this.frame === 'prog' ? s.pw : s.pp; }
+  toFrame(m, wcs, sub) {
+    const r = this.res; if (!r) return [0, 0, 0];
+    return this.frame === 'mach' ? [m.x, m.y, m.z] : this.frame === 'prog' ? r.toProg(m, wcs) : r.toPart(m, wcs, sub);
+  }
+  // esztergamarón a Z vízszintes (jobbra), az X felfelé: a nézet tengelyei (Z, -Y, X)
+  get mt() { const r = this.res; return !!(r && r.kinType === 'millturn') || this.app.machine().kinType === 'millturn'; }
+  // vízszintes esztergamarón a Z jobbra mutat; függőlegesen (Z felfelé) marad a megszokott maró nézet
+  get mtH() { const m = this.app.machine(); return m.kinType === 'millturn' && !(m.mt && m.mt.orient === 'v'); }
+  vmap(p) { return this.mtH ? [p[2], -p[1], p[0]] : p; }
+  vunmap(q) { return this.mtH ? [q[2], -q[1], q[0]] : q; }
+  setPreset(p) {
+    const q = PRESETS[p]; if (!q) return;
+    this.preset = p; this.yaw = q.yaw; this.pitch = q.pitch; this.roll = q.roll || 0;
+    // vízszintes esztergamarón a Z már vízszintes: az esztergarajz az elölnézet
+    if (p === 'lathe' && this.mtH) { this.yaw = 0; this.pitch = -90; this.roll = 0; }
+    this.fit();
+  }
+  // a nézet elforgatása a képernyő síkjában (90°-onként)
+  rollBy(d) { this.roll = (((this.roll || 0) + d) % 360 + 360) % 360; if (this.roll > 180) this.roll -= 360; this.fit();
+  }
+  // a világ X, Y, Z irányának vetülete [jobbra, lefelé, a néző felé] a nézet tengelyeiben – a nézetkockához
+  axes() { const v = q => { const r = this.rot(this.vunmap(q)); return [r[0], -r[1], r[2]]; }; return { x: v([1, 0, 0]), y: v([0, 1, 0]), z: v([0, 0, 1]) }; }
+  resize() {
+    const p = this.cv.parentElement; if (!p || !p.clientWidth) return;
+    const dpr = window.devicePixelRatio || 1;
+    const w = p.clientWidth, h = p.clientHeight;
+    const pw = this.w || w, ph = this.h || h;
+    this.w = w; this.h = h; this.dpr = dpr;
+    this.cv.width = Math.round(w * dpr); this.cv.height = Math.round(h * dpr);
+    this.cv.style.width = w + 'px'; this.cv.style.height = h + 'px';
+    if (!this.fitted || !this.userMoved) this.fit(); else { this.ox += (w - pw) / 2; this.oy += (h - ph) / 2; this.render(); }
+  }
+  // forgatás: Rx(pitch)·Rz(yaw)
+  rot(p0) {
+    const p = this.vmap(p0);
+    const cy = Math.cos(this.yaw * D2R), sy = Math.sin(this.yaw * D2R), cp = Math.cos(this.pitch * D2R), sp = Math.sin(this.pitch * D2R);
+    const x1 = p[0] * cy - p[1] * sy, y1 = p[0] * sy + p[1] * cy, z1 = p[2];
+    const X = x1, Y = y1 * cp - z1 * sp, Z = y1 * sp + z1 * cp;
+    if (!this.roll) return [X, Y, Z];
+    const cr = Math.cos(this.roll * D2R), sr = Math.sin(this.roll * D2R);
+    return [X * cr - Y * sr, X * sr + Y * cr, Z];
+  }
+  proj(p) { const r = this.rot(p); return [this.ox + r[0] * this.k, this.oy - r[1] * this.k, r[2]]; }
+  // képernyőpont -> világ (a nézet síkjában, a nullponton át)
+  unproj(px, py) {
+    let X = (px - this.ox) / this.k, Y = (this.oy - py) / this.k; const Z = 0;
+    if (this.roll) { const cr = Math.cos(-this.roll * D2R), sr = Math.sin(-this.roll * D2R); [X, Y] = [X * cr - Y * sr, X * sr + Y * cr]; }
+    const cy = Math.cos(this.yaw * D2R), sy = Math.sin(this.yaw * D2R), cp = Math.cos(this.pitch * D2R), sp = Math.sin(this.pitch * D2R);
+    const y1 = Y * cp + Z * sp, z1 = -Y * sp + Z * cp;
+    return this.vunmap([X * cy + y1 * sy, -X * sy + y1 * cy, z1]);
+  }
+  fit() {
+    if (!this.w) return;
+    const r = this.res;
+    const b = r && r.bounds[this.frame === 'mach' ? 'mach' : this.frame === 'prog' ? 'prog' : 'part'];
+    let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+    const corners = b ? [[b.x0, b.y0, b.z0], [b.x1, b.y0, b.z0], [b.x0, b.y1, b.z0], [b.x1, b.y1, b.z0], [b.x0, b.y0, b.z1], [b.x1, b.y0, b.z1], [b.x0, b.y1, b.z1], [b.x1, b.y1, b.z1]] : [[-100, -100, -50], [100, 100, 50]];
+    if (this.frame !== 'mach') corners.push([0, 0, 0]);
+    for (const c of corners) { const q = this.rot(c); x0 = Math.min(x0, q[0]); x1 = Math.max(x1, q[0]); y0 = Math.min(y0, q[1]); y1 = Math.max(y1, q[1]); }
+    const bw = Math.max(x1 - x0, 10), bh = Math.max(y1 - y0, 10), pad = 0.1, rp = (this.app.shell && this.app.shell.cubeWidth()) || 8, top = 50;
+    const W = Math.max(20, this.w - rp), H = Math.max(20, this.h - top - 30);
+    this.k = Math.min(W / (bw * (1 + 2 * pad)), H / (bh * (1 + 2 * pad)));
+    const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
+    this.ox = W / 2 - cx * this.k; this.oy = top + H / 2 + cy * this.k;
+    this.fitted = !!b; this.userMoved = false;
+    this.render();
+  }
+  zoomAt(px, py, f) {
+    const nk = Math.min(Math.max(this.k * f, 0.005), 800); f = nk / this.k;
+    this.ox = px - (px - this.ox) * f; this.oy = py - (py - this.oy) * f; this.k = nk; this.userMoved = true; this.render();
+  }
+
+  bind() {
+    const cv = this.cv;
+    cv.addEventListener('contextmenu', e => e.preventDefault());
+    cv.addEventListener('wheel', e => { e.preventDefault(); const r = cv.getBoundingClientRect(); this.zoomAt(e.clientX - r.left, e.clientY - r.top, Math.pow(1.0015, -e.deltaY)); }, { passive: false });
+    cv.addEventListener('pointerdown', e => {
+      cv.setPointerCapture(e.pointerId); const r = cv.getBoundingClientRect();
+      this.pointers.set(e.pointerId, { x: e.clientX - r.left, y: e.clientY - r.top, sx: e.clientX - r.left, sy: e.clientY - r.top, moved: false, type: e.pointerType, btn: e.button, shift: e.shiftKey });
+      if (this.pointers.size === 2) { this.pinch = this.pinch0 = this.pinchInfo(); this.gest = null; }
+      clearTimeout(this.holdT);
+      if (e.pointerType === 'touch' && this.pointers.size === 1) {
+        const p = this.pointers.get(e.pointerId);
+        this.holdT = setTimeout(() => { if (!p.moved && this.pointers.size === 1 && this.pointers.has(e.pointerId)) { p.held = true; this.app.shell.simMenu(this, p.x, p.y, 22); } }, 520);
+      }
+    });
+    cv.addEventListener('pointermove', e => {
+      const p = this.pointers.get(e.pointerId); const r = cv.getBoundingClientRect();
+      const x = e.clientX - r.left, y = e.clientY - r.top;
+      if (!p) { const w = this.unproj(x, y); this.app.setMillCursor(w, this.preset !== 'iso'); return; }
+      if (this.pointers.size === 1) {
+        if (!p.moved && Math.hypot(x - p.sx, y - p.sy) > 6) p.moved = true;
+        if (p.moved) {
+          const orbit = (this.orbit && p.btn === 0 && !p.shift) || p.btn === 2 || (p.btn === 0 && p.shift && !this.orbit);
+          if (orbit) {
+            this.yaw += (x - p.x) * 0.4; this.pitch = Math.max(-180, Math.min(0, this.pitch + (y - p.y) * 0.4));
+            this.preset = 'free'; this.app.updateMillPresetUi && this.app.updateMillPresetUi();
+          } else { this.ox += x - p.x; this.oy += y - p.y; }
+          this.userMoved = true; this.render();
+        }
+        p.x = x; p.y = y;
+      } else if (this.pointers.size === 2) {
+        p.x = x; p.y = y; p.moved = true;
+        const n = this.pinchInfo(), o = this.pinch;
+        if (o && o.d > 0) {
+          const s = this.pinch0, dd = Math.abs(n.d - s.d), dm = Math.hypot(n.mx - s.mx, n.my - s.my);
+          if (!this.gest && Math.max(dd, dm) > 14) this.gest = dd > dm ? 'zoom' : 'orbit';
+          if (this.gest === 'zoom') { this.ox += n.mx - o.mx; this.oy += n.my - o.my; this.zoomAt(n.mx, n.my, n.d / o.d); }
+          else if (this.gest === 'orbit') { this.yaw += (n.mx - o.mx) * 0.4; this.pitch = Math.max(-180, Math.min(0, this.pitch + (n.my - o.my) * 0.4)); this.preset = 'free'; this.userMoved = true; this.app.updateMillPresetUi(); this.render(); }
+        }
+        this.pinch = n; for (const q of this.pointers.values()) q.moved = true;
+      }
+    });
+    const up = e => {
+      const p = this.pointers.get(e.pointerId); if (!p) return;
+      clearTimeout(this.holdT); this.pointers.delete(e.pointerId); if (this.pointers.size < 2) this.pinch = null;
+      if (p.held) return;
+      if (p.btn === 2 && !p.moved) { this.app.shell.simMenu(this, p.x, p.y, 12); return; }
+      if (!p.moved && this.pointers.size === 0 && p.btn === 0) {
+        const now = performance.now();
+        if (now - this.lastTap < 300 && Math.hypot(p.x - this.lastTapX, p.y - this.lastTapY) < 20) { this.lastTap = 0; const hit = this.app.mode === 'info' && this.nearest(p.x, p.y, p.type === 'touch' ? 22 : 12); if (hit) this.app.jumpToTrace('L', hit.i); else this.fit(); return; }
+        this.lastTap = now; this.lastTapX = p.x; this.lastTapY = p.y;
+        this.tap(p.x, p.y, p.type === 'touch' ? 22 : 12);
+      }
+    };
+    cv.addEventListener('pointerup', up);
+    cv.addEventListener('pointercancel', e => { this.pointers.delete(e.pointerId); this.pinch = null; });
+  }
+  pinchInfo() { const [a, b] = [...this.pointers.values()]; return { d: Math.hypot(a.x - b.x, a.y - b.y), mx: (a.x + b.x) / 2, my: (a.y + b.y) / 2 }; }
+
+  // ----- találat, befogás -----
+  *segsAll() { const r = this.res; if (!r) return; for (let i = 0; i < r.trace.length; i++) { const e = r.trace[i]; for (const s of e.segs) yield { i, e, s }; } }
+  nearest(px, py, tol) {
+    let best = null;
+    for (const { i, e, s } of this.segsAll()) {
+      const P = this.pts(s).map(q => this.proj(q));
+      for (let k = 0; k < P.length - 1; k++) {
+        const [x1, y1] = P[k], [x2, y2] = P[k + 1]; const dx = x2 - x1, dy = y2 - y1, L2 = dx * dx + dy * dy;
+        let u = L2 > 0 ? ((px - x1) * dx + (py - y1) * dy) / L2 : 0; u = Math.max(0, Math.min(1, u));
+        const d = Math.hypot(px - (x1 + u * dx), py - (y1 + u * dy));
+        if (d <= tol && (!best || d < best.d)) {
+          const A = this.pts(s)[k], B = this.pts(s)[k + 1];
+          best = { d, i, e, s, w: [A[0] + (B[0] - A[0]) * u, A[1] + (B[1] - A[1]) * u, A[2] + (B[2] - A[2]) * u], mi: k, mu: u };
+        }
+      }
+    }
+    return best;
+  }
+  snap(px, py, tol) {
+    if (this.frame !== 'mach') { const o = this.proj([0, 0, 0]); if (Math.hypot(px - o[0], py - o[1]) <= tol * 1.8) return { w: [0, 0, 0], label: 'nullpont' }; }
+    let best = null;
+    for (const { s } of this.segsAll()) {
+      const P = this.pts(s);
+      for (const q of [P[0], P[P.length - 1]]) { const o = this.proj(q); const d = Math.hypot(px - o[0], py - o[1]); if (d <= tol && (!best || d < best.d)) best = { d, w: q, label: 'végpont' }; }
+    }
+    if (best) return best;
+    const on = this.nearest(px, py, tol * 0.7);
+    if (on) return { w: on.w, label: 'pályán' };
+    return { w: this.unproj(px, py), label: this.preset === 'iso' || this.preset === 'free' ? 'szabad (nézet síkja)' : 'szabad' };
+  }
+  tap(px, py, tol) {
+    const mode = this.app.mode;
+    if (mode === 'measure') {
+      const s = this.snap(px, py, tol);
+      if (this.measure.length >= 2) this.measure = [];
+      this.measure.push(s); this.app.reportMillMeasure(this.measure, 'measure');
+    } else if (mode === 'zero') {
+      this.measure = [this.snap(px, py, tol)]; this.app.reportMillMeasure(this.measure, 'zero');
+    } else {
+      const h = this.nearest(px, py, tol);
+      if (h) { this.pick = { i: h.i, w: h.w, m: millSegPoint(h.s, (h.mi + h.mu) / (this.pts(h.s).length - 1)) }; this.app.onPathPick('L', h.i, this.pick.m); }
+      else { this.pick = null; this.app.onPathPick(null); }
+    }
+    this.render();
+  }
+  clearOverlays() { this.measure = []; this.pick = null; this.render(); }
+
+  // ----- rajz -----
+  render() { if (this.needs) return; this.needs = true; requestAnimationFrame(() => { this.needs = false; this.draw(); }); }
+  draw() {
+    if (!this.w || !this.app.isMill()) return;
+    const ctx = this.ctx, C = this.app.theme.colors, dpr = this.dpr;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const g = ctx.createLinearGradient(0, 0, 0, this.h); g.addColorStop(0, C.simBg1); g.addColorStop(1, C.simBg2);
+    ctx.fillStyle = g; ctx.fillRect(0, 0, this.w, this.h);
+    const r = this.res; const tl = this.app.timeline; const T = this.app.time; const view = this.app.settings.view;
+    if (this.mt && this.frame === 'part') this.drawStock(C);
+    if (!this.mt) this.drawMillStock(C, r);
+    // segédrács (bekapcsolható): a munkadarab-nullpont XY síkjában (esztergamarón a ZX síkban), a pálya körül
+    if (view.grid) {
+      let o = [0, 0, 0];
+      if (this.frame === 'mach' && r) { const z = r.zero && (r.zero.G54 || Object.values(r.zero)[0]); if (z && z.off) o = [z.off.x || 0, z.off.y || 0, z.off.z || 0]; }
+      const b = r && r.bounds[this.frame === 'mach' ? 'mach' : this.frame === 'prog' ? 'prog' : 'part'];
+      const mt = this.mt && this.frame === 'part';
+      // a sík két iránya: marón X–Y, esztergamarón (munkadarab) Z–X
+      const ia = mt ? 2 : 0, ib = mt ? 0 : 1;
+      const lo = b ? [b.x0, b.y0, b.z0] : [-100, -100, -100], hi = b ? [b.x1, b.y1, b.z1] : [100, 100, 100];
+      const sz = Math.max(hi[ia] - lo[ia], hi[ib] - lo[ib], 20), pad = sz * 0.6;
+      const range = { u0: Math.min(lo[ia] - o[ia], 0) - pad, u1: Math.max(hi[ia] - o[ia], 0) + pad, v0: Math.min(lo[ib] - o[ib], 0) - pad, v1: Math.max(hi[ib] - o[ib], 0) + pad };   // a nullponthoz képest
+      const step = gridStep(view.gridStep, this.k);
+      const P3 = (u, v) => { const p = o.slice(); p[ia] += u; p[ib] += v; return this.proj(p); };
+      if (drawGrid(ctx, { w: this.w, h: this.h, toScreen: P3, range, step, color: C.simText })) gridLabel(ctx, this.h, step, C.simText);
+    }
+    // tengelykereszt a nullpontban
+    if (this.frame !== 'mach') this.drawTriad([0, 0, 0], C, 'G54');
+    else if (r) for (const [k, z] of Object.entries(r.zero || {})) this.drawTriad([z.off.x, z.off.y, z.off.z], C, k);
+    if (!r) {
+      ctx.fillStyle = C.simText; ctx.globalAlpha = .6; ctx.font = '14px sans-serif'; ctx.fillText('Nyiss meg egy programot, vagy húzd ide a fájlt.', 16, this.h - 20); ctx.globalAlpha = 1;
+      return;
+    }
+    // csatornánként (esztergamarón: felső fej + alsó revolver)
+    for (const side of tl.sides) {
+    const ch = tl.ch[side]; this._res = ch.res; const st = stateAt(ch, T); const cur = st ? st.idx : -1;
+    const tr = ch.res.trace; const lowerCh = side === 'R';
+    if (lowerCh) { ctx.save(); ctx.globalAlpha = .85; }
+    const styles = { rapid: { c: C.rapid, w: 1, d: [6, 4] }, feed: { c: C.feed, w: 1.5, d: [] }, arc: { c: C.arc, w: 1.5, d: [] }, ref: { c: C.ref, w: 1, d: [2, 3] } };
+    const strokeSeg = (s, u0, u1) => {
+      const P = this.pts(s); const n = P.length - 1;
+      const a = u0 * n, b = u1 * n;
+      const at = t => { const i = Math.min(n - 1, Math.floor(t)); const f = t - i; const A = P[i], B = P[Math.min(n, i + 1)]; return [A[0] + (B[0] - A[0]) * f, A[1] + (B[1] - A[1]) * f, A[2] + (B[2] - A[2]) * f]; };
+      let q = this.proj(u0 === 0 ? P[0] : at(a)); ctx.moveTo(q[0], q[1]);
+      for (let i = Math.floor(a) + 1; i < b; i++) { q = this.proj(P[i]); ctx.lineTo(q[0], q[1]); }
+      q = this.proj(u1 === 1 ? P[n] : at(b)); ctx.lineTo(q[0], q[1]);
+    };
+    for (const ty of ['ref', 'rapid', 'feed', 'arc']) {
+      if (view.showFuture) {
+        ctx.save(); ctx.globalAlpha = .45; ctx.beginPath(); ctx.strokeStyle = C.future; ctx.lineWidth = 1; ctx.setLineDash(styles[ty].d);
+        for (let i = Math.max(cur, 0); i < tr.length; i++) tr[i].segs.forEach((s, k) => {
+          if (s.type !== ty) return;
+          if (i === cur && st) { if (k < st.segIdx) return; if (k === st.segIdx) { if (st.segU < 1) strokeSeg(s, st.segU, 1); return; } }
+          strokeSeg(s, 0, 1);
+        });
+        ctx.stroke(); ctx.restore();
+      }
+      ctx.beginPath(); ctx.strokeStyle = styles[ty].c; ctx.lineWidth = styles[ty].w; ctx.setLineDash(styles[ty].d);
+      for (let i = 0; i <= cur && i < tr.length; i++) tr[i].segs.forEach((s, k) => {
+        if (s.type !== ty) return;
+        if (i === cur && st) { if (k > st.segIdx) return; if (k === st.segIdx) { if (st.segU > 0) strokeSeg(s, 0, st.segU); return; } }
+        strokeSeg(s, 0, 1);
+      });
+      ctx.stroke();
+    }
+    ctx.setLineDash([]);
+    // kijelölt sor
+    const sel = side === 'L' ? this.app.selection.L : null;
+    if (sel) {
+      ctx.save(); ctx.strokeStyle = C.measure; ctx.lineWidth = 3.5; ctx.globalAlpha = .85; ctx.beginPath();
+      for (const i of sel.idxs) for (const s of tr[i].segs) strokeSeg(s, 0, 1);
+      ctx.stroke(); ctx.restore();
+      const e = tr[sel.idxs[0]];
+      if (e && e.m1) { const q = this.proj(this.toFrame(e.m1, e.wcs, e.sub)); this.dot(q[0], q[1], C.measure); this.box(this.app.millTechLines(e, e.m1), q[0], q[1], C, true); }
+    }
+    { // kontúr eltolás: kijelölt tartomány és az eltolt helyzet
+      const h = side === 'L' && this.app.cof && this.app.cof.highlight('L');
+      if (h) {
+        ctx.save(); ctx.strokeStyle = '#ff9800'; ctx.lineWidth = 4; ctx.globalAlpha = .9; ctx.beginPath();
+        for (const i of h.idxs) for (const s of tr[i].segs) strokeSeg(s, 0, 1);
+        ctx.stroke();
+        const dx = h.d.X || 0, dy = h.d.Y || 0, dz = h.d.Z || 0;
+        if ((dx || dy || dz) && !this.app.isMT()) {
+          ctx.strokeStyle = '#ffd54f'; ctx.lineWidth = 2; ctx.setLineDash([6, 4]); ctx.beginPath();
+          for (const i of h.idxs) for (const s of tr[i].segs) {
+            const P = this.pts(s); P.forEach((p, k) => { const q = this.proj([p[0] + dx, p[1] + dy, p[2] + dz]); if (k) ctx.lineTo(q[0], q[1]); else ctx.moveTo(q[0], q[1]); });
+          }
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+    }
+    if (this.pick && side === 'L') {
+      const e = tr[this.pick.i];
+      ctx.save(); ctx.strokeStyle = C.measure; ctx.lineWidth = 3; ctx.beginPath(); for (const s of e.segs) strokeSeg(s, 0, 1); ctx.stroke(); ctx.restore();
+      const q = this.proj(this.pick.w); this.dot(q[0], q[1], C.measure); this.box(this.app.millTechLines(e, this.pick.m), q[0], q[1], C, true);
+    }
+    // szerszám (a szerszámtábla szerinti átmérővel, hosszal és csúcs alakkal)
+    if (st && st.pos) {
+      const m = st.pos; const e = st.e;
+      const tip = this.proj(this.toFrame(m, e.wcs, e.sub));
+      const ti = this.app.toolInfo(e);
+      if (ti && ti.dia > 0) this.drawToolBody(m, e.wcs, ti, C, e.sub);
+      else {
+        const ax = ch.res.toolAxis ? ch.res.toolAxis(m) : { d: [0, 0, 1] };
+        const up = this.proj(this.toFrame({ ...m, x: m.x + 40 * ax.d[0], y: m.y + 40 * ax.d[1], z: m.z + 40 * ax.d[2] }, e.wcs, e.sub));
+        const L = Math.hypot(up[0] - tip[0], up[1] - tip[1]) || 1;
+        const ux = (up[0] - tip[0]) / L, uy = (up[1] - tip[1]) / L, len = 34, nx = -uy * 6, ny = ux * 6;
+        ctx.save(); ctx.strokeStyle = C.tool; ctx.fillStyle = C.tool; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(tip[0] + nx, tip[1] + ny); ctx.lineTo(tip[0] + nx + ux * len, tip[1] + ny + uy * len); ctx.lineTo(tip[0] - nx + ux * len, tip[1] - ny + uy * len); ctx.lineTo(tip[0] - nx, tip[1] - ny); ctx.closePath();
+        ctx.globalAlpha = .35; ctx.fill(); ctx.globalAlpha = 1; ctx.stroke(); ctx.restore();
+      }
+      ctx.save(); ctx.fillStyle = C.tool; ctx.beginPath(); ctx.arc(tip[0], tip[1], 2.5, 0, 7); ctx.fill(); ctx.restore();
+      if (view.showLabels) this.box(this.app.millTechLines(e, m, st), tip[0], tip[1], C, false);
+    }
+    if (lowerCh) ctx.restore();
+    }
+    this._res = null;
+    this.drawMeasure(C);
+    // fejléc
+    ctx.font = 'bold 12px sans-serif'; ctx.fillStyle = C.simText; ctx.globalAlpha = .8;
+    const fr = { part: this.mt ? 'munkadarab (C visszaforgatva)' : 'munkadarab (A/C visszaforgatva)', mach: 'gép koordináta', prog: 'program koordináta' }[this.frame];
+    const pn = (this.mtH ? MT_NAMES[this.preset] : null) || (PRESETS[this.preset] || { name: 'Szabad forgatás' }).name;
+    const base = this.preset === 'lathe' ? (this.mtH ? 0 : -90) : ((PRESETS[this.preset] || {}).roll || 0);
+    let dr = (((this.roll || 0) - base) % 360 + 540) % 360 - 180;
+    ctx.fillText(`${pn}${dr ? ` · elforgatva ${dr > 0 ? '⟲' : '⟳'}${Math.abs(dr)}°` : ''} · ${fr}${this.mt ? ' · X sugárban' : ''}`, 10, this.h - 10); ctx.globalAlpha = 1;
+    // riasztás
+    if (r.alarm) {
+      const t = `RIASZTÁS #3000=${r.alarm.code}${r.alarm.msg ? ' – ' + r.alarm.msg : ''}${r.alarm.prog ? ' (O' + String(r.alarm.prog).padStart(4, '0') + ')' : ''}`;
+      ctx.font = 'bold 13px sans-serif'; const w = Math.min(this.w - 16, ctx.measureText(t).width + 20);
+      const x = (this.w - w) / 2, y = this.h - 40;
+      ctx.fillStyle = 'rgba(200,0,0,.88)'; ctx.fillRect(x, y, w, 28); ctx.fillStyle = '#fff'; ctx.fillText(t, x + 10, y + 19, w - 20);
+    }
+  }
+  // A szerszám test: forgástest a gép Z tengelye mentén, a csúcstól felfelé.
+  // A vetülete a magasság-gyűrűk konvex burka (minden alak domború).
+  drawToolBody(m, wcs, ti, C, sub) {
+    const ctx = this.ctx; const R = ti.dia / 2; const L = ti.len;
+    const prof = toolProfile(ti);           // [[h, r], …] a csúcstól
+    const rings = prof.concat([[L, R]]);
+    const N = 40; const pts = []; const ringPts = [];
+    const ax = this.res && this.res.toolAxis ? this.res.toolAxis(m) : { d: [0, 0, 1], u: [1, 0, 0], v: [0, 1, 0] };
+    const at = (r, a, h) => { const cu = r * Math.cos(a), sv = r * Math.sin(a); return { ...m, x: m.x + cu * ax.u[0] + sv * ax.v[0] + h * ax.d[0], y: m.y + cu * ax.u[1] + sv * ax.v[1] + h * ax.d[1], z: m.z + cu * ax.u[2] + sv * ax.v[2] + h * ax.d[2] }; };
+    for (const [h, r] of rings) {
+      const ring = [];
+      for (let k = 0; k < N; k++) {
+        const a = k / N * Math.PI * 2;
+        const p = this.proj(this.toFrame(at(r, a, h), wcs, sub));
+        ring.push(p); pts.push(p);
+      }
+      ringPts.push(ring);
+    }
+    const hull = convexHull(pts);
+    ctx.save();
+    ctx.fillStyle = C.tool; ctx.strokeStyle = C.tool; ctx.lineWidth = 1.5;
+    ctx.globalAlpha = .22; ctx.beginPath(); hull.forEach((p, i) => i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])); ctx.closePath(); ctx.fill();
+    ctx.globalAlpha = .95; ctx.stroke();
+    // gyűrűk: a teljes átmérő kezdete és a szár teteje
+    ctx.globalAlpha = .55; ctx.lineWidth = 1;
+    const full = prof.findIndex(([, r]) => r >= R - 1e-9);
+    for (const ri of new Set([full >= 0 ? full : 0, rings.length - 1])) { const ring = ringPts[ri]; ctx.beginPath(); ring.forEach((p, i) => i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])); ctx.closePath(); ctx.stroke(); }
+    // tengely
+    const a0 = this.proj(this.toFrame(m, wcs, sub)), a1 = this.proj(this.toFrame(at(0, 0, L * 1.08), wcs, sub));
+    ctx.setLineDash([6, 3, 1, 3]); ctx.beginPath(); ctx.moveTo(a0[0], a0[1]); ctx.lineTo(a1[0], a1[1]); ctx.stroke();
+    ctx.restore();
+  }
+  // nyersdarab (esztergamaró): henger a Z tengely mentén, a G54 homloktól a tokmány felé
+  drawStock(C) {
+    const m = this.app.machine(); const D = parseFloat(m.mt && m.mt.stockD), L = parseFloat(m.mt && m.mt.stockL);
+    if (!(D > 0 && L > 0)) return;
+    const ctx = this.ctx, R = D / 2, N = 48;
+    const ring = z => { const P = []; for (let k = 0; k <= N; k++) { const a = k / N * Math.PI * 2; P.push(this.proj([R * Math.cos(a), R * Math.sin(a), z])); } return P; };
+    const z1 = parseFloat(m.mt.stockZ) || 0;
+    const A = ring(z1), B = ring(z1 - L);
+    ctx.save(); ctx.strokeStyle = C.simText; ctx.fillStyle = C.simText; ctx.lineWidth = 1;
+    const hull = convexHull(A.concat(B));
+    ctx.globalAlpha = .07; ctx.beginPath(); hull.forEach((p, i) => i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])); ctx.closePath(); ctx.fill();
+    ctx.globalAlpha = .35; ctx.setLineDash([4, 4]);
+    for (const P of [A, B]) { ctx.beginPath(); P.forEach((p, i) => i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])); ctx.stroke(); }
+    ctx.beginPath(); hull.forEach((p, i) => i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])); ctx.closePath(); ctx.stroke();
+    // furat
+    const Di = parseFloat(m.mt.stockDi);
+    if (Di > 0 && Di < D) {
+      const ringI = z => { const P = []; for (let k = 0; k <= N; k++) { const a = k / N * Math.PI * 2; P.push(this.proj([Di / 2 * Math.cos(a), Di / 2 * Math.sin(a), z])); } return P; };
+      ctx.globalAlpha = .5; for (const P of [ringI(z1), ringI(z1 - L)]) { ctx.beginPath(); P.forEach((p, i) => i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])); ctx.stroke(); }
+      ctx.globalAlpha = .35;
+    }
+    // forgástengely
+    ctx.setLineDash([12, 4, 2, 4]); const c0 = this.proj([0, 0, z1 + Math.max(10, L * 0.15)]), c1 = this.proj([0, 0, z1 - L * 1.1]);
+    ctx.beginPath(); ctx.moveTo(c0[0], c0[1]); ctx.lineTo(c1[0], c1[1]); ctx.stroke();
+    ctx.restore();
+  }
+  // maró nyersdarab: téglatest vagy függőleges henger, furattal (G54-hez képest; gépi nézetben a G54 eltolásával)
+  drawMillStock(C, r) {
+    const s = this.app.machine().mstock; if (!s || !s.shape || s.shape === 'none') return;
+    const H = +s.h, zt = +s.z || 0; if (!(H > 0)) return;
+    let off = [0, 0, 0];
+    if (this.frame === 'mach') { const z = r && r.zero && (r.zero.G54 || Object.values(r.zero)[0]); if (z && z.off) off = [z.off.x || 0, z.off.y || 0, z.off.z || 0]; }
+    const P = (x, y, z) => this.proj([x + off[0], y + off[1], z + off[2]]);
+    const N = 48; let outer, cx, cy;
+    if (s.shape === 'box') {
+      const x0 = Math.min(+s.x0, +s.x1), x1 = Math.max(+s.x0, +s.x1), y0 = Math.min(+s.y0, +s.y1), y1 = Math.max(+s.y0, +s.y1);
+      if (!(x1 > x0 && y1 > y0)) return;
+      outer = [[x0, y0], [x1, y0], [x1, y1], [x0, y1], [x0, y0]]; cx = (x0 + x1) / 2; cy = (y0 + y1) / 2;
+    } else {
+      const R = +s.d / 2; if (!(R > 0)) return; cx = +s.cx || 0; cy = +s.cy || 0;
+      outer = []; for (let k = 0; k <= N; k++) { const a = k / N * Math.PI * 2; outer.push([cx + R * Math.cos(a), cy + R * Math.sin(a)]); }
+    }
+    const top = outer.map(([x, y]) => P(x, y, zt)), bot = outer.map(([x, y]) => P(x, y, zt - H));
+    const ctx = this.ctx; ctx.save(); ctx.strokeStyle = C.simText; ctx.fillStyle = C.simText; ctx.lineWidth = 1;
+    const hull = convexHull(top.concat(bot));
+    ctx.globalAlpha = .08; ctx.beginPath(); hull.forEach((p, i) => i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])); ctx.closePath(); ctx.fill();
+    ctx.globalAlpha = .4; ctx.setLineDash([4, 4]);
+    for (const L of [top, bot]) { ctx.beginPath(); L.forEach((p, i) => i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])); ctx.stroke(); }
+    if (s.shape === 'box') for (let k = 0; k < 4; k++) { ctx.beginPath(); ctx.moveTo(top[k][0], top[k][1]); ctx.lineTo(bot[k][0], bot[k][1]); ctx.stroke(); }
+    else { ctx.beginPath(); hull.forEach((p, i) => i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])); ctx.closePath(); ctx.stroke(); }
+    // furat
+    const hd = +s.hd;
+    if (hd > 0) {
+      const hx = s.hx != null ? +s.hx : cx, hy = s.hy != null ? +s.hy : cy, R = hd / 2;
+      ctx.globalAlpha = .55; ctx.setLineDash([2, 3]);
+      for (const z of [zt, zt - H]) { ctx.beginPath(); for (let k = 0; k <= N; k++) { const a = k / N * Math.PI * 2, q = P(hx + R * Math.cos(a), hy + R * Math.sin(a), z); if (k) ctx.lineTo(q[0], q[1]); else ctx.moveTo(q[0], q[1]); } ctx.stroke(); }
+    }
+    ctx.restore();
+  }
+  drawTriad(o, C, label) {
+    const ctx = this.ctx; const p0 = this.proj(o); const L = 40 / this.k;
+    const ax = [[[o[0] + L, o[1], o[2]], '#ff5252', 'X'], [[o[0], o[1] + L, o[2]], '#69f0ae', 'Y'], [[o[0], o[1], o[2] + L], '#40c4ff', 'Z']];
+    ctx.save(); ctx.lineWidth = 1.5; ctx.font = '10px sans-serif';
+    for (const [p, c, n] of ax) { const q = this.proj(p); ctx.strokeStyle = c; ctx.fillStyle = c; ctx.beginPath(); ctx.moveTo(p0[0], p0[1]); ctx.lineTo(q[0], q[1]); ctx.stroke(); ctx.fillText(n, q[0] + 2, q[1] - 2); }
+    // nullpont jel
+    const R = 9; ctx.strokeStyle = C.measure; ctx.globalAlpha = .35; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(p0[0], p0[1], R + 4, 0, 7); ctx.stroke(); ctx.globalAlpha = 1;
+    ctx.strokeStyle = C.zero; ctx.fillStyle = C.zero; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.arc(p0[0], p0[1], R, 0, 7); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(p0[0], p0[1]); ctx.arc(p0[0], p0[1], R, -Math.PI / 2, 0); ctx.closePath(); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(p0[0], p0[1]); ctx.arc(p0[0], p0[1], R, Math.PI / 2, Math.PI); ctx.closePath(); ctx.fill();
+    ctx.font = 'bold 11px sans-serif'; ctx.fillText(label + '  X0 Y0 Z0', p0[0] + 14, p0[1] + 18);
+    ctx.restore();
+  }
+  dot(x, y, c) { const ctx = this.ctx; ctx.save(); ctx.fillStyle = c; ctx.strokeStyle = '#000'; ctx.beginPath(); ctx.arc(x, y, 4, 0, 7); ctx.fill(); ctx.stroke(); ctx.restore(); }
+  box(lines, x, y, C, alt) {
+    const ctx = this.ctx; ctx.save();
+    const small = this.w < 520; ctx.font = (small ? '10px ' : '11px ') + this.app.theme.font;
+    const lh = small ? 12 : 14, padX = small ? 4 : 6;
+    const w = Math.max(...lines.map(l => ctx.measureText(l).width)) + padX * 2, h = lines.length * lh + 8;
+    let bx = x + 18, by = alt ? y + 14 : y - h - 18;
+    bx = Math.max(4, Math.min(this.w - w - 46, bx)); by = Math.max(52, Math.min(this.h - h - 4, by));
+    ctx.globalAlpha = .92; ctx.fillStyle = C.boxBg; ctx.strokeStyle = alt ? C.measure : C.tool; ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(bx, by, w, h, 6); else ctx.rect(bx, by, w, h); ctx.fill(); ctx.stroke();
+    ctx.globalAlpha = .6; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(bx, by + (alt ? 0 : h)); ctx.stroke();
+    ctx.globalAlpha = 1; ctx.fillStyle = C.boxText; lines.forEach((l, i) => ctx.fillText(l, bx + padX, by + 4 + lh * (i + .8)));
+    ctx.restore();
+  }
+  drawMeasure(C) {
+    if (!this.measure.length) return;
+    const ctx = this.ctx; const P = this.measure.map(m => this.proj(m.w));
+    ctx.save(); ctx.strokeStyle = C.measure; ctx.lineWidth = 1.5;
+    if (this.app.mode === 'zero' && this.frame !== 'mach') { const o = this.proj([0, 0, 0]); ctx.setLineDash([5, 3]); ctx.beginPath(); ctx.moveTo(o[0], o[1]); ctx.lineTo(P[0][0], P[0][1]); ctx.stroke(); ctx.setLineDash([]); }
+    if (P.length === 2) { ctx.beginPath(); ctx.moveTo(P[0][0], P[0][1]); ctx.lineTo(P[1][0], P[1][1]); ctx.stroke(); }
+    ctx.restore();
+    for (const q of P) this.dot(q[0], q[1], C.measure);
+    const last = P[P.length - 1];
+    this.box(this.app.millMeasureLines(this.measure, this.app.mode), last[0], last[1], C, true);
+  }
+}
+
+// Szerszám csúcsprofil: [magasság a csúcstól, sugár] pontok a teljes átmérőig
+export function toolProfile(ti) {
+  const R = ti.dia / 2; const sh = ti.shape || 'flat'; const p = parseFloat(ti.param);
+  const out = [];
+  if (sh === 'ball') { for (let k = 0; k <= 8; k++) { const t = k / 8 * Math.PI / 2; out.push([R - R * Math.cos(t), R * Math.sin(t)]); } }
+  else if (sh === 'corner' && p > 0) { const rc = Math.min(p, R); out.push([0, R - rc]); for (let k = 1; k <= 6; k++) { const t = k / 6 * Math.PI / 2; out.push([rc - rc * Math.cos(t), R - rc + rc * Math.sin(t)]); } }
+  else if (sh === 'drill' || sh === 'chamfer') {
+    const ang = (p > 0 && p < 180 ? p : (sh === 'drill' ? 118 : 90)) * Math.PI / 180;
+    out.push([0, sh === 'chamfer' && ti.tipDia > 0 ? ti.tipDia / 2 : 0]); out.push([(R - (out[0][1])) / Math.tan(ang / 2), R]);
+  } else out.push([0, R]);
+  return out;
+}
+// csúcs és teljes átmérő közti magasság (fúró / letörő / gömb / sarokrádiusz)
+export function tipLength(ti) { const pr = toolProfile(ti); return pr[pr.length - 1][0]; }
+
+function convexHull(P) {
+  const pts = P.map(p => [p[0], p[1]]).sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+  if (pts.length < 3) return pts;
+  const cr = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
+  const lo = []; for (const p of pts) { while (lo.length >= 2 && cr(lo[lo.length - 2], lo[lo.length - 1], p) <= 0) lo.pop(); lo.push(p); }
+  const up = []; for (let i = pts.length - 1; i >= 0; i--) { const p = pts[i]; while (up.length >= 2 && cr(up[up.length - 2], up[up.length - 1], p) <= 0) up.pop(); up.push(p); }
+  up.pop(); lo.pop(); return lo.concat(up);
+}
+export { PRESETS as MILL_PRESETS, f3 };

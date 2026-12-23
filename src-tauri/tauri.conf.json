@@ -1,0 +1,23 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "ChipLine",
+  "version": "../package.json",
+  "identifier": "hu.pbalee.chipline",
+  "build": {
+    "frontendDist": "../www",
+    "beforeBuildCommand": "",
+    "beforeDevCommand": ""
+  },
+  "app": {
+    "withGlobalTauri": true,
+    "windows": [],
+    "security": { "csp": null }
+  },
+  "bundle": {
+    "active": false,
+    "icon": ["icons/icon.ico", "icons/icon.png"],
+    "copyright": "Copyright (c) 2026 pbalee – MIT",
+    "shortDescription": "CNC program szerkesztő és szerszámpálya-szimulátor",
+    "windows": { "webviewInstallMode": { "type": "downloadBootstrapper" } }
+  }
+}

@@ -1,0 +1,255 @@
+name: Build
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  desktop:
+    name: Asztali (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+      - name: Windows kompatibilis változat (Electron, saját böngészőmotorral – WebView2 nélküli gépekre)
+        if: runner.os == 'Windows'
+        run: npx electron-builder --win zip --publish never '-c.artifactName=ChipLine-${version}-kompatibilis.${ext}'
+      - name: Linux AppImage + Arch (pacman) csomag
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update && sudo apt-get install -y libarchive-tools rpm
+          npx electron-builder --linux AppImage pacman --publish never
+      - uses: actions/upload-artifact@v4
+        with:
+          name: electron-${{ runner.os }}
+          path: |
+            dist/*.exe
+            dist/*.zip
+            dist/*.AppImage
+            dist/*.pacman
+          if-no-files-found: error
+
+  web:
+    name: Webes változat (GitHub Pages)
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+      - name: Kitétel a gh-pages ágra (a www/ tartalma, előzmények nélkül)
+        run: |
+          cd www
+          touch .nojekyll
+          git init -q -b gh-pages
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -q -m "Webes változat: ${GITHUB_SHA::7}"
+          git push -q -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${GITHUB_REPOSITORY}.git" gh-pages
+
+  windows:
+    name: Windows (Tauri, WebView2)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            src-tauri/target
+          key: tauri-${{ runner.os }}-${{ hashFiles('src-tauri/Cargo.lock') }}
+          restore-keys: tauri-${{ runner.os }}-
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+      - name: Licencjegyzék (a befordított Rust-csomagokból)
+        run: node scripts/rust-notices.mjs
+      - name: Fordítás (egyetlen .exe, a felület benne van)
+        run: npx tauri build --no-bundle
+      - name: Csomagolás
+        shell: pwsh
+        run: |
+          $v = (Get-Content package.json | ConvertFrom-Json).version
+          $d = "pack/ChipLine"
+          New-Item -ItemType Directory -Force -Path $d | Out-Null
+          Copy-Item "src-tauri/target/release/chipline.exe" "$d/ChipLine.exe"
+          Copy-Item LICENSE "$d/LICENSE.txt"
+          Copy-Item THIRD-PARTY-NOTICES.md "$d/THIRD-PARTY-NOTICES.md"
+          Copy-Item THIRD-PARTY-WINDOWS.md "$d/THIRD-PARTY-WINDOWS.md"
+          Set-Content -Encoding utf8 "$d/OLVASS-EL.txt" "ChipLine $v - Windows`r`n`r`nInditas: ChipLine.exe (telepites nelkul fut).`r`nA programok es beallitasok az .exe melletti CNC-Editor mappaba kerulnek (ha a mappa irhato), kulonben a Dokumentumok\CNC-Editor mappaba.`r`nA program a Windows beepitett WebView2 motorjat hasznalja (Windows 10/11 resze).`r`nLicenc: MIT - LICENSE.txt; kulso komponensek: THIRD-PARTY-*.md"
+          New-Item -ItemType Directory -Force -Path dist | Out-Null
+          Copy-Item "$d/ChipLine.exe" "dist/ChipLine-$v-win-x64.exe"
+          Compress-Archive -Path $d -DestinationPath "dist/ChipLine-$v-win-x64.zip" -CompressionLevel Optimal
+          Get-ChildItem dist
+      - uses: actions/upload-artifact@v4
+        with:
+          name: desktop-Windows
+          path: |
+            dist/*.exe
+            dist/*.zip
+          if-no-files-found: error
+
+  android:
+    name: Android APK
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: gradle
+      - name: Maven Central tükör (a központi tároló gyakran 429-cel elutasítja a GitHub-futtatókat)
+        run: |
+          mkdir -p ~/.gradle/init.d
+          cat > ~/.gradle/init.d/tukor.gradle <<'GRADLE'
+          def TUKOR = 'https://maven-central.storage-download.googleapis.com/maven2/'
+          settingsEvaluated { st -> st.pluginManagement.repositories { maven { url = uri(TUKOR) } } }
+          allprojects {
+            buildscript { repositories { maven { url = uri(TUKOR) } } }
+            repositories { maven { url = uri(TUKOR) } }
+          }
+          GRADLE
+      - name: Android SDK (a futtatón előtelepítve)
+        run: |
+          echo "ANDROID_HOME=$ANDROID_HOME"
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+      - run: npm ci
+      - run: npm run build
+      - run: npx cap sync android
+      - name: Android licencjegyzék (a ténylegesen feloldott Gradle-függőségekből)
+        run: |
+          mkdir -p build
+          # a Maven-tároló néha túlterhelt (429) – több próbálkozás
+          for i in 1 2 3 4; do
+            (cd android && chmod +x gradlew && ./gradlew :app:dependencies --configuration debugRuntimeClasspath -q --no-daemon) > build/android-deps.txt && break
+            echo "Gradle próbálkozás $i sikertelen, újra 30 mp múlva…"; sleep 30
+          done
+          grep -q -- '--- ' build/android-deps.txt
+          node scripts/android-notices.mjs build/android-deps.txt
+      - name: Aláíró kulcs (ha a titok be van állítva)
+        env:
+          ANDROID_SIGNING: ${{ secrets.ANDROID_SIGNING }}
+        run: |
+          if [ -n "$ANDROID_SIGNING" ]; then
+            mkdir -p "$RUNNER_TEMP/ks"
+            printf '%s' "${ANDROID_SIGNING#*|}" | base64 -d > "$RUNNER_TEMP/ks/chipline.p12"
+            echo "::add-mask::${ANDROID_SIGNING%%|*}"
+            echo "CHIPLINE_KS_FILE=$RUNNER_TEMP/ks/chipline.p12" >> "$GITHUB_ENV"
+            echo "CHIPLINE_KS_PASS=${ANDROID_SIGNING%%|*}" >> "$GITHUB_ENV"
+            echo "Saját aláíró kulccsal fordul."
+          else
+            echo "Nincs ANDROID_SIGNING titok – alapértelmezett debug kulcs."
+          fi
+      - name: APK fordítása
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          for i in 1 2 3; do ./gradlew assembleDebug --no-daemon && break; [ $i = 3 ] && exit 1; echo "Újrapróbálás 30 mp múlva…"; sleep 30; done
+          rm -rf "$RUNNER_TEMP/ks"
+      - name: Átnevezés
+        run: |
+          VER=$(node -p "require('./package.json').version")
+          mkdir -p out && cp android/app/build/outputs/apk/debug/app-debug.apk "out/ChipLine-${VER}-android.apk"
+      - name: APK beírása a repó apk/ mappájába (telefonról is letölthető)
+        if: github.ref == 'refs/heads/main'
+        run: |
+          VER=$(node -p "require('./package.json').version")
+          mkdir -p apk
+          rm -f apk/*.apk
+          cp android/app/build/outputs/apk/debug/app-debug.apk apk/ChipLine.apk
+          echo "Verzió: ${VER} · commit: ${GITHUB_SHA::7} · $(date -u '+%Y-%m-%d %H:%M UTC')" > apk/VERZIO.txt
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add apk THIRD-PARTY-ANDROID.md
+          git commit -m "APK frissítés ${VER} (${GITHUB_SHA::7}) [skip ci]" || exit 0
+          for i in 1 2 3; do git pull --rebase origin main && git push origin HEAD:main && break; sleep 5; done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android-apk
+          path: out/*.apk
+          if-no-files-found: error
+
+  release:
+    name: Kiadás (állandó letöltő linkek)
+    if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v')
+    needs: [desktop, windows, android]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: art
+          merge-multiple: true
+      - name: Állandó fájlnevek
+        run: |
+          mkdir -p rel
+          cp art/*.exe      rel/ChipLine-Windows.exe
+          cp art/*win*.zip  rel/ChipLine-Windows.zip
+          cp art/*.pacman   rel/ChipLine-Arch.pacman
+          cp art/*.AppImage rel/ChipLine-Linux.AppImage
+          cp art/*.apk      rel/ChipLine-Android.apk
+          # kompatibilis Windows-változat: egy rendezett mappába csomagolva
+          mkdir -p k/"ChipLine (kompatibilis)"
+          unzip -q art/*kompatibilis.zip -d k/"ChipLine (kompatibilis)"
+          printf 'ChipLine - kompatibilis Windows-valtozat\r\n\r\nInditas: ChipLine.exe (telepites nelkul fut).\r\nEz a valtozat a sajat beepitett bongeszomotorjaval fut, ezert nagyobb, de minden Windows 10/11 gepen elindul (WebView2 nelkul is).\r\nUgyanazt a CNC-Editor mappat hasznalja, mint a kis valtozat.\r\n' > k/"ChipLine (kompatibilis)"/OLVASS-EL.txt
+          (cd k && zip -qr -9 ../rel/ChipLine-Windows-kompatibilis.zip "ChipLine (kompatibilis)")
+          ls -la rel
+      - name: "„legujabb” címke a mostani commitra"
+        if: github.ref == 'refs/heads/main'
+        run: |
+          git tag -f legujabb
+          git push -f origin refs/tags/legujabb
+      - name: Legújabb kiadás frissítése
+        if: github.ref == 'refs/heads/main'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: legujabb
+          name: Legújabb fordítás
+          body: |
+            Mindig a main ág legutolsó fordítása. Közvetlen linkek:
+            - Windows (egyetlen kis .exe, telepítés nélkül, azonnal indul): ChipLine-Windows.exe
+            - Windows (zip: rendezett mappa az .exe-vel és a licencekkel): ChipLine-Windows.zip
+            - Windows kompatibilis (WebView2 nélküli gépekre, nagyobb): ChipLine-Windows-kompatibilis.zip
+            - Arch Linux: ChipLine-Arch.pacman  →  sudo pacman -U ChipLine-Arch.pacman
+            - Más Linux: ChipLine-Linux.AppImage
+            - Android: ChipLine-Android.apk
+            Commit: ${{ github.sha }}
+          files: rel/*
+          make_latest: true
+      - name: Verziós kiadás (v* címke esetén)
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: rel/*
+          generate_release_notes: true

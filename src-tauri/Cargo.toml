@@ -1,0 +1,28 @@
+[package]
+name = "chipline"
+version = "0.1.0"
+description = "ChipLine – Windows (WebView2)"
+authors = ["pbalee"]
+license = "MIT"
+edition = "2021"
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+tauri-plugin-dialog = "2"
+serde_json = "1"
+dunce = "1"
+dirs = "6"
+
+[target.'cfg(windows)'.dependencies]
+wry = "0.58"
+windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_UI_WindowsAndMessaging"] }
+
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
+strip = true
+panic = "abort"

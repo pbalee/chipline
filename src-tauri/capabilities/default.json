@@ -1,0 +1,7 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "default",
+  "description": "A fő ablak: csak eseményfigyelés (fájlbehúzás, bezárás). Fájlműveletek kizárólag a program saját, ellenőrzött parancsain át.",
+  "windows": ["main"],
+  "permissions": ["core:event:default"]
+}
