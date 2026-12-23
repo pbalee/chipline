@@ -33,7 +33,7 @@ const SIDE_HU = { L: 'Bal', R: 'Jobb' };
 // program címke: szám → O0012, név → <O77>
 const progLabel = n => (typeof n === 'string' ? `<${n}>` : 'O' + String(n).padStart(4, '0'));
 const refKeyOf = r => (r && (r.path || r.uri || (r.tree && r.tree + '|' + r.path))) || null;
-const VERSION = '0.6.0';
+const VERSION = '0.6.1';
 
 class App {
   constructor() {
@@ -312,8 +312,13 @@ class App {
     m.viewRot = 90; const b = v.M[1]; m.viewRot = r0; if (t0) m.viewTilt = t0;
     return b > 0 ? 90 : 270;
   }
-  setLatheView(k) {
+  // a gép alapnézete: amit utoljára síkbeli nézetnek választott; két revolveres gépnél magától a függőleges, akkor is, ha csak az egyik oldal látszik
+  homeView() { const m = this.machine(); return m.homeView || (m.sides === 'dual' || m.turrets === 2 ? 'v' : m.orient === 'h' ? 'h' : 'v'); }
+  // auto: a program vált (3D-ből vissza, oldalváltás), nem a felhasználó választott új alapnézetet
+  setLatheView(k, auto = false) {
     const m = this.machine(), dual = m.sides === 'dual';
+    if (k === 'home') { k = this.homeView(); auto = true; }
+    if (!auto && (k === 'h' || k === 'v')) m.homeView = k; else if (!m.homeView) m.homeView = this.homeView();
     delete m.viewTilt; m.viewRot = 0;
     if (dual) m.orient = 'v';
     if (k === 'v') { if (!dual) m.orient = 'v'; }
@@ -329,7 +334,7 @@ class App {
     const was = this.latheNamed();
     m.sides = sides; m.turrets = turrets;
     if (sides !== 'dual' && !m.orient) m.orient = 'h';
-    this.setLatheView(was || (sides === 'dual' ? 'v' : 'h'));
+    this.setLatheView(was || 'home', true);
     this.saveSettings();
     this.status(turrets === 1 ? 'Egy revolveres (sima) eszterga' : sides === 'dual' ? 'Két revolver' : sides === 'L' ? 'Két revolverből csak a bal' : 'Két revolverből csak a jobb');
   }
@@ -2071,7 +2076,7 @@ class App {
       return;
     }
     { const v = E.mSides.value; m.sides = v === 'dual' ? 'dual' : v.slice(1); m.turrets = v[0] === 'S' ? 1 : 2; }
-    if (E.mOrient) m.orient = E.mOrient.value;
+    if (E.mOrient) m.orient = m.homeView = E.mOrient.value;
     if (E.stOn) { const nv = n => { const v = parseFloat(String(E[n].value).replace(',', '.')); return isFinite(v) ? v : 0; }; m.stock = { on: E.stOn.checked, d: nv('stD'), l: nv('stL'), di: nv('stDi'), z: nv('stZ') }; }
     const ref = (x, z) => { const a = parseFloat(E[x].value), b = parseFloat(E[z].value); return isFinite(a) && isFinite(b) ? { x: a, z: b } : null; };
     m.refL = ref('refLx', 'refLz'); m.refR = ref('refRx', 'refRz');

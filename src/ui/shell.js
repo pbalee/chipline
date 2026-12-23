@@ -59,7 +59,9 @@ export class Shell {
     $('#btnSync').onclick = () => this.flip('showSync');
     $('#btnRotL').onclick = () => this.roll(-90);
     $('#btnRotR').onclick = () => this.roll(90);
-    $('#btnIso').onclick = () => this.setView(this.isFlat() ? 'iso' : 'h');
+    // a fülek sávja a lejátszócsík tetejéhez igazodik, akkor is, ha az később nő meg (szerszámnév, elforgatás)
+    new ResizeObserver(() => this.dockPos()).observe($('.transport'));
+    $('#btnIso').onclick = () => this.setView(this.isFlat() ? 'iso' : 'home');
     $('#btnSpeed').onclick = e => this.popup(e.currentTarget, this.speedItems(), { up: true });
     // alsó panel
     const T = [['block', 'Mondat'], ['tools', 'Szerszámok'], ['macro', 'Makrók'], ['sub', 'Alprogramok'], ['warn', 'Jelzések']];
@@ -319,9 +321,8 @@ export class Shell {
   setMillView(k) { const A = this.app; A.mview.setPreset(k); A.machine().viewPreset = k; this.updateCube(); this.save(); }
   setView(k) {
     const A = this.app;
-    if (A.isMill()) return this.setMillView(k === 'h' ? (A.isMT() ? 'lathe' : 'top') : k);
-    // két revolvernél a síkbeli alapnézet a függőleges
-    A.setLatheView(k === 'h' && A.activeSides().length === 2 && A.latheNamed() !== 'v' && A.machine().viewTilt ? 'v' : k);
+    if (A.isMill()) return this.setMillView(k === 'h' || k === 'home' ? (A.isMT() ? 'lathe' : 'top') : k);
+    A.setLatheView(k);   // 'home': a gép síkbeli alapnézete
   }
   roll(d) {
     const A = this.app, m = A.machine();
@@ -340,7 +341,7 @@ export class Shell {
     // lap: felirat, kifelé mutató irány, a felirat jobbra és felfelé iránya, a kattintás nézete
     const F = mill
       ? [[lb.top, z, x, y, 'top'], [lb.bottom, neg(z), x, neg(y), 'bottom'], [lb.front, neg(y), x, z, 'front'], [lb.back, y, neg(x), z, 'back'], [lb.side, x, y, z, 'side'], [lb.left, neg(x), neg(y), z, 'left']]
-      : [['Elöl', y, z, x, 'h'], ['Hátul', neg(y), neg(z), x, 'back'], ['Homlok', z, neg(y), x, 'face'], ['Tokmány', neg(z), y, x, 'chuck'], ['Felül', x, z, neg(y), 'top'], ['Alul', neg(x), z, y, 'bottom']];
+      : [['Elöl', y, z, x, 'home'], ['Hátul', neg(y), neg(z), x, 'back'], ['Homlok', z, neg(y), x, 'face'], ['Tokmány', neg(z), y, x, 'chuck'], ['Felül', x, z, neg(y), 'top'], ['Alul', neg(x), z, y, 'bottom']];
     // a felirat mindig olvasható irányban álljon
     for (const q of F) for (let i = 0; i < 3; i++) { const [, , u, v] = q, best = Math.max(u[0], -u[0], v[0], -v[0]); if (u[0] >= best - 1e-6) break; q[2] = v; q[3] = neg(u); }
     const f = v => v.toFixed(3), pt = (n, u, v, i, j) => f(n[0] + i * u[0] + j * v[0]) + ' ' + f(n[1] + i * u[1] + j * v[1]);
