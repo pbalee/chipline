@@ -478,3 +478,32 @@ M30
   assert.equal(simulateStock([{ side: 'L', trace: a.trace, t0: tl.ch.L.t0 }, { side: 'R', trace: b.trace, t0: tl.ch.R.t0 }], st).hits.length, 0);
   console.log('OK – nyersdarab a megjegyzésből, beállítások átvétele, szinkron-jelölések');
 }
+// ---------- ChipLine: riasztás (#3000) és megállás-próba, kitalált programokkal ----------
+{
+  const { checkStops, scanStops, pickVar, describeStop } = await import('../src/cnc/stopcheck.js');
+  const sub = (cnt, lim, extra = '') => `O900\n#${cnt}=#${cnt}+1\nIF[#${cnt}EQ${lim}]GOTO10\n${extra}M99\nN10\nM5\n#${cnt}=0\n#3000=1(CSERE)\nM99`;
+  const main = (sync, x) => `O1\nIF[#120EQ1]THEN#530=901\nIF[#120EQ2]THEN#530=902\nM98P900\n${sync}\nT0101\nG0X${x}Z2.\nG97S500M3\nG1Z-50.F0.2\nM530\nM99`;
+  const ch = (l, r, sl, sr) => ({ L: { text: main(l, 100), subs: new Map([[900, sl]]), opts: { ref: { x: 300, z: 200 }, vars: {} } }, R: { text: main(r, 80), subs: new Map([[900, sr]]), opts: { ref: { x: 300, z: 200 }, vars: {} } } });
+  // a számláló után nincs szinkron: a másik oldal tovább forgácsol
+  let r = checkStops(ch('', '', sub(510, 5), sub(511, 8)));
+  assert.equal(r.level, 'bad'); assert.deepEqual(r.cases.map(c => c.kind), ['cutting', 'cutting', 'both']); assert.equal(r.cases[0].side, 'R'); assert.equal(r.cases[0].ts[0].start, 4);
+  assert.ok(describeStop(r.cases[0].tl).some(q => q.bad && q.s === 'R'));
+  // szinkron a számláló után: a másik ott vár
+  r = checkStops(ch('M520', 'M520', sub(510, 5), sub(511, 8)));
+  assert.equal(r.level, 'ok'); assert.deepEqual(r.cases.map(c => c.kind), ['waits', 'waits', 'both']);
+  // a kiálló oldal a riasztás előtt más szinkronkódra vár
+  r = checkStops(ch('M520', 'M520', sub(510, 5).replace('M5\n', 'M540\n'), sub(511, 8)));
+  assert.equal(r.cases[0].kind, 'locked'); assert.equal(r.cases[0].pass.side, 'R'); assert.equal(r.cases[1].kind, 'waits');
+  // vizsgálja, de nem növeli: beragad; és növeli, de nem vizsgálja
+  const s1 = 'O900\nIF[#120EQ1]GOTO1\nIF[#120EQ2]GOTO2\nN1\n#510=#510+1\nIF[#510GE5]GOTO10\nIF[#511EQ7]GOTO20\nM99\nN2\n#511=#511+1\nM99\nN10\n#510=0\n#3000=1(A)\nN20\n#3000=1(B)';
+  const one = { L: { text: main('', 90), subs: new Map([[900, s1]]), opts: { ref: { x: 300, z: 200 }, vars: {} } } };
+  assert.deepEqual(pickVar([scanStops(one.L.text, one.L.subs)]), { n: 120, values: [1, 2] });
+  const a = checkStops(one, { n: 120, v: 1 }), b = checkStops(one, { n: 120, v: 2 });
+  assert.deepEqual(a.cases.map(c => [c.ts[0].n, c.stuck]), [[510, false], [511, true]]); assert.deepEqual(a.notes, [{ side: 'L', n: 511, kind: 'uncounted' }]);
+  assert.equal(b.cases.length, 0); assert.deepEqual(b.notes, [{ side: 'L', n: 511, kind: 'unchecked' }]);
+  // a riasztás megállítja a szimulációt, a szimuláció vége a riasztás
+  const x = interpret('O1\nG0X50.Z5.\n#3000=7(HIBA)\nG1Z-10.F0.2\nM30', { ref: { x: 300, z: 200 } });
+  assert.equal(x.alarm.code, 7); assert.ok(x.warnings.some(w => /HIBA/.test(w.msg)) && x.trace.every(e => e.motion !== 1 || !e.segs.length));
+  assert.ok(buildTimeline({ L: x }).stop.alarms.L);
+  console.log('OK – riasztás és megállás-próba');
+}

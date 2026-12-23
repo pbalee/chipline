@@ -2,14 +2,19 @@
 import { segPoint } from './interp.js';
 
 // chans: { L: interpretResult|null, R: interpretResult|null }
-export function buildTimeline(chans) {
+// Ha valamelyik oldal riasztással (#3000) kiáll, vagy o.strict, a szinkron szigorú: eltérő vagy pár nélküli kódnál
+// az oldal ott marad, ahogy a gépen. Különben az eltérést csak jelzi és továbbmegy, hogy a pálya végig látszódjon.
+// o.loose: eltérő kódok átengedése, de a riasztással megállt oldalra a másik vár.
+export function buildTimeline(chans, o = {}) {
   const sides = ['L', 'R'].filter(s => chans[s]);
   const dual = sides.length === 2;
-  const tl = { sides, dual, ch: {}, syncs: [], warnings: [], total: 0 };
+  const strict = dual && (o.strict || sides.some(s => chans[s].alarm));
+  const tl = { sides, dual, ch: {}, syncs: [], warnings: [], total: 0, stop: null };
+  const held = {};   // oldal -> { code, line, prog, idx }: ennél a szinkronkódnál ragadt
   for (const s of sides) {
     const n = chans[s].trace.length;
     // az előző összefűzés jelölései ne maradjanak meg (pl. amikor előbb csak az egyik oldal volt nyitva)
-    for (const e of chans[s].trace) if (e.sync != null) { delete e.syncSkipped; delete e.syncOrphan; delete e.syncMismatch; }
+    for (const e of chans[s].trace) if (e.sync != null) { delete e.syncHeld; delete e.syncSkipped; delete e.syncOrphan; delete e.syncMismatch; }
     tl.ch[s] = { res: chans[s], t0: new Float64Array(n), t1: new Float64Array(n), wait: new Float64Array(n), pos: 0, time: 0 };
   }
   // egy csatorna léptetése a következő szinkronkódig (azt is beleértve, várakozás nélkül)
@@ -35,6 +40,10 @@ export function buildTimeline(chans) {
       const eL = advance('L');
       const eR = advance('R');
       if (!eL && !eR) break;
+      if (strict && !(eL && eR && (o.loose || eL.sync === eR.sync))) {
+        for (const [s, e] of [['L', eL], ['R', eR]]) if (e) { e.syncHeld = true; held[s] = { code: e.sync, line: e.line, prog: e.prog, idx: tl.ch[s].pos }; }
+        break;
+      }
       if (eL && eR) {
         if (eL.sync !== eR.sync) {
           tl.warnings.push({ msg: `Szinkron eltérés: bal M${eL.sync} (sor ${eL.line + 1}) ↔ jobb M${eR.sync} (sor ${eR.line + 1})`, lineL: eL.line, lineR: eR.line });
@@ -56,12 +65,35 @@ export function buildTimeline(chans) {
     }
   }
   for (const s of sides) tl.total = Math.max(tl.total, tl.ch[s].time);
+  // az elakadt oldal hátralévő mondatai nem futnak le
+  for (const s of Object.keys(held)) {
+    const c = tl.ch[s]; c.res = { ...c.res, trace: c.res.trace.slice(0, held[s].idx + 1), alarm: null };
+    for (let i = held[s].idx + 1; i < c.t0.length; i++) c.t0[i] = c.t1[i] = Infinity;
+  }
+  const alarms = {};
+  for (const s of sides) { const r = tl.ch[s].res; if (r.alarm) alarms[s] = { ...r.alarm, t: tl.ch[s].time }; }
+  if (Object.keys(alarms).length || Object.keys(held).length) {
+    const from = Object.keys(alarms).length ? Math.min(...Object.values(alarms).map(a => a.t)) : Infinity;
+    // mit csinál a másik oldal az első riasztás után: forgácsolás (s), és visszatért-e a főprogramba
+    const after = {};
+    for (const s of sides) {
+      const c = tl.ch[s]; let cut = 0, main = false, tool = null;
+      c.res.trace.forEach((e, i) => {
+        if (c.t1[i] <= from + 1e-9 && !(c.t0[i] >= from - 1e-9)) return;
+        if (e.prog === 0 && c.t0[i] >= from - 1e-9 && i && !e.alarm) main = true;
+        let t = c.t0[i] + e.dur - e.segs.reduce((a, q) => a + q.dur, 0);
+        for (const q of e.segs) { const t2 = t + q.dur; if (q.type !== 'rapid' && q.type !== 'ref' && t2 > from + 1e-9) { cut += t2 - Math.max(t, from); tool = e.tool || tool; } t = t2; }
+      });
+      after[s] = { cut, main, tool, end: !alarms[s] && !held[s] };
+    }
+    tl.stop = { t: tl.total, from, alarms, held, after };
+  }
   return tl;
 }
 
 // Bináris keresés: az a bejegyzés, amelyik T-ben aktív
 export function indexAt(ch, T) {
-  const t1 = ch.t1, n = t1.length;
+  const t1 = ch.t1, n = ch.res.trace.length;
   if (!n) return -1;
   let lo = 0, hi = n - 1;
   while (lo < hi) {

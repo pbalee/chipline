@@ -95,6 +95,7 @@ export function interpret(text, opts = {}) {
   const loopStack = [];
   let steps = 0;
   let ended = false;
+  let alarm = null;   // #3000 = n (üzenet): a gép riasztással kiáll
 
   // Fő program kezdete: az első O utáni sor vagy 0
   const firstProg = [...progStarts.entries()].sort((a, b) => a[1] - b[1])[0];
@@ -312,6 +313,13 @@ export function interpret(text, opts = {}) {
     return false;
   };
 
+  const raise = (code, p, me) => {
+    alarm = me.alarm = { code, msg: p.comment || '', line: p.line, prog };
+    const at = prog === 0 ? p.line : callStack[0]?.callLine ?? p.line;
+    warn(at, `Riasztás, a gép kiáll: #3000=${code ?? ''}${p.comment ? ` (${p.comment})` : ''}${prog ? `, O${String(prog).padStart(4, '0')} ${p.line + 1}. sor` : ''}`, 'error');
+    ended = true;
+  };
+
   while (!ended) {
     if (pc >= lines.length) {
       if (callStack.length) { const f = callStack.pop(); ({ lines, pc, prog } = f); vars.localStack.length > f.localDepth && (vars.localStack.length = f.localDepth); continue; }
@@ -343,7 +351,7 @@ export function interpret(text, opts = {}) {
       try {
         if (s.type === 'assign') {
           const n = Math.round(ev(s.target)), v = ev(s.value);
-          vars.set(n, v); noteAssign(n, v, p, me);
+          if (n === 3000) raise(v, p, me); else { vars.set(n, v); noteAssign(n, v, p, me); }
         } else if (s.type === 'goto' || (s.type === 'if-goto' && (me.cond = !!ev(s.cond)))) {
           const n = Math.round(ev(s.target));
           let idx = -1;
@@ -352,7 +360,7 @@ export function interpret(text, opts = {}) {
           if (idx < 0) { warn(p.line, `GOTO ${n}: nincs ilyen N szám`, 'error'); ended = true; }
           else pc = idx;
         } else if (s.type === 'if-then') {
-          if ((me.cond = !!ev(s.cond)) && s.then && s.then.type === 'assign') { const n = Math.round(ev(s.then.target)), v = ev(s.then.value); vars.set(n, v); noteAssign(n, v, p, me); }
+          if ((me.cond = !!ev(s.cond)) && s.then && s.then.type === 'assign') { const n = Math.round(ev(s.then.target)), v = ev(s.then.value); if (n === 3000) raise(v, p, me); else { vars.set(n, v); noteAssign(n, v, p, me); } }
         } else if (s.type === 'while') {
           if ((me.cond = !!ev(s.cond))) {
             if (!loopStack.length || loopStack[loopStack.length - 1].pc !== curPc) loopStack.push({ id: s.id, pc: curPc, lines });
@@ -616,7 +624,7 @@ export function interpret(text, opts = {}) {
   for (const m of text.matchAll(/#\s*(\d+)/g)) usedVars.add(parseInt(m[1], 10));
   for (const n of assignLog.keys()) usedVars.add(n);
   const subsCalled = [...new Set(trace.filter(e => e.subCall != null).map(e => e.subCall))];
-  return { trace, warnings, totalTime: t, bounds, fullBounds, zero, initialVars, usedVars: [...usedVars].sort((a, b) => a - b), subsCalled, subsMissing: [...subsMissing], lineFirst, syncLines, parsed, hasRef: !!ref, startPos: ref };
+  return { trace, warnings, alarm, endVars: Object.fromEntries(vars.common), totalTime: t, bounds, fullBounds, zero, initialVars, usedVars: [...usedVars].sort((a, b) => a - b), subsCalled, subsMissing: [...subsMissing], lineFirst, syncLines, parsed, hasRef: !!ref, startPos: ref };
 }
 
 function growBounds(b, s) {
