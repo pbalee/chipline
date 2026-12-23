@@ -559,9 +559,9 @@ export class SimView {
     ctx.stroke();
     const dr = (h.d.X || 0) / 2, dz = h.d.Z || 0;
     if (dr || dz) {
-      const mv = p => p && { r: p.r + dr, z: p.z + dz };
       ctx.strokeStyle = '#ffd54f'; ctx.lineWidth = 2; ctx.setLineDash([6, 4]); ctx.beginPath();
-      for (const i of h.idxs) for (const sg of tr[i].segs) this.strokeSeg(side, { ...sg, from: mv(sg.from), to: mv(sg.to), c: mv(sg.c) }, 0, 1);
+      for (let k = 1; k <= (h.n || 1); k++) { const mv = p => p && { r: p.r + dr * k, z: p.z + dz * k };
+      for (const i of h.idxs) for (const sg of tr[i].segs) this.strokeSeg(side, { ...sg, from: mv(sg.from), to: mv(sg.to), c: mv(sg.c) }, 0, 1); }
       ctx.stroke();
     }
     ctx.restore();

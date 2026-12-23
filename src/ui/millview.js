@@ -301,8 +301,8 @@ export class MillView {
         const dx = h.d.X || 0, dy = h.d.Y || 0, dz = h.d.Z || 0;
         if ((dx || dy || dz) && !this.app.isMT()) {
           ctx.strokeStyle = '#ffd54f'; ctx.lineWidth = 2; ctx.setLineDash([6, 4]); ctx.beginPath();
-          for (const i of h.idxs) for (const s of tr[i].segs) {
-            const P = this.pts(s); P.forEach((p, k) => { const q = this.proj([p[0] + dx, p[1] + dy, p[2] + dz]); if (k) ctx.lineTo(q[0], q[1]); else ctx.moveTo(q[0], q[1]); });
+          for (let c = 1; c <= (h.n || 1); c++) for (const i of h.idxs) for (const s of tr[i].segs) {
+            const P = this.pts(s); P.forEach((p, k) => { const q = this.proj([p[0] + dx * c, p[1] + dy * c, p[2] + dz * c]); if (k) ctx.lineTo(q[0], q[1]); else ctx.moveTo(q[0], q[1]); });
           }
           ctx.stroke();
         }

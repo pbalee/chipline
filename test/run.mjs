@@ -507,3 +507,28 @@ M30
   assert.ok(buildTimeline({ L: x }).stop.alarms.L);
   console.log('OK – riasztás és megállás-próba');
 }
+// ---------- kontúr másolása ----------
+{
+  const { copyContour, safeValue } = await import('../src/cnc/contourcopy.js');
+  const p = 'O0001\nT0101\nG97S500M3\nG0X50.Z2.\nN10G1Z0F0.2\nN20X20.\nZ-10.F0.1M508\nG2X30.Z-15.R5.\nN30G1X40.\nG0X100.\nZ50.\nM30';
+  const o = { a: 4, b: 8, d: { X: 2, Z: 0.5 }, n: 2, start: { X: 50, Z: 2 }, first: { X: 50, Z: 0 }, end: { X: 40, Z: -15 }, motion: 1, F: 0.2, rapidIn: true, exit: 'X', safe: 56, next: 'rapid' };
+  const put = (r, src = p) => { const L = src.split('\n'); if (r.fix) L[r.fix.line] = r.fix.new; L.splice(r.insertAt, 0, ...r.lines); return L.join('\n'); };
+  const feeds = t => { const r = interpret(t, { ref: { x: 300, z: 200 } }); assert.equal(r.warnings.filter(w => w.kind === 'error').length, 0); return r.trace.filter(e => e.segs.length && e.motion > 0).map(e => [2 * e.pos0.r, e.pos0.z, 2 * e.pos1.r, e.pos1.z, e.motion, e.F]); };
+  const base = feeds(p), mv = k => base.map(q => [q[0] + 2 * k, q[1] + 0.5 * k, q[2] + 2 * k, q[3] + 0.5 * k, q[4], q[5]]);
+  const near = (x, y) => { assert.equal(x.length, y.length); x.forEach((q, i) => q.forEach((v, j) => assert.ok(Math.abs(v - y[i][j]) < 1e-6, `${i}/${j}: ${v} ≠ ${y[i][j]}`))); };
+  // az eredeti után: eredeti, 1., 2. másolat; elé: 2., 1., eredeti – pályák és előtolások pontosan
+  let r = copyContour(p, o); assert.ok(!r.error); near(feeds(put(r)), [...base, ...mv(1), ...mv(2)]);
+  assert.ok(r.lines.every(l => !/N\d|M508/.test(l)) && r.warnings.some(w => /M508/.test(w)));
+  r = copyContour(p, { ...o, before: true }); near(feeds(put(r)), [...mv(2), ...mv(1), ...base]); assert.equal(put(r).split('\n').filter(l => /^N20/.test(l)).length, 1);
+  // gyorsjárattal kezdődő tartomány, modális első mondat, változós koordináta
+  const g = 'O1\nG97S500M3\nG0X60.Z5.\nX50.Z2.\nG1Z0F0.2\nX[#1+20]\nG0X60.\nM30';
+  r = copyContour(g, { ...o, a: 3, b: 6, n: 1, start: { X: 60, Z: 5 }, first: { X: 50, Z: 2 }, end: { X: 60, Z: 0 }, motion: 0, F: 0.2 });
+  assert.ok(r.lines.includes('G0X52.Z2.5') && r.lines.includes('X[#1+20+2]') && r.lines.includes('G1Z0.5F0.2'), r.lines.join('|'));
+  for (const [i, bad] of [[5, 'T0202'], [5, 'M98P100'], [5, '#1=5'], [5, 'IF[#1EQ1]GOTO5'], [5, 'G28U0W0']]) { const L = p.split('\n'); L[i] = bad; assert.ok(copyContour(L.join('\n'), o).error, bad); }
+  assert.ok(copyContour(p, { ...o, d: {} }).error);
+  // marás: Z-be kiállás, az eredeti G1-es ráállás megmarad
+  const m = copyContour('G90G0X0Y0Z5.\nG1Z-2.F100\nX50.\nY30.\nG0Z5.\nM30', { a: 2, b: 3, d: { Y: 40 }, n: 1, mill: true, start: { X: 0, Y: 0, Z: -2 }, first: { X: 50, Y: 0, Z: -2 }, end: { X: 50, Y: 30, Z: -2 }, motion: 1, F: 100, rapidIn: false, safe: 5, next: 'rapid' });
+  assert.deepEqual(m.lines.slice(1), ['G0Z5.', 'X0.Y40.', 'G1Z-2.F100.', 'G1X50.F100.', 'Y70.']);
+  assert.equal(safeValue([40, 50], 2, 2, 'X', false, false), 56); assert.equal(safeValue([40, 50], -2, 2, 'X', true, false), 34);
+  console.log('OK – kontúr másolása');
+}

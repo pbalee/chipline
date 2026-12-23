@@ -2,7 +2,7 @@
 
 Ez a leírás azt mutatja be, mi történik a program belsejében: hogyan lesz egy NC programból kirajzolt pálya, idő és technológiai adat. A használatról a [README](README.md) szól.
 
-Érvényes a **0.5.0**-s verzióra.
+Érvényes a **0.6.0**-s verzióra.
 
 ---
 
@@ -229,3 +229,11 @@ A szimuláció a **dokumentált** Fanuc / Mazak EIA szabályokat és a valós pr
 - Külön jelzi, ha a két oldal eltérő szinkronkódnál áll meg, ha újraindítás után azonnal megint riasztás jönne, és ha egy számlálót az adott típusnál növel, de nem vizsgál (vagy fordítva).
 - Ha a program egy makróváltozó értéke szerint választ típust, a típusok az ablak tetején választhatók.
 - Korlát: a vezérlő viselkedése riasztáskor és eltérő szinkronkódnál paraméterfüggő. A PLC által kezelt M kódok hatását a program nem ismeri.
+
+## Kontúr másolása (`src/cnc/contourcopy.js`)
+
+- Az eredeti sorok változatlanul maradnak. A másolatok az eredeti után vagy elé kerülnek, a k. másolat a megadott eltolás k-szorosával. Elé helyezve a legtávolabbi az első, így ráhagyásos nagyoláshoz is jó.
+- Minden másolat előtt kiállás van a megadott értékre, majd ráállás az eltolt kezdőpontra. Üresen hagyva a kontúr és a másolatok fölé 2 mm-rel (furatnál alá, marásnál Z-ben 5 mm-rel fölé) áll ki.
+- A másolatból kimaradnak az N számok, a szinkronkódok és a megállító M kódok. Az első mozgás G kódja és az előtolás kiírva szerepel.
+- Nem másolható, ha a tartományban szerszámváltás, makró utasítás, alprogram-hívás, ciklus, G28 / G50 / G53–G59 vagy G91 van: ezt az ablak kiírja.
+- A kiállás csak a kontúrt ismeri, a befogót és a munkadarab többi részét nem, ezért a beillesztés után a szimulációban ellenőrizd.
