@@ -402,7 +402,7 @@ export class Shell {
     show($('#paneL'), !noCode && (!one || cs === 'L')); show($('#paneR'), !noCode && (!one || cs === 'R'));
     show($('#paneSim'), !noSim); show($('#dock'), !(ph && kp));
     $('#paneL').style.gridArea = one ? 'C' : 'L'; $('#paneR').style.gridArea = one ? 'C' : 'R';
-    let cols, rows, areas; const dh = this.dockOpen ? `${S.dock || (v.dock === 'macro' ? 330 : kind === 'side' ? 236 : dual ? 168 : 178)}px` : 'auto';
+    let cols, rows, areas; const dh = this.dockOpen ? `${S.dock || (v.dock === 'macro' ? 368 : kind === 'side' ? 274 : dual ? 206 : 216)}px` : 'auto';
     if (ph) {
       cols = land && !noSim && !noCode ? '1.2fr 1fr' : '1fr';
       if (kind === 'side') { cols = 'minmax(0,1fr) minmax(0,1.25fr) minmax(0,1fr)'; rows = 'minmax(0,1fr)'; areas = '"L S R"'; }
@@ -456,7 +456,7 @@ export class Shell {
     if (M && kind === 'side') { const a = box(L), b = box(R); mk('v', a.r, a.t, a.b - a.t, ['sideL'], x => { S.sideL = cl(x, 200, W - (S.sideR || 330) - 300); }); mk('v', b.l - 8, b.t, b.b - b.t, ['sideR'], x => { S.sideR = cl(W - x, 200, W - (S.sideL || 330) - 300); }); }
     if (L && R && kind !== 'side') { const a = box(L); mk('v', a.r, a.t, a.b - a.t, ['half'], x => { S.half = Math.max(0.2, Math.min(0.8, x / W)); }); }
     if (M && L && kind === 'below') { const a = box(M), l = box(L); mk('h', a.l, a.b, a.r - a.l, ['sim'], (x, y) => { S.sim = Math.max(0.15, Math.min(0.8, y / l.b)); }); }
-    if (D && this.dockOpen) { const d = box(D); mk('h', d.l, d.t - 8, d.r - d.l, ['dock'], (x, y) => { S.dock = cl(H - y, 110, H - 220); }); }
+    if (D && this.dockOpen) { const d = box(D); mk('h', d.l, d.t - 8, d.r - d.l, ['dock'], (x, y) => { S.dock = cl(H - y, 150, H - 220); }); }
   }
 
   // ---------- Lejátszó ----------

@@ -569,3 +569,12 @@ body[data-ui=win11] { --gap: 7px; --r: 8px; font-family: "Segoe UI Variable Text
 .cof-info { min-height: 20px; margin: 0 0 6px 70px; font-size: 13px; } .cof-info code { font-family: var(--code-font); word-break: break-all; } .cof-info .cof-warn { margin: 0; }
 .phone .cof-panel .cof-ax :is(input, button) { min-height: 38px; font-size: 16px; } .phone .cof-info { margin-left: 0; }
 #cofPanel #cofApply { background: var(--c-uiAccent); color: var(--on-accent); font-weight: 600; min-height: 40px; padding: 0 16px; } #cofPanel #cofApply:disabled { background: var(--c-uiRaise); color: var(--c-uiMuted); }
+/* kontúr másolása */
+.cof-panel .cof-list.add > div { grid-template-columns: 24px 1fr; } .cof-panel .cof-list.add .o:empty { display: none; } .cof-panel .cof-foot { position: sticky; bottom: -16px; margin-bottom: -10px; padding: 6px 0 16px; background: var(--c-uiPanel); }
+.cof-copy { display: flex; align-items: center; gap: 8px; min-height: 38px; margin: 4px 0; cursor: pointer; } .cof-copy input { width: 20px; height: 20px; margin: 0; accent-color: var(--c-uiAccent); } .cof-panel [data-safe] { width: 96px; height: 34px; padding: 3px 6px; font-family: var(--code-font); }
+
+/* ---------- 0.6.0: gépen is alul vannak a panel fülei, fent a bezárás ---------- */
+#dock { flex-direction: column-reverse; } .dock-open #dockHead { display: flex; align-items: center; flex: none; height: 38px; padding: 6px 8px 0 18px; } #dockHead .btn { height: 30px; } body:not(.phone) #dockHead i { display: none; } .dock-open #dockFold { display: none; }
+body:not(.phone).dock-open #dockTabs { border-top: 1px solid var(--c-uiBorder); } body:not(.phone) #dockBody > div { padding-top: 6px; }
+[data-ui=kde] #dockTabs button[data-k] { border-top: 0; border-bottom: 3px solid transparent; }
+[data-ui=kde] #dockTabs button[data-k].on { border-bottom-color: var(--c-uiAccent); }
