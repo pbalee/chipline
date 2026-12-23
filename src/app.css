@@ -5,6 +5,12 @@
 @font-face { font-family: Barlow; font-weight: 500; src: url(fonts/barlow-latin-ext-500-normal.woff2); unicode-range: U+0100-0130,U+0132-02BA; }
 @font-face { font-family: Barlow; font-weight: 600; src: url(fonts/barlow-latin-600-normal.woff2); unicode-range: U+0000-00FF,U+0131,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2212; }
 @font-face { font-family: Barlow; font-weight: 600; src: url(fonts/barlow-latin-ext-600-normal.woff2); unicode-range: U+0100-0130,U+0132-02BA; }
+@font-face { font-family: Inter; font-weight: 400; src: url(fonts/inter-latin-400-normal.woff2); unicode-range: U+0000-00FF,U+0131,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2212; }
+@font-face { font-family: Inter; font-weight: 400; src: url(fonts/inter-latin-ext-400-normal.woff2); unicode-range: U+0100-0130,U+0132-02BA; }
+@font-face { font-family: Inter; font-weight: 500; src: url(fonts/inter-latin-500-normal.woff2); unicode-range: U+0000-00FF,U+0131,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2212; }
+@font-face { font-family: Inter; font-weight: 500; src: url(fonts/inter-latin-ext-500-normal.woff2); unicode-range: U+0100-0130,U+0132-02BA; }
+@font-face { font-family: Inter; font-weight: 600; src: url(fonts/inter-latin-600-normal.woff2); unicode-range: U+0000-00FF,U+0131,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2212; }
+@font-face { font-family: Inter; font-weight: 600; src: url(fonts/inter-latin-ext-600-normal.woff2); unicode-range: U+0100-0130,U+0132-02BA; }
 @font-face { font-family: "JetBrains Mono"; font-weight: 400; src: url(fonts/jetbrains-mono-latin-400-normal.woff2); unicode-range: U+0000-00FF,U+2000-206F; }
 @font-face { font-family: "JetBrains Mono"; font-weight: 400; src: url(fonts/jetbrains-mono-latin-ext-400-normal.woff2); unicode-range: U+0100-02BA; }
 @font-face { font-family: "JetBrains Mono"; font-weight: 700; src: url(fonts/jetbrains-mono-latin-700-normal.woff2); unicode-range: U+0000-00FF,U+2000-206F; }
@@ -483,3 +489,54 @@ dialog::backdrop { background: rgba(0,0,0,.5); }
 
 :is(.macro-panel .mp-head, .eval-panel:not(.calc-panel) .ev-body, .dlg-body) button.on { background: var(--c-uiAccent) !important; color: var(--on-accent); }
 dialog.wide.diffdlg { width: min(900px, 96vw); height: auto; } dialog.wide.diffdlg form { height: auto; } .phone dialog.wide.diffdlg { height: 96dvh; } .diff-ok, .diff-bad { color: inherit; }
+
+/* ---------- Stílusválasztó ---------- */
+.no-menubar:not(.phone) #menubar { display: none; } .no-menubar:not(.phone) #btnBurger { display: inline-flex; }
+.sts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 6px; } .st { padding: 0; border-radius: 8px; overflow: hidden; text-align: left; box-shadow: 0 0 0 1px var(--c-uiBorder); } .st.on { box-shadow: 0 0 0 3px var(--c-uiAccent); } .st span { display: block; padding: 5px 10px 6px; font-weight: 500; }
+.st i { display: grid; grid-template: 24px 9px / 1fr 2fr; gap: 4px; padding: 8px; } .st u { background: var(--p); border-radius: 5px; } .st u:last-child { grid-column: span 2; background: var(--a); }
+.st-gnome u { border-radius: 7px; } .st-kde i { gap: 2px; } .st-kde u { border-radius: 2px; box-shadow: inset 0 0 0 1px var(--b); } .st-win11 u { border-radius: 4px; box-shadow: inset 0 0 0 1px var(--b); } .st-win11 u:last-child { border-radius: 2px; }
+.st-l { display: flex; gap: 6px; margin: 8px 0 4px; } .st-l .btn { flex: 1; }
+/* közös: a rendszerekhez hasonló stílusokban a menük kijelölése visszafogott, nem kiemelő színű */
+:is([data-ui=gnome], [data-ui=kde], [data-ui=win11]) { --hov: color-mix(in srgb, var(--c-uiText) 9%, transparent); --sel: color-mix(in srgb, var(--c-uiText) 15%, transparent); --edge: color-mix(in srgb, var(--c-uiText) 9%, transparent); }
+:is([data-ui=gnome], [data-ui=kde], [data-ui=win11]) :is(.btn, .ib):not(:disabled):not(.pri):hover { color: inherit; background-image: linear-gradient(var(--hov), var(--hov)); }
+:is([data-ui=gnome], [data-ui=win11]) .pop button:is(:hover, :focus-visible) { background: var(--hov); color: inherit; } :is([data-ui=gnome], [data-ui=win11]) .pop button:is(:hover, :focus-visible) :is(small, kbd) { color: var(--c-uiMuted); } :is([data-ui=gnome], [data-ui=win11]) .pop button.on:is(:hover, :focus-visible) .chk { background: var(--c-uiAccent); }
+
+/* ---------- GNOME-os: nagy lekerekítés, középre tett cím, menü egy gomb mögött, tablettás fülek ---------- */
+body[data-ui=gnome] { --r: 14px; font-family: "Adwaita Sans", Inter, Cantarell, system-ui, sans-serif; font-size: 14.5px; }
+[data-ui=gnome] :is(.btn, .ib, .top .btn) { border-radius: 10px; } [data-ui=gnome] .btn { font-weight: 600; }
+[data-ui=gnome] .logo { font-size: 15px; font-weight: 600; } [data-ui=gnome] .btn:is(.on, [aria-expanded]) { color: inherit; background-image: linear-gradient(var(--sel), var(--sel)); }
+[data-ui=gnome].no-menubar:not(.phone) .top { position: relative; } [data-ui=gnome].no-menubar:not(.phone) #btnBurger { order: 9; }
+@media (min-width: 1000px) { [data-ui=gnome].no-menubar:not(.phone) #btnMachine { position: absolute; left: 50%; transform: translateX(-50%); background-color: transparent; font-size: 15px; } }
+[data-ui=gnome] #btnSearch { background: var(--c-uiRaise); color: var(--c-uiText); }
+[data-ui=gnome] .pane-head { height: 46px; } [data-ui=gnome] .tabbar { align-items: center; gap: 4px; } [data-ui=gnome] .tab { height: 34px; border: 0; border-radius: 9px; padding-right: 3px; } [data-ui=gnome] .tab:hover { background: var(--hov); } [data-ui=gnome] .tab.on { background: var(--sel); }
+[data-ui=gnome] #dockTabs { align-items: center; gap: 4px; height: 48px; padding: 0 8px; } [data-ui=gnome] #dockTabs button[data-k] { height: 34px; border: 0; border-radius: 9px; font-weight: 600; } [data-ui=gnome] #dockTabs button[data-k]:hover { background: var(--hov); } [data-ui=gnome] #dockTabs button.on { background: var(--sel); }
+[data-ui=gnome] .tabsw { border-radius: 10px; background: var(--hov); } [data-ui=gnome] .tabsw button { border-radius: 8px; } [data-ui=gnome] .tabsw button.on { background: var(--sel); color: inherit; }
+[data-ui=gnome] :is(.sim-tl .btn, .cube-btns > *) { background-color: color-mix(in srgb, var(--c-uiPanel) 92%, transparent); }
+[data-ui=gnome] .pop { border-radius: 15px; padding: 7px; box-shadow: 0 0 0 1px var(--edge), 0 10px 34px rgba(0,0,0,.35); } [data-ui=gnome] .pop button { border-radius: 9px; }
+[data-ui=gnome] :is(dialog, .eval-panel, .side-panel) { border-radius: 16px; box-shadow: 0 0 0 1px var(--edge), 0 18px 60px rgba(0,0,0,.45); } [data-ui=gnome] .dlg-head { text-align: center; font-size: 15.5px; }
+[data-ui=gnome] .seg { border-radius: 9px; } [data-ui=gnome] .strip.two .seg { border-radius: 8px; } [data-ui=gnome] .seg.wait { border-radius: 0; }
+
+/* ---------- KDE-s: tömör, vékony keretek, a fülek teteje kiemelve ---------- */
+body[data-ui=kde] { --gap: 5px; --r: 5px; font-family: "Noto Sans", Inter, system-ui, sans-serif; font-size: 14px; }
+[data-ui=kde] .pane, [data-ui=kde] :is(.transport, #banner, #keypad, #lineBar) { box-shadow: inset 0 0 0 1px var(--edge); } [data-ui=kde] .top { height: 44px; }
+[data-ui=kde] :is(.btn, .ib, #menubar button) { border-radius: 4px; height: 32px; } [data-ui=kde] .btn { font-weight: 400; box-shadow: inset 0 0 0 1px var(--c-uiBorder); } [data-ui=kde] .btn.pri { font-weight: 500; }
+[data-ui=kde] :is(.btn, .ib):not(:disabled):hover { background-image: none; box-shadow: inset 0 0 0 1px var(--c-uiAccent); }
+[data-ui=kde] .btn:is(.on, [aria-expanded]) { color: inherit; background: color-mix(in srgb, var(--c-uiAccent) 28%, var(--c-uiRaise)); box-shadow: inset 0 0 0 1px var(--c-uiAccent); }
+[data-ui=kde] #menubar button:is(:hover, [aria-expanded]) { background: color-mix(in srgb, var(--c-uiAccent) 30%, transparent); color: inherit; } [data-ui=kde] .logo { font-size: 16px; }
+[data-ui=kde] .pane-head { height: 36px; padding-left: 0; background: var(--c-uiBg); box-shadow: inset 0 0 0 1px var(--edge); } [data-ui=kde] .tab { border-bottom: 0; border-top: 3px solid transparent; } [data-ui=kde] .tab.on { border-color: var(--c-uiAccent); background: var(--c-codeBg); } [data-ui=kde] .tab .tn { font-weight: 400; } [data-ui=kde] .pathbar { padding-top: 2px; }
+[data-ui=kde] #dockTabs { height: 36px; padding: 0; background: var(--c-uiBg); box-shadow: inset 0 0 0 1px var(--edge); } [data-ui=kde] #dockTabs button[data-k] { border-bottom: 0; border-top: 3px solid transparent; font-weight: 400; } [data-ui=kde] #dockTabs button.on { border-color: var(--c-uiAccent); background: var(--c-uiPanel); }
+[data-ui=kde] .pop { border-radius: 5px; padding: 3px; box-shadow: 0 0 0 1px var(--c-uiBorder), 0 8px 24px rgba(0,0,0,.4); } [data-ui=kde] .pop button { border-radius: 3px; min-height: 29px; } [data-ui=kde].phone .pop button { min-height: 44px; } [data-ui=kde] .pop button:is(:hover, :focus-visible) { background: color-mix(in srgb, var(--c-uiAccent) 34%, transparent); color: inherit; box-shadow: inset 0 0 0 1px var(--c-uiAccent); } [data-ui=kde] .pop button:is(:hover, :focus-visible) :is(small, kbd) { color: inherit; } [data-ui=kde] .pop button.on:is(:hover, :focus-visible) .chk { background: var(--c-uiAccent); }
+[data-ui=kde] :is(dialog, .eval-panel, .side-panel) { border-radius: 6px; box-shadow: 0 0 0 1px var(--c-uiBorder), 0 14px 44px rgba(0,0,0,.45); } [data-ui=kde] .tabsw, [data-ui=kde] .tabsw button { border-radius: 4px; }
+[data-ui=kde] #btnPlay { border-radius: 5px; width: 50px; height: 46px; } [data-ui=kde] .seg { border-radius: 3px; } [data-ui=kde]:not(.phone) .transport { padding: 9px 12px; } [data-ui=kde]:not(.phone) .strip:not(.two) .lane { height: 42px; }
+[data-ui=kde] .kp-grid button { border-radius: 4px; box-shadow: inset 0 0 0 1px var(--edge); }
+
+/* ---------- Windows 11-es: finom keretek, kitöltött aktív fül, rövid aláhúzás ---------- */
+body[data-ui=win11] { --gap: 7px; --r: 8px; font-family: "Segoe UI Variable Text", "Segoe UI Variable", "Segoe UI", Inter, system-ui, sans-serif; font-size: 14px; }
+[data-ui=win11] .pane, [data-ui=win11] :is(.transport, #banner, #keypad, #lineBar) { box-shadow: inset 0 0 0 1px var(--edge); }
+[data-ui=win11] :is(.btn, .ib, #menubar button) { border-radius: 5px; } [data-ui=win11] .btn { font-weight: 400; box-shadow: inset 0 0 0 1px var(--edge), inset 0 -1px 0 var(--edge); } [data-ui=win11] .btn.pri { font-weight: 600; }
+[data-ui=win11] #menubar button:is(:hover, [aria-expanded]) { background: var(--hov); color: inherit; } [data-ui=win11] .logo { font-size: 15px; }
+[data-ui=win11] .btn:is(.on, [aria-expanded]) { color: var(--c-uiAccent); } [data-ui=win11] #btnSearch { border-radius: 17px; }
+[data-ui=win11] .pane-head { padding-top: 5px; background: var(--c-uiBg); box-shadow: inset 0 1px 0 var(--edge), inset 1px 0 0 var(--edge), inset -1px 0 0 var(--edge); } [data-ui=win11] .tab { border: 0; border-radius: 7px 7px 0 0; padding-right: 4px; } [data-ui=win11] .tab.on { background: var(--c-uiPanel); } [data-ui=win11] .tab .tn { font-weight: 400; } [data-ui=win11] .pathbar { padding-top: 3px; }
+[data-ui=win11] #dockTabs button[data-k] { position: relative; border: 0; font-weight: 400; } [data-ui=win11] #dockTabs button.on { font-weight: 600; } [data-ui=win11] #dockTabs button.on::after { content: ""; position: absolute; left: 50%; bottom: 5px; width: 18px; height: 3px; margin-left: -9px; border-radius: 2px; background: var(--c-uiAccent); }
+[data-ui=win11] .pop { border-radius: 8px; padding: 4px; box-shadow: 0 0 0 1px var(--edge), 0 8px 28px rgba(0,0,0,.4); } [data-ui=win11] .pop button { border-radius: 4px; } [data-ui=win11] .pop .on { background: var(--hov); }
+[data-ui=win11] :is(dialog, .eval-panel, .side-panel) { border-radius: 8px; box-shadow: 0 0 0 1px var(--edge), 0 24px 60px rgba(0,0,0,.45); } [data-ui=win11] .tabsw, [data-ui=win11] .tabsw button, [data-ui=win11] .seg, [data-ui=win11] .kp-grid button { border-radius: 5px; } [data-ui=win11] .seg.wait { border-radius: 0; }

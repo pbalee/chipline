@@ -49,7 +49,7 @@ export function writeNotices(metafile, version) {
   addO('node_modules/@tesseract.js-data/eng', 'Angol nyelvi modell (ocr-eng.b64, tessdata_best int) – a tessdata Apache-2.0 licencű (Google / Tesseract), a csomagolás MIT.');
   addO('node_modules/onnxruntime-web', 'A neurális felismerő futtatókörnyezete (ocr-paddle.js, ocr-ort.mjs, ocr-ort.wasm – ONNX Runtime WebAssembly-fordítása).');
   addO('node_modules/paddle-ocr-onnx-models', 'PaddleOCR modellek ONNX formában (ocr-det.onnx: en_PP-OCRv3 szövegdetektáló, ocr-rec.onnx: en_PP-OCRv4 sorfelismerő) és a PaddleOCR angol jelkészlete (ocr-dict.txt) – PaddlePaddle / PaddleOCR, Apache-2.0.', 'Apache-2.0');
-  for (const n of ['barlow', 'jetbrains-mono']) addO('node_modules/@fontsource/' + n, 'Betűtípus (www/fonts), SIL Open Font License 1.1.', 'OFL-1.1');
+  for (const n of ['barlow', 'inter', 'jetbrains-mono']) addO('node_modules/@fontsource/' + n, 'Betűtípus (www/fonts), SIL Open Font License 1.1.', 'OFL-1.1');
   const ocrLibs = ['leptonica', 'libpng', 'libjpeg-turbo', 'libwebp', 'giflib', 'libtiff', 'zlib', 'tessdata'].filter(n => existsSync(`licenses/ocr/${n}.txt`)).map(n => ({ name: n, text: readFileSync(`licenses/ocr/${n}.txt`, 'utf8').trim() }));
   // ---- Markdown (repó)
   let md = `# Külső komponensek és licencek (THIRD-PARTY-NOTICES)\n\nChipLine ${version} · automatikusan generálva (\`scripts/notices.mjs\`, minden fordításkor).\n\nA program saját kódja MIT licencű (lásd [LICENSE](LICENSE)). Az alábbi külső komponensek a saját licencük szerint használhatók; a licencszövegek lent, teljes terjedelmükben.\n\n`;

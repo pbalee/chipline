@@ -4,7 +4,7 @@ CNC-programszerkesztő és szerszámpálya-szimulátor esztergákhoz (egy vagy k
 
 > **FIGYELMEZTETÉS: a szimuláció kizárólag tájékoztató jellegű.** Nem garantálja a program tényleges gépi végrehajtásának helyességét vagy biztonságosságát, és nem helyettesíti a gépgyártói dokumentációt, az ütközésvizsgálatot és a szakmai ellenőrzést.
 
-Jelenlegi verzió: **0.1.0** (első működő változat) · Készítő: **pbalee** · Licenc: MIT
+Jelenlegi verzió: **0.2.0** · Készítő: **pbalee** · Licenc: MIT
 
 ## Letöltés
 
@@ -32,7 +32,7 @@ A ChipLine a régi program mellett is használható. Ugyanazt a `CNC-Editor` ada
 - **Alsó panel**: mondat adatai, szerszámok, makrók, alprogramok, jelzések. Az aktív fülre kattintva összecsukódik.
 - **Két revolver**: a rajz összevonva vagy külön, külön mozgathatóan (*Külön / Összevonás* gomb). A kódok a rajz alatt, a két oldalán vagy egyetlen kártyán, Bal / Jobb váltóval (Nézet menü).
 - **Összehasonlítás**: egymás mellett szerkeszthetően, vagy egy oszlopban, csak az eltérésekkel.
-- **Színek** (Nézet menü): kész színvilágok, minden szín külön is átírható, és saját színvilágként elmenthető.
+- **Stílus és színek** (Nézet menü): ChipLine, GNOME-os, KDE-s vagy Windows 11-es forma, sötét és világos változatban; ettől függetlenül kész színvilágok, minden szín külön is átírható, és saját színvilágként elmenthető.
 - **Számológép** és vágósebesség-számoló egy ablakban (Eszközök menü).
 - **Telefonon saját CNC-billentyűzet**: egy sorra koppintva a műveletei jönnek elő, másodszorra az írás.
 - **Nyersdarab**: a gép beállításaiban, vagy a program fejlécében egy megjegyzéssel: `(NYERS D60 X 105)`, furattal és homlok Z-vel: `(NYERS D304 X 62 FURAT D100 Z62)`.
