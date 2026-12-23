@@ -338,6 +338,7 @@ export class SimView {
     requestAnimationFrame(() => { this.needs = false; this.draw(); });
   }
   draw() {
+    this.boxes = [];
     const ctx = this.ctx, C = this.app.theme.colors, dpr = this.dpr;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     const g = ctx.createLinearGradient(0, 0, 0, this.h);
@@ -546,7 +547,7 @@ export class SimView {
       if (view.showLabels) {
         ctx.fillStyle = C.sync; const t = es.map(q => 'M' + q.sync).join(', ') + (bad ? ' ⚠' : '');
         const tw = ctx.measureText(t).width;
-        ctx.fillText(t, side === 'L' ? x - tw - 8 : x + 8, y - 8);
+        if (x > 0 && x < this.w) ctx.fillText(t, Math.max(4, Math.min(this.w - tw - 4, side === 'L' ? x - tw - 8 : x + 8)), y - 8);
       }
       ctx.restore();
     }
@@ -612,7 +613,8 @@ export class SimView {
     ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x - 7, y - 16); ctx.lineTo(x + 7, y - 16); ctx.closePath(); ctx.fill();
     ctx.fillStyle = C.simHolder; ctx.fillRect(x - 7, y - 40, 14, 24);
     ctx.restore();
-    if (view.showLabels) this.drawBox(this.techLines(side, st.e, st.pos, st), x, y, side, C, false);
+    // fektetett telefonon, a két kód között nincs hely a buboréknak: az adatok a rajz alatt vannak
+    if (view.showLabels && !(this.sides.length === 2 && this.h < 230 && this.w < 520)) this.drawBox(this.techLines(side, st.e, st.pos, st), x, y, side, C, false);
   }
   drawBox(lines, x, y, side, C, alt) {
     const ctx = this.ctx;
@@ -622,14 +624,14 @@ export class SimView {
     const lh = small ? 12 : 14, padX = small ? 4 : 6;
     const w = Math.max(...lines.map(l => ctx.measureText(l).width)) + padX * 2;
     const h = lines.length * lh + 8;
-    let bx = side === 'L' ? x - w - 18 : x + 18;
-    // ha a külső oldalon nem fér el, a szerszám másik oldalára kerül
-    if (!small && side === 'L' && bx < 4 && x + 18 + w < this.w - this.rightPad()) bx = x + 18;
-    if (!small && side === 'R' && bx + w > this.w - this.rightPad() && x - w - 18 > 4) bx = x - w - 18;
-    let by = y - h - 18;
-    if (alt) by = y + 14;
-    bx = Math.max(4, Math.min(this.w - w - this.rightPad(), bx));
-    by = Math.max(52, Math.min(this.h - h - 4, by));
+    // az első hely, ahol elfér, és nem takarja a szerszámot meg a másik buborékot; előbb a külső oldal, aztán a belső, végül alatta
+    const X0 = 4, X1 = this.w - w - this.rightPad(), Y0 = small ? 42 : 52, Y1 = this.h - h - 4;
+    const cx = v => Math.max(X0, Math.min(X1, v)), cy = v => Math.max(Y0, Math.min(Y1, v));
+    const out = side === 'L' ? x - w - 18 : x + 18, inn = side === 'L' ? x + 18 : x - w - 18, up = alt ? y + 14 : y - h - 18;
+    const hits = (px, py) => (px < x + 10 && px + w > x - 10 && py < y + 6 && py + h > y - 42 ? 2 : 0) + (this.boxes || []).filter(q => px < q[0] + q[2] && px + w > q[0] && py < q[1] + q[3] && py + h > q[1]).length;
+    let bx = 0, by = 0, best = 99;
+    for (const [px, py] of [[cx(out), cy(up)], [cx(inn), cy(up)], [cx(out), cy(y + 12)], [cx(inn), cy(y + 12)], [cx(x - w / 2), cy(y - h - 48)]]) { const n = hits(px, py); if (n < best) { best = n; bx = px; by = py; } if (!n) break; }
+    (this.boxes ||= []).push([bx, by, w, h]);
     ctx.globalAlpha = 0.92; ctx.fillStyle = C.boxBg;
     ctx.strokeStyle = alt ? C.measure : C.tool; ctx.lineWidth = 1;
     ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(bx, by, w, h, 6); else ctx.rect(bx, by, w, h); ctx.fill(); ctx.stroke();
