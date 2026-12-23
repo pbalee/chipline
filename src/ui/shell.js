@@ -358,7 +358,7 @@ export class Shell {
       items.push({ n: e.prog === 0 ? `Ugrás ide: ${e.line + 1}. sor${e.n != null ? `, N${e.n}` : ''}` : 'Ugrás ide', k: 'dupla katt.', run: () => A.jumpToTrace(side, idx) });
       if (e.prog === 0) {
         const cur = () => { const v = A.editors[side].view; v.dispatch({ selection: { anchor: v.state.doc.line(e.line + 1).from } }); A.lastEdSide = side; };
-        items.push({ n: 'Sor kiértékelése', run: () => { cur(); A.showEval(side); } }, { n: 'Kontúr eltolása innen', run: () => { cur(); A.cof.open(); } });
+        items.push({ n: 'Sor kiértékelése', run: () => { cur(); A.showEval(side); } }, { n: 'Kontúr eltolása innen', run: () => { cur(); A.cof.open(side, e.line); } });
       }
       items.push({ n: 'Mérés innen', run: () => { A.setMode('measure'); view.tap(px, py, tol); } });
     } else items.push({ n: 'Két pont távolsága', run: () => A.setMode('measure') }, { n: 'Mérés a nullponttól', run: () => A.setMode('zero') });
@@ -371,7 +371,7 @@ export class Shell {
     const A = this.app, ed = A.editors[side], v = ed.view; A.lastEdSide = side;
     const s = v.state.selection.main, has = !s.empty, cut = async rm => { try { await navigator.clipboard.writeText(v.state.sliceDoc(s.from, s.to)); if (rm) v.dispatch({ changes: { from: s.from, to: s.to } }); } catch { this.toast('A vágólap nem érhető el, használd a Ctrl C-t.'); } v.focus(); };
     this.popup({ x: e.clientX, y: e.clientY }, [
-      { n: 'Ugrás ide', k: 'dupla katt.', run: () => A.jumpToLine(side, line) }, { n: 'Sor kiértékelése', k: 'F9', run: () => A.showEval(side) }, { n: 'Kontúr eltolása', run: () => A.cof.open() },
+      { n: 'Ugrás ide', k: 'dupla katt.', run: () => A.jumpToLine(side, line) }, { n: 'Sor kiértékelése', k: 'F9', run: () => A.showEval(side) }, { n: 'Kontúr eltolása', run: () => { const q = ed.selLines(); A.cof.open(side, q && q[1] > q[0] ? null : line); } },
       ...(has ? [{ n: 'Kivágás', k: 'Ctrl X', sep: 1, run: () => cut(true) }, { n: 'Másolás', k: 'Ctrl C', run: () => cut(false) }] : []),
       { n: 'Beillesztés', k: 'Ctrl V', sep: !has, run: async () => { try { const t = await navigator.clipboard.readText(); v.dispatch(v.state.replaceSelection(t)); } catch { this.toast('A vágólap innen nem olvasható, használd a Ctrl V-t.'); } v.focus(); } },
       { n: 'Keresés és csere', k: 'Ctrl F', sep: 1, run: () => openSearchPanel(v) }, { n: 'Mondatszámok', run: () => A.action('renum' + side) }, { n: 'Makrók', run: () => this.openDock('macro', side) }]);
@@ -381,7 +381,7 @@ export class Shell {
     const A = this.app, B = $('#lineBar'), ed = A.editors[side];
     B.innerHTML = `<span>${line + 1}. sor</span><button type="button" class="btn">Ugrás ide</button><button type="button" class="btn">Kiértékelés</button><button type="button" class="btn">Eltolás</button><button type="button" class="btn pri">Írás</button>`;
     const [j, k, o, w] = B.querySelectorAll('button'); A.lastEdSide = side;
-    j.onclick = () => { A.jumpToLine(side, line); this.hideLineBar(); }; k.onclick = () => { this.hideLineBar(); A.showEval(side); }; o.onclick = () => { this.hideLineBar(); A.cof.open(); }; w.onclick = () => this.keypad.show(ed);
+    j.onclick = () => { A.jumpToLine(side, line); this.hideLineBar(); }; k.onclick = () => { this.hideLineBar(); A.showEval(side); }; o.onclick = () => { this.hideLineBar(); A.cof.open(side, line); }; w.onclick = () => this.keypad.show(ed);
     B.classList.remove('hidden'); this.layout();
   }
   hideLineBar() { const B = $('#lineBar'); if (!B.classList.contains('hidden')) { B.classList.add('hidden'); this.lineTap = { side: null, line: -1 }; this.layout(); } }

@@ -564,3 +564,8 @@ body[data-ui=win11] { --gap: 7px; --r: 8px; font-family: "Segoe UI Variable Text
 .sc-pick .btn.on i { box-shadow: 0 0 0 2px var(--on-accent); }
 .subview .cm-gutters { background: var(--c-gutterBg) !important; color: var(--c-gutterText) !important; border: 0; }
 .phone:not(.land) .tctl { gap: 2px; } .phone:not(.land) .tctl .ib { width: clamp(34px, 10.4vw, 48px); } .phone:not(.land) #timeLbl { min-width: 68px; }
+/* ---------- 0.5.0: kontúr eltolása beírt sorszámmal ---------- */
+.cof-num { display: inline-flex; gap: 4px; } .cof-panel .cof-num input { width: 84px; height: 36px; text-align: center; font-family: var(--code-font); font-size: 16px; } .cof-panel .cof-num button { width: 40px; height: 36px; padding: 0; font-size: 19px; } .cof-panel .cof-row > button { min-height: 36px; }
+.cof-info { min-height: 20px; margin: 0 0 6px 70px; font-size: 13px; } .cof-info code { font-family: var(--code-font); word-break: break-all; } .cof-info .cof-warn { margin: 0; }
+.phone .cof-panel .cof-ax :is(input, button) { min-height: 38px; font-size: 16px; } .phone .cof-info { margin-left: 0; }
+#cofPanel #cofApply { background: var(--c-uiAccent); color: var(--on-accent); font-weight: 600; min-height: 40px; padding: 0 16px; } #cofPanel #cofApply:disabled { background: var(--c-uiRaise); color: var(--c-uiMuted); }
