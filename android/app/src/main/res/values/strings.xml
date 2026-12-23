@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">ChipLine</string>
+    <string name="title_activity_main">ChipLine</string>
+    <string name="package_name">hu.pbalee.chipline</string>
+    <string name="custom_url_scheme">hu.pbalee.chipline</string>
+</resources>

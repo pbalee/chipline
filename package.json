@@ -1,0 +1,107 @@
+{
+  "name": "chipline",
+  "productName": "ChipLine",
+  "version": "0.1.0",
+  "description": "CNC programszerkesztő és szerszámpálya-szimulátor esztergákhoz, marógépekhez és esztergamaró központokhoz",
+  "main": "electron/main.cjs",
+  "author": {
+    "name": "pbalee",
+    "email": "pbalee@users.noreply.github.com"
+  },
+  "license": "MIT",
+  "private": true,
+  "scripts": {
+    "build": "node build.mjs",
+    "watch": "node build.mjs --watch",
+    "start": "npm run build && electron .",
+    "dist:win": "npm run build && node scripts/rust-notices.mjs && tauri build --no-bundle",
+    "dist:linux": "npm run build && electron-builder --linux AppImage pacman",
+    "android:sync": "npm run build && npx cap sync android",
+    "test": "node test/run.mjs"
+  },
+  "build": {
+    "appId": "hu.pbalee.chipline",
+    "productName": "ChipLine",
+    "artifactName": "ChipLine-${version}-${os}-${arch}.${ext}",
+    "files": [
+      "www/**",
+      "electron/**",
+      "package.json"
+    ],
+    "directories": {
+      "output": "dist",
+      "buildResources": "build-res"
+    },
+    "win": {
+      "target": [
+        "portable",
+        "zip"
+      ],
+      "icon": "build-res/icon.png"
+    },
+    "linux": {
+      "target": [
+        "AppImage",
+        "pacman"
+      ],
+      "category": "Development",
+      "icon": "build-res/icon.png",
+      "maintainer": "pbalee <pbalee@users.noreply.github.com>",
+      "syncDesktopName": true
+    },
+    "pacman": {
+      "depends": [
+        "gtk3",
+        "nss",
+        "alsa-lib",
+        "libxss",
+        "libxtst",
+        "xdg-utils",
+        "libnotify"
+      ],
+      "fpm": [
+        "--description=ChipLine - CNC program szerkeszto es szerszampalya szimulator"
+      ]
+    },
+    "extraFiles": [
+      {
+        "from": "LICENSE",
+        "to": "LICENSE.txt"
+      },
+      {
+        "from": "THIRD-PARTY-NOTICES.md",
+        "to": "THIRD-PARTY-NOTICES.md"
+      }
+    ]
+  },
+  "devDependencies": {
+    "@capacitor/android": "^9.2.0",
+    "@capacitor/cli": "^9.2.0",
+    "@capacitor/core": "^9.2.0",
+    "@codemirror/commands": "^6.11.2",
+    "@codemirror/language": "^6.13.1",
+    "@codemirror/search": "^6.7.3",
+    "@codemirror/state": "^6.7.6",
+    "@codemirror/view": "^6.44.3",
+    "@fontsource/barlow": "^5.3.1",
+    "@fontsource/jetbrains-mono": "^5.3.1",
+    "@tauri-apps/cli": "^2.13.1",
+    "@tesseract.js-data/eng": "^1.0.0",
+    "electron": "^45.7.0",
+    "electron-builder": "^26.18.0",
+    "esbuild": "^0.28.2",
+    "onnxruntime-web": "^1.22.0",
+    "paddle-ocr-onnx-models": "^0.2.0",
+    "tesseract.js": "^7.0.0"
+  },
+  "type": "module",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/pbalee/chipline.git"
+  },
+  "homepage": "https://github.com/pbalee/chipline",
+  "engines": {
+    "node": ">=24"
+  },
+  "desktopName": "chipline.desktop"
+}
