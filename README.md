@@ -1,27 +1,52 @@
-# ChipLine
+<p align="center"><img src="docs/icon.png" width="96" alt=""></p>
+<h1 align="center">ChipLine</h1>
+<p align="center">CNC-programszerkesztő és szerszámpálya-szimulátor esztergához, marógéphez és esztergamaróhoz.<br>Androidra, Linuxra és Windowsra, internet nélkül is működik.</p>
+<p align="center"><a href="https://github.com/pbalee/chipline/releases/download/legujabb/ChipLine-Android.apk"><img src="docs/letoltes-android.svg" width="360" alt="Letöltés Androidra (APK)"></a></p>
+<p align="center">Verzió: <b>0.2.0</b>, készítő: <b>pbalee</b>, licenc: <a href="LICENSE">MIT</a></p>
 
-CNC-programszerkesztő és szerszámpálya-szimulátor esztergákhoz (egy vagy két revolver, M5xx szinkron), 5 tengelyes marógépekhez és esztergamaró központokhoz. Az [Eszterga CNC Editor](https://github.com/pbalee/Eszterga) újragondolt utódja: a számoló rész onnan jön, a felület új.
+![Eszterga térbeli nézetben, mellette a program, alatta a mondat adatai és a lejátszócsík](docs/kepek/eszterga.png)
 
 > **FIGYELMEZTETÉS: a szimuláció kizárólag tájékoztató jellegű.** Nem garantálja a program tényleges gépi végrehajtásának helyességét vagy biztonságosságát, és nem helyettesíti a gépgyártói dokumentációt, az ütközésvizsgálatot és a szakmai ellenőrzést.
 
-Jelenlegi verzió: **0.2.0** · Készítő: **pbalee** · Licenc: MIT
-
 ## Letöltés
 
-Minden feltöltés után a GitHub újrafordítja. A linkek állandók, mindig a legfrissebbet adják:
+A linkek állandók, mindig a legfrissebb változatot adják.
 
-| Platform | Fájl |
-|---|---|
-| Arch Linux | [ChipLine-Arch.pacman](https://github.com/pbalee/chipline/releases/download/legujabb/ChipLine-Arch.pacman) |
-| Más Linux | [ChipLine-Linux.AppImage](https://github.com/pbalee/chipline/releases/download/legujabb/ChipLine-Linux.AppImage) |
-| Windows 10/11, egy fájl | [ChipLine-Windows.exe](https://github.com/pbalee/chipline/releases/download/legujabb/ChipLine-Windows.exe) |
-| Windows WebView2 nélkül | [ChipLine-Windows-kompatibilis.zip](https://github.com/pbalee/chipline/releases/download/legujabb/ChipLine-Windows-kompatibilis.zip) |
-| Android | [ChipLine-Android.apk](https://github.com/pbalee/chipline/releases/download/legujabb/ChipLine-Android.apk) (a repó `apk/` mappájában is) |
-| Böngészőben | [pbalee.github.io/chipline](https://pbalee.github.io/chipline/) |
+| Hova | Fájl | Indítás |
+|---|---|---|
+| **Android 8 vagy újabb** | [ChipLine-Android.apk](https://github.com/pbalee/chipline/releases/download/legujabb/ChipLine-Android.apk) | lásd lent |
+| Arch Linux | [ChipLine-Arch.pacman](https://github.com/pbalee/chipline/releases/download/legujabb/ChipLine-Arch.pacman) | `sudo pacman -U ChipLine-Arch.pacman` |
+| Más Linux | [ChipLine-Linux.AppImage](https://github.com/pbalee/chipline/releases/download/legujabb/ChipLine-Linux.AppImage) | `chmod +x ChipLine-Linux.AppImage`, majd indítható |
+| Windows 10/11 | [ChipLine-Windows.exe](https://github.com/pbalee/chipline/releases/download/legujabb/ChipLine-Windows.exe) | egy fájl, telepítés nélkül indul |
+| Windows WebView2 nélkül | [ChipLine-Windows-kompatibilis.zip](https://github.com/pbalee/chipline/releases/download/legujabb/ChipLine-Windows-kompatibilis.zip) | kicsomagolás után indul |
 
-A webes változathoz egyszer be kell kapcsolni a repóban: Settings → Pages → Branch: `gh-pages`. Hogy az új APK frissítésként települjön, az `ANDROID_SIGNING` titkot ebben a repóban is fel kell venni (Settings → Secrets and variables → Actions).
+### Telepítés Androidra
 
-A ChipLine a régi program mellett is használható. Ugyanazt a `CNC-Editor` adatmappát használja a programokhoz, a saját beállításai a `chipline.json` fájlban vannak. Első indításkor átveszi a régi program gépeit, referenciapontjait és makróit.
+1. Nyisd meg ezt az oldalt a telefonon, és koppints a sárga **Letöltés Androidra** gombra.
+2. Nyisd meg a letöltött `ChipLine-Android.apk` fájlt.
+3. Ha a telefon kéri, engedélyezd a böngészőnek az ismeretlen forrásból származó appok telepítését.
+
+Ha a gomb nem működne, ugyanez az APK a repóban is megvan: [apk/ChipLine.apk](https://github.com/pbalee/chipline/raw/main/apk/ChipLine.apk).
+
+A ChipLine az [Eszterga CNC Editor](https://github.com/pbalee/Eszterga) újragondolt utódja: a számoló rész onnan jön, a felület új. A régi program mellett is használható. Ugyanazt a `CNC-Editor` adatmappát használja a programokhoz, a saját beállításai a `chipline.json` fájlban vannak. Első indításkor átveszi a régi program gépeit, referenciapontjait és makróit.
+
+## Képek
+
+**Telefonon**, saját CNC-billentyűzettel és számológéppel:
+
+![Telefonos nézet, CNC-billentyűzet és számológép](docs/kepek/telefon.png)
+
+**Két revolver** szinkronkódokkal és várakozásokkal:
+
+![Két revolveres eszterga, bal és jobb program](docs/kepek/ket-revolver.png)
+
+**Esztergamaró** B és C tengellyel:
+
+![Esztergamaró térbeli nézetben](docs/kepek/esztergamaro.png)
+
+**Választható stílusok**: GNOME-os, KDE-s, Windows 11-es, sötétben és világosban:
+
+![Négy stílus egymás mellett](docs/kepek/stilusok.png)
 
 ## A felület
 
@@ -69,6 +94,11 @@ npm start          # asztali változat (Electron)
 npm run dist:linux # AppImage + pacman
 npm run dist:win   # Windows (Tauri)
 ```
+
+Minden feltöltés után a GitHub Actions újrafordít minden változatot, és frissíti a letöltéseket.
+
+- **Aláírás:** hogy az új APK frissítésként települjön, az `ANDROID_SIGNING` titkot ebben a repóban is fel kell venni (Settings → Secrets and variables → Actions).
+- **Webes változat:** a `gh-pages` ágon készül el. Bekapcsolása: Settings → Pages → Branch: `gh-pages`, utána a [pbalee.github.io/chipline](https://pbalee.github.io/chipline/) címen érhető el.
 
 ```
 src/cnc/            számoló rész: értelmezők, ciklusok, makrók, idővonal, nyersdarab
