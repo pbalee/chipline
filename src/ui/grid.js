@@ -35,7 +35,7 @@ export function drawGrid(ctx, { w, h, toScreen, range, step, color }) {
 // a rács lépésének felirata a bal alsó sarokban
 export function gridLabel(ctx, h, step, color, x = 8) {
   ctx.save(); ctx.font = '11px sans-serif'; ctx.fillStyle = rgba(color, 0.6);
-  ctx.fillText(`rács: ${fmtStep(step)} mm (vastag: ${fmtStep(step * 5)} mm)`, x, h - 8);
+  ctx.fillText(`rács: ${fmtStep(step)} mm (vastag: ${fmtStep(step * 5)} mm)`, x, h - 27);   // a legalsó sor a nézet / revolver feliratáé
   ctx.restore();
 }
 const fmtStep = s => String(Math.round(s * 1000) / 1000).replace('.', ',');

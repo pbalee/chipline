@@ -248,7 +248,7 @@ export class MillView {
     if (this.frame !== 'mach') this.drawTriad([0, 0, 0], C, 'G54');
     else if (r) for (const [k, z] of Object.entries(r.zero || {})) this.drawTriad([z.off.x, z.off.y, z.off.z], C, k);
     if (!r) {
-      ctx.fillStyle = C.simText; ctx.globalAlpha = .6; ctx.font = '14px sans-serif'; ctx.fillText('Nyiss meg egy programot, vagy húzd ide a fájlt.', 16, this.h - 20); ctx.globalAlpha = 1;
+      ctx.fillStyle = C.simText; ctx.globalAlpha = .6; ctx.font = '14px sans-serif'; ctx.fillText('Nyiss meg egy programot, vagy húzd ide a fájlt.', 10, this.h - (view.grid ? 46 : 20)); ctx.globalAlpha = 1;
       return;
     }
     // csatornánként (esztergamarón: felső fej + alsó revolver)
