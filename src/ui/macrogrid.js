@@ -134,11 +134,13 @@ export class MacroGrid {
     const mill = this.isMill();
     if (full) {
       const tabs = sides.map(s => `<button type="button" data-s="${s}" class="${this.tab === 'vars' && s === this.side ? 'on' : ''}">${mill ? 'Változók' : SIDE_HU[s]}</button>`).join('')
-        + (mill ? `<button type="button" data-s="tools" class="${this.tab === 'tools' ? 'on' : ''}">Szerszámtábla</button>` : '');
-      const T = this.root.querySelector('#mgTabs'); T.innerHTML = tabs;
-      T.querySelectorAll('button').forEach(b => b.onclick = () => { if (b.dataset.s === 'tools') this.tab = 'tools'; else { this.tab = 'vars'; this.side = b.dataset.s; } this.render(true); });
+        ;   // a szerszámtábla az alsó sorban önálló fül
+      const T = this.root.querySelector('#mgTabs'); T.innerHTML = this.tab === 'tools' || sides.length < 2 ? '' : tabs;
+      this.root.querySelector('.mp-head b').textContent = this.tab === 'tools' ? 'Szerszámtábla' : '# Makró táblázat';
+      T.querySelectorAll('button').forEach(b => b.onclick = () => { this.side = b.dataset.s; this.render(true); });
       this.root.querySelector('#mgGroup').value = this.group;
       this.root.querySelector('.mg-bar').classList.toggle('tools', this.tab === 'tools');
+      this.root.querySelector('.mp-head').style.display = this.tab === 'tools' ? 'none' : '';
       this.root.querySelector('.mp-foot').style.display = this.tab === 'tools' ? 'none' : '';
       this.fillProfiles();
       if (this.tab === 'tools') return this.renderTools();
