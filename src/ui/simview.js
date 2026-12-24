@@ -429,7 +429,7 @@ export class SimView {
     } else {
       ctx.fillStyle = C.simText; ctx.globalAlpha = 0.6; ctx.font = '14px sans-serif';
       const single = this.app.isSingle && this.app.isSingle();
-      ctx.fillText(single ? 'Nyiss meg egy programot, vagy húzd ide a fájlt.' : 'Nyisd meg a bal és a jobb programot, vagy húzd ide a fájlokat.', 16, this.h - 20); ctx.globalAlpha = 1;
+      ctx.fillText(single ? 'Nyiss meg egy programot, vagy húzd ide a fájlt.' : 'Nyisd meg a két programot, vagy húzd ide a fájlokat.', this.tiltAng ? 70 : 10, this.h - (view.grid ? 46 : single ? 20 : 30), this.w - (this.tiltAng ? 80 : 20)); ctx.globalAlpha = 1;
     }
     // referenciapontok
     for (const s of this.sides) {
