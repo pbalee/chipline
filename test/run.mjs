@@ -629,3 +629,14 @@ M30
   assert.ok(!g7.trace.find(e => e.line === 4).segs.some(s => s.co) && g7.trace.find(e => e.line === 9).segs.filter(s => s.co).length >= 4);
   console.log('OK – G41/G42: eltolt pálya marón és esztergán, belső sarok figyelése, anyagleválasztás');
 }
+// ---------- G41/G42: a D szám szerinti korrekció ----------
+{
+  const { compMill } = await import('../src/cnc/comp.js'), { fixGcodeLine } = await import('../src/cnc/ocrfix.js');
+  const dn = b => { const r = interpretMill('O1\n' + b + '\nM30', {}), out = []; compMill(r, e => { out.push(e.dn); return 3; }); return [...new Set(out)]; };
+  const c = 'G90G17G0X0Y0\nG1G41X10.Y0.F100', e = '\nY20.\nG40X0.';
+  assert.deepEqual(dn('T1M6\n' + c + 'D7' + e), [7]); assert.deepEqual(dn('T1M6\n' + c + e), [null]); assert.deepEqual(dn('T1M6D3\n' + c + e), [3]); assert.deepEqual(dn('T1M6\n' + c + 'D0' + e), [0]);
+  assert.deepEqual(dn('T1M6\n' + c + 'D7' + e + '\nT2M6\n' + c + e), [7, null]);   // szerszámcsere után új D kell, különben a szerszám saját sora
+  const r = interpretMill('O1\nT1M6\n' + c + 'D7' + e + '\nM30', {}); assert.ok(/D7/.test(compMill(r, () => null)[0].msg));
+  assert.equal(fixGcodeLine('G0G91G2820.0').replace(/ /g, ''), 'G0G91G28Z0.0');
+  console.log('OK – G41/G42: a sugár a D szám szerint');
+}

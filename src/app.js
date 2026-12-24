@@ -35,7 +35,7 @@ const SIDE_HU = { L: 'Bal', R: 'Jobb' };
 // program címke: szám → O0012, név → <O77>
 const progLabel = n => (typeof n === 'string' ? `<${n}>` : 'O' + String(n).padStart(4, '0'));
 const refKeyOf = r => (r && (r.path || r.uri || (r.tree && r.tree + '|' + r.path))) || null;
-const VERSION = '0.10.1';
+const VERSION = '0.10.2';
 
 class App {
   constructor() {
@@ -914,7 +914,7 @@ class App {
     const all = this.machine().latheTools || {};
     for (const s of SIDES) {
       const d = this.docs[s]; d.compWarn = []; if (!d.res || !sides.includes(s)) continue;
-      if (this.isMill()) { const rad = e => { const t = this.toolInfo(e); return t ? t.comp : null; }; for (const r of [d.res, d.res2]) if (r) d.compWarn.push(...compMill(r, rad)); }
+      if (this.isMill()) { const rad = e => this.compRad(e); for (const r of [d.res, d.res2]) if (r) d.compWarn.push(...compMill(r, rad)); }
       else d.compWarn = compLathe(d.res.trace, e => { const def = all[s] && all[s][toolNum(e.tool)]; return def ? noseOf(def) : null; });
     }
   }
@@ -1773,6 +1773,13 @@ class App {
     return o;
   }
   // szerszámadatok a táblából: átmérő, látható hossz, csúcs alak
+  // a G41/G42 sugara: a D szám szerinti sor (D0: nincs eltolás), D nélkül a szerszám saját sora
+  compRad(e) {
+    if (e.dn === 0) return 0;
+    const n = e.dn != null ? e.dn : e.tool ? +e.tool.slice(1) : NaN, t = (this.machine().tools || []).find(x => +x.t === n); if (!t) return null;
+    const f = v => parseFloat(String(v ?? '').replace(',', '.')), r = f(t.drad), d = f(t.dia);
+    return isFinite(r) ? r : d > 0 ? d / 2 : null;
+  }
   toolInfo(e) {
     if (!e || !e.tool) return null;
     const t = (this.machine().tools || []).find(x => +x.t === +e.tool.slice(1));
@@ -1781,8 +1788,7 @@ class App {
     let len = parseFloat(t.vis) || parseFloat(t.len);
     // a teljes szerszámhossz (befogóval) helyett ésszerű kinyúlás, ha nagyon hosszú
     if (!(len > 0)) len = Math.max(30, dia * 3);
-    const drad = parseFloat(String(t.drad ?? '').replace(',', '.'));
-    return { dia, len, comp: isFinite(drad) ? drad : dia / 2, shape: t.shape || 'flat', param: t.param, tipDia: parseFloat(t.tipDia) || 0, name: t.name };
+    return { dia, len, shape: t.shape || 'flat', param: t.param, tipDia: parseFloat(t.tipDia) || 0, name: t.name };
   }
   millTechLines(e, m, st) {
     const L = [];
@@ -1824,7 +1830,7 @@ class App {
     }
     if (e.alarm) L.push(`RIASZTÁS #3000=${e.alarm.code} ${e.alarm.msg || ''}`);
     if (e.warn) L.push('⚠ ' + e.warn);
-    if (st && st.segIdx >= 0 && e.segs[st.segIdx] && e.segs[st.segIdx].co) { const ti = this.toolInfo(e), g = e.segs[st.segIdx].cc; L.push(g === 40 || !ti ? 'G40 leállás' : `G${g} R${+ti.comp.toFixed(3)}: a szerszám az eltolt pályán`); }
+    if (st && st.segIdx >= 0 && e.segs[st.segIdx] && e.segs[st.segIdx].co) { const g = e.segs[st.segIdx].cc; L.push(g === 40 ? 'G40 leállás' : `G${g}${e.dn != null ? ' D' + e.dn : ''} R${+(this.compRad(e) || 0).toFixed(3)}: a szerszám az eltolt pályán`); }
     return L;
   }
   millMeasureLines(pts, mode) {

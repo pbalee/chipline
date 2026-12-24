@@ -2,7 +2,7 @@
 
 Ez a leírás azt mutatja be, mi történik a program belsejében: hogyan lesz egy NC programból kirajzolt pálya, idő és technológiai adat. A használatról a [README](README.md) szól.
 
-Érvényes a **0.10.1**-s verzióra.
+Érvényes a **0.10.2**-s verzióra.
 
 ---
 
@@ -246,5 +246,5 @@ A szimuláció a **dokumentált** Fanuc / Mazak EIA szabályokat és a valós pr
 - Az állásszög a főél és a tokmány felé mutató előtolás szöge. Üresen hagyva a lapkához szokásos érték.
 - A lapka és a szár valódi mm-ben, a nagyítással együtt változik. Az **anyagleválasztás** a lapka körvonalával történik; ahol nincs megadva lapka, ott a korábbi becslés marad. A szár nem választ le anyagot, és az ütközését a program nem vizsgálja.
 - **Döntött beszúró**: a penge a megadott szöggel elfordul, utána az elméleti csúcs (az X és a Z irányú érintők metszéspontja) kerül vissza a programozott pontra.
-- **Sugárkorrekció** (`src/cnc/comp.js`): a G41 a haladási irány bal, a G42 a jobb oldalára tol. Bekapcsoláskor a mondat végén a szerszám a következő elem kezdőpontjára merőlegesen áll (Fanuc „A” típus), G40-nél innen megy a programozott pontra. Külső saroknál a meghosszabbított egyenesek, belsőnél az eltolt elemek metszéspontja számít; ha nincs ilyen, vagy a belső ív sugara kisebb a szerszáménál, hibát jelez. Esztergán a sugár középpontját tolja el, és az elméleti csúcs útját rajzolja. A nagyoló ciklusokban nincs korrekció, a G70 a kontúrban lévő G41/G42-t követi. Az idő és a kijelzett koordináta a programozott pályáé marad.
+- **Sugárkorrekció** (`src/cnc/comp.js`): a G41 a haladási irány bal, a G42 a jobb oldalára tol. Bekapcsoláskor a mondat végén a szerszám a következő elem kezdőpontjára merőlegesen áll (Fanuc „A” típus), G40-nél innen megy a programozott pontra. Külső saroknál a meghosszabbított egyenesek, belsőnél az eltolt elemek metszéspontja számít; ha nincs ilyen, vagy a belső ív sugara kisebb a szerszáménál, hibát jelez. Esztergán a sugár középpontját tolja el, és az elméleti csúcs útját rajzolja. A nagyoló ciklusokban nincs korrekció, a G70 a kontúrban lévő G41/G42-t követi. Az idő és a kijelzett koordináta a programozott pályáé marad. Marón a sugarat a D szám választja ki: D7-nél a szerszámtábla 7. sora számít, D0-nál nincs eltolás. Ha a szerszámhoz nem írtak D-t, a saját sora érvényes; szerszámcsere után a korábbi D nem öröklődik (a valódi vezérlőn igen). Sinumeriken a D a szerszám éle, ott mindig a szerszám sora számít.
 - Az adatok a gépnél, oldalanként és szerszámszámonként tárolódnak (`latheTools`).
