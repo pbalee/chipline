@@ -181,7 +181,7 @@ export function interpretMill(text, opts = {}) {
       if (f <= 0) { e.warn = e.warn || 'Nincs előtolás (F) vagy fordulat (S)'; dur = 0; }
       else dur = (L > 1e-9 ? L : R) / f * 60;
     }
-    const seg = { type, from: { ...from }, to: { ...to }, len: L, dur, wcs: st.wcs, sub: isSub(st.wcs), ...extra };
+    const seg = { type, from: { ...from }, to: { ...to }, len: L, dur, wcs: st.wcs, sub: isSub(st.wcs), cc: st.cutComp, pl: st.plane, mm: st.millMode, ...extra };
     // leszúrás a főorsón (esztergálás a tengelyig): ebből adódik a darab hossza az ellenorsós oldalhoz
     if (MT && type === 'feed' && !st.millMode && !seg.sub) { const tw = toWork(to); if (tw.x <= 0.05 && tw.z < -1) partLen = Math.max(partLen, -tw.z); }
     e.segs.push(seg); e.dur += dur;
@@ -583,7 +583,7 @@ export function interpretMill(text, opts = {}) {
         case 17: case 18: case 19: st.plane = g; break;
         case 28: g28 = true; break;
         case 30: g30 = true; break;
-        case 40: case 41: case 42: st.cutComp = g; if (g !== 40) entry.warn = entry.warn || 'Sugárkorrekció (G41/G42): a programozott pálya látszik'; break;
+        case 40: case 41: case 42: st.cutComp = g; break;
         case 43: case 44: st.lenComp = true; break;
         case 49: st.lenComp = false; break;
         case 53: g53 = true; break;

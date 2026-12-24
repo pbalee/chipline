@@ -31,14 +31,14 @@ export function arcPoints(from, to, cw, R, I, K) {
 // Visszaad: [{ r, z, mo, f }] – az első elem a kezdőpont (A). mo: 0 = gyorsjárat, 1 = előtolás.
 export function contourOf(lines, iP, iQ, start, ev, opt = {}) {
   const pts = [{ r: start.r, z: start.z, mo: 0 }];
-  let r = start.r, z = start.z, mo = opt.motion ?? 0;
+  let r = start.r, z = start.z, mo = opt.motion ?? 0, cc = opt.cc ?? 40;
   for (let k = iP; k <= iQ && k < lines.length; k++) {
     const q = lines[k]; if (!q || !q.words || !q.words.length) continue;
     const v = {}; let gm = null;
     for (const { a, e } of q.words) {
       let val; try { val = ev(e); } catch { continue; }
       if (val == null) continue;
-      if (a === 'G') { const g = Math.round(val * 10) / 10; if (g <= 3) gm = g; } else v[a] = val;
+      if (a === 'G') { const g = Math.round(val * 10) / 10; if (g <= 3) gm = g; else if (g === 40 || g === 41 || g === 42) cc = g !== 40 && opt.arcFlip ? 83 - g : g; } else v[a] = val;
     }
     if (gm != null) mo = gm;
     const nr = v.X != null ? v.X / 2 : v.U != null ? r + v.U / 2 : r;
@@ -47,8 +47,8 @@ export function contourOf(lines, iP, iQ, start, ev, opt = {}) {
     if (mo === 2 || mo === 3) {
       let cw = mo === 3; if (opt.arcFlip) cw = !cw;
       const ap = arcPoints({ r, z }, { r: nr, z: nz }, cw, v.R ?? null, v.I ?? 0, v.K ?? 0);
-      if (ap) ap.forEach((p, i) => pts.push({ r: p.r, z: p.z, mo: 1, f: i === 0 ? v.F : undefined }));
-    } else pts.push({ r: nr, z: nz, mo: mo === 0 ? 0 : 1, f: v.F });
+      if (ap) ap.forEach((p, i) => pts.push({ r: p.r, z: p.z, mo: 1, cc, f: i === 0 ? v.F : undefined }));
+    } else pts.push({ r: nr, z: nz, mo: mo === 0 ? 0 : 1, cc, f: v.F });
     r = nr; z = nz;
   }
   return pts;
@@ -179,7 +179,7 @@ export function patternCycle(prof, start, { i = 0, k = 0, n = 1, u = 0, w = 0 } 
 
 // G70 simítás: a kontúr úgy, ahogy programozva van, majd vissza a kezdőpontba
 export function finishCycle(prof, start) {
-  const mv = prof.slice(1).map(q => ({ t: q.mo === 0 ? 'rapid' : 'feed', r: q.r, z: q.z, f: q.f }));
+  const mv = prof.slice(1).map(q => ({ t: q.mo === 0 ? 'rapid' : 'feed', r: q.r, z: q.z, f: q.f, cc: q.cc }));
   if (!mv.length) return mv;
   mv.push({ t: 'rapid', r: start.r, z: mv[mv.length - 1].z }, { t: 'rapid', r: start.r, z: start.z });
   return mv;

@@ -6,6 +6,7 @@
 // a mozgásra merőleges két irány közül merre van kevesebb anyag (ott a szabad oldal, ahonnan a szerszám jön),
 // és arrafelé egy korlátozott szélességű sávot (alapból 10 mm) leválaszt. Ha mindkét oldalon tömör anyag van
 // (fúrás, beszúrás), csak a csúcs helyét veszi el. A pályák egymás mellett így lefedik a leforgácsolt részt.
+import { pointOn } from './comp.js';
 export function stockOf(m) {
   const s = m && m.stock;
   if (!s || !s.on) return null;
@@ -121,7 +122,10 @@ export function simulateStock(chs, st, opts = {}) {
         if (hit) hits.push({ side, idx, seg: si, line: e.prog === 0 ? e.line : (e.callLine ?? e.line), at: hit, e });
       } else {
         const poly = opts.shape ? opts.shape(side, e) : null;
-        if (poly) { const s = stampOf(poly); let first = true; along(sg, t0, p => { stamp(first ? s.full : s.edge, p.r, p.z); first = false; }); }
+        if (poly && sg.co) {                               // G41/G42: a lapka az eltolt pályán jár
+          const s = stampOf(poly), L = (pointOn(sg.co, 0), sg.co.cum[sg.co.length - 1]), n = Math.max(1, Math.ceil(L / (Math.min(hr, hz) * 0.5)));
+          for (let k = 0; k <= n; k++) { const p = pointOn(sg.co, k / n); now = t0 + (sg.dur || 0) * k / n; stamp(k ? s.edge : s.full, p[0], p[1]); }
+        } else if (poly) { const s = stampOf(poly); let first = true; along(sg, t0, p => { stamp(first ? s.full : s.edge, p.r, p.z); first = false; }); }
         else along(sg, t0, (p, dr, dz) => { remove(p.r, p.z, dr, dz); });
       }
     });

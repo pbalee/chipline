@@ -1,5 +1,6 @@
 // Maró szerszámpálya: 3D ortografikus nézet (felül / elöl / oldal / 3D), forgatás, zoom, mérés
 import { stateAt } from '../cnc/timeline.js';
+import { partOf, compMillPos } from '../cnc/comp.js';
 import { drawGrid, gridStep, gridLabel } from './grid.js';
 import { millSegPoint } from '../cnc/mill.js';
 
@@ -283,6 +284,21 @@ export class MillView {
       ctx.stroke();
     }
     ctx.setLineDash([]);
+    // G41/G42: a szerszámközép tényleges útja
+    if (view.showComp !== false) {
+      const key = this.frame === 'mach' ? 'pm' : this.frame === 'prog' ? 'pw' : 'pp';
+      const line = q => q.forEach((p, i) => { const a = this.proj(p); if (i) ctx.lineTo(a[0], a[1]); else ctx.moveTo(a[0], a[1]); });
+      ctx.save(); ctx.strokeStyle = C.comp || '#e64bff'; ctx.lineWidth = 1.6; const ga = ctx.globalAlpha;
+      for (const done of view.showFuture ? [false, true] : [true]) {
+        ctx.globalAlpha = ga * (done ? 1 : .45); ctx.beginPath();
+        for (let i = 0; i < tr.length; i++) tr[i].segs.forEach((s, k) => {
+          const q = s.cf && s.cf[key]; if (!q) return; const d = !st || i > cur || (i === cur && k > st.segIdx) ? 0 : i === cur && k === st.segIdx ? st.segU : 1;
+          if (done ? d > 0 : d < 1) line(done ? partOf(q, 0, d) : partOf(q, d, 1));
+        });
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
     // kijelölt sor
     const sel = side === 'L' ? this.app.selection.L : null;
     if (sel) {
@@ -316,7 +332,7 @@ export class MillView {
     }
     // szerszám (a szerszámtábla szerinti átmérővel, hosszal és csúcs alakkal)
     if (st && st.pos) {
-      const m = st.pos; const e = st.e;
+      const e = st.e, m0 = st.pos, m = compMillPos(e.segs[st.segIdx], st.segU, m0) || m0;   // G41/G42: a szerszám az eltolt pályán
       const tip = this.proj(this.toFrame(m, e.wcs, e.sub));
       const ti = this.app.toolInfo(e);
       if (ti && ti.dia > 0) this.drawToolBody(m, e.wcs, ti, C, e.sub);
@@ -330,7 +346,7 @@ export class MillView {
         ctx.globalAlpha = .35; ctx.fill(); ctx.globalAlpha = 1; ctx.stroke(); ctx.restore();
       }
       ctx.save(); ctx.fillStyle = C.tool; ctx.beginPath(); ctx.arc(tip[0], tip[1], 2.5, 0, 7); ctx.fill(); ctx.restore();
-      if (view.showLabels) this.box(this.app.millTechLines(e, m, st), tip[0], tip[1], C, false);
+      if (view.showLabels) this.box(this.app.millTechLines(e, m0, st), tip[0], tip[1], C, false);
     }
     if (lowerCh) ctx.restore();
     }

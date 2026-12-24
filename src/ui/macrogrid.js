@@ -250,7 +250,7 @@ export class MacroGrid {
     m.tools.sort((a, b) => a.t - b.t);
     const SH = [['flat','Lapos'],['ball','Gömb'],['corner','Sarok R'],['drill','Fúró csúcs'],['chamfer','Letörő']];
     const pHint = sh => sh === 'corner' ? 'R mm' : sh === 'drill' ? '118°' : sh === 'chamfer' ? '90°' : '';
-    body.innerHTML = `<table class="mg"><thead><tr><th class="c-n">T</th><th>Név</th><th class="c-v">Hossz</th><th class="c-v">Átmérő</th><th>Csúcs alak</th><th class="c-v">R / szög</th><th class="c-v" title="A rajzon látható kinyúlás (ha üres: a hossz, vagy 3×Ø)">Kinyúlás</th><th></th></tr></thead><tbody>${
+    body.innerHTML = `<table class="mg"><thead><tr><th class="c-n">T</th><th>Név</th><th class="c-v">Hossz</th><th class="c-v">Átmérő</th><th>Csúcs alak</th><th class="c-v">R / szög</th><th class="c-v" title="A rajzon látható kinyúlás (ha üres: a hossz, vagy 3×Ø)">Kinyúlás</th><th class="c-v" title="A G41/G42 korrekció sugara (D). Üresen az átmérő fele. Ha a program eleve a szerszámközép pályáját írja le (CAM), ide 0 vagy a kopás kerül.">D sugár</th><th></th></tr></thead><tbody>${
       m.tools.map((t, i) => `<tr data-i="${i}" class="${used.has(+t.t) ? '' : 'unused'}"><td class="c-n">T${t.t}</td>
         <td><input enterkeyhint="go" class="mg-name" data-f="name" data-i="${i}" value="${esc(t.name)}" placeholder="—"></td>
         <td class="c-v"><input enterkeyhint="go" data-f="len" data-i="${i}" inputmode="decimal" value="${esc(t.len)}" placeholder="mm"></td>
@@ -258,9 +258,10 @@ export class MacroGrid {
         <td><select data-shape="${i}">${SH.map(([k, n]) => `<option value="${k}" ${(t.shape || 'flat') === k ? 'selected' : ''}>${n}</option>`).join('')}</select></td>
         <td class="c-v"><input enterkeyhint="go" data-f="param" data-i="${i}" inputmode="decimal" value="${esc(t.param ?? '')}" placeholder="${pHint(t.shape)}" ${['corner', 'drill', 'chamfer'].includes(t.shape) ? '' : 'disabled'}></td>
         <td class="c-v"><input enterkeyhint="go" data-f="vis" data-i="${i}" inputmode="decimal" value="${esc(t.vis ?? '')}" placeholder="auto"></td>
+        <td class="c-v"><input enterkeyhint="go" data-f="drad" data-i="${i}" inputmode="decimal" value="${esc(t.drad ?? '')}" placeholder="${parseFloat(t.dia) > 0 ? +(parseFloat(t.dia) / 2).toFixed(3) : 'Ø/2'}"></td>
         <td><button type="button" class="del" data-del="${i}" title="Sor törlése">Törlés</button></td></tr>`).join('')}</tbody></table>
       <div class="mg-addtool">T <input type="number" id="mgNewT" min="1" placeholder="szám"> <button type="button" id="mgAddT">Szerszám hozzáadása</button></div>
-      <p class="hint mg-hint">Az átmérő és a csúcs alak alapján a szerszám arányos méretben látszik a szimuláción; a Kinyúlás a rajzon látható hossz (üresen: a Hossz, ha nincs: 3×Ø). Sarok R: a sarokrádiusz; Fúró / Letörő: a csúcsszög (alap 118° / 90°). A program a szerszám hosszát / átmérőjét változóból olvashatja: hossz → <b>#${m.toolLenBase}+T</b>, átmérő → <b>#${m.toolDiaBase}+T</b>${m.curToolVar ? `, aktuális szerszám → <b>#${m.curToolVar}</b>` : ''} (a gép beállításaiban módosítható). Halvány sor: a program nem használja.</p>`;
+      <p class="hint mg-hint">Az átmérő és a csúcs alak alapján a szerszám arányos méretben látszik a szimuláción; a Kinyúlás a rajzon látható hossz (üresen: a Hossz, ha nincs: 3×Ø). D sugár: a G41/G42 korrekció sugara (üresen az átmérő fele; ha a program a szerszámközép pályáját írja, legyen 0 vagy a kopás). Sarok R: a sarokrádiusz; Fúró / Letörő: a csúcsszög (alap 118° / 90°). A program a szerszám hosszát / átmérőjét változóból olvashatja: hossz → <b>#${m.toolLenBase}+T</b>, átmérő → <b>#${m.toolDiaBase}+T</b>${m.curToolVar ? `, aktuális szerszám → <b>#${m.curToolVar}</b>` : ''} (a gép beállításaiban módosítható). Halvány sor: a program nem használja.</p>`;
     body.querySelectorAll('input[data-f]').forEach(inp => {
       inp.addEventListener('change', () => {
         const t = m.tools[+inp.dataset.i]; const f = inp.dataset.f;

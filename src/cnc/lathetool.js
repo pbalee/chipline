@@ -30,6 +30,13 @@ export function fullTool(t) {
 }
 
 // -> { insert: [[dr, dz], …], shank: [[dr, dz], …] | null }
+// a csúcssugár és a középpontja a programozott ponthoz képest (G41/G42); null: nincs értelmezhető sugár
+export function noseOf(t) {
+  const f = fullTool(t); if (!f || f.shape === 'F') return null;
+  const P = POSES[f.pose];
+  if (f.shape === 'G' && !(P.sr && P.sz) && f.re < f.size / 2 - 1e-6) return null;      // középen mért beszúró: két sarka van
+  return { re: f.re, c: [f.re * P.sr, f.re * P.sz] };
+}
 export function toolShape(t) {
   const f = fullTool(t); if (!f) return null;
   const S = SHAPES[f.shape], P = POSES[f.pose], { re, size } = f; let pts = [], L = size;   // (a, b): sugár- és tengelyirány a test felé

@@ -1,6 +1,7 @@
 // Szerszámpálya rajzoló vászon: zoom, mozgatás, mérés, technológia-info
 import { toolShape, toolNum } from '../cnc/lathetool.js';
 import { stateAt, motionNow } from '../cnc/timeline.js';
+import { pointOn, partOf } from '../cnc/comp.js';
 import { drawGrid, gridStep, gridLabel } from './grid.js';
 import { techAt, segPoint } from '../cnc/interp.js';
 
@@ -339,6 +340,7 @@ export class SimView {
     requestAnimationFrame(() => { this.needs = false; this.draw(); });
   }
   draw() {
+    if (this.app.isMill()) return;
     this.boxes = []; this.syncBoxes = [];
     const ctx = this.ctx, C = this.app.theme.colors, dpr = this.dpr;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -529,6 +531,20 @@ export class SimView {
       ctx.stroke();
     }
     ctx.setLineDash([]);
+    // G41/G42: a csúcs tényleges útja (megtett rész erősen, hátralévő halványan)
+    if (view.showComp !== false) {
+      const line = q => q.forEach(([r, z], i) => { const a = this.P(side, r, z); if (i) ctx.lineTo(...a); else ctx.moveTo(...a); });
+      ctx.save(); ctx.strokeStyle = C.comp || '#e64bff'; ctx.lineWidth = 1.6;
+      for (const done of view.showFuture ? [false, true] : [true]) {
+        ctx.globalAlpha = done ? 1 : 0.45; ctx.beginPath();
+        for (let i = 0; i < tr.length; i++) tr[i].segs.forEach((sg, k) => {
+          if (!sg.co) return; const d = !st || i > cur || (i === cur && k > st.segIdx) ? 0 : i === cur && k === st.segIdx ? st.segU : 1;
+          if (done ? d > 0 : d < 1) line(done ? partOf(sg.co, 0, d) : partOf(sg.co, d, 1));
+        });
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
     // gyorsjárat a nyersdarabba: vastag piros
     ctx.save(); ctx.beginPath(); ctx.strokeStyle = '#ff1744'; ctx.lineWidth = 3.5;
     for (const e of tr) for (const sg of e.segs) if (sg.crash) this.strokeSeg(side, sg, 0, 1);
@@ -624,12 +640,13 @@ export class SimView {
   }
   drawTool(side, st, C, view, ch) {
     const ctx = this.ctx;
-    const [x, y] = this.P(side, st.pos.r, st.pos.z);
+    const seg = st.e.segs[st.segIdx], cp = seg && seg.co ? pointOn(seg.co, st.segU) : [st.pos.r, st.pos.z];   // G41/G42: a lapka az eltolt pályán
+    const [x, y] = this.P(side, cp[0], cp[1]);
     // a szerszámtáblában megadott lapka és szár valódi méretben; ha nincs megadva, egyszerű jelölő: háromszög, csúcsa a szerszám pontja
     ctx.save();
     const all = this.app.machine().latheTools, def = all && all[side] && all[side][toolNum(st.e.tool)], shp = def && toolShape(def);
     if (shp) {
-      const path = q => { ctx.beginPath(); q.forEach(([dr, dz], i) => { const a = this.P(side, st.pos.r + dr, st.pos.z + dz); if (i) ctx.lineTo(...a); else ctx.moveTo(...a); }); ctx.closePath(); };
+      const path = q => { ctx.beginPath(); q.forEach(([dr, dz], i) => { const a = this.P(side, cp[0] + dr, cp[1] + dz); if (i) ctx.lineTo(...a); else ctx.moveTo(...a); }); ctx.closePath(); };
       ctx.lineWidth = 1; ctx.lineJoin = 'round';
       if (shp.shank) { path(shp.shank); ctx.fillStyle = C.simHolder || C.axis; ctx.globalAlpha = 0.85; ctx.fill(); ctx.globalAlpha = 1; }
       path(shp.insert); ctx.fillStyle = C.tool; ctx.fill(); ctx.strokeStyle = C.simBg1; ctx.stroke();

@@ -164,6 +164,7 @@ export class Shell {
     this.tipItems().forEach((q, i) => add('Nézet', q.long, q.run, { on: q.on, sep: i ? 0 : 1 }));
     add('Nézet', 'Szinkronkódok', () => this.flip('showSync'), { on: v.showSync !== false });
     add('Nézet', 'Hátralévő pálya halványan', () => this.flip('showFuture'), { on: !!v.showFuture });
+    add('Nézet', 'Korrekciós pálya (G41/G42)', () => this.flip('showComp'), { on: v.showComp !== false, d: 'a szerszám tényleges, sugárral eltolt útja' });
     add('Nézet', 'Segédrács', () => A.setGrid(!v.grid), { on: !!v.grid });
     if (v.grid) add('Nézet', 'Segédrács osztása', () => setTimeout(() => this.popup($('#btnFit'), [['auto', 'Automatikus'], ...[1, 5, 10, 25, 50, 100].map(x => [String(x), x + ' mm'])].map(([k, n]) => ({ n, on: String(v.gridStep || 'auto') === k, run: () => A.setGrid(true, k) })))), { d: v.gridStep && v.gridStep !== 'auto' ? v.gridStep + ' mm' : 'automatikus' });
     add('Nézet', 'Csak a rajz', () => { v.hideCode = !v.hideCode; v.hideSim = false; A.applyLayout(); this.save(); }, { on: !!v.hideCode, sep: 1 });

@@ -57,7 +57,7 @@ export class LatheTools {
     this.bind(root, s, n, sg);
   }
   bind(root, s, n, sg) {
-    const st = this.store(s), save = () => { this.app.saveSettings(); this.app.renderViews(); clearTimeout(this._t); this._t = setTimeout(() => { if (this.app.stockSim) { this.app.rebuildTimeline(); this.app.renderViews(); } }, 350); };   // a darab alakja is a lapkát követi
+    const st = this.store(s), save = () => { this.app.saveSettings(); this.app.renderViews(); clearTimeout(this._t); this._t = setTimeout(() => { if (this.app.timeline) { this.app.rebuildTimeline(); this.app.renderViews(); } }, 350); };   // a darab alakja is a lapkát követi
     const set = (k, v) => { const d = (st[n] ||= {}); if (v === '') delete d[k]; else d[k] = v; if (!Object.keys(d).length || (k === 'shape' && !v)) delete st[n]; save(); };
     const pre = () => { root.querySelector('.lt-pre svg').outerHTML = this.svg(st[n], s, 150); root.querySelector('.lt-list .on svg').outerHTML = this.svg(st[n], s, 34); };
     root.querySelectorAll('.lt-list button').forEach(b => b.onclick = () => { this.sel = { s: b.dataset.s, n: +b.dataset.n }; const x = root.querySelector('.lt-list'), p = [x.scrollLeft, x.scrollTop]; this.render(root, true); const y = root.querySelector('.lt-list'); [y.scrollLeft, y.scrollTop] = p; });

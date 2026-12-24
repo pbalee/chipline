@@ -82,7 +82,7 @@ export function interpret(text, opts = {}) {
     if (e) { (e.assigns || (e.assigns = [])).push({ n, v }); e.raw = p.raw; }
     assignLog.set(n, { v, line: p.line, prog, raw: p.raw });
   };
-  const st = {
+  const st = { comp: 40,
     pos: ref ? { ...ref } : null,
     motion: 0, feedMode: 99, spMode: 97, F: 0, S: 0, maxRpm: 0, rpm: 0,
     tool: null, toolName: null, op: null, wcs: 54, inc: false, spindle: false, coolant: false, fixed: null,
@@ -172,7 +172,7 @@ export function interpret(text, opts = {}) {
       dur = t;
       if (feedPerMin(from.r) <= 0) e.warn = e.warn || 'Nincs előtolás (F) vagy fordulatszám (S) megadva';
     }
-    e.segs.push({ type, from: { ...from }, to: { ...to }, len, dur });
+    e.segs.push({ type, cc: type === SEG_REF ? 40 : st.comp, from: { ...from }, to: { ...to }, len, dur });
     e.dur += dur;
     st.pos = { ...to };
   };
@@ -217,7 +217,7 @@ export function interpret(text, opts = {}) {
       t += f > 0 ? (len / N) / f * 60 : 0;
     }
     if (feedPerMin(from.r) <= 0) e.warn = e.warn || 'Nincs előtolás (F) vagy fordulatszám (S) megadva';
-    e.segs.push({ type: SEG_ARC, from: { ...from }, to: { ...to }, c: { r: cr, z: cz }, rad, a0, sweep, cw, len, dur: t });
+    e.segs.push({ type: SEG_ARC, cc: st.comp, from: { ...from }, to: { ...to }, c: { r: cr, z: cz }, rad, a0, sweep, cw, len, dur: t });
     e.dur += t;
     st.pos = { ...to };
   };
@@ -226,12 +226,14 @@ export function interpret(text, opts = {}) {
   const findN = (n) => { for (let k = pc; k < lines.length; k++) if (lines[k].n === n) return k; for (let k = 0; k < pc; k++) if (lines[k].n === n) return k; return -1; };
   const cycSt = {};
   const execMoves = (e, mv, lead) => {
-    const F0 = st.F, FM = st.feedMode;
+    const F0 = st.F, FM = st.feedMode, C0 = st.comp;
     for (const m of mv) {
+      st.comp = m.cc || 40;                             // nagyolásnál nincs korrekció, a G70 a kontúrban lévőt követi
       if (m.t === 'rapid') addLine(e, { r: m.r, z: m.z }, SEG_RAPID);
       else if (m.t === 'thread') { st.feedMode = 99; st.F = lead || F0; addLine(e, { r: m.r, z: m.z }, SEG_FEED); st.feedMode = FM; st.F = F0; }
       else { if (m.f != null) st.F = m.f; addLine(e, { r: m.r, z: m.z }, SEG_FEED); }
     }
+    st.comp = C0;
   };
   const tgtOf = (w, A, prev) => ({
     r: w.X != null ? w.X / 2 : w.U != null ? A.r + w.U / 2 : prev ? prev.r : A.r,
@@ -240,7 +242,7 @@ export function interpret(text, opts = {}) {
   const pq = (w, p, g) => {
     const iP = findN(Math.round(w.P)), iQ = findN(Math.round(w.Q));
     if (iP < 0 || iQ < 0) { warn(p.line, `G${g}: N${Math.round(w.P)} / N${Math.round(w.Q)} nem található`, 'error'); return null; }
-    return { iP, iQ, prof: contourOf(lines, iP, iQ, st.pos, ev, { arcFlip: o.arcFlip, motion: 0 }) };
+    return { iP, iQ, prof: contourOf(lines, iP, iQ, st.pos, ev, { arcFlip: o.arcFlip, motion: 0, cc: st.comp }) };
   };
   // igaz, ha a mondatot ciklusként kezelte (ilyenkor nincs külön tengelymozgás)
   const runCycle = (g, w, p, e) => {
@@ -447,7 +449,8 @@ export function interpret(text, opts = {}) {
         default: break;
       }
     }
-    if (gs.some(g => [41, 42].includes(Math.round(g)))) entry.warn = entry.warn || 'Sugárkorrekció (G41/G42) – a pálya a programozott kontúrt mutatja';
+    // sugárkorrekció (felcserélt G2/G3-nál a két oldal is felcserélődik)
+    for (const g of gs) if (g === 40 || g === 41 || g === 42) st.comp = g !== 40 && o.arcFlip ? 83 - g : g;
 
     // S, F, T
     if (g50) {
