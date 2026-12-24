@@ -179,7 +179,7 @@ export class Shell {
     add('Program', 'Makrók', () => this.openDock('macro', side)); add('Program', 'Szerszámtábla', () => this.openDock('ttab'), { d: mill ? 'hossz, átmérő, csúcs' : 'a rajzolt szerszám alakja, mérete, állása' }); add('Program', 'Alprogramok', a('sub')); add('Program', 'Szerszámok és ciklusidő', () => this.openDock('tools'));
     add('Program', 'Újraszámolás', a('refresh'), { d: 'az alprogramokat is újraolvassa' });
     add('Program', 'Összehasonlítás másik programmal', a('cmp'), { sep: 1 });
-    add('Program', 'Átvitel másik üzemmódba', () => A.action('moveMode'), { d: 'eszterga, marás, esztergamarás' });
+    add('Program', 'Átvitel másik üzemmódba vagy oldalra', () => A.action('moveMode'), { d: 'eszterga, marás, esztergamarás' });
     if (!mill) add('Program', 'Megállás-próba', () => A.action('stops'), { sep: 1, d: 'lapkaszámlálók: mi áll meg, és mit csinál közben a másik oldal' });
     if (!mill) add('Program', 'Referenciapont (G28) megadása', () => A.action('ref'));
 
@@ -296,9 +296,7 @@ export class Shell {
   }
   pickMachine(id) {
     if (this.app.probe) { this.app.probe = null; $('#banner').classList.add('hidden'); }
-    const A = this.app, m = A.settings.machines.find(x => x.id === id), mode = A.modeOf(m);
-    if (mode !== A.modeOf(A.machine())) { A.settings.lastMachine = { ...(A.settings.lastMachine || {}), [mode]: id }; A.setMachineMode(mode); }
-    A.useMachine(id);
+    return this.app.useMachine(id);
   }
   machineMenu(btn) {
     const A = this.app, cur = A.machine(), items = [];

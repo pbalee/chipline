@@ -229,7 +229,7 @@ function reviewDialog(app, pages) {
     onClose: (v, f) => {
       if (!v) return;
       const text = pages.map((p, pi) => p.lines.map((l, li) => (f.querySelector(`input[data-p="${pi}"][data-l="${li}"]`)?.value ?? l.t).trim()).filter(Boolean).join('\n')).join('\n');
-      if (v === 'new') app.loadDoc(side, 'Fényképről.nc', text, null).then(() => { const d = app.docs[side]; d.dirty = true; d.loaded = true; app.updateName(side); app.status('A fényképről beolvasott program megnyitva – mentsd el (mentés).'); });
+      if (v === 'new') app.loadDoc(side, 'Fényképről.nc', text, null).then(() => { const d = app.docs[side]; d.dirty = true; d.loaded = true; app.updateName(side); app.status('A fényképről beolvasott program megnyitva – mentsd el (mentés).'); app.offerModeSwitch(side, text, { type: 'photo' }); });
       else {
         const ed = app.docs[side].editor, v2 = ed.view, pos = v2.state.selection.main.head;
         v2.dispatch({ changes: { from: pos, insert: text + '\n' } }); app.status('Beszúrva a kurzorhoz.');
