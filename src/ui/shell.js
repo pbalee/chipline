@@ -55,7 +55,7 @@ export class Shell {
     };
     $('#btnFit').onclick = () => A.visibleViews().forEach(v => v.fit());
     $('#btnSplit').onclick = () => { this.v.layout = this.v.layout === 'split' ? 'common' : 'split'; A.applyLayout(); this.save(); };
-    $('#btnLabels').onclick = () => this.flip('showLabels');
+    $('#btnLabels').onclick = e => this.popup(e.currentTarget, this.tipItems());
     $('#btnSync').onclick = () => this.flip('showSync');
     $('#btnRotL').onclick = () => this.roll(-90);
     $('#btnRotR').onclick = () => this.roll(90);
@@ -160,7 +160,7 @@ export class Shell {
       if (this.phone) add('Nézet', 'Fektetve a két program a rajz két oldalán', () => { v.landCode = v.landCode === 'one' ? 'side' : 'one'; A.applyLayout(); this.save(); }, { on: v.landCode !== 'one', sep: 1, d: 'kikapcsolva egy kártya, Bal / Jobb váltóval' });
       else [['below', 'Kódok a rajz alatt, egymás mellett'], ['side', 'Kódok a rajz két oldalán'], ['one', 'Egy kódkártya, Bal / Jobb váltóval']].forEach(([k, n], i) => add('Nézet', n, () => { v.dualCode = k; A.applyLayout(); this.save(); }, { on: (v.dualCode || 'below') === k, sep: !i, d: k === 'one' ? 'a leghelytakarékosabb' : '' }));
     }
-    add('Nézet', 'Buborék a szerszám mellett', () => this.flip('showLabels'), { on: !!v.showLabels, sep: 1 });
+    this.tipItems().forEach((q, i) => add('Nézet', q.long, q.run, { on: q.on, sep: i ? 0 : 1 }));
     add('Nézet', 'Szinkronkódok', () => this.flip('showSync'), { on: v.showSync !== false });
     add('Nézet', 'Hátralévő pálya halványan', () => this.flip('showFuture'), { on: !!v.showFuture });
     add('Nézet', 'Segédrács', () => A.setGrid(!v.grid), { on: !!v.grid });
@@ -424,8 +424,8 @@ export class Shell {
     document.querySelectorAll('.side-tag').forEach(t => t.classList.toggle('off', !dual || kind === 'one'));
     B.classList.toggle('no-path', v.showPath === false || ph);
     $('#btnSplit').classList.toggle('off', !dual); $('#btnSplit').textContent = v.layout === 'split' ? 'Összevonás' : 'Külön';
-    $('#btnLabels').classList.toggle('on', !!v.showLabels); $('#btnSync').classList.toggle('on', v.showSync !== false); $('#btnSync').classList.toggle('off', !dual && !A.isMT());
-    for (const [k, id] of [['showLabels', '#btnLabels'], ['showSync', '#btnSync']]) $(id).setAttribute('aria-pressed', String(v[k] !== false && !!(v[k] ?? true)));
+    $('#btnLabels').classList.toggle('on', !!(v.showLabels || v.tipDock)); $('#btnLabels').textContent = v.tipDock && !v.showLabels ? 'Buborék lent' : 'Buborék'; B.classList.toggle('dock-block', (v.dock || 'block') === 'block'); $('#btnSync').classList.toggle('on', v.showSync !== false); $('#btnSync').classList.toggle('off', !dual && !A.isMT());
+    for (const [k, id] of [['showSync', '#btnSync']]) $(id).setAttribute('aria-pressed', String(v[k] !== false && !!(v[k] ?? true)));
     $('#dockTabs').querySelectorAll('[data-k]').forEach(b => b.classList.toggle('on', this.dockOpen && b.dataset.k === (v.dock || 'block')));
     document.querySelectorAll('#dockBody > [data-dock]').forEach(d => d.classList.toggle('off', d.dataset.dock !== (v.dock === 'ttab' ? 'macro' : v.dock || 'block')));
     $('#dockHead b').textContent = { block: 'Mondat', tools: 'Szerszámok', macro: 'Makrók', ttab: 'Szerszámtábla', sub: 'Alprogramok', warn: 'Jelzések' }[v.dock || 'block'];
@@ -580,6 +580,16 @@ export class Shell {
       }
       return { s, title, say, F, warn: !!e.warn || st.waiting };
     }).filter(Boolean);
+  }
+  // a futó mondat adatai (buborék): a szerszám mellett, lent a Mondat fülön, vagy sehol
+  tipItems() {
+    const v = this.v, now = v.showLabels ? 'tool' : v.tipDock ? 'dock' : 'off';
+    const set = k => () => {
+      v.showLabels = k === 'tool'; v.tipDock = k === 'dock';
+      if (k === 'dock') this.openDock('block'); else this.layout();
+      this.app.renderViews(); this.save();
+    };
+    return [['tool', 'A szerszám mellett', 'Buborék a szerszám mellett'], ['dock', 'Lent, a Mondat fülön', 'Buborék helyett lent, a Mondat fülön'], ['off', 'Kikapcsolva', 'Buborék kikapcsolva']].map(([k, n, long]) => ({ n, long, on: now === k, run: set(k) }));
   }
   renderBlock() {
     const mini = $('#miniDro'), ph = this.phone, big = this.dockOpen && (this.v.dock || 'block') === 'block'; if (!ph && !big) return;

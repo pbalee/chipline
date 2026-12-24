@@ -589,3 +589,7 @@ body:not(.phone).dock-open #dockTabs { border-top: 1px solid var(--c-uiBorder); 
 
 /* makró- és szerszámtábla: Enterre lejjebb lépve a mező ne csússzon a fejléc alá */
 #mgBody table input { scroll-margin: 46px 0; }
+
+/* telefonon a Mondat panel csak akkora, amekkora az adatokhoz kell, így a rajz és a kód is látszik mellette */
+.phone.dock-open.dock-block #dock { height: auto; } .phone.dock-block #dockBody > #dockBlock { height: auto; padding: 2px 12px 8px; }
+.phone.dock-block #dockBlock .blk .say { font-size: 14px; margin-bottom: 4px; } .phone.dock-block #dockBlock .dro { grid-template-columns: repeat(auto-fit, minmax(62px, 1fr)); gap: 2px 8px; } .phone.dock-block #dockBlock .dro b { font-size: 17px; } .phone.dock-block #dockBlock .blk { flex-basis: 320px; }
