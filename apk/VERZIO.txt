@@ -1,1 +1,1 @@
-Verzió: 0.9.1 · commit: ecb625f · 2026-12-24 20:30 UTC
+Verzió: 0.10.0 · commit: 136c43c · 2026-12-24 21:18 UTC
