@@ -597,3 +597,35 @@ M30
   const g = run(w, fc[0], 1, 2, p => p.r - 40, p => p.z); assert.equal(g.bad, 0);
   console.log('OK – G71/G72 több zsebbel: zsebenként, gyorsjárat csak az anyag fölött');
 }
+// ---------- G41 / G42 sugárkorrekció: eltolt pálya marón és esztergán ----------
+{
+  const { compensate, compMill, compLathe } = await import('../src/cnc/comp.js');
+  const { noseOf, toolShape } = await import('../src/cnc/lathetool.js');
+  const { simulateStock, stockFromText } = await import('../src/cnc/stock.js');
+  const near = (a, b, t = 1e-3) => assert.ok(a.length === b.length && a.every((v, i) => Math.abs(v - b[i]) < t), JSON.stringify(a) + ' ≠ ' + JSON.stringify(b));
+  // 40 × 30-as sziget G41-gyel, óramutató járása szerint, Ø10-es maróval: a szerszámközép 5 mm-rel kívül jár
+  const mk = (b, r = 5) => { const res = interpretMill('O1\nT1M6\nG54G90G17G0X-20.Y-20.\nZ5.\nG1Z-2.F500\n' + b + '\nM30', {}); return { res, w: compMill(res, () => r) }; };
+  let { res, w } = mk('G41D1X0.\nY30.\nX40.\nY0.\nX-10.\nG40X-20.Y-20.'); assert.equal(w.length, 0);
+  let co = res.trace.flatMap(e => e.segs).filter(s => s.co).map(s => s.co);
+  assert.equal(co.length, 6); near(co[0].at(-1).slice(0, 2), [-5, -20]); near(co[1].at(-1).slice(0, 2), [-5, 35]); near(co[2].at(-1).slice(0, 2), [45, 35]); near(co[3].at(-1).slice(0, 2), [45, -5]); near(co[4].at(-1).slice(0, 2), [-10, -5]); near(co[5].at(-1), [-20, -20, -2]);
+  // zseb belül: belső sarkok és ív; R3-as belső ívbe az Ø10 nem fér be, az Ø6 igen
+  const zseb = 'G41D1G1X20.Y0.\nY10.\nG3X10.Y20.R10.\nG1X-20.\nY-5.\nG40X0.Y0.'; co = null;
+  ({ res, w } = mk(zseb)); assert.equal(w.length, 0); const arc = res.trace.flatMap(e => e.segs).find(s => s.type === 'arc'); assert.ok(arc.co.every(p => Math.abs(Math.hypot(p[0] - 10, p[1] - 10) - 5) < 0.02));
+  assert.ok(/R5/.test(mk(zseb.replace('Y10.\nG3X10.Y20.R10.', 'Y17.\nG3X17.Y20.R3.')).w[0].msg)); assert.equal(mk(zseb.replace('Y10.\nG3X10.Y20.R10.', 'Y17.\nG3X17.Y20.R3.'), 3).w.length, 0); assert.equal(mk(zseb.replace('Y10.\nG3X10.Y20.R10.', 'Y17.\nG3X17.Y20.R3.'), 2.9).w.length, 0);
+  assert.equal(compMill(res, () => null)[0].kind, 'warn');
+  // hegyes külső sarok: két pont, közben végig legalább R távolságra a saroktól
+  const it = compensate([{ pts: [[-5, 0], [0, 0]], cc: 41, r: 2 }, { pts: [[0, 0], [10, 0]], cc: 41, r: 2 }, { pts: [[10, 0], [0, -3]], cc: 41, r: 2 }, { pts: [[0, -3], [0, -20]], cc: 40, r: 0 }]);
+  near(it[1].out.at(-1), [12, 2]); assert.ok(it[2].out.slice(0, -1).every(p => Math.hypot(p[0] - 10, p[1]) > 2 - 1e-6));
+  // eszterga: 45°-os letörés R0.8-cal. Korrekcióval a lapka sugara pont a kontúrt érinti, nélküle anyag marad
+  const def = { shape: 'C80', re: 0.8, pose: 'ko' }, prog = g => `(NYERS D50 X 40)\nT0101\nG97S500M3\nG0X20.Z5.\nG${g}G1X30.Z2.F0.2\nZ0.\nX40.Z-5.\nZ-20.\nG40X55.\nM30`;
+  const lathe = g => { const r = interpret(prog(g), { ref: { x: 200, z: 100 } }), ww = compLathe(r.trace, () => noseOf(def)); return { r, ww }; };
+  const c = lathe(42); assert.equal(c.ww.length, 0); const cone = c.r.trace.find(e => e.line === 6).segs[0].co, n = noseOf(def).c;
+  for (const p of cone) assert.ok(Math.abs(Math.abs((p[0] + n[0] - 15) + (p[1] + n[1])) / Math.SQRT2 - 0.8) < 1e-6);    // a sugár középpontja 0.8-ra a letörés egyenesétől
+  const st = stockFromText('(NYERS D50 X 40)'), left = g => { const m = simulateStock([{ side: 'L', trace: lathe(g).r.trace }], st, { shape: () => toolShape(def).insert }); return (x, z) => m.T[Math.floor((z - st.z0) / m.hz) * m.nr + Math.floor((x / 2 - st.Ri) / m.hr)] === Infinity; };
+  assert.ok(left(40)(35.5, -2.5) && !left(42)(35.5, -2.5) && left(42)(34.5, -2.5) && left(42)(39.6, -12) && !left(42)(40.5, -12));
+  assert.equal(compLathe(lathe(42).r.trace, () => null)[0].kind, 'warn');
+  // G70: a kontúrban lévő G42 érvényes, a nagyolásban nincs korrekció
+  const g7 = interpret('T0101\nG97S500M3\nG0X50.Z2.\nG71U2.R0.5\nG71P10Q20U0.4W0.F0.2\nN10G0G42X30.\nG1Z0.\nX40.Z-5.\nN20Z-20.\nG70P10Q20\nM30', { ref: { x: 200, z: 100 } }); compLathe(g7.trace, () => noseOf(def));
+  assert.ok(!g7.trace.find(e => e.line === 4).segs.some(s => s.co) && g7.trace.find(e => e.line === 9).segs.filter(s => s.co).length >= 4);
+  console.log('OK – G41/G42: eltolt pálya marón és esztergán, belső sarok figyelése, anyagleválasztás');
+}

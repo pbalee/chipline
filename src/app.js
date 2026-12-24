@@ -15,7 +15,8 @@ import { progNumOf } from './platform/common.js';
 import { SAMPLES } from './samples.gen.js';
 import { diffLines, inlineDiff } from './ui/diff.js';
 import { CompareView } from './ui/cmpview.js';
-import { toolShape, toolNum } from './cnc/lathetool.js';
+import { toolShape, toolNum, noseOf } from './cnc/lathetool.js';
+import { compLathe, compMill } from './cnc/comp.js';
 import { evalExpr, exprToString, subExprs } from './cnc/expr.js';
 import { stockOf, stockFromText, simulateStock, rapidWarnings } from './cnc/stock.js';
 import { openToolList } from './ui/toollist.js';
@@ -34,7 +35,7 @@ const SIDE_HU = { L: 'Bal', R: 'Jobb' };
 // program címke: szám → O0012, név → <O77>
 const progLabel = n => (typeof n === 'string' ? `<${n}>` : 'O' + String(n).padStart(4, '0'));
 const refKeyOf = r => (r && (r.path || r.uri || (r.tree && r.tree + '|' + r.path))) || null;
-const VERSION = '0.9.1';
+const VERSION = '0.10.0';
 
 class App {
   constructor() {
@@ -295,7 +296,7 @@ class App {
   enterMachine(next) {
     const cur = this.machine(), S = this.settings, cross = this.modeOf(cur) !== this.modeOf(next);
     if (cross) {
-      this.pause(); this.time = 0;
+      this.pause(); this.time = 0; this.timeline = null; this.stockSim = null;   // a régi pálya nem az új nézetbe való
       if (this.probe) { this.probe = null; const b = $('#banner'); if (b) b.classList.add('hidden'); }
       S.lastMachine = { ...(S.lastMachine || {}), [this.modeOf(cur)]: cur.id, [this.modeOf(next)]: next.id };
       for (const s of SIDES) { this.selection[s] = null; for (const d of this.tabs[s]) d.res = null; }
@@ -908,6 +909,15 @@ class App {
     const all = this.machine().latheTools || {}, memo = new Map();
     return (side, e) => { const n = toolNum(e.tool), k = side + n; if (!memo.has(k)) { const q = all[side] && all[side][n] && toolShape(all[side][n]); memo.set(k, q ? q.insert : null); } return memo.get(k); };
   }
+  // G41/G42: az eltolt pálya a szakaszokra kerül (sg.co); a sugár a szerszámtáblából jön
+  applyComp(sides) {
+    const all = this.machine().latheTools || {};
+    for (const s of SIDES) {
+      const d = this.docs[s]; d.compWarn = []; if (!d.res || !sides.includes(s)) continue;
+      if (this.isMill()) { const rad = e => { const t = this.toolInfo(e); return t ? t.comp : null; }; for (const r of [d.res, d.res2]) if (r) d.compWarn.push(...compMill(r, rad)); }
+      else d.compWarn = compLathe(d.res.trace, e => { const def = all[s] && all[s][toolNum(e.tool)]; return def ? noseOf(def) : null; });
+    }
+  }
   rebuildTimeline() {
     const sides = this.activeSides();
     const chans = {};
@@ -926,6 +936,7 @@ class App {
       const d = this.docs[s]; d.stockWarn = [];
       if (d.res) for (const e of d.res.trace) for (const sg of e.segs) if (sg.crash) delete sg.crash;
     }
+    this.applyComp(sides);
     this.stockSim = null;
     if (stk && this.timeline) {
       const chs = sides.filter(s => this.docs[s].res && this.timeline.ch[s]).map(s => ({ side: s, trace: this.timeline.ch[s].res.trace, t0: this.timeline.ch[s].t0 }));
@@ -949,7 +960,7 @@ class App {
       });
       const tw = (this.timeline?.warnings || []).filter(w => w['line' + s] != null || (two && w.lineR != null)).map(w => ({ line: w['line' + s] ?? w.lineR, msg: w.msg, kind: 'error' }));
       const zw = this.zeroIssues.filter(z => z['line' + s] != null).map(z => ({ line: z['line' + s], msg: z.msg, kind: 'error' }));
-      const warnings = [...d.res.warnings, ...(two ? d.res2.warnings : []), ...tw, ...zw, ...(d.stockWarn || [])];
+      const warnings = [...d.res.warnings, ...(two ? d.res2.warnings : []), ...tw, ...zw, ...(d.stockWarn || []), ...(d.compWarn || [])];
       nWarn += warnings.length;
       d.editor.setDiagnostics({ sync, warnings });
     }
@@ -1770,7 +1781,8 @@ class App {
     let len = parseFloat(t.vis) || parseFloat(t.len);
     // a teljes szerszámhossz (befogóval) helyett ésszerű kinyúlás, ha nagyon hosszú
     if (!(len > 0)) len = Math.max(30, dia * 3);
-    return { dia, len, shape: t.shape || 'flat', param: t.param, tipDia: parseFloat(t.tipDia) || 0, name: t.name };
+    const drad = parseFloat(String(t.drad ?? '').replace(',', '.'));
+    return { dia, len, comp: isFinite(drad) ? drad : dia / 2, shape: t.shape || 'flat', param: t.param, tipDia: parseFloat(t.tipDia) || 0, name: t.name };
   }
   millTechLines(e, m, st) {
     const L = [];
@@ -1812,6 +1824,7 @@ class App {
     }
     if (e.alarm) L.push(`RIASZTÁS #3000=${e.alarm.code} ${e.alarm.msg || ''}`);
     if (e.warn) L.push('⚠ ' + e.warn);
+    if (st && st.segIdx >= 0 && e.segs[st.segIdx] && e.segs[st.segIdx].co) { const ti = this.toolInfo(e), g = e.segs[st.segIdx].cc; L.push(g === 40 || !ti ? 'G40 leállás' : `G${g} R${+ti.comp.toFixed(3)}: a szerszám az eltolt pályán`); }
     return L;
   }
   millMeasureLines(pts, mode) {
