@@ -532,3 +532,20 @@ M30
   assert.equal(safeValue([40, 50], 2, 2, 'X', false, false), 56); assert.equal(safeValue([40, 50], -2, 2, 'X', true, false), 34);
   console.log('OK – kontúr másolása');
 }
+// ---------- esztergaszerszám alakja ----------
+{
+  const { toolShape, suggestTool, toolNum, SHAPES, POSES } = await import('../src/cnc/lathetool.js');
+  assert.deepEqual(['T0505', 'T0500', 'T101', 'T5', null].map(toolNum), [5, 5, 1, 5, null]);
+  // az elméleti csúcs: a lekerekítés X és Z irányú érintője a programozott ponton megy át
+  for (const shape of ['C80', 'D55', 'V35', 'T60', 'S90', 'R', 'G']) for (const pose of ['ko', 'kt', 'bo', 'bt']) {
+    const P = POSES[pose], q = toolShape({ shape, pose, re: 2, size: 16, k: shape === 'S90' ? 90 : undefined }).insert, a = Math.min(...q.map(p => p[0] * P.sr)), b = Math.min(...q.map(p => p[1] * P.sz));
+    assert.ok(Math.abs(a) < 0.05 && Math.abs(b) < 0.05, `${shape} ${pose} ${a} ${b}`);
+  }
+  for (const pose of ['kn', 'bn']) for (const shape of ['V35', 'R', 'G']) { const q = toolShape({ shape, pose, re: 1 }).insert.map(p => p[0] * POSES[pose].sr); assert.ok(Math.abs(Math.min(...q)) < 0.02); }
+  const r6 = toolShape({ shape: 'R', size: '12', pose: 'ko' }).insert; assert.ok(Math.abs(Math.max(...r6.map(p => p[0])) - 12) < 0.1);
+  for (const shape of Object.keys(SHAPES)) for (const pose of Object.keys(POSES)) assert.ok([...toolShape({ shape, pose }).insert, ...toolShape({ shape, pose }).shank].flat().every(isFinite));
+  assert.equal(toolShape({}), null); assert.equal(toolShape({ shape: 'C80', shank: 'n' }).shank, null);
+  assert.deepEqual(suggestTool('35 ROMBUSZ R3'), { shape: 'V35', re: 3 }); assert.deepEqual(suggestTool('KOR LAPKA R6'), { shape: 'R', size: 12 }); assert.deepEqual(suggestTool('BESZÚRÓ 4MM'), { shape: 'G', size: 4 });
+  assert.deepEqual(suggestTool('CSIGAFURO D20'), { shape: 'F', size: 20 }); assert.equal(suggestTool('NAGYOLO KES R0.8'), null); assert.equal(suggestTool('FURATKES 55 FOKOS R0.4').pose, 'bo');
+  console.log('OK – esztergaszerszám alakja');
+}

@@ -2,7 +2,7 @@
 
 Ez a leírás azt mutatja be, mi történik a program belsejében: hogyan lesz egy NC programból kirajzolt pálya, idő és technológiai adat. A használatról a [README](README.md) szól.
 
-Érvényes a **0.6.5**-s verzióra.
+Érvényes a **0.7.0**-s verzióra.
 
 ---
 
@@ -237,3 +237,10 @@ A szimuláció a **dokumentált** Fanuc / Mazak EIA szabályokat és a valós pr
 - A másolatból kimaradnak az N számok, a szinkronkódok és a megállító M kódok. Az első mozgás G kódja és az előtolás kiírva szerepel.
 - Nem másolható, ha a tartományban szerszámváltás, makró utasítás, alprogram-hívás, ciklus, G28 / G50 / G53–G59 vagy G91 van: ezt az ablak kiírja.
 - A kiállás csak a kontúrt ismeri, a befogót és a munkadarab többi részét nem, ezért a beillesztés után a szimulációban ellenőrizd.
+
+## Esztergaszerszám alakja (`src/cnc/lathetool.js`)
+
+- A programozott pont az **elméleti csúcs**: az X és a Z irányú érintő metszéspontja. A csúcssugár középpontja ettől sugárnyira van mindkét irányban, középen álló szerszámnál csak a test irányában.
+- Az állásszög a főél és a tokmány felé mutató előtolás szöge. Üresen hagyva a lapkához szokásos érték.
+- A lapka és a szár valódi mm-ben, a nagyítással együtt változik. Csak rajz: az anyagleválasztás és a gyorsjárat-ellenőrzés továbbra is a programozott pontot követi, a szár ütközését a program nem vizsgálja.
+- Az adatok a gépnél, oldalanként és szerszámszámonként tárolódnak (`latheTools`).
