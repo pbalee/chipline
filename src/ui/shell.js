@@ -424,7 +424,7 @@ export class Shell {
     document.querySelectorAll('.side-tag').forEach(t => t.classList.toggle('off', !dual || kind === 'one'));
     B.classList.toggle('no-path', v.showPath === false || ph);
     $('#btnSplit').classList.toggle('off', !dual); $('#btnSplit').textContent = v.layout === 'split' ? 'Összevonás' : 'Külön';
-    $('#btnLabels').classList.toggle('on', !!(v.showLabels || v.tipDock)); $('#btnLabels').textContent = v.tipDock && !v.showLabels ? 'Buborék lent' : 'Buborék'; B.classList.toggle('dock-block', (v.dock || 'block') === 'block'); $('#btnSync').classList.toggle('on', v.showSync !== false); $('#btnSync').classList.toggle('off', !dual && !A.isMT());
+    $('#btnLabels').classList.toggle('on', !!(v.showLabels || v.tipDock)); $('#btnLabels').textContent = v.tipDock && !v.showLabels && !this.phone ? 'Buborék lent' : 'Buborék'; B.classList.toggle('dock-block', (v.dock || 'block') === 'block'); $('#btnSync').classList.toggle('on', v.showSync !== false); $('#btnSync').classList.toggle('off', !dual && !A.isMT() && A.machine().turrets !== 2);
     for (const [k, id] of [['showSync', '#btnSync']]) $(id).setAttribute('aria-pressed', String(v[k] !== false && !!(v[k] ?? true)));
     $('#dockTabs').querySelectorAll('[data-k]').forEach(b => b.classList.toggle('on', this.dockOpen && b.dataset.k === (v.dock || 'block')));
     document.querySelectorAll('#dockBody > [data-dock]').forEach(d => d.classList.toggle('off', d.dataset.dock !== (v.dock === 'ttab' ? 'macro' : v.dock || 'block')));
