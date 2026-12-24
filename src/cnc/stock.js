@@ -1,7 +1,8 @@
 // Opcionális nyersdarab (eszterga): látható anyagleválasztás és gyorsjárat (G0) a még meglévő anyagba → figyelmeztetés.
 // A nyersdarab egy forgástest a munkadarab-koordinátában: külső Ø d, belső Ø di (furat, 0 = tömör),
 // a homlok Z-je z, és innen l hosszan a −Z felé tart.
-// Anyagleválasztás: a szerszám alakját a program nem ismeri, ezért minden előtolásos pontban megnézi,
+// Anyagleválasztás: ha a szerszámtáblában meg van adva a lapka (opts.shape), annak a körvonala választ le anyagot
+// minden előtolásos pontban. Ha nincs, a program nem ismeri a szerszám alakját, ezért minden előtolásos pontban megnézi,
 // a mozgásra merőleges két irány közül merre van kevesebb anyag (ott a szabad oldal, ahonnan a szerszám jön),
 // és arrafelé egy korlátozott szélességű sávot (alapból 10 mm) leválaszt. Ha mindkét oldalon tömör anyag van
 // (fúrás, beszúrás), csak a csúcs helyét veszi el. A pályák egymás mellett így lefedik a leforgácsolt részt.
@@ -65,6 +66,21 @@ export function simulateStock(chs, st, opts = {}) {
     if (a > 0.97 && b > 0.97) { sweep(r, z, n1r, n1z, step * 2); sweep(r, z, -n1r, -n1z, step * 2); return; } // tömörben: csak a csúcs
     if (a < b) sweep(r, z, n1r, n1z, reach); else sweep(r, z, -n1r, -n1z, reach);
   };
+  // a megadott lapka lenyomata a csúcshoz képest: a teljes felület (mozgás elején) és a körvonala (mozgás közben elég)
+  const stamps = new Map();
+  const stampOf = poly => {
+    if (stamps.has(poly)) return stamps.get(poly);
+    const n = poly.length, cr = poly.reduce((a, p) => a + p[0], 0) / n, cz = poly.reduce((a, p) => a + p[1], 0) / n, q = poly.map(p => [p[0] + (cr - p[0]) * 1e-4, p[1] + (cz - p[1]) * 1e-4]);
+    const edge = [], full = [], d = Math.min(hr, hz) * 0.5;
+    for (let i = 0; i < n; i++) { const a = q[i], b = q[(i + 1) % n], m = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / d)); for (let k = 0; k < m; k++) edge.push([a[0] + (b[0] - a[0]) * k / m, a[1] + (b[1] - a[1]) * k / m]); }
+    const r0 = Math.min(...q.map(p => p[0])), r1 = Math.max(...q.map(p => p[0])), z0 = Math.min(...q.map(p => p[1])), z1 = Math.max(...q.map(p => p[1]));
+    for (let z = z0; z <= z1; z += hz) {
+      const xs = []; for (let i = 0; i < n; i++) { const a = q[i], b = q[(i + 1) % n]; if ((a[1] <= z) !== (b[1] <= z)) xs.push(a[0] + (b[0] - a[0]) * (z - a[1]) / (b[1] - a[1])); }
+      xs.sort((a, b) => a - b); for (let i = 0; i + 1 < xs.length; i += 2) for (let r = Math.max(r0, xs[i]); r <= Math.min(r1, xs[i + 1]); r += hr) full.push([r, z]);
+    }
+    const s = { edge, full: full.concat(edge) }; stamps.set(poly, s); return s;
+  };
+  const stamp = (pts, r, z) => { for (const p of pts) cut(r + p[0], z + p[1]); };
   const inside = (r, z) => {
     r = Math.abs(r);
     if (r <= st.Ri + tol || r >= st.R - tol || z <= st.z0 + tol || z >= st.z1 - tol) return false;
@@ -103,7 +119,11 @@ export function simulateStock(chs, st, opts = {}) {
         let hit = null;
         along(sg, t0, p => { if (inside(p.r, p.z)) { hit = p; return false; } });
         if (hit) hits.push({ side, idx, seg: si, line: e.prog === 0 ? e.line : (e.callLine ?? e.line), at: hit, e });
-      } else along(sg, t0, (p, dr, dz) => { remove(p.r, p.z, dr, dz); });
+      } else {
+        const poly = opts.shape ? opts.shape(side, e) : null;
+        if (poly) { const s = stampOf(poly); let first = true; along(sg, t0, p => { stamp(first ? s.full : s.edge, p.r, p.z); first = false; }); }
+        else along(sg, t0, (p, dr, dz) => { remove(p.r, p.z, dr, dz); });
+      }
     });
   }
   return { st, nr, nz, hr, hz, T, hits };

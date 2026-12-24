@@ -549,3 +549,24 @@ M30
   assert.deepEqual(suggestTool('CSIGAFURO D20'), { shape: 'F', size: 20 }); assert.equal(suggestTool('NAGYOLO KES R0.8'), null); assert.equal(suggestTool('FURATKES 55 FOKOS R0.4').pose, 'bo');
   console.log('OK – esztergaszerszám alakja');
 }
+// ---------- anyagleválasztás a megadott lapkával, döntött beszúró ----------
+{
+  const { simulateStock, stockFromText } = await import('../src/cnc/stock.js');
+  const { toolShape, suggestTool } = await import('../src/cnc/lathetool.js');
+  const st = stockFromText('(NYERS D50 X 60)');
+  const run = (body, def) => { const r = interpret('O1\nT0101\nG97S500M3\n' + body + '\nM30', { ref: { x: 200, z: 100 } }), poly = def && toolShape(def).insert; const m = simulateStock([{ side: 'L', trace: r.trace }], st, { shape: () => poly }); return (x, z) => m.T[Math.floor((z - st.z0) / m.hz) * m.nr + Math.floor((x / 2 - st.Ri) / m.hr)] === Infinity; };
+  // vállra esztergálás: 80°-os lapka szinte merőleges vállat hagy, a kör a sugarát
+  const cut = 'G0X40.Z2.\nG1Z-30.F0.2\nG0X60.\nZ5.';
+  let mat = run(cut, { shape: 'C80', re: 0 }); assert.ok(!mat(41, -29) && !mat(48, -29) && mat(48, -31) && mat(39, -10));
+  mat = run(cut, { shape: 'R', size: 8 }); assert.ok(mat(40.6, -29.6) && !mat(47.6, -29) && !mat(42, -20) && mat(39.5, -20));
+  mat = run(cut, { shape: 'V35', re: 0.4, k: 120 }); assert.ok(!mat(41, -29) && mat(48, -29));   // hátradöntött él ferde vállat hagy
+  // megadás nélkül a régi becslés marad
+  assert.ok(!run(cut, null)(41, -20));
+  // 45°-ban döntött, 8 mm széles teli rádiuszos beszúró: az X és Z irányú érintő a programozott pontban, a sugár középpontja (4, 4)
+  const q = toolShape({ shape: 'G', size: 8, re: 4, k: 45, pose: 'ko' }).insert, min = i => Math.min(...q.map(p => p[i]));
+  assert.ok(Math.abs(min(0)) < 0.02 && Math.abs(min(1)) < 0.02); const near = q.filter(p => p[0] + p[1] < 8); assert.ok(near.every(p => Math.abs(Math.hypot(p[0] - 4, p[1] - 4) - 4) < 0.05));
+  mat = run('G0X60.Z-10.\nG1X40.Z-20.F0.1\nX60.Z-10.', { shape: 'G', size: 8, re: 4, k: 45, pose: 'ko' });
+  assert.ok(!mat(48, -16) && !mat(43, -15.5) && mat(40.8, -19.6) && mat(38, -16) && mat(48, -25) && mat(48, -3));
+  assert.deepEqual(suggestTool('RADIUSZ BESZURO 8MM 45 FOK'), { shape: 'G', size: 8, re: 4, k: 45 });
+  console.log('OK – anyagleválasztás a megadott lapkával');
+}

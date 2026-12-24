@@ -2,7 +2,7 @@
 
 Ez a leírás azt mutatja be, mi történik a program belsejében: hogyan lesz egy NC programból kirajzolt pálya, idő és technológiai adat. A használatról a [README](README.md) szól.
 
-Érvényes a **0.7.0**-s verzióra.
+Érvényes a **0.8.0**-s verzióra.
 
 ---
 
@@ -242,5 +242,6 @@ A szimuláció a **dokumentált** Fanuc / Mazak EIA szabályokat és a valós pr
 
 - A programozott pont az **elméleti csúcs**: az X és a Z irányú érintő metszéspontja. A csúcssugár középpontja ettől sugárnyira van mindkét irányban, középen álló szerszámnál csak a test irányában.
 - Az állásszög a főél és a tokmány felé mutató előtolás szöge. Üresen hagyva a lapkához szokásos érték.
-- A lapka és a szár valódi mm-ben, a nagyítással együtt változik. Csak rajz: az anyagleválasztás és a gyorsjárat-ellenőrzés továbbra is a programozott pontot követi, a szár ütközését a program nem vizsgálja.
+- A lapka és a szár valódi mm-ben, a nagyítással együtt változik. Az **anyagleválasztás** a lapka körvonalával történik; ahol nincs megadva lapka, ott a korábbi becslés marad. A szár nem választ le anyagot, és az ütközését a program nem vizsgálja.
+- **Döntött beszúró**: a penge a megadott szöggel elfordul, utána az elméleti csúcs (az X és a Z irányú érintők metszéspontja) kerül vissza a programozott pontra.
 - Az adatok a gépnél, oldalanként és szerszámszámonként tárolódnak (`latheTools`).
