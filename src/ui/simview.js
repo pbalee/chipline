@@ -1,4 +1,5 @@
 // Szerszámpálya rajzoló vászon: zoom, mozgatás, mérés, technológia-info
+import { toolShape, toolNum } from '../cnc/lathetool.js';
 import { stateAt } from '../cnc/timeline.js';
 import { drawGrid, gridStep, gridLabel } from './grid.js';
 import { techAt, segPoint } from '../cnc/interp.js';
@@ -624,11 +625,20 @@ export class SimView {
   drawTool(side, st, C, view, ch) {
     const ctx = this.ctx;
     const [x, y] = this.P(side, st.pos.r, st.pos.z);
-    // háromszög, csúcsa a szerszám pontja
+    // a szerszámtáblában megadott lapka és szár valódi méretben; ha nincs megadva, egyszerű jelölő: háromszög, csúcsa a szerszám pontja
     ctx.save();
+    const all = this.app.machine().latheTools, def = all && all[side] && all[side][toolNum(st.e.tool)], shp = def && toolShape(def);
+    if (shp) {
+      const path = q => { ctx.beginPath(); q.forEach(([dr, dz], i) => { const a = this.P(side, st.pos.r + dr, st.pos.z + dz); if (i) ctx.lineTo(...a); else ctx.moveTo(...a); }); ctx.closePath(); };
+      ctx.lineWidth = 1; ctx.lineJoin = 'round';
+      if (shp.shank) { path(shp.shank); ctx.fillStyle = C.simHolder || C.axis; ctx.globalAlpha = 0.85; ctx.fill(); ctx.globalAlpha = 1; }
+      path(shp.insert); ctx.fillStyle = C.tool; ctx.fill(); ctx.strokeStyle = C.simBg1; ctx.stroke();
+      ctx.beginPath(); ctx.arc(x, y, 2, 0, 2 * Math.PI); ctx.fillStyle = C.simText; ctx.fill();   // a programozott pont
+    } else {
     ctx.fillStyle = C.tool; ctx.strokeStyle = C.tool; ctx.lineWidth = 1.5;
     ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x - 7, y - 16); ctx.lineTo(x + 7, y - 16); ctx.closePath(); ctx.fill();
     ctx.fillStyle = C.simHolder; ctx.fillRect(x - 7, y - 40, 14, 24);
+    }
     ctx.restore();
     // fektetett telefonon, a két kód között nincs hely a buboréknak: az adatok a rajz alatt vannak
     if (view.showLabels && !(this.sides.length === 2 && this.h < 230 && this.w < 520)) this.drawBox(this.techLines(side, st.e, st.pos, st), x, y, side, C, false);

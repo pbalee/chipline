@@ -3,6 +3,7 @@
 import { stateAt } from '../cnc/timeline.js';
 import { techAt } from '../cnc/interp.js';
 import { describeStop } from '../cnc/stopcheck.js';
+import { LatheTools } from './lathetools.js';
 import { THEMES, THEME_GROUPS, COLOR_LABELS, COLOR_GROUPS, applyThemeCss, resolveTheme } from './themes.js';
 import { VIEW_LABELS } from './millview.js';
 import { fmt } from './simview.js';
@@ -175,7 +176,7 @@ export class Shell {
     add('Program', 'Vissza a program elejére', () => A.toStart(), { k: 'Shift+F5', d: 'két revolvernél mindkét oldal' });
     add('Program', 'Megállás M0 / M1-nél', () => { const s = A.settings.sim; s.optStop = !s.optStop; this.save(); }, { on: !!A.settings.sim.optStop });
     add('Program', 'Sor kiértékelése', () => A.showEval(side), { k: 'F9', sep: 1, d: 'képletek, makróértékek az aktuális helyen' });
-    add('Program', 'Makrók', () => this.openDock('macro', side)); if (mill) add('Program', 'Szerszámtábla', () => this.openDock('ttab'), { d: 'hossz, átmérő, csúcs' }); add('Program', 'Alprogramok', a('sub')); add('Program', 'Szerszámok és ciklusidő', () => this.openDock('tools'));
+    add('Program', 'Makrók', () => this.openDock('macro', side)); add('Program', 'Szerszámtábla', () => this.openDock('ttab'), { d: mill ? 'hossz, átmérő, csúcs' : 'a rajzolt szerszám alakja, mérete, állása' }); add('Program', 'Alprogramok', a('sub')); add('Program', 'Szerszámok és ciklusidő', () => this.openDock('tools'));
     add('Program', 'Újraszámolás', a('refresh'), { d: 'az alprogramokat is újraolvassa' });
     add('Program', 'Összehasonlítás másik programmal', a('cmp'), { sep: 1 });
     add('Program', 'Átvitel másik üzemmódba', () => A.action('moveMode'), { d: 'eszterga, marás, esztergamarás' });
@@ -392,10 +393,9 @@ export class Shell {
   layout() {
     const A = this.app, ws = $('#ws'), v = this.v, S = v.size || (v.size = {}), B = document.body, ph = this.phone, land = B.classList.contains('land'), kp = B.classList.contains('kp-open');
     if (!ws || !A.editors.L) return;
-    // a szerszámtábla füle csak marógépnél és esztergamarónál él; keskeny telefonon hat fülhöz rövidebb feliratok
-    const mill = A.isMill(), short = mill && ph && !land;
-    if (v.dock === 'ttab' && !mill) v.dock = 'tools';
-    for (const [k, n, r] of [['tools', 'Szerszámok', 'Szersz.'], ['macro', 'Makrók', 'Makrók'], ['ttab', 'Szerszámtábla', 'Sz.tábla'], ['sub', 'Alprogramok', 'Alprog.']]) { const b = $(`#dockTabs [data-k=${k}]`); b.textContent = short ? r : n; b.setAttribute('aria-label', n); if (k === 'ttab') b.classList.toggle('off', !mill); }
+    // keskeny telefonon hat fülhöz rövidebb feliratok
+    const mill = A.isMill(), short = ph && !land;
+    for (const [k, n, r] of [['tools', 'Szerszámok', 'Szersz.'], ['macro', 'Makrók', 'Makrók'], ['ttab', 'Szerszámtábla', 'Sz.tábla'], ['sub', 'Alprogramok', 'Alprog.']]) { const b = $(`#dockTabs [data-k=${k}]`); b.textContent = short ? r : n; b.setAttribute('aria-label', n); }
     const dual = A.activeSides().length === 2, tab = (ph && kp ? A.lastEdSide : v.codeTab) === 'R' ? 'R' : 'L', single = A.activeSides()[0];
     if (kp) $('#lineBar').classList.add('hidden');
     const kind = !dual ? 'single' : ph ? (land && !kp && !v.hideSim && !v.hideCode && v.landCode !== 'one' ? 'side' : 'one') : v.dualCode || 'below';
@@ -407,7 +407,7 @@ export class Shell {
     show($('#paneL'), !noCode && (!one || cs === 'L')); show($('#paneR'), !noCode && (!one || cs === 'R'));
     show($('#paneSim'), !noSim); show($('#dock'), !(ph && kp));
     $('#paneL').style.gridArea = one ? 'C' : 'L'; $('#paneR').style.gridArea = one ? 'C' : 'R';
-    let cols, rows, areas; const dh = this.dockOpen ? `${S.dock || (v.dock === 'macro' || v.dock === 'ttab' ? 368 : kind === 'side' ? 274 : dual ? 206 : 216)}px` : 'auto';
+    let cols, rows, areas; const dh = this.dockOpen ? `${S.dock || (v.dock === 'macro' || (v.dock === 'ttab' && mill) ? 368 : v.dock === 'ttab' ? 290 : kind === 'side' ? 274 : dual ? 206 : 216)}px` : 'auto';
     if (ph) {
       cols = land && !noSim && !noCode ? '1.2fr 1fr' : '1fr';
       if (kind === 'side') { cols = 'minmax(0,1fr) minmax(0,1.25fr) minmax(0,1fr)'; rows = 'minmax(0,1fr)'; areas = '"L S R"'; }
@@ -427,7 +427,7 @@ export class Shell {
     $('#btnLabels').classList.toggle('on', !!(v.showLabels || v.tipDock)); $('#btnLabels').textContent = v.tipDock && !v.showLabels && !this.phone ? 'Buborék lent' : 'Buborék'; B.classList.toggle('dock-block', (v.dock || 'block') === 'block'); $('#btnSync').classList.toggle('on', v.showSync !== false); $('#btnSync').classList.toggle('off', !dual && !A.isMT() && A.machine().turrets !== 2);
     for (const [k, id] of [['showSync', '#btnSync']]) $(id).setAttribute('aria-pressed', String(v[k] !== false && !!(v[k] ?? true)));
     $('#dockTabs').querySelectorAll('[data-k]').forEach(b => b.classList.toggle('on', this.dockOpen && b.dataset.k === (v.dock || 'block')));
-    document.querySelectorAll('#dockBody > [data-dock]').forEach(d => d.classList.toggle('off', d.dataset.dock !== (v.dock === 'ttab' ? 'macro' : v.dock || 'block')));
+    document.querySelectorAll('#dockBody > [data-dock]').forEach(d => d.classList.toggle('off', d.dataset.dock !== (v.dock === 'ttab' ? (mill ? 'macro' : 'ltool') : v.dock || 'block')));
     $('#dockHead b').textContent = { block: 'Mondat', tools: 'Szerszámok', macro: 'Makrók', ttab: 'Szerszámtábla', sub: 'Alprogramok', warn: 'Jelzések' }[v.dock || 'block'];
     this.updateMachine(); this.updateHist();
     this.dockPos();
@@ -533,7 +533,8 @@ export class Shell {
   foldDock() { if (this.phone) this.dockUp = false; else this.v.dockOpen = false; if (this.v.dock === 'macro' || this.v.dock === 'ttab') this.app.grid.close(); this.layout(); this.save(); }
   renderDock() {
     const A = this.app, k = this.v.dock || 'block'; if (!this.dockOpen) return;
-    if (k === 'macro' || k === 'ttab') { A.grid.tab = k === 'ttab' ? 'tools' : 'vars'; A.grid.open(A.activeSides().includes(A.grid.side) ? A.grid.side : A.activeSides()[0]); } else if (A.grid && A.grid.visible()) A.grid.close();
+    if (k === 'ttab' && !A.isMill()) (this.lt ||= new LatheTools(A)).render($('#dockLtool'));
+    if (k === 'macro' || (k === 'ttab' && A.isMill())) { A.grid.tab = k === 'ttab' ? 'tools' : 'vars'; A.grid.open(A.activeSides().includes(A.grid.side) ? A.grid.side : A.activeSides()[0]); } else if (A.grid && A.grid.visible()) A.grid.close();
     if (k === 'tools') {
       const sum = toolSummary(A);
       $('#dockTools').innerHTML = sum.length ? `<div class="cols">${sum.map(c => `<div>${sum.length > 1 ? `<h3>${esc(c.label)}</h3>` : ''}${c.groups.map(g => `<button type="button" class="row" data-t="${g.t0}"><b>${esc(g.tool)}</b><span>${esc(g.name.replace(/^T\d+\s*/i, ''))}</span><span class="mu">${esc([...g.S].join(', '))}</span><span class="num">${fmtTime(g.t1 - g.t0)}</span></button>`).join('')}</div>`).join('')}</div><button type="button" class="btn" id="dkList">Részletes lista, beállítólap</button>` : '<p>Nyiss meg egy programot, és itt látod, melyik szerszám mennyi ideig dolgozik.</p>';
