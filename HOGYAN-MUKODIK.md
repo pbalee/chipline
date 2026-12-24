@@ -2,7 +2,7 @@
 
 Ez a leírás azt mutatja be, mi történik a program belsejében: hogyan lesz egy NC programból kirajzolt pálya, idő és technológiai adat. A használatról a [README](README.md) szól.
 
-Érvényes a **0.9.0**-s verzióra.
+Érvényes a **0.9.1**-s verzióra.
 
 ---
 
@@ -111,6 +111,7 @@ A `G71` (hossz-nagyolás) és `G72` (homlok-nagyolás) ciklusoknál a program:
 1. kiolvassa a P…Q mondatok kontúrját (egyenesek, ívek pontokra bontva),
 2. hozzáadja a ráhagyást (U, W),
 3. kiszámolja a fogásokat a megadott mélységgel: minden szinten megkeresi, hol van még anyag a kontúr és a kezdőpont között (zsebben több szakasz is lehet), a kezdőpontból gyorsjárattal a fogásra, előtolással a kontúrig, 45°-os visszahúzás (R), majd gyorsjárattal vissza,
+   **Zsebes kontúrnál (II. típus)** a Fanuc leírása szerint a kezdőponthoz legközelebbi zsebet teljesen kinagyolja, csak utána megy a következőre: a zsebbe előtolással, a kontúr mentén megy le és jön ki, két zseb között pedig gyorsjárattal a már lemunkált szint fölött (R visszahúzással) halad át. Ha a P mondatban nincs X és Z is (I. típus), a program jelzi, hogy a vezérlő így nem nagyolná a zsebet,
 4. végül a ráhagyással végigmegy a kontúron, és visszaáll a kezdőpontba.
 
 A ciklus után a végrehajtás a Q mondat utáni sorral folytatódik (a kontúr mondatai nem futnak le még egyszer).

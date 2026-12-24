@@ -34,7 +34,7 @@ const SIDE_HU = { L: 'Bal', R: 'Jobb' };
 // program címke: szám → O0012, név → <O77>
 const progLabel = n => (typeof n === 'string' ? `<${n}>` : 'O' + String(n).padStart(4, '0'));
 const refKeyOf = r => (r && (r.path || r.uri || (r.tree && r.tree + '|' + r.path))) || null;
-const VERSION = '0.9.0';
+const VERSION = '0.9.1';
 
 class App {
   constructor() {
@@ -458,6 +458,8 @@ class App {
       else if (mod && k === 'n') { e.preventDefault(); this.newProgram(this.focusSide()); }
       else if (mod && k === 'o') { e.preventDefault(); this.action('open' + this.focusSide()); }
       else if (e.key === 'F5') { e.preventDefault(); e.shiftKey ? this.toStart() : this.togglePlay(); }
+      // szóköz: lejátszás / megállítás, ha épp nem írsz valahová
+      else if (e.code === 'Space' && !mod && !e.altKey && !e.shiftKey && !(e.target.closest && e.target.closest('input, textarea, select, [contenteditable=true], dialog, [role=menu]'))) { e.preventDefault(); if (!e.repeat) this.togglePlay(); }
       else if (e.key === 'F9') { e.preventDefault(); this.showEval(this.focusSide()); }
       else if (e.key === 'F10') { e.preventDefault(); this.step(e.shiftKey ? -1 : 1); }
       else if (e.key === 'Escape') { this.shell.closePopups(); if (this.mode !== 'info') this.setMode('info'); this.allViews().forEach(v => v.clearOverlays()); this.selection = { L: null, R: null }; SIDES.forEach(s => this.docs[s].editor.setPickLine(null, false)); this.renderViews(); }

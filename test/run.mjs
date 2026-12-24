@@ -570,3 +570,30 @@ M30
   assert.deepEqual(suggestTool('RADIUSZ BESZURO 8MM 45 FOK'), { shape: 'G', size: 8, re: 4, k: 45 });
   console.log('OK – anyagleválasztás a megadott lapkával');
 }
+// ---------- G71/G72 II. típus: több zseb, gyorsjárat csak a kontúr és a megmaradt anyag fölött ----------
+{
+  const { roughCycle, contourOf } = await import('../src/cnc/lathecycles.js');
+  const body = zs => `G0X68.Z2.\nG71U2.R0.5\nG71P10Q20U0.3W0.F0.25\nN10G0X50.${zs}\nG1Z-13.8\nX64.Z-19.\nG3X64.Z-22.5R2.\nG1X52.Z-26.\nZ-29.4\nX64.Z-32.9\nG3X64.Z-36.4R2.\nG1X50.Z-40.\nN20G1Z-60.\nG0X68.\nM30`;
+  const r = interpret('O1\nT0101\nG97S500M3\n' + body('Z2.'), { ref: { x: 200, z: 100 } }), e = r.trace.find(q => q.segs.length > 20);
+  assert.equal(r.warnings.length, 0, JSON.stringify(r.warnings));
+  assert.ok(interpret('O1\nT0101\nG97S500M3\n' + body(''), { ref: { x: 200, z: 100 } }).warnings.some(w => /zseb/.test(w.msg || w.text || JSON.stringify(w))));
+  // anyagmagasság z szerint: az előtolás leviszi, a gyorsjárat nem mehet alá
+  const run = (mv, from, sg, h0, B, H) => {
+    const n = 1400, z = k => 2 - k * 0.05, m = new Float64Array(n).fill(h0); let a = from, bad = 0;
+    for (const s of mv) { const b1 = B(a), b2 = B(s), c = Math.max(1, Math.ceil(Math.abs(b2 - b1) / 0.02));
+      for (let i = 0; i <= c; i++) { const b = b1 + (b2 - b1) * i / c, h = (H(a) + (H(s) - H(a)) * i / c) * sg, k = Math.round((2 - b) / 0.05); if (b > 0 || k < 0 || k >= n) continue; if (s.t === 'rapid') { if (h < m[k] - 0.12) bad++; } else m[k] = Math.min(m[k], h); }
+      a = s; }
+    return { bad, m, at: b => m[Math.round((2 - b) / 0.05)] };
+  };
+  const mv = e.segs.map(s => ({ t: s.type === 'rapid' ? 'rapid' : 'feed', r: s.to.r, z: s.to.z })), q = run(mv, { r: 34, z: 2 }, 1, 34, p => p.z, p => p.r);
+  assert.equal(q.bad, 0, 'gyorsjárat az anyagban: ' + q.bad); assert.ok(Math.abs(q.at(-27.5) - 26.15) < 0.05 && Math.abs(q.at(-50) - 25.15) < 0.05);
+  // az első zseb teljesen kész, mielőtt a második elkezdődik
+  const f = mv.slice(0, -20).map((s, i) => ({ ...s, i })).filter(s => s.t === 'feed'), i1 = f.filter(s => s.z > -15).at(-1).i;
+  const first2 = f.find(s => s.z < -24).i, passes = f.filter(s => s.z > -20.8 && s.z < -13 && s.i < first2).map(s => s.r); assert.ok(Math.min(...passes) < 26.5 && first2 > 0 && i1 > first2);
+  // furat (belső zseb) és G72
+  const mir = [{ r: 16, z: 2 }, { r: 25, z: 2 }, { r: 25, z: -10 }, { r: 18, z: -14 }, { r: 18, z: -16 }, { r: 24, z: -20 }, { r: 24, z: -30 }];
+  const inn = run(roughCycle(mir, mir[0], { d: 1.5, e: 0.5 }), mir[0], -1, -16, p => p.z, p => p.r); assert.equal(inn.bad, 0); assert.ok(Math.abs(inn.at(-25) + 24) < 0.05);
+  const fc = [{ r: 42, z: 2 }, { r: 42, z: -10 }, { r: 32, z: -10 }, { r: 30, z: -4 }, { r: 26, z: -4 }, { r: 22, z: -9 }, { r: 10, z: -9 }], w = roughCycle(fc, fc[0], { face: true, d: 2, e: 0.5 });
+  const g = run(w, fc[0], 1, 2, p => p.r - 40, p => p.z); assert.equal(g.bad, 0);
+  console.log('OK – G71/G72 több zsebbel: zsebenként, gyorsjárat csak az anyag fölött');
+}

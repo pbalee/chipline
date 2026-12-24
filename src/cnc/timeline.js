@@ -105,6 +105,12 @@ export function indexAt(ch, T) {
 }
 
 // Csatorna állapota T időpontban
+// a kijelzendő mozgásfajta: cikluson belül (G71, G76…) az éppen futó szakaszé, nem a mondat előtti G0/G1
+export function motionNow(e, st) {
+  const s = st && e.segs && e.segs.length > 1 && e.segs[Math.max(0, st.segIdx)];
+  if (!s || e.motion > 1) return e.motion;
+  return s.type === 'rapid' || s.type === 'ref' ? 0 : s.type === 'feed' ? 1 : e.motion;
+}
 export function stateAt(ch, T) {
   const tr = ch.res.trace;
   if (!tr.length) return null;

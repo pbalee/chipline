@@ -54,6 +54,55 @@ export function contourOf(lines, iP, iQ, start, ev, opt = {}) {
   return pts;
 }
 
+// G71/G72 II. típus (zsebes kontúr), a Fanuc leírás szerint: a szerszám a kezdőponthoz legközelebbi zsebet teljesen kinagyolja,
+// utána megy a következőre; a zsebbe előtolással, a kontúr mentén megy le és jön ki. Két zseb között gyorsjárattal csak a már
+// lemunkált szint fölött (visszahúzás, e) halad át.
+export function hasPocket(prof, face) {
+  const a = prof.slice(1).map(p => (face ? p.z : p.r)); if (!a.length) return false;
+  const s = (face ? prof[0].z : prof[0].r) >= a[0] ? 1 : -1;
+  return a.some((v, k) => k && (v - a[k - 1]) * s < -1e-6);
+}
+function pocketRough({ P, aAt, b0, bEnd, bdir, a0, lim, d, e, sg, go, pos }) {
+  const h = b => { const v = aAt(b); return v == null ? -Infinity : v * sg; };      // magasság: a nagyobb érték mindig az anyagon kívülebb van
+  const N = 1600, step = (bEnd - b0) / N, L = lim * sg, up = (x, y) => Math.max(x, y);
+  let guard = 0;
+  // a kontúr b1 és b2 közötti pontjai, a [lo, hi] magasságok közé vágva
+  const wall = (b1, b2, lo, hi) => { const f = b2 < b1 ? 1 : -1; for (const q of P) if ((b1 - q[1]) * f > 1e-6 && (q[1] - b2) * f > 1e-6) go('feed', Math.min(hi, Math.max(lo, q[0] * sg)) * sg, q[1]); };
+  const cross = (o, i, lv) => { for (let k = 0; k < 24; k++) { const m = (o + i) / 2; if (h(m) < lv - EPS) i = m; else o = m; } return i; };   // o: nem vágható, i: vágható oldal
+  const level = (lv, r1, r2, hp) => {
+    if (lv <= L + 1e-6 || ++guard > 4000) return;
+    const iv = []; let s = null, prev = r1;
+    const n = Math.max(2, Math.ceil((r2 - r1) / step - 1e-9));
+    for (let k = 0; k <= n; k++) {
+      const b = r1 + (r2 - r1) * k / n, cut = h(b) < lv - EPS;
+      if (cut && s == null) s = k ? cross(prev, b, lv) : b;
+      if (!cut && s != null) { iv.push([s, cross(b, prev, lv)]); s = null; }
+      prev = b;
+    }
+    if (s != null) iv.push([s, r2]);
+    // két szomszédos zseb között a gerinc teteje: eddig jön ki az egyikből, innen megy le a másikba
+    const ridge = (x, y) => { let bb = x, hh = -Infinity; for (let k = 0; k <= 60; k++) { const b = x + (y - x) * k / 60, v = h(b); if (v > hh + 1e-9) { hh = v; bb = b; } } for (const q of P) if ((x - q[1]) * (q[1] - y) >= 0 && q[0] * sg > hh) { hh = q[0] * sg; bb = q[1]; } return bb; };
+    const cuts = iv.map((_, i) => (i ? ridge(iv[i - 1][1], iv[i][0]) : r1)); cuts.push(r2);
+    iv.forEach(([s1, s2], i) => {
+      const open1 = Math.abs(s1 - b0) < 1e-6, open2 = Math.abs(s2 - bEnd) < 1e-6 || Math.abs(s2 - r2) < 1e-6;
+      const over = Math.min(a0 * sg, hp + e), safe = up(pos()[0] * sg, over);
+      go('rapid', safe * sg, pos()[1]);
+      if (open1) { go('rapid', safe * sg, b0); go('rapid', lv * sg, b0); }
+      else {
+        const top = Math.min(hp, Math.max(lv, h(cuts[i])));
+        go('rapid', safe * sg, cuts[i]); go('rapid', over * sg, cuts[i]); go('feed', top * sg, cuts[i]);
+        wall(cuts[i], s1, lv, hp); go('feed', lv * sg, s1);
+      }
+      go('feed', lv * sg, s2);
+      let out = lv;
+      if (!open2) { wall(s2, cuts[i + 1], lv, hp); out = Math.min(hp, Math.max(lv, h(cuts[i + 1]))); go('feed', out * sg, cuts[i + 1]); }
+      go('feed', (out + e) * sg, open2 ? s2 + bdir * e : cuts[i + 1]);
+      level(lv - d, s1, s2, lv);
+    });
+  };
+  level(a0 * sg - d, b0, bEnd, a0 * sg);
+}
+
 // G71 (hossz) / G72 (homlok) nagyolás. prof: contourOf eredménye; u: ráhagyás X-ben (sugár), w: Z-ben
 // d: fogásmélység, e: visszahúzás
 export function roughCycle(prof, start, { face = false, d = 1, e = 0.5, u = 0, w = 0 } = {}) {
@@ -81,8 +130,11 @@ export function roughCycle(prof, start, { face = false, d = 1, e = 0.5, u = 0, w
   let curA = a0, curB = b0;
   const goS = (t, A, B) => { go(t, A, B); curA = A; curB = B; };
   const bdir = bEnd < b0 ? 1 : -1;
+  // II. típus: a kontúrban zseb van (az átmérő visszafelé is változik)
+  const pocket = hasPocket(prof, face);
+  if (pocket) pocketRough({ P, aAt, b0, bEnd, bdir, a0, lim, d, e, sg: ext ? 1 : -1, go: goS, pos: () => [curA, curB] });
   let guard = 0;
-  for (let lv = ext ? a0 - d : a0 + d; ext ? lv > lim + 1e-6 : lv < lim - 1e-6; lv += ext ? -d : d) {
+  for (let lv = pocket ? lim : ext ? a0 - d : a0 + d; ext ? lv > lim + 1e-6 : lv < lim - 1e-6; lv += ext ? -d : d) {
     if (++guard > 2000) break;
     const iv = []; const N = 800; let inCut = false, ba = null, prevB = b0;
     for (let k = 0; k <= N; k++) {
@@ -103,10 +155,11 @@ export function roughCycle(prof, start, { face = false, d = 1, e = 0.5, u = 0, w
     }
   }
   // utolsó fogás a kontúr mentén (ráhagyással), majd vissza a kezdőpontba
+  if (pocket) { goS('rapid', a0, curB); goS('rapid', a0, b0); }
   goS('rapid', P[0][0], curB);
   goS('rapid', P[0][0], b0);
   for (const q of P) goS('feed', q[0], q[1]);
-  if (face) { go('rapid', mv[mv.length - 1].r, start.z); } else { go('rapid', start.r, mv[mv.length - 1].z); }
+  if (face) { go('rapid', start.z, mv[mv.length - 1].r); } else { go('rapid', start.r, mv[mv.length - 1].z); }
   mv.push({ t: 'rapid', r: start.r, z: start.z });
   return mv;
 }

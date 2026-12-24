@@ -1,7 +1,7 @@
 // Fanuc jellegű esztergaprogram értelmező (G kódrendszer A)
 // Koordináták belül: r = sugár (X/2), z. A kijelzés mindig átmérőben.
 import { parseProgram } from './parse.js';
-import { contourOf, roughCycle, patternCycle, finishCycle, peckCycle, threadCycle, simpleCycle, microns } from './lathecycles.js';
+import { contourOf, roughCycle, hasPocket, patternCycle, finishCycle, peckCycle, threadCycle, simpleCycle, microns } from './lathecycles.js';
 import { evalExpr, exprToString } from './expr.js';
 import { limitWarnings } from './checks.js';
 
@@ -267,6 +267,8 @@ export function interpret(text, opts = {}) {
       if (w.P == null || w.Q == null) { cycSt[g] = { d: (g === 71 ? w.U : w.W ?? w.U) ?? cycSt[g]?.d ?? 1, e: w.R ?? cycSt[g]?.e ?? 0.5 }; return true; }
       const c = pq(w, p, g); if (!c) return true;
       const cs = cycSt[g] || { d: w.D != null ? microns(w.D) : 1, e: 0.5 };
+      const on = a => lines[c.iP] && (lines[c.iP].words || []).some(q => a.includes(q.a));
+      if (!(on('XU') && on('ZW')) && hasPocket(c.prof, g === 72)) warn(p.line, `G${g}: a kontúrban zseb van, de a P mondatban nincs X és Z is. A Fanuc ezt I. típusnak veszi, és a zsebet nem így nagyolja; írj mellé ${g === 72 ? 'U0' : 'W0'}-t`, 'warn');
       execMoves(e, roughCycle(c.prof, A, { face: g === 72, d: cs.d, e: cs.e, u: (w.U ?? 0) / 2, w: w.W ?? 0 }));
       e.note = e.note || `G${g} ${g === 71 ? 'hossz' : 'homlok'}nagyoló ciklus (fogás ${cs.d} mm)`;
       if (c.iP === pc) pc = c.iQ + 1;

@@ -1,6 +1,6 @@
 // Szerszámpálya rajzoló vászon: zoom, mozgatás, mérés, technológia-info
 import { toolShape, toolNum } from '../cnc/lathetool.js';
-import { stateAt } from '../cnc/timeline.js';
+import { stateAt, motionNow } from '../cnc/timeline.js';
 import { drawGrid, gridStep, gridLabel } from './grid.js';
 import { techAt, segPoint } from '../cnc/interp.js';
 
@@ -600,7 +600,7 @@ export class SimView {
   techLines(side, e, pos, st) {
     const lines = [];
     const compact = this.w < 520;
-    const mot = ['G0', 'G1', 'G2', 'G3'][e.motion] || '';
+    const mot = ['G0', 'G1', 'G2', 'G3'][motionNow(e, st)] || '';
     const t = e.S ? techAt(e, pos.r) : null;
     const sub = e.subProg ? 'O' + String(e.subProg).padStart(4, '0') + ' ' : '';
     if (compact) {
