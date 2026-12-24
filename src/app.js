@@ -34,7 +34,7 @@ const SIDE_HU = { L: 'Bal', R: 'Jobb' };
 // program címke: szám → O0012, név → <O77>
 const progLabel = n => (typeof n === 'string' ? `<${n}>` : 'O' + String(n).padStart(4, '0'));
 const refKeyOf = r => (r && (r.path || r.uri || (r.tree && r.tree + '|' + r.path))) || null;
-const VERSION = '0.8.0';
+const VERSION = '0.9.0';
 
 class App {
   constructor() {
@@ -131,6 +131,21 @@ class App {
     if (d === this.docs[d.side]) return d.editor.getText();
     return d.state ? d.state.doc.toString() : '';
   }
+  // a másik oldalra (revolverre) teszi át a fül programját; a nem mentett módosítás és a betallózott alprogramok is mennek vele
+  moveTab(from, to) {
+    const d = this.docs[from], text = d.editor.getText(), cur = this.docs[to];
+    clearTimeout(this.recalcTimers[from]);
+    this.tabs[from].splice(this.active[from], 1);
+    if (!this.tabs[from].length) this.tabs[from].push(this.newDoc(from));
+    this.active[from] = Math.min(this.active[from], this.tabs[from].length - 1);
+    const n = this.docs[from]; n.editor.setState(n.state || n.editor.makeState('')); n.res = null;
+    if (!cur.loaded && !cur.dirty) this.tabs[to].splice(this.active[to], 1, d);
+    else { cur.state = cur.editor.view.state; this.tabs[to].push(d); this.active[to] = this.tabs[to].length - 1; }
+    d.homeSide = d.homeSide || from; d.side = to; d.editor = this.editors[to]; d.res = null; d.state = d.editor.makeState(text); d.editor.setState(d.state);
+    for (const s of SIDES) { this.selection[s] = null; this.updateName(s); }
+    this.lastEdSide = to;
+    return to;
+  }
   async switchTab(side, idx, opts = {}) {
     if (idx < 0 || idx >= this.tabs[side].length) return;
     const cur = this.docs[side];
@@ -143,8 +158,9 @@ class App {
     this.updateName(side);
     // a fülhöz megjegyzett gépre váltunk
     const mm = d.machineId && this.settings.machines.find(x => x.id === d.machineId);
-    if (mm && mm.id !== this.settings.machine && this.modeOf(mm) === this.modeOf(this.machine())) {
-      this.settings.machine = mm.id; await this.afterMachineChange();
+    d.cameFrom = null;
+    if (mm && mm.id !== this.settings.machine) {
+      this.enterMachine(mm); await this.afterMachineChange();
       this.status(`${d.name}: ${mm.name} gép`);
     } else if (d.loaded && !d.res) await this.recalc(side, true);
     else this.rebuildTimeline();
@@ -154,7 +170,9 @@ class App {
   renderTabs(side) {
     const bar = $('#tabs' + side); if (!bar) return;
     const tabs = this.tabs[side];
-    bar.innerHTML = tabs.map((d, i) => `<span class="tab ${i === this.active[side] ? 'on' : ''}"><button type="button" class="tn" data-i="${i}" title="${esc(this.refDir(d.ref) ? this.refDir(d.ref) + '/' + (d.name || '') : d.name || '')}">${esc(d.name || 'Üres')}${d.dirty ? '<i class="dot" title="Nem mentett változás"></i>' : ''}</button>${d.loaded || d.dirty ? `<button type="button" class="tx" data-x="${i}" aria-label="${esc(d.name || '')} bezárása" title="Bezárás">×</button>` : ''}</span>`).join('')
+    // ha a fülek között többféle gép programja van, kis jelzés mutatja, melyik mihez tartozik
+    const md = d => { const m = (d.loaded || d.dirty) && this.settings.machines.find(x => x.id === d.machineId); return m ? this.modeOf(m) : null; }, mix = new Set(tabs.map(md).filter(Boolean)).size > 1, TAG = { lathe: 'eszt.', mill: 'maró', mt: 'eszt.-maró' };
+    bar.innerHTML = tabs.map((d, i) => `<span class="tab ${i === this.active[side] ? 'on' : ''}"><button type="button" class="tn" data-i="${i}" title="${esc(this.refDir(d.ref) ? this.refDir(d.ref) + '/' + (d.name || '') : d.name || '')}">${esc(d.name || 'Üres')}${mix && md(d) ? `<small class="tm">${TAG[md(d)]}</small>` : ''}${d.dirty ? '<i class="dot" title="Nem mentett változás"></i>' : ''}</button>${d.loaded || d.dirty ? `<button type="button" class="tx" data-x="${i}" aria-label="${esc(d.name || '')} bezárása" title="Bezárás">×</button>` : ''}</span>`).join('')
       + `<button type="button" class="tab-add" aria-label="Program megnyitása új fülön" title="Program megnyitása új fülön">+</button>`;
     bar.querySelectorAll('.tn').forEach(b => b.onclick = () => this.switchTab(side, +b.dataset.i));
     bar.querySelectorAll('.tx').forEach(b => b.onclick = async () => { const i = +b.dataset.x; if (i !== this.active[side]) await this.switchTab(side, i); this.closeProgram(side); });
@@ -187,11 +205,8 @@ class App {
     if (!this.restoredDone) return;
     clearTimeout(this.sessTimer);
     try {
-      const mode = this.modeOf(this.machine());
-      const modes = {};
-      modes[mode] = this.serTabs(this.tabs, this.active);
-      for (const [k, st] of Object.entries(this.modeTabs || {})) if (k !== mode) modes[k] = this.serTabs(st.tabs, st.active);
-      localStorage.setItem(SESSION_KEY, JSON.stringify({ v: 2, time: this.time, mode, modes }));
+      // minden üzemmód programja egy közös listában van, a fülek a gépüket jegyzik meg
+      localStorage.setItem(SESSION_KEY, JSON.stringify({ v: 3, time: this.time, modes: { all: this.serTabs(this.tabs, this.active) } }));
     } catch (e) { console.warn('munkamenet mentése sikertelen', e); }
   }
   async buildTabs(sd) {
@@ -219,20 +234,25 @@ class App {
     let ses = null;
     try { ses = JSON.parse(localStorage.getItem(SESSION_KEY) || 'null'); } catch { /* */ }
     let any = false;
-    this.modeTabs = {};
     if (ses) {
-      const mode = this.modeOf(this.machine());
-      const modes = ses.modes || { [mode]: ses.sides };
-      for (const [k, sd] of Object.entries(modes)) {
-        const built = await this.buildTabs(sd);
-        if (k === mode) {
-          this.tabs = built.tabs; this.active = built.active;
-          for (const s of SIDES) { this.docs[s].editor.setState(this.docs[s].state || this.docs[s].editor.makeState('')); this.updateName(s); if (this.docs[s].loaded) any = true; }
-        } else this.modeTabs[k] = built;
+      const mode = this.modeOf(this.machine()), modes = ses.modes || { [mode]: ses.sides }, S = this.settings;
+      const built = await this.buildTabs(modes.all || modes[mode]);
+      this.tabs = built.tabs; this.active = built.active;
+      // régi (üzemmódonként külön tárolt) munkamenet: a többi üzemmód programjai is a közös fülek közé kerülnek, a saját gépükkel
+      if (!modes.all) for (const [k, sd] of Object.entries(modes)) {
+        if (k === mode) continue;
+        const o = await this.buildTabs(sd), m = S.machines.find(x => x.id === (S.lastMachine || {})[k] && this.modeOf(x) === k) || S.machines.find(x => this.modeOf(x) === k);
+        for (const s of SIDES) for (const d of o.tabs[s]) if (d.loaded) { d.machineId = d.machineId || (m && m.id) || null; this.tabs[s].push(d); }
       }
+      for (const s of SIDES) {
+        for (const d of this.tabs[s]) if (d.loaded && !d.machineId) d.machineId = S.machine;
+        // a most nem látszó oldalon ne egy üres fül legyen elöl
+        if (!this.activeSides().includes(s) && !this.docs[s].loaded && this.tabs[s].some(d => d.loaded)) { this.tabs[s] = this.tabs[s].filter(d => d.loaded); this.active[s] = 0; }
+      }
+      for (const s of SIDES) { this.docs[s].editor.setState(this.docs[s].state || this.docs[s].editor.makeState('')); this.updateName(s); if (this.tabs[s].some(d => d.loaded)) any = true; }
       if (any) {
         // az aktív fül gépe
-        const dm = this.activeSides().map(s => this.docs[s].machineId).find(x => x && this.settings.machines.some(m => m.id === x && this.modeOf(m) === this.modeOf(this.machine())));
+        const dm = this.activeSides().map(s => this.docs[s].machineId).find(x => x && this.settings.machines.some(m => m.id === x));
         if (dm && dm !== this.settings.machine) { this.settings.machine = dm; this.fillMachineSel(); this.applyLayout(); }
         for (const s of SIDES) this.updateName(s);
         for (const s of this.activeSides()) if (this.docs[s].loaded) await this.recalc(s, true);
@@ -252,7 +272,7 @@ class App {
     return m;
   }
   isMill() { return this.machine().type === 'mill'; }
-  activeSides() { const m = this.machine(); if (m.type === 'mill') return ['L']; return m.sides === 'dual' ? ['L', 'R'] : [m.sides]; }
+  activeSides(m = this.machine()) { if (m.type === 'mill') return ['L']; return m.sides === 'dual' ? ['L', 'R'] : [m.sides]; }
   allViews() { return [...this.views, this.mview]; }
   libSide(side) { return this.isMill() ? 'P' : side; }
   refFor(side) { const m = this.machine(); return side === 'L' ? m.refL : m.refR; }
@@ -263,26 +283,26 @@ class App {
   isSingle() { const m = this.machine(); return !!m && this.modeOf(m) === 'lathe' && m.sides !== 'dual' && m.turrets !== 2; }
   sideLbl(s) { return this.isMill() || this.isSingle() ? 'Program' : SIDE_HU[s]; }
   isMT() { const m = this.machine(); return m.type === 'mill' && m.kinType === 'millturn'; }
-  setMachineMode(mode) {
+  setMachineMode(mode, side) {
     const cur = this.machine();
     if (this.modeOf(cur) === mode) return;
-    const S = this.settings; S.lastMachine = S.lastMachine || {};
-    S.lastMachine[this.modeOf(cur)] = cur.id;
-    let next = S.machines.find(x => x.id === S.lastMachine[mode] && this.modeOf(x) === mode) || S.machines.find(x => this.modeOf(x) === mode);
+    const S = this.settings, last = S.lastMachine || {};
+    let next = S.machines.find(x => x.id === last[mode] && this.modeOf(x) === mode) || S.machines.find(x => this.modeOf(x) === mode);
     if (!next) { next = mode === 'mt' ? defaultMillTurnMachine('Esztergamaró') : mode === 'mill' ? defaultMillMachine('Marógép') : defaultMachine('Eszterga'); S.machines.push(next); }
-    this.pause();
-    // a megnyitott programok üzemmódonként külön: félretesszük, a másikét visszahozzuk
-    for (const sd of SIDES) { const d = this.docs[sd]; if (d) d.state = d.editor.view.state; }
-    this.modeTabs = this.modeTabs || {};
-    this.modeTabs[this.modeOf(cur)] = { tabs: this.tabs, active: this.active };
-    const back = this.modeTabs[mode]; delete this.modeTabs[mode];
-    this.tabs = back ? back.tabs : { L: [this.newDoc('L')], R: [this.newDoc('R')] };
-    this.active = back ? back.active : { L: 0, R: 0 };
-    for (const sd of SIDES) { const d = this.docs[sd]; d.editor.setState(d.state || d.editor.makeState('')); d.res = null; this.selection[sd] = null; this.updateName(sd); }
-    this.time = 0;
+    return this.useMachine(next.id, side);
+  }
+  // átállás egy (akár más üzemmódú) gépre; a nyitott programok maradnak
+  enterMachine(next) {
+    const cur = this.machine(), S = this.settings, cross = this.modeOf(cur) !== this.modeOf(next);
+    if (cross) {
+      this.pause(); this.time = 0;
+      if (this.probe) { this.probe = null; const b = $('#banner'); if (b) b.classList.add('hidden'); }
+      S.lastMachine = { ...(S.lastMachine || {}), [this.modeOf(cur)]: cur.id, [this.modeOf(next)]: next.id };
+      for (const s of SIDES) { this.selection[s] = null; for (const d of this.tabs[s]) d.res = null; }
+      this.allViews().forEach(v => { v.fitted = false; });
+    }
     S.machine = next.id;
-    this.allViews().forEach(v => { v.fitted = false; });
-    this.afterMachineChange();
+    return cross;
   }
   fillMachineSel() {
     document.body.dataset.mtype = this.isMill() ? 'mill' : 'lathe';
@@ -357,10 +377,27 @@ class App {
     this.useMachine(m.id);
   }
   // gép kiválasztása: az aktív program(ok)hoz is megjegyezzük
-  useMachine(id) {
-    for (const s of this.activeSides()) { const d = this.docs[s]; if (d && (d.loaded || d.dirty)) d.machineId = id; }
-    if (id !== this.settings.machine) { this.settings.machine = id; this.afterMachineChange(); }
-    else this.fillMachineSel();
+  // más üzemmódú gépnél a program, amin dolgozol, megy vele (side: melyik oldalé); a többi fül marad a saját gépén
+  async useMachine(id, side) {
+    const cur = this.machine(), next = this.settings.machines.find(x => x.id === id), has = s => { const d = this.docs[s]; return d && (d.loaded || d.dirty); };
+    if (next && this.modeOf(next) !== this.modeOf(cur)) {
+      const now = this.activeSides(cur), to = this.activeSides(next);
+      let s = side || this.focusSide(); if (!has(s)) s = now.find(has) || s;
+      this.enterMachine(next);
+      const d = this.docs[s];
+      if (has(s)) {
+        const want = d.homeSide && to.includes(d.homeSide) ? d.homeSide : to.includes(s) ? s : to[0];
+        if (want !== s) this.moveTab(s, want);
+        d.cameFrom = d.machineId || cur.id; d.machineId = id;
+      }
+      await this.afterMachineChange();
+      this.visibleViews().forEach(v => v.fit());
+      this.status(has(this.activeSides()[0]) && d.name ? `${d.name}: ${next.name} gép` : `${next.name} gép`);
+    } else {
+      for (const s of this.activeSides()) if (has(s)) this.docs[s].machineId = id;
+      if (id !== this.settings.machine) { this.settings.machine = id; await this.afterMachineChange(); }
+      else this.fillMachineSel();
+    }
     for (const s of SIDES) this.updateName(s);
     this.saveSessionSoon();
   }
@@ -645,7 +682,13 @@ class App {
       const cur = this.docs[side];
       if (cur && !cur.loaded && !cur.dirty) d = cur;
       else {
-        if (cur) cur.state = cur.editor.view.state;
+        if (cur) {
+          cur.state = cur.editor.view.state;
+          // csak azért váltott gépet, hogy egy másik programot nyisson meg: az előző visszakapja a sajátját, ha a tartalma is oda való
+          const was = cur.cameFrom && this.settings.machines.find(x => x.id === cur.cameFrom), g = was && guessProgMode(this.docText(cur));
+          if (g && g.mode === this.modeOf(was)) cur.machineId = was.id;
+          cur.cameFrom = null;
+        }
         d = this.newDoc(side); this.tabs[side].push(d); this.active[side] = this.tabs[side].length - 1;
       }
     }
@@ -677,18 +720,19 @@ class App {
     }));
     if (v === 'move') await this.moveToMode(side, g.mode);
   }
-  // a fül programját egy másik üzemmódba viszi (ott a bal / egyetlen oldalra nyílik meg); a fájlhivatkozás és a módosítás megmarad
+  // a fül programját egy másik üzemmódba viszi (az ott utoljára használt gépre); a fájlhivatkozás és a módosítás megmarad
   async moveToMode(side, mode) {
     const d = this.docs[side];
     if (!d || (!d.loaded && !d.dirty)) return this.status('Nincs megnyitott program.');
     if (this.modeOf(this.machine()) === mode) return this.status('Már ebben az üzemmódban van.');
-    const text = d.editor.getText(), name = d.name || 'program', ref = d.ref, dirty = d.dirty;
-    d.dirty = false; await this.closeProgram(side);
-    this.setMachineMode(mode);
-    this._noModeOffer = true;
-    try { await this.loadDoc('L', name, text, ref); } finally { this._noModeOffer = false; }
-    if (dirty) { this.docs.L.dirty = true; this.updateName('L'); }
-    this.status(`${name} átvive: ${mode === 'mill' ? 'Marás' : mode === 'mt' ? 'Esztergamarás' : 'Eszterga'} üzemmód – ${this.machine().name}`);
+    await this.setMachineMode(mode, side);
+  }
+  // két revolvernél: a program áttétele a másik oldalra
+  async swapSide(side) {
+    const to = side === 'L' ? 'R' : 'L'; if (!this.activeSides().includes(to)) return;
+    const d = this.docs[side]; this.pause(); this.moveTab(side, to); d.homeSide = null; d.machineId = this.settings.machine;
+    await this.afterMachineChange(); this.visibleViews().forEach(v => v.fit()); this.saveSessionSoon();
+    this.status(`${d.name || 'Program'}: ${SIDE_HU[to]} oldal`);
   }
   moveDialog() {
     const side = this.focusSide(), d = this.docs[side], cur = this.modeOf(this.machine());
@@ -697,9 +741,9 @@ class App {
     const others = ['lathe', 'mill', 'mt'].filter(m => m !== cur);
     this.dialog({
       title: 'Program átvitele másik üzemmódba',
-      body: `<p>A(z) <b>${esc(d.name || 'program')}</b> most <b>${names[cur]}</b> üzemmódban van nyitva. Hová vigyem? (A fájl és a nem mentett módosítás megmarad; ott az utoljára használt gép lesz kiválasztva.)</p>`,
-      buttons: [['Mégse', null], ...others.map(m => [names[m], m])],
-      onClose: (v) => { if (v) this.moveToMode(side, v); },
+      body: `<p>A(z) <b>${esc(d.name || 'program')}</b> most <b>${names[cur]}</b> üzemmódban van nyitva. Hová vigyem? (A fájl és a nem mentett módosítás megmarad. Ugyanez történik, ha egyszerűen másik gépet választasz.)</p>`,
+      buttons: [['Mégse', null], ...(this.activeSides().length > 1 ? [[side === 'L' ? 'Jobb oldalra' : 'Bal oldalra', 'side']] : []), ...others.map(m => [names[m], m])],
+      onClose: (v) => { if (v === 'side') this.swapSide(side); else if (v) this.moveToMode(side, v); },
     });
   }
   async closeProgram(side) {
@@ -786,7 +830,7 @@ class App {
       if (!(m.mt && m.mt.stockD > 0)) { m.mt = { ...(m.mt || {}), stockD: 80, stockL: 60, stockZ: 0 }; this.saveSettings(); }
       return this.loadDoc('L', 'O2000 (példa, esztergamaró)', SAMPLES.MT, { type: 'sample', name: 'O2000' });
     }
-    if (this.isMill()) { const lt = this.settings.machines.find(x => x.type !== 'mill'); if (lt) { this.settings.machine = lt.id; this.fillMachineSel(); } }
+    if (this.isMill()) { const lt = this.settings.machines.find(x => x.type !== 'mill'); if (lt) { this.enterMachine(lt); this.fillMachineSel(); } }
     const m = this.machine();
     // egyrevolveres gépen egy tengely-mintaprogram, a gép beállítása nem változik
     if (m.sides !== 'dual') { this.applyLayout(); const sd = this.activeSides()[0]; return this.loadDoc(sd, 'O1100 (példa, tengely)', SAMPLES.H, { type: 'sample', name: 'O1100' }); }
