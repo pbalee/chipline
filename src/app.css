@@ -586,3 +586,6 @@ body:not(.phone).dock-open #dockTabs { border-top: 1px solid var(--c-uiBorder); 
 /* telefon: a rögzített sáv és panel is a kameralyuk mellett kezdődik */
 .phone #dock { left: max(var(--gap), env(safe-area-inset-left), var(--safe-area-inset-left, 0px)); right: max(var(--gap), env(safe-area-inset-right), var(--safe-area-inset-right, 0px)); }
 .phone .eval-panel { left: max(var(--gap), env(safe-area-inset-left), var(--safe-area-inset-left, 0px)) !important; right: max(var(--gap), env(safe-area-inset-right), var(--safe-area-inset-right, 0px)) !important; }
+
+/* makró- és szerszámtábla: Enterre lejjebb lépve a mező ne csússzon a fejléc alá */
+#mgBody table input { scroll-margin: 46px 0; }

@@ -60,6 +60,10 @@ export class MacroGrid {
       const up = () => { head.removeEventListener('pointermove', mv); head.removeEventListener('pointerup', up); };
       head.addEventListener('pointermove', mv); head.addEventListener('pointerup', up);
     });
+    r.querySelector('#mgBody').addEventListener('focusout', () => setTimeout(() => {
+      const a = document.activeElement;
+      if (this.stale && !(a && a.matches('#mgBody table input'))) this.render(true);
+    }, 0));
     // Excelből beillesztés (több cella)
     r.querySelector('#mgBody').addEventListener('paste', e => {
       const t = (e.clipboardData || window.clipboardData).getData('text');
@@ -126,9 +130,23 @@ export class MacroGrid {
     return list;
   }
 
+  // Enter és ↑↓: a beírt érték mentése, majd ugyanabban az oszlopban a következő (kitölthető) sor; az utolsónál vége
+  step(inp, key, dir) {
+    inp.dispatchEvent(new Event('change'));
+    if (inp.classList.contains('bad')) { inp.select(); return; }
+    const col = [...this.root.querySelectorAll(`#mgBody input[data-${key}="${inp.dataset[key]}"]`)].filter(x => !x.disabled);
+    const nx = col[col.indexOf(inp) + dir];
+    if (nx) { nx.focus({ preventScroll: true }); nx.select(); nx.scrollIntoView({ block: 'nearest' }); } else if (dir > 0) inp.blur();
+  }
+
   // ---- megjelenítés ----
   render(full) {
     if (!this.visible()) return;
+    // beírás közben nem építjük újra a táblázatot (elveszne a kurzor és a félig beírt szám): csak az aktuális értékek
+    // frissülnek, a teljes újrarajzolás akkor jön, amikor a kurzor elhagyja a táblázatot
+    const sig = [this.tab, this.side, this.machine.id].join('|'), act = document.activeElement;
+    if (full && this.sig === sig && act && act.matches('#mgBody table input') && this.root.contains(act)) { this.stale = true; full = false; }
+    else if (full) { this.sig = sig; this.stale = false; }
     const app = this.app; const sides = app.activeSides();
     if (!sides.includes(this.side)) this.side = sides[0];
     const mill = this.isMill();
@@ -159,8 +177,8 @@ export class MacroGrid {
         <th class="c-v">Kezdőérték</th><th class="c-cur">Aktuális</th><th>Utolsó értékadás · állapot</th></tr></thead><tbody>${
       list.map((r, i) => `<tr data-n="${r.n}" class="g-${r.group}${r.missing && r.pre == null ? ' miss' : ''}">
         <td class="c-n">#${r.n}</td>
-        <td><input class="mg-name${r.autoName ? ' auto' : ''}" data-col="name" data-i="${i}" value="${esc(r.name)}" placeholder="—"></td>
-        <td class="c-v"><input data-col="v" data-i="${i}" inputmode="decimal" value="${esc(fmtV(r.pre))}" placeholder="${r.suggest != null ? 'javasolt: ' + r.suggest : 'üres'}"></td>
+        <td><input enterkeyhint="go" class="mg-name${r.autoName ? ' auto' : ''}" data-col="name" data-i="${i}" value="${esc(r.name)}" placeholder="—"></td>
+        <td class="c-v"><input enterkeyhint="go" data-col="v" data-i="${i}" inputmode="decimal" value="${esc(fmtV(r.pre))}" placeholder="${r.suggest != null ? 'javasolt: ' + r.suggest : 'üres'}"></td>
         <td class="c-cur"></td>
         <td class="src"></td></tr>`).join('') || `<tr><td colspan="5" class="hint">Nincs találat. ${this.group !== 'all' ? 'Válaszd a „Mind” csoportot, vagy add hozzá alul.' : ''}</td></tr>`}
       </tbody></table>
@@ -178,11 +196,7 @@ export class MacroGrid {
       });
       inp.addEventListener('keydown', e => {
         if (e.key === 'Enter' || e.key === 'ArrowDown' || e.key === 'ArrowUp') {
-          e.preventDefault();
-          const col = inp.dataset.col; const i = +inp.dataset.i + (e.key === 'ArrowUp' ? -1 : 1);
-          const nx = body.querySelector(`input[data-col="${col}"][data-i="${i}"]`);
-          inp.dispatchEvent(new Event('change'));
-          if (nx) { nx.focus(); nx.select(); }
+          e.preventDefault(); this.step(inp, 'col', e.key === 'ArrowUp' ? -1 : 1);
         }
       });
       inp.addEventListener('focus', () => inp.select());
@@ -238,12 +252,12 @@ export class MacroGrid {
     const pHint = sh => sh === 'corner' ? 'R mm' : sh === 'drill' ? '118°' : sh === 'chamfer' ? '90°' : '';
     body.innerHTML = `<table class="mg"><thead><tr><th class="c-n">T</th><th>Név</th><th class="c-v">Hossz</th><th class="c-v">Átmérő</th><th>Csúcs alak</th><th class="c-v">R / szög</th><th class="c-v" title="A rajzon látható kinyúlás (ha üres: a hossz, vagy 3×Ø)">Kinyúlás</th><th></th></tr></thead><tbody>${
       m.tools.map((t, i) => `<tr data-i="${i}" class="${used.has(+t.t) ? '' : 'unused'}"><td class="c-n">T${t.t}</td>
-        <td><input class="mg-name" data-f="name" data-i="${i}" value="${esc(t.name)}" placeholder="—"></td>
-        <td class="c-v"><input data-f="len" data-i="${i}" inputmode="decimal" value="${esc(t.len)}" placeholder="mm"></td>
-        <td class="c-v"><input data-f="dia" data-i="${i}" inputmode="decimal" value="${esc(t.dia)}" placeholder="mm"></td>
+        <td><input enterkeyhint="go" class="mg-name" data-f="name" data-i="${i}" value="${esc(t.name)}" placeholder="—"></td>
+        <td class="c-v"><input enterkeyhint="go" data-f="len" data-i="${i}" inputmode="decimal" value="${esc(t.len)}" placeholder="mm"></td>
+        <td class="c-v"><input enterkeyhint="go" data-f="dia" data-i="${i}" inputmode="decimal" value="${esc(t.dia)}" placeholder="mm"></td>
         <td><select data-shape="${i}">${SH.map(([k, n]) => `<option value="${k}" ${(t.shape || 'flat') === k ? 'selected' : ''}>${n}</option>`).join('')}</select></td>
-        <td class="c-v"><input data-f="param" data-i="${i}" inputmode="decimal" value="${esc(t.param ?? '')}" placeholder="${pHint(t.shape)}" ${['corner', 'drill', 'chamfer'].includes(t.shape) ? '' : 'disabled'}></td>
-        <td class="c-v"><input data-f="vis" data-i="${i}" inputmode="decimal" value="${esc(t.vis ?? '')}" placeholder="auto"></td>
+        <td class="c-v"><input enterkeyhint="go" data-f="param" data-i="${i}" inputmode="decimal" value="${esc(t.param ?? '')}" placeholder="${pHint(t.shape)}" ${['corner', 'drill', 'chamfer'].includes(t.shape) ? '' : 'disabled'}></td>
+        <td class="c-v"><input enterkeyhint="go" data-f="vis" data-i="${i}" inputmode="decimal" value="${esc(t.vis ?? '')}" placeholder="auto"></td>
         <td><button type="button" class="del" data-del="${i}" title="Sor törlése">Törlés</button></td></tr>`).join('')}</tbody></table>
       <div class="mg-addtool">T <input type="number" id="mgNewT" min="1" placeholder="szám"> <button type="button" id="mgAddT">Szerszám hozzáadása</button></div>
       <p class="hint mg-hint">Az átmérő és a csúcs alak alapján a szerszám arányos méretben látszik a szimuláción; a Kinyúlás a rajzon látható hossz (üresen: a Hossz, ha nincs: 3×Ø). Sarok R: a sarokrádiusz; Fúró / Letörő: a csúcsszög (alap 118° / 90°). A program a szerszám hosszát / átmérőjét változóból olvashatja: hossz → <b>#${m.toolLenBase}+T</b>, átmérő → <b>#${m.toolDiaBase}+T</b>${m.curToolVar ? `, aktuális szerszám → <b>#${m.curToolVar}</b>` : ''} (a gép beállításaiban módosítható). Halvány sor: a program nem használja.</p>`;
@@ -256,9 +270,7 @@ export class MacroGrid {
       });
       inp.addEventListener('keydown', e => {
         if (e.key === 'Enter' || e.key === 'ArrowDown' || e.key === 'ArrowUp') {
-          e.preventDefault(); inp.dispatchEvent(new Event('change'));
-          const nx = body.querySelector(`input[data-f="${inp.dataset.f}"][data-i="${+inp.dataset.i + (e.key === 'ArrowUp' ? -1 : 1)}"]`);
-          if (nx) { nx.focus(); nx.select(); }
+          e.preventDefault(); this.step(inp, 'f', e.key === 'ArrowUp' ? -1 : 1);
         }
       });
     });
