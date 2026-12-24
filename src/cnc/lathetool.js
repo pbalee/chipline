@@ -7,7 +7,7 @@ export const SHAPES = {
   T60: { name: 'Háromszög 60°', eps: 60, k: 91, size: 16, re: 0.8 },
   S90: { name: 'Négyzet 90°', eps: 90, k: 75, size: 12, re: 0.8 },
   R: { name: 'Kör', size: 12 },
-  G: { name: 'Beszúró', size: 3, re: 0.2 },
+  G: { name: 'Beszúró', size: 3, re: 0.2, k: 0 },
   F: { name: 'Fúró', size: 20, k: 140 },
 };
 // merre van a lapka teste a csúcstól: sr = sugárirány, sz = tengelyirány
@@ -26,7 +26,7 @@ export function fullTool(t) {
   const size = val(t.size, S.size) || S.size, pose = t.shape === 'F' ? 'hn' : POSES[t.pose] ? t.pose : 'ko';
   let re = t.shape === 'R' ? size / 2 : t.shape === 'F' ? 0 : val(t.re, S.re);
   if (S.eps) re = Math.min(re, size * Math.tan(S.eps / 2 * D) * 0.9); if (t.shape === 'G') re = Math.min(re, size / 2);
-  return { shape: t.shape, size, re, pose, k: val(t.k, S.k), shank: ['X', 'Z', 'n'].includes(t.shank) ? t.shank : pose[0] === 'k' ? 'X' : 'Z', sw: val(t.sw, t.shape === 'F' ? size : 25), st: parseFloat(String(t.st ?? '').replace(',', '.')) || 0 };
+  return { shape: t.shape, size, re, pose, k: t.shape === 'G' ? Math.max(-90, Math.min(90, parseFloat(String(t.k ?? '').replace(',', '.')) || 0)) : val(t.k, S.k), shank: ['X', 'Z', 'n'].includes(t.shank) ? t.shank : pose[0] === 'k' ? 'X' : 'Z', sw: val(t.sw, t.shape === 'F' ? size : 25), st: parseFloat(String(t.st ?? '').replace(',', '.')) || 0 };
 }
 
 // -> { insert: [[dr, dz], …], shank: [[dr, dz], …] | null }
@@ -39,7 +39,9 @@ export function toolShape(t) {
   else if (f.shape === 'F') { const h = size / 2 / Math.tan(Math.min(179, Math.max(20, f.k)) / 2 * D); L = h + size; pts = [[0, 0], [size / 2, h], [size / 2, L], [-size / 2, L], [-size / 2, h]]; }
   else if (f.shape === 'G') {
     L = Math.max(size * 3, 8); const w0 = P.sr && !P.sz || !P.sr ? -size / 2 : 0, w1 = w0 + size;
-    pts = [[L, w0], ...arc([re, w0 + re], re, 270, 180, 5), ...arc([re, w1 - re], re, 180, 90, 5), [L, w1]];
+    pts = [[L, w0], ...arc([re, w0 + re], re, 270, 180, 12), ...arc([re, w1 - re], re, 180, 90, 12), [L, w1]];
+    // döntés: a penge elfordul, utána megint az elméleti csúcs (az X és Z irányú érintők metszéspontja) kerül a programozott pontra
+    if (f.k) { const [c, s] = dir(f.k); pts = pts.map(([a, b]) => [a * c - b * s, a * s + b * c]); const a0 = Math.min(...pts.map(p => p[0])), b0 = P.sr && P.sz ? Math.min(...pts.map(p => p[1])) : 0; pts = pts.map(([a, b]) => [a - a0, b - b0]); }
     if (!P.sr) pts = pts.map(([a, b]) => [b, a]);
   } else {
     const g1 = P.sr && P.sz ? f.k - 90 : (P.sr ? 0 : 90) - S.eps / 2, g2 = g1 + S.eps, bis = dir(g1 + S.eps / 2), v = re / Math.sin(S.eps / 2 * D);
@@ -49,7 +51,8 @@ export function toolShape(t) {
   }
   let shank = null;
   if (f.shank !== 'n' && f.sw > 0) {
-    const along = f.shape === 'G' || f.shape === 'F' ? L * 0.8 : L * 0.35, len = Math.max(90, f.sw * 3), isX = f.shank === 'X';
+    const isG = f.shape === 'G', ext = isG && f.k ? Math.max(...pts.map(p => p[f.shank === 'X' ? 0 : 1])) * 0.6 : 0;
+    const along = ext || (isG || f.shape === 'F' ? L * 0.8 : L * 0.35), len = Math.max(90, f.sw * 3), isX = f.shank === 'X';
     const mid = isX ? !P.sz : !P.sr, c0 = mid ? -f.sw / 2 : f.shape === 'G' ? 0 : L * 0.12;
     const r = [[along, c0], [along + len, c0], [along + len, c0 + f.sw], [along, c0 + f.sw]], o = [along, c0 + f.sw / 2], [c, s] = dir(f.st);
     shank = r.map(([u, w]) => [o[0] + (u - o[0]) * c - (w - o[1]) * s, o[1] + (u - o[0]) * s + (w - o[1]) * c]).map(([u, w]) => (isX ? [u, w] : [w, u]));
@@ -64,7 +67,7 @@ export function suggestTool(name) {
   const num = re => { const m = re.exec(s); return m ? +m[1] : null; };
   const g = num(/\b(35|55|80)\b(?=[^\d.]*(?:ROMB|FOK))/) ?? num(/ROMB\w*\s*(35|55|80)\b/), r = num(/\bR\s*(\d+(?:\.\d+)?)/), d = num(/\b[DØ]\s*(\d+(?:\.\d+)?)/), mm = num(/(\d+(?:\.\d+)?)\s*MM/);
   if (/FURO\b|FUROSZAR|CSIGAFUR/.test(s) && !/FURORUD/.test(s)) { t.shape = 'F'; if (d ?? mm) t.size = d ?? mm; return t; }
-  if (/BESZUR|LESZUR/.test(s)) { t.shape = 'G'; if (mm) t.size = mm; if (r != null) t.re = r; }
+  if (/BESZUR|LESZUR/.test(s)) { t.shape = 'G'; if (mm) t.size = mm; if (r != null) t.re = r; else if (mm && /RADIUSZ|TELISUGAR/.test(s)) t.re = mm / 2; const k = num(/(\d+)\s*FOK/); if (k && k < 90) t.k = k; }
   else if (/\bKOR\b|KORLAP/.test(s) && (r || d)) { t.shape = 'R'; t.size = r ? r * 2 : d; }
   else if (g) { t.shape = { 35: 'V35', 55: 'D55', 80: 'C80' }[g]; if (r != null) t.re = r; }
   else if (/HAROMSZOG/.test(s)) { t.shape = 'T60'; if (r != null) t.re = r; }

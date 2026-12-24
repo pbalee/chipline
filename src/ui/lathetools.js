@@ -44,12 +44,12 @@ export class LatheTools {
       <div class="lt-list">${L.map(q => `<button type="button" data-s="${q.s}" data-n="${q.n}" class="${q.s === s && q.n === n ? 'on' : ''}" aria-pressed="${q.s === s && q.n === n}">${this.svg(this.store(q.s)[q.n], q.s, 34)}<span><b>${two ? (q.s === 'L' ? 'Bal ' : 'Jobb ') : ''}${T2(q.n)}</b><small>${esc(q.name) || '&nbsp;'}</small></span></button>`).join('')}</div>
       <div class="lt-pre">${this.svg(def, s, 150)}<small>a kereszt a programozott pont</small></div>
       <div class="lt-form">
-        ${sg ? `<div class="lt-sg"><span>A megjegyzés alapján: <b>${esc(SHAPES[sg.shape].name)}${sg.shape === 'R' || sg.shape === 'F' ? `, Ø${sg.size ?? SHAPES[sg.shape].size}` : sg.shape === 'G' ? `, ${sg.size ?? 3} mm` : ''}${sg.re != null ? `, R${sg.re}` : ''}</b></span><button type="button" class="btn" data-sg>Elfogadom</button></div>` : ''}
+        ${sg ? `<div class="lt-sg"><span>A megjegyzés alapján: <b>${esc(SHAPES[sg.shape].name)}${sg.shape === 'R' || sg.shape === 'F' ? `, Ø${sg.size ?? SHAPES[sg.shape].size}` : sg.shape === 'G' ? `, ${sg.size ?? 3} mm` : ''}${sg.re != null ? `, R${sg.re}` : ''}${sg.k ? `, ${sg.k}°-ban döntve` : ''}</b></span><button type="button" class="btn" data-sg>Elfogadom</button></div>` : ''}
         <label><span>Alak</span><select data-k="shape"><option value="">Egyszerű jelölő (háromszög)</option>${Object.entries(SHAPES).map(([k, q]) => `<option value="${k}" ${def.shape === k ? 'selected' : ''}>${q.name}</option>`).join('')}</select></label>
         ${f ? `${fld('size', sizeName[f.shape] || 'Élhossz', SHAPES[f.shape].size, 'mm')}
         ${'RF'.includes(f.shape) ? '' : fld('re', 'Csúcssugár', SHAPES[f.shape].re, 'mm')}
         ${f.shape === 'F' ? fld('k', 'Csúcsszög', 140, 'fok') : `<label><span>Helyzet</span><select data-k="pose">${poses.map(([k, q]) => `<option value="${k}" ${f.pose === k ? 'selected' : ''}>${q.name}</option>`).join('')}</select></label>`}
-        ${SHAPES[f.shape].eps && quad ? `<label><span>Állásszög</span><span class="lt-f"><button type="button" class="btn" data-rot="-5" aria-label="Forgatás 5 fokkal vissza">−5°</button><input type="text" inputmode="decimal" enterkeyhint="go" data-k="k" value="${esc(def.k ?? '')}" placeholder="${SHAPES[f.shape].k}"><button type="button" class="btn" data-rot="5" aria-label="Forgatás 5 fokkal előre">+5°</button></span></label>` : ''}
+        ${(SHAPES[f.shape].eps && quad) || f.shape === 'G' ? `<label><span>${f.shape === 'G' ? 'Penge döntése (0 = X irányban áll)' : 'Állásszög'}</span><span class="lt-f"><button type="button" class="btn" data-rot="-5" aria-label="Forgatás 5 fokkal vissza">−5°</button><input type="text" inputmode="decimal" enterkeyhint="go" data-k="k" value="${esc(def.k ?? '')}" placeholder="${SHAPES[f.shape].k}"><button type="button" class="btn" data-rot="5" aria-label="Forgatás 5 fokkal előre">+5°</button></span></label>` : ''}
         <label><span>Szár iránya</span><select data-k="shank"><option value="X" ${f.shank === 'X' ? 'selected' : ''}>X irányban áll</option><option value="Z" ${f.shank === 'Z' ? 'selected' : ''}>Z irányban áll</option><option value="n" ${f.shank === 'n' ? 'selected' : ''}>Nem kell szár</option></select></label>
         ${f.shank === 'n' ? '' : fld('sw', 'Szár szélessége', f.shape === 'F' ? f.size : 25, 'mm') + fld('st', 'Szár döntése', 0, 'fok')}
         <button type="button" class="btn" data-del>Alaphelyzet</button>` : ''}
@@ -57,7 +57,7 @@ export class LatheTools {
     this.bind(root, s, n, sg);
   }
   bind(root, s, n, sg) {
-    const st = this.store(s), save = () => { this.app.saveSettings(); this.app.renderViews(); };
+    const st = this.store(s), save = () => { this.app.saveSettings(); this.app.renderViews(); clearTimeout(this._t); this._t = setTimeout(() => { if (this.app.stockSim) { this.app.rebuildTimeline(); this.app.renderViews(); } }, 350); };   // a darab alakja is a lapkát követi
     const set = (k, v) => { const d = (st[n] ||= {}); if (v === '') delete d[k]; else d[k] = v; if (!Object.keys(d).length || (k === 'shape' && !v)) delete st[n]; save(); };
     const pre = () => { root.querySelector('.lt-pre svg').outerHTML = this.svg(st[n], s, 150); root.querySelector('.lt-list .on svg').outerHTML = this.svg(st[n], s, 34); };
     root.querySelectorAll('.lt-list button').forEach(b => b.onclick = () => { this.sel = { s: b.dataset.s, n: +b.dataset.n }; const x = root.querySelector('.lt-list'), p = [x.scrollLeft, x.scrollTop]; this.render(root, true); const y = root.querySelector('.lt-list'); [y.scrollLeft, y.scrollTop] = p; });
@@ -68,10 +68,10 @@ export class LatheTools {
     const I = [...root.querySelectorAll('input')];
     I.forEach((x, i) => {
       x.onfocus = () => x.select();
-      x.oninput = () => { const t = x.value.trim(), ok = t === '' || (x.dataset.k === 'st' ? /^-?\d*[.,]?\d*$/ : /^\d+([.,]\d*)?$|^[.,]\d+$/).test(t); x.classList.toggle('bad', !ok); if (ok) { set(x.dataset.k, t); pre(); } };
+      x.oninput = () => { const t = x.value.trim(), ok = t === '' || (x.dataset.k === 'st' || (x.dataset.k === 'k' && (st[n] || {}).shape === 'G') ? /^-?\d*[.,]?\d*$/ : /^\d+([.,]\d*)?$|^[.,]\d+$/).test(t); x.classList.toggle('bad', !ok); if (ok) { set(x.dataset.k, t); pre(); } };
       x.onkeydown = e => { if (e.key !== 'Enter') return; e.preventDefault(); e.stopPropagation(); if (I[i + 1]) I[i + 1].focus(); else x.blur(); };
     });
-    root.querySelectorAll('[data-rot]').forEach(b => b.onclick = e => { e.preventDefault(); const f = fullTool(st[n]), x = root.querySelector('[data-k=k]'); x.value = Math.max(0, Math.min(180, f.k + +b.dataset.rot)); x.oninput(); });
+    root.querySelectorAll('[data-rot]').forEach(b => b.onclick = e => { e.preventDefault(); const f = fullTool(st[n]), x = root.querySelector('[data-k=k]'); x.value = Math.max(f.shape === 'G' ? -90 : 0, Math.min(f.shape === 'G' ? 90 : 180, f.k + +b.dataset.rot)); x.oninput(); });
     const g = root.querySelector('[data-sg]'); if (g) g.onclick = () => { st[n] = { ...sg }; save(); this.render(root, true); };
     const d = root.querySelector('[data-del]'); if (d) d.onclick = () => { delete st[n]; save(); this.render(root, true); };
   }
