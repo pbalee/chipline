@@ -1,6 +1,6 @@
 // A felület kerete: fejléc, menüsor, kereső, kártyák elrendezése, lejátszócsík, alsó panel,
 // nézetkocka, helyi menük, színek, számológép, telefonos kezelés. A program logikája: app.js.
-import { stateAt } from '../cnc/timeline.js';
+import { stateAt, motionNow } from '../cnc/timeline.js';
 import { techAt } from '../cnc/interp.js';
 import { describeStop } from '../cnc/stopcheck.js';
 import { LatheTools } from './lathetools.js';
@@ -463,7 +463,7 @@ export class Shell {
   }
 
   // ---------- Lejátszó ----------
-  playState(on) { const b = $('#btnPlay'); b.innerHTML = icon(on ? 'pause' : 'play'); b.setAttribute('aria-label', on ? 'Megállítás' : 'Lejátszás'); b.title = on ? 'Megállítás (F5)' : 'Lejátszás (F5)'; if (on) this.hideLineBar(); }
+  playState(on) { const b = $('#btnPlay'); b.innerHTML = icon(on ? 'pause' : 'play'); b.setAttribute('aria-label', on ? 'Megállítás' : 'Lejátszás'); b.title = on ? 'Megállítás (F5, szóköz)' : 'Lejátszás (F5, szóköz)'; if (on) this.hideLineBar(); }
   updateSpeed() { const s = this.app.settings.sim.speed; $('#btnSpeed').textContent = `${s === 0.25 ? '¼' : s === 0.5 ? '½' : s}×`; }
   speedItems() {
     const sim = this.app.settings.sim;
@@ -561,7 +561,7 @@ export class Shell {
     return tl.sides.map(s => {
       const st = stateAt(tl.ch[s], A.time); if (!st) return null;
       const e = st.e, two = tl.sides.length > 1, title = two ? (A.isMT() ? (s === 'L' ? 'Felső fej' : 'Alsó revolver') : s === 'L' ? 'Bal' : 'Jobb') : '';
-      const mot = ['Gyorsjárat', 'Előtolás', 'Ív (G2)', 'Ív (G3)'][e.motion] || '';
+      const mv = motionNow(e, st), mot = ['Gyorsjárat', 'Előtolás', 'Ív (G2)', 'Ív (G3)'][mv] || '';
       let say = `${e.line + 1}. sor${e.n != null ? `, N${e.n}` : ''}: ${st.waiting ? `vár a másik oldalra, M${e.sync}` : e.segs.length ? mot.toLowerCase() : 'nincs mozgás'}`;
       if (e.tool) say += `, ${shortT(e.tool)} ${(e.toolName || '').replace(/^T\d+\s*/i, '')}`.trimEnd();
       if (e.warn) say += `. ${e.warn}`;
@@ -571,7 +571,7 @@ export class Shell {
       if (!A.isMill()) {
         if (st.pos) F.push(['X', n3(2 * st.pos.r), 'mm, átmérő'], ['Z', n3(st.pos.z), 'mm']);
         const t = e.S && st.pos ? techAt(e, st.pos.r) : null;
-        if (t) F.push(['Fordulat', Math.round(t.rpm), e.spMode === 96 && e.maxRpm ? `1/perc, legfeljebb ${e.maxRpm}` : '1/perc', 'n'], ['Vágósebesség', fmt(t.vc, 0), 'm/perc', 'Vc'], ['Előtolás', e.motion === 0 ? 'gyors' : num(e.F || 0), e.motion === 0 ? 'G0' : e.feedMode === 98 ? 'mm/perc' : `mm/ford, ${Math.round(t.fmin)} mm/perc`, 'F']);
+        if (t) F.push(['Fordulat', Math.round(t.rpm), e.spMode === 96 && e.maxRpm ? `1/perc, legfeljebb ${e.maxRpm}` : '1/perc', 'n'], ['Vágósebesség', fmt(t.vc, 0), 'm/perc', 'Vc'], ['Előtolás', mv === 0 ? 'gyors' : num(e.F || 0), mv === 0 ? 'G0' : e.feedMode === 98 ? 'mm/perc' : `mm/ford, ${Math.round(t.fmin)} mm/perc`, 'F']);
       } else if (st.pos) {
         const w = A.millWork(st.pos, e.wcs, e), MT = A.isMT(), xs = MT ? e.xs || (A.docs.L.res && A.docs.L.res.xScale) || 0.5 : 1;
         F.push(['X', n3(w.x / xs), xs !== 1 ? 'mm, átmérő' : 'mm'], ['Y', n3(w.y), 'mm'], ['Z', n3(w.z), 'mm'], [MT ? 'B, C' : 'A, C', `${(MT ? w.b : w.a).toFixed(1)}° ${w.c.toFixed(1)}°`, A.wcsLabel(e.wcs)]);
@@ -610,7 +610,7 @@ export class Shell {
     btns.forEach(([n, f], i) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn' + (i === btns.length - 1 ? ' pri' : ''); b.textContent = n; b.onclick = () => { f(); if (i === btns.length - 1) B.classList.add('hidden'); }; B.append(b); });
   }
   keysHelp() {
-    const R = [['F5', 'lejátszás, megállítás'], ['Shift+F5', 'vissza a program legelejére'], ['F10, Shift+F10', 'következő, előző mondat'], ['F9', 'a kurzor sorának kiértékelése'], ['Ctrl+K', 'művelet keresése'], ['Ctrl+G', 'ugrás sorra vagy N számra'], ['Ctrl+S, Ctrl+O, Ctrl+N', 'mentés, megnyitás, új program'], ['Ctrl+Z, Ctrl+Y', 'visszavonás, újra'], ['Ctrl+F', 'keresés és csere a kódban'], ['Ctrl+Tab', 'következő fül'], ['Ctrl + és Ctrl −', 'betűméret a kódban'], ['Esc', 'mérés vége, kijelölés törlése']];
+    const R = [['F5 vagy szóköz', 'lejátszás, megállítás (a szóköz akkor, ha épp nem a kódba írsz)'], ['Shift+F5', 'vissza a program legelejére'], ['F10, Shift+F10', 'következő, előző mondat'], ['F9', 'a kurzor sorának kiértékelése'], ['Ctrl+K', 'művelet keresése'], ['Ctrl+G', 'ugrás sorra vagy N számra'], ['Ctrl+S, Ctrl+O, Ctrl+N', 'mentés, megnyitás, új program'], ['Ctrl+Z, Ctrl+Y', 'visszavonás, újra'], ['Ctrl+F', 'keresés és csere a kódban'], ['Ctrl+Tab', 'következő fül'], ['Ctrl + és Ctrl −', 'betűméret a kódban'], ['Esc', 'mérés vége, kijelölés törlése']];
     const M = [['Húzás', 'mozgatás'], ['Görgő, két ujj széthúzása', 'nagyítás'], ['Jobb gombbal húzás, két ujjal húzás', 'térbeli forgatás'], ['Shift + jobb gombbal húzás', 'forgatás a síkban'], ['Kattintás a pályán', 'kijelöli a sort a kódban'], ['Dupla kattintás a pályán', 'a szimuláció és a kód is odaugrik'], ['Dupla kattintás máshol', 'illesztés'], ['Jobb klikk, hosszú nyomás', 'menü'], ['Dupla kattintás a kódban', 'a szimuláció odaugrik'], ['Két ujj a kódban', 'betűméret'], ['Fájl behúzása az ablakba', 'megnyitás új fülön']];
     const tb = r => `<table class="kbd">${r.map(([a, b]) => `<tr><td>${a}</td><td>${b}</td></tr>`).join('')}</table>`;
     this.app.dialog({ title: 'Billentyűk és mozdulatok', body: `<h4>Billentyűk</h4>${tb(R)}<h4>A rajzon és a kódban</h4>${tb(M)}`, buttons: [['Bezár', 'ok', true]] });
