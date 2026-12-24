@@ -22,6 +22,7 @@ export function fixGcodeLine(raw, opts = {}) {
   // címszóhoz tapadt kulcsszó: „G54TRABS” → G54 TRABS
   out = out.replace(/(\d)(A?TRANS|TRABS|A?ROT|A?SCALE|A?MIRROR|MCALL|CYCLE\d+)(?=\s|$)/g, '$1 $2');
   // a Z kettesnek olvasva a G-kód után: „G1220” → G1 Z20 (ilyen G-kód nincs)
+  out = out.replace(/G(28|30)\s*2(0+(?:\.0*)?)(?=\s|$)/g, 'G$1 Z$2');        // G28Z0.0 → „G2820.0”
   out = out.replace(/(^|\s)G([0-3])2(\d+\.?\d*)(?=\s|$)/g, (m, sp, g, n) => sp + 'G' + g + ' Z' + n);
   // Sinumerik kulcsszó elírva: TRAHS / TRARS → TRANS
   out = out.replace(/(^|\s)TRA[A-Z]S(?=\s|$)/g, (m, sp) => (m.trim() === 'TRABS' ? m : sp + 'TRANS'));

@@ -144,7 +144,8 @@ export function compMill(res, radOf) {
     if (res.kinType === 'millturn' && !pol && !sg.mm) cc = 40;                  // esztergálás a maróközponton: nincs lapkaadat
     if (cc !== 40) {
       any = true; r = radOf(e);
-      if (r == null) { if (!seen.has('t' + e.tool)) { seen.add('t' + e.tool); warns.push({ line: e.prog === 0 ? e.line : (e.callLine ?? e.line), msg: `G41/G42: add meg a ${e.tool || 'szerszám'} átmérőjét a szerszámtáblában, és látszik a korrekciós pálya`, kind: 'warn' }); } cc = 40; }
+      const id = e.dn != null ? 'd' + e.dn : 't' + e.tool;
+      if (r == null) { if (!seen.has(id)) { seen.add(id); warns.push({ line: e.prog === 0 ? e.line : (e.callLine ?? e.line), msg: e.dn != null && 'T' + e.dn !== e.tool ? `G41/G42: a mondat a D${e.dn} korrekciót kéri, de a szerszámtábla ${e.dn}. sorában nincs átmérő vagy D sugár` : `G41/G42: add meg a ${e.tool || 'szerszám'} átmérőjét a szerszámtáblában, és látszik a korrekciós pálya`, kind: 'warn' }); } cc = 40; }
     }
     const src = pol ? sg.pp : sg.pm, iu = pol ? 0 : 'xyz'.indexOf(ax[0]), iv = pol ? 1 : 'xyz'.indexOf(ax[1]), ih = 3 - iu - iv;
     const key = [e.tool, pol ? 'p' : sg.pl, e.sub, pol ? '' : rotKey(sg.from)].join('|');

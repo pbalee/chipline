@@ -86,7 +86,7 @@ export function interpretMill(text, opts = {}) {
     m: ZERO(),   // gépkoordináta (szerszámcsúcs)
     motion: 0, abs: true, plane: MT ? 18 : 17, feedMode: MT ? 95 : 94, F: 0, S: 0, spindle: 0,
     css: false, maxS: o.mt.maxS || 0, millMode: false, polar: false, xd: xs !== 1, rot: null, cyc: null,
-    wcs: 54, toolActive: 0, toolNext: 0, H: 0, D: 0, lenComp: false, cutComp: 40,
+    wcs: 54, toolActive: 0, toolNext: 0, H: 0, D: 0, Dt: null, lenComp: false, cutComp: 40,
     toolName: null, op: null,
     loc: { x: 0, y: 0, z: 0 },   // G52 helyi eltolás (Sinumerik TRANS / ATRANS is ide fordul)
     drill: null, ret98: true,    // fúróciklus (G73/G74/G76/G81–G89), G98 / G99 visszatérés
@@ -634,6 +634,9 @@ export function interpretMill(text, opts = {}) {
       if (m === 30 || m === 2) ended = true;
     }
     if (ms.includes(0)) entry.stop = 0; else if (ms.includes(1)) entry.stop = 1;
+    // a G41/G42 sugarát a D száma adja (a szerszámtábla annyiadik sora), ha a szerszámhoz írtak D-t; Sinumeriken a D a szerszám éle, ott a T számít
+    if (w.D != null && !g65 && !g10) st.Dt = st.toolActive;
+    entry.dn = st.Dt === st.toolActive && !(w.D == null && st.Dt == null) && parsed.dialect !== 'sinumerik' ? st.D : null;
     entry.xs = st.xd ? 0.5 : 1;
     Object.assign(entry, { tool: st.toolActive ? 'T' + st.toolActive : null, toolName: st.toolName, F: st.F, S: st.S, feedMode: st.feedMode, motion: st.motion, wcs: st.wcs, abs: st.abs, plane: st.plane, H: st.H, D: st.D, css: st.css, millMode: st.millMode, maxS: st.maxS, polar: st.polar, sub: isSub(st.wcs) });
     if (p.comment && !m6) entry.note = p.comment;
