@@ -255,7 +255,7 @@ export class SimView {
 
   // Szegmensek bejárása (képernyő-koordinátákban)
   *allSegs() {
-    const tl = this.app.timeline; if (!tl) return;
+    const tl = this.app.timeline; if (!tl || this.app.settings.view.hidePath) return;
     for (const s of this.sides) {
       const ch = tl.ch[s]; if (!ch) continue;
       const tr = ch.res.trace;
@@ -424,7 +424,10 @@ export class SimView {
     this.drawZero(this.ox, this.oy, C);
     this.drawStock(C);
 
-    if (tl) {
+    // elrejtett pályánál csak a darab és a szerszám látszik, a program végén már a szerszám sem
+    const hide = tl && view.hidePath;
+    if (hide) { if (T < tl.total - 1e-6) for (const s of this.sides) { const ch = tl.ch[s], st = ch && stateAt(ch, T); if (st && st.pos) this.drawTool(s, st, C, view, ch); } }
+    else if (tl) {
       for (const s of this.sides) {
         const ch = tl.ch[s]; if (!ch) continue;
         this.drawSide(s, ch, T, C, view);
@@ -452,11 +455,11 @@ export class SimView {
       ctx.fillText(single ? 'Nyiss meg egy programot, vagy húzd ide a fájlt.' : 'Nyisd meg a két programot, vagy húzd ide a fájlokat.', this.tiltAng ? 70 : 10, this.h - (view.grid ? 46 : single ? 20 : 30), this.w - (this.tiltAng ? 80 : 20)); ctx.globalAlpha = 1;
     }
     // referenciapontok
-    for (const s of this.sides) {
+    if (!hide) for (const s of this.sides) {
       const ref = this.app.refFor(s);
       if (ref) this.drawRef(...this.P(s, ref.x / 2, ref.z), C, 'REF ' + (s === 'L' ? 'B' : 'J'));
     }
-    if (this.pick) this.drawPick(C);
+    if (this.pick && !hide) this.drawPick(C);
     if (this.tiltAng) this.drawTriad3(C);
     // nullpont eltérés kiemelése
     if (this.app.zeroIssues && this.app.zeroIssues.length && this.sides.length) {

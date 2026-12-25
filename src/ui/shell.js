@@ -42,7 +42,7 @@ export class Shell {
     const A = this.app;
     this.keypad = new Keypad(A, $('#keypad'));
     this.buildMenubar();
-    $('#btnBurger').onclick = () => this.palette('', false);
+    $('#btnBurger').onclick = () => this.palette('', false, true);
     $('#btnSearch').onclick = () => this.palette();
     $('#btnLogo').onclick = e => this.logoMenu(e.currentTarget);
     this.bindTabs();
@@ -167,6 +167,7 @@ export class Shell {
     if (!mill && A.stock()) this.cutItems().forEach((q, i) => add('Nézet', q.n, q.run, { on: q.on, sep: i ? 0 : 1 }));
     this.tipItems().forEach((q, i) => add('Nézet', q.long, q.run, { on: q.on, sep: i ? 0 : 1 }));
     add('Nézet', 'Szinkronkódok', () => this.flip('showSync'), { on: v.showSync !== false });
+    add('Nézet', 'Szerszámpálya elrejtése', () => { v.hidePath = !v.hidePath; A.visibleViews().forEach(w => w.clearOverlays()); this.save(); }, { on: !!v.hidePath, d: 'csak a darab látszik' });
     add('Nézet', 'Hátralévő pálya halványan', () => this.flip('showFuture'), { on: !!v.showFuture });
     add('Nézet', 'Korrekciós pálya (G41/G42)', () => this.flip('showComp'), { on: v.showComp !== false, d: 'a szerszám tényleges, sugárral eltolt útja' });
     if (mill && !A.isMT()) add('Nézet', 'Megmunkált darab testként', () => { A.settings.view.solid = A.settings.view.solid === false; this.save(); A.renderViews(); }, { on: A.settings.view.solid !== false, d: 'ha van megadva nyersdarab' });
@@ -190,7 +191,7 @@ export class Shell {
     add('Program', 'Átvitel másik üzemmódba vagy oldalra', () => A.action('moveMode'), { d: 'eszterga, marás, esztergamarás' });
     if (!mill) add('Program', 'Megállás-próba', () => A.action('stops'), { sep: 1, d: 'lapkaszámlálók: mi áll meg, és mit csinál közben a másik oldal' });
     if (!mill) add('Program', 'Referenciapont (G28) megadása', () => A.action('ref'));
-    if (!A.isMT()) add('Program', 'Nyersdarab alakja', () => A.editBlank(side), { sep: 1, d: 'alakos előgyártmány rajzolása, méretekkel' });
+    add('Program', 'Nyersdarab', () => A.editBlank(side), { sep: 1, d: A.isMT() ? 'rúd vagy cső' : mill ? 'tégla, henger, furattal, rajzolt vagy előző megmunkálásból' : 'rúd, cső, rajzolt alak vagy előző megmunkálásból' });
     if (!mill) add('Program', 'Megmunkált darab mentése', () => A.saveRest(side), { d: 'nyersdarabnak a következő felfogáshoz' });
 
     add('Eszközök', 'Számológép', () => this.openCalc('calc')); add('Eszközök', 'Vágósebesség, fordulat, előtolás', () => this.openCalc('cut'), { d: 'forgácsolási számoló' });
@@ -273,11 +274,16 @@ export class Shell {
   closePopups() { if (this.pop) { this.pop.remove(); this.pop = null; } if (this.popBtn) { this.popBtn.removeAttribute('aria-expanded'); this.popBtn = null; } }
 
   // ---------- Kereső ----------
-  palette(q = '', focus = true) {
+  palette(q = '', focus = true, menu = false) {
     this.closePopups(); if (this.keypad && this.keypad.open) this.keypad.hide();
     document.querySelector('.palette')?.remove();
     const A = this.app, cmds = this.commands().filter(c => c.n !== 'Művelet keresése'), R = document.createElement('dialog'); R.className = 'palette';
     R.innerHTML = `<div class="pal-in">${icon('search')}<input aria-label="Művelet keresése" placeholder="Például: újraszámozás, színek, N200" autocomplete="off" spellcheck="false"><button type="button" class="btn">Mégse</button></div><div class="pal-list"></div>`;
+    if (menu) {   // telefon főmenüje: a két gyakori pont mindig látszik alul
+      const f = document.createElement('div'); f.className = 'pal-foot';
+      for (const n of ['Beállítások', 'Kilépés']) { const c = cmds.find(x => x.n === n); if (!c) continue; const b = document.createElement('button'); b.type = 'button'; b.className = 'btn'; b.textContent = n; b.onclick = () => { done(); c.run(); }; f.append(b); }
+      R.append(f);
+    }
     document.body.append(R); R.showModal();
     const inp = R.querySelector('input'), list = R.querySelector('.pal-list'); let sel = 0, shown = [];
     const done = () => { R.close(); R.remove(); };

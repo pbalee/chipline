@@ -21,7 +21,7 @@ import { compLathe, compMill } from './cnc/comp.js';
 import { finishContour } from './cnc/finish.js';
 import { evalExpr, exprToString, subExprs } from './cnc/expr.js';
 import { buildSurface } from './cnc/surface.js';
-import { blankStock, parseBlank, blankText, blankFromOutline } from './cnc/blank.js';
+import { blankStock, parseBlank, blankText, blankFromOutline, latheDef, millDef, isDrawn } from './cnc/blank.js';
 import { millBase, millRemoval, guessMillTool, parseProfile } from './cnc/millstock.js';
 import { openBlankEditor } from './ui/blankedit.js';
 import { stockOf, stockFromText, simulateStock, rapidWarnings } from './cnc/stock.js';
@@ -896,8 +896,6 @@ class App {
   }
   loadSample() {
     if (this.isMT()) {
-      const m = this.machine();
-      if (!(m.mt && m.mt.stockD > 0)) { m.mt = { ...(m.mt || {}), stockD: 80, stockL: 60, stockZ: 0 }; this.saveSettings(); }
       return this.loadDoc('L', 'O2000 (példa, esztergamaró)', SAMPLES.MT, { type: 'sample', name: 'O2000' });
     }
     if (this.isMill()) { const lt = this.settings.machines.find(x => x.type !== 'mill'); if (lt) { this.enterMachine(lt); this.fillMachineSel(); } }
@@ -1017,11 +1015,15 @@ class App {
       if (d.res) for (const e of d.res.trace) for (const sg of e.segs) if (sg.crash) delete sg.crash;
     }
     this.applyComp(sides); this._fin = null;
+    if (!this.isMill()) for (const s of sides) this.docs[s].rest = null;
     this.stockSim = null; this.millSim = this.millStockSim();
     if (stk && this.timeline) {
       const chs = sides.filter(s => this.docs[s].res && this.timeline.ch[s]).map(s => ({ side: s, trace: this.timeline.ch[s].res.trace, t0: this.timeline.ch[s].t0 }));
       this.stockSim = simulateStock(chs, stk, { shape: this.insertOf(), ...stockDetail(this.settings) });
-      if (this.stockSim) { const sim = this.stockSim, shape = this.insertOf(); let sf; Object.defineProperty(sim, 'surface', { get: () => (sf ||= buildSurface(sim, chs, shape)) }); }
+      if (this.stockSim) {
+        const sim = this.stockSim, shape = this.insertOf(), total = this.timeline.total; let sf; Object.defineProperty(sim, 'surface', { get: () => (sf ||= buildSurface(sim, chs, shape)) });
+        const name = this.docs[chs[0].side].name || 'program', rest = { name, get: () => blankFromOutline(sim.surface.outline(total + 1), name.replace(/\.[^.]*$/, '') + '_megmunkalt') }; for (const c of chs) this.docs[c.side].rest = rest;
+      }
       const hits = this.stockSim ? this.stockSim.hits : [];
       for (const h of hits) h.e.segs[h.seg].crash = true;
       for (const s of sides) this.docs[s].stockWarn = rapidWarnings(hits.filter(h => h.side === s));
@@ -1062,7 +1064,7 @@ class App {
   // marós darab: a programhoz rajzolt (vagy esztergált) alak, ha nincs, a gépnél beállított téglatest vagy henger
   millStockSim() {
     const m = this.machine(); if (this.modeOf(m) !== 'mill') return null;
-    const d = this.docs.L, base = millBase(d.blank && blankStock(d.blank), m.mstock); if (!base) return null;
+    const d = this.docs.L, b = this.blankDef().b, base = isDrawn(b) ? millBase(blankStock(b)) : millBase(null, millDef(b)); if (!base) return null;
     const ch = this.timeline && this.timeline.ch.L; if (!ch) return { base, items: [], missing: [], hits: [] };
     const sim = millRemoval(ch.res, ch.t0, base, e => this.toolInfo(e)), line = e => (e.prog === 0 ? e.line : (e.callLine ?? e.line)), seen = new Set();
     for (const q of sim.missing) d.stockWarn.push({ line: q.line, kind: 'warn', msg: `${q.tool}: nincs átmérő a szerszámtáblában, ezért nem vesz le anyagot a rajzon` });
@@ -1072,18 +1074,36 @@ class App {
   // ---- alakos nyersdarab: a programhoz tartozik, és a fájljához is megjegyzi ----
   blankKey(ref) { return ref && (ref.path || ref.uri || (ref.tree && ref.tree + '|' + ref.path)) || null; }
   blankOf(side) { if (this.docs[side].blank) return this.docs[side].blank; for (const s of this.activeSides()) if (this.docs[s].blank) return this.docs[s].blank; return null; }
+  // az érvényes nyersdarab és honnan jön: 'prog' (ehhez a programhoz adva), 'gep' (a gép alapértelmezettje), 'cmt' (a program megjegyzése)
+  blankDef(side = this.activeSides()[0]) {
+    const own = this.blankOf(side); if (own) return { b: own, src: 'prog' };
+    const m = this.machine(), t = m.mt || {}, S = m.stock || {}, M = m.mstock || {}, simple = (d, l, di, z) => ({ kind: +di > 0 ? 'tube' : 'rod', d: +d, l: +l, di: +di || 0, z: +z || 0 }), mt = this.isMT();
+    if (mt ? +t.stockD > 0 && +t.stockL > 0 : false) return { b: simple(t.stockD, t.stockL, t.stockDi, t.stockZ), src: 'gep' };
+    if (!mt && m.type === 'mill' && M.shape && M.shape !== 'none') { const { shape, ...q } = M; return { b: { ...q, kind: shape }, src: 'gep' }; }
+    if (m.type !== 'mill' && stockOf(m)) return { b: simple(S.d, S.l, S.di, S.z), src: 'gep' };
+    if (m.type !== 'mill' || mt) for (const s of this.activeSides()) { const d = this.docs[s]; if (d && d.loaded) { const x = stockFromText(this.docText(d)); if (x) return { b: simple(2 * x.R, x.z1 - x.z0, 2 * x.Ri, x.z1), src: 'cmt' }; } }
+    return { b: null, src: null };
+  }
+  // a gép alapértelmezett nyersdarabja (minden programhoz, amelyiknek nincs sajátja)
+  setMachineBlank(b) {
+    const m = this.machine(), q = latheDef(b);
+    if (this.isMT()) m.mt = { ...(m.mt || {}), stockD: q ? q.d : 0, stockL: q ? q.l : 0, stockDi: q ? q.di : 0, stockZ: q ? q.z : 0 };
+    else if (m.type === 'mill') m.mstock = millDef(b) || { ...(m.mstock || {}), shape: 'none' };
+    else m.stock = q || { ...(m.stock || {}), on: false };
+  }
+  // a többi megnyitott esztergaprogram kész darabja, átvételhez
+  restList(not) { const o = []; for (const s of SIDES) for (const d of this.tabs[s]) if (d.rest && d !== not && !o.some(q => q.get === d.rest.get)) o.push(d.rest); return o; }
   setBlank(side, b) {
     for (const s of this.activeSides()) if (s !== side) this.keepBlank(this.docs[s], null);   // két revolvernél is egy darab van
     this.keepBlank(this.docs[side], b); this.saveSettings(); this.saveSessionSoon();
     this.pause(); if (this.timeline) this.rebuildTimeline(); this.renderViews(); this.shell.renderDock();
-    this.status(b ? 'A nyersdarab alakja beállítva.' : 'A nyersdarab alakja törölve.');
+    this.status(b && b.kind !== 'none' ? 'A nyersdarab beállítva.' : 'Nincs nyersdarab.');
   }
   keepBlank(d, b) {
     d.blank = b || null; const k = this.blankKey(d.ref), S = this.settings; if (!k) return;
     const m = { ...(S.blanks || {}) }; delete m[k]; if (b) m[k] = b; const K = Object.keys(m); while (K.length > 40) delete m[K.shift()]; S.blanks = m;
   }
   editBlank(side = this.focusSide()) {
-    if (this.isMT()) return this.status('Esztergamarón alakos nyersdarab még nem adható meg.');
     if (!this.activeSides().includes(side)) side = this.activeSides()[0];
     return openBlankEditor(this, side);
   }
@@ -1101,10 +1121,7 @@ class App {
   }
   stock() {
     if (this.isMill()) return null;
-    for (const s of this.activeSides()) { const b = this.docs[s] && this.docs[s].blank && blankStock(this.docs[s].blank); if (b) return b; }   // a programhoz rajzolt alak az első
-    const m = stockOf(this.machine()); if (m) return m;
-    for (const s of this.activeSides()) { const d = this.docs[s]; if (d.loaded) { const x = stockFromText(this.docText(d)); if (x) return x; } }
-    return null;
+    const { b } = this.blankDef(); return isDrawn(b) ? blankStock(b) : b ? stockOf({ stock: latheDef(b) }) : null;
   }
   // A két oldal munkadarab-nullpontjának összevetése (G54… és #52x1/#52x2 vagy G10)
   checkZero(L, R) {
@@ -2050,11 +2067,6 @@ class App {
         ${m.type === 'mill' ? this.millSettingsHtml(m, opt) : `
         <label class="row">Revolverek <select name="mSides">${(() => { const cur = m.sides === 'dual' ? 'dual' : m.turrets === 2 ? 'd' + m.sides : 'S' + m.sides; return opt('S' + (m.sides === 'R' && m.turrets !== 2 ? 'R' : 'L'), cur, 'Egy revolver (sima eszterga)') + opt('dual', cur, 'Két revolver (bal + jobb)') + opt('dL', cur, 'Két revolverből csak a bal') + opt('dR', cur, 'Két revolverből csak a jobb'); })()}</select></label>
         <label class="row">Nézet <select name="mOrient">${opt('h', m.orient || 'v', 'Vízszintes: Z jobbra, X felfelé (egy revolvernél)')}${opt('v', m.orient || 'v', 'Függőleges: X oldalra, Z felfelé')}</select></label>
-        <h4>Nyersdarab (nem kötelező)</h4>
-        <p class="hint">Henger vagy gyűrű. Alakos előgyártmányt a Program menü „Nyersdarab alakja” pontjában rajzolhatsz. Bekapcsolva a nézetben megjelenik, és a program szól, ha egy gyorsjárat (G0) a még le nem esztergált anyagba menne.</p>
-        <label class="row">Nyersdarab használata<input type="checkbox" name="stOn" ${m.stock && m.stock.on ? 'checked' : ''}></label>
-        <div class="xz"><span>Ø</span><input type="number" step="0.1" name="stD" value="${m.stock?.d || ''}"><span>Hossz</span><input type="number" step="0.1" name="stL" value="${m.stock?.l || ''}"></div>
-        <div class="xz" style="margin-top:4px"><span>Furat Ø</span><input type="number" step="0.1" name="stDi" value="${m.stock?.di || ''}" placeholder="0 = tömör"><span>Homlok Z</span><input type="number" step="0.1" name="stZ" value="${m.stock?.z ?? ''}" placeholder="0"></div>
         <h4>Referenciapontok (G28) – munkadarab koordinátában</h4>
         <div class="xz"><span>Bal X Ø</span><input type="number" step="0.001" name="refLx" value="${m.refL ? m.refL.x : ''}"><span>Z</span><input type="number" step="0.001" name="refLz" value="${m.refL ? m.refL.z : ''}"></div>
         <div class="xz" style="margin-top:4px"><span>Jobb X Ø</span><input type="number" step="0.001" name="refRx" value="${m.refR ? m.refR.x : ''}"><span>Z</span><input type="number" step="0.001" name="refRz" value="${m.refR ? m.refR.z : ''}"></div>
@@ -2151,28 +2163,6 @@ class App {
       dlg.close('reopen'); this.fillMachineSel(); this.openSettings();
     };
   }
-  // maró nyersdarab (nem kötelező): téglatest vagy henger, furattal – a G54 nullponthoz képest
-  millStockHtml(m) {
-    const s = m.mstock || {}, v = (x) => (x == null || x === '' ? '' : x);
-    const inp = (n, val, ph = '') => `<input type="number" step="0.1" name="${n}" value="${v(val)}" placeholder="${ph}">`;
-    return `
-        <h4>Nyersdarab (nem kötelező)</h4>
-        <p class="hint">A G54 nullponthoz képest. A nézetben látszik (halványan, szaggatott körvonallal); a szerszámok a szerszámtábla szerint anyagot vesznek le belőle. Alakos vagy esztergált darabot a Program menü „Nyersdarab alakja” pontjában adhatsz meg.</p>
-        <label class="row">Alak <select name="msShape"><option value="none"${!s.shape || s.shape === 'none' ? ' selected' : ''}>Nincs</option><option value="box"${s.shape === 'box' ? ' selected' : ''}>Téglatest</option><option value="cyl"${s.shape === 'cyl' ? ' selected' : ''}>Henger (függőleges tengellyel)</option></select></label>
-        <p class="hint"><b>Téglatest:</b></p>
-        <div class="xz"><span>X-tól</span>${inp('msX0', s.x0, '0')}<span>X-ig</span>${inp('msX1', s.x1, '100')}</div>
-        <div class="xz" style="margin-top:4px"><span>Y-tól</span>${inp('msY0', s.y0, '0')}<span>Y-ig</span>${inp('msY1', s.y1, '60')}</div>
-        <p class="hint"><b>Henger:</b></p>
-        <div class="xz"><span>Ø</span>${inp('msD', s.d, '80')}<span>Közép X</span>${inp('msCX', s.cx, '0')}<span>Y</span>${inp('msCY', s.cy, '0')}</div>
-        <p class="hint"><b>Mindkettőnél:</b></p>
-        <div class="xz"><span>Felső Z</span>${inp('msZ', s.z, '0')}<span>Magasság</span>${inp('msH', s.h, '30')}</div>
-        <div class="xz" style="margin-top:4px"><span>Furat Ø</span>${inp('msHD', s.hd, '0 = nincs')}<span>Közép X</span>${inp('msHX', s.hx, 'darab közepe')}<span>Y</span>${inp('msHY', s.hy, 'darab közepe')}</div>`;
-  }
-  readMillStock(E) {
-    if (!E.msShape) return undefined;
-    const n = (k, d = null) => { const v = parseFloat(String(E[k]?.value ?? '').replace(',', '.')); return isFinite(v) ? v : d; };
-    return { shape: E.msShape.value, x0: n('msX0', 0), x1: n('msX1', 100), y0: n('msY0', 0), y1: n('msY1', 60), d: n('msD', 80), cx: n('msCX', 0), cy: n('msCY', 0), z: n('msZ', 0), h: n('msH', 30), hd: n('msHD', 0), hx: n('msHX'), hy: n('msHY') };
-  }
   millSettingsHtml(m, opt) {
     if (m.kinType === 'millturn') return this.mtSettingsHtml(m, opt);
     const r1 = m.ref1 || {}, r2 = m.ref2 || {}, k = m.kin || {};
@@ -2191,7 +2181,6 @@ class App {
         <label class="row">Hossz: #alap + T<input type="number" name="tLen" value="${m.toolLenBase ?? 11000}"></label>
         <label class="row">Átmérő: #alap + T<input type="number" name="tDia" value="${m.toolDiaBase ?? 13000}"></label>
         <label class="row">Aktuális szerszám száma (#, 0 = nincs)<input type="number" name="tCur" value="${m.curToolVar ?? 0}"></label>
-        ${this.millStockHtml(m)}
         <h4>Szimuláció</h4>
         <label class="row">Gyorsjárat (mm/perc)<input type="number" name="rapid" value="${m.rapid}"></label>
         <label class="row">Forgó tengely gyorsjárat (fok/perc)<input type="number" name="rapidRot" value="${m.rapidRot ?? 10000}"></label>
@@ -2228,9 +2217,6 @@ class App {
         <p class="hint">Melyik koordinátarendszer(ek) tartoznak az ellenorsóhoz (pl. <b>G55</b> vagy <b>G54.1P2</b>, vesszővel). Ezek pályája a munkadarab nézetben tükrözve (Z), a darab hosszával eltolva kerül a helyére.</p>
         <label class="row">Ellenorsó koordinátarendszerei<input type="text" name="mtSub" value="${esc(Array.isArray(t.subWcs) ? t.subWcs.join(', ') : t.subWcs || '')}" placeholder="pl. G55"></label>
         <label class="row">Kész darab hossza (mm, 0 = a leszúrásból)<input type="number" step="0.01" name="mtSubLen" value="${t.subLen || 0}"></label>
-        <h4>Nyersdarab a nézetben (0 = nincs)</h4>
-        <div class="xz"><span>Ø</span><input type="number" step="0.1" name="mtSD" value="${t.stockD || 0}"><span>Hossz</span><input type="number" step="0.1" name="mtSL" value="${t.stockL || 0}"><span>Furat Ø</span><input type="number" step="0.1" name="mtSDi" value="${t.stockDi || 0}"></div>
-        <label class="row">Nyersdarab homlok Z (G54)<input type="number" step="0.1" name="mtSZ" value="${t.stockZ || 0}"></label>
         <h4>Szerszámtábla változói</h4>
         <label class="row">Hossz: #alap + T<input type="number" name="tLen" value="${m.toolLenBase ?? 60000}"></label>
         <label class="row">Átmérő: #alap + T<input type="number" name="tDia" value="${m.toolDiaBase ?? 61000}"></label>
@@ -2255,7 +2241,7 @@ class App {
         orient: E.mtOr?.value || 'h',
         home: { x: num('mtHx', 500), y: 0, z: num('mtHz', 400) }, home2: { x: num('mtH2x', 400), y: 0, z: num('mtH2z', 600) }, ver: 2,
         bSign: E.mtBs?.checked ? -1 : 1, cSign: E.mtCs?.checked ? -1 : 1, arcFlip: !!E.mtArc?.checked, maxS: num('mtMaxS', 0),
-        subWcs: (E.mtSub?.value || '').trim(), subLen: num('mtSubLen', 0), stockD: num('mtSD', 0), stockL: num('mtSL', 0), stockZ: num('mtSZ', 0), stockDi: num('mtSDi', 0),
+        subWcs: (E.mtSub?.value || '').trim(), subLen: num('mtSubLen', 0),
       };
       m.toolLenBase = num('tLen', 60000); m.toolDiaBase = num('tDia', 61000); m.curToolVar = num('tCur', 0);
       m.rapid = num('rapid', 30000); m.rapidRot = num('rapidRot', 20000); m.toolChange = num('toolChange', 3);
@@ -2267,7 +2253,6 @@ class App {
       if (E.mControl) m.control = E.mControl.value;
       m.ref1 = {}; m.ref2 = {}; for (const a of ['x', 'y', 'z', 'a', 'c']) { m.ref1[a] = num('r1' + a); m.ref2[a] = num('r2' + a); }
       m.kin = { pivotY: num('kPy'), pivotZ: num('kPz'), aSign: E.kAs?.checked ? -1 : 1, cSign: E.kCs?.checked ? -1 : 1 };
-      { const ms = this.readMillStock(E); if (ms) m.mstock = ms; }
       m.toolLenBase = num('tLen', 11000); m.toolDiaBase = num('tDia', 13000); m.curToolVar = num('tCur', 0);
       m.rapid = num('rapid', 30000); m.rapidRot = num('rapidRot', 10000); m.toolChange = num('toolChange', 4);
       m.sides = 'L';
@@ -2275,7 +2260,6 @@ class App {
     }
     { const v = E.mSides.value; m.sides = v === 'dual' ? 'dual' : v.slice(1); m.turrets = v[0] === 'S' ? 1 : 2; }
     if (E.mOrient) m.orient = m.homeView = E.mOrient.value;
-    if (E.stOn) { const nv = n => { const v = parseFloat(String(E[n].value).replace(',', '.')); return isFinite(v) ? v : 0; }; m.stock = { on: E.stOn.checked, d: nv('stD'), l: nv('stL'), di: nv('stDi'), z: nv('stZ') }; }
     const ref = (x, z) => { const a = parseFloat(E[x].value), b = parseFloat(E[z].value); return isFinite(a) && isFinite(b) ? { x: a, z: b } : null; };
     m.refL = ref('refLx', 'refLz'); m.refR = ref('refRx', 'refRz');
     m.rapid = parseFloat(E.rapid.value) || 20000; m.toolChange = parseFloat(E.toolChange.value) || 0;

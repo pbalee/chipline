@@ -8,6 +8,7 @@ import { millSegPoint } from '../cnc/mill.js';
 import { toolShape } from '../cnc/lathetool.js';
 import { turnToolNum } from './lathetools.js';
 import { toolProfile, primsAt } from '../cnc/millstock.js';
+import { latheDef, millDef } from '../cnc/blank.js';
 import { ringSegs } from './revolve.js';
 import { solidImage, solidDead } from './solid.js';
 const hexRgb = h => { const m = /^#?([0-9a-f]{6})$/i.exec(h || ''); return m ? [0, 2, 4].map(i => parseInt(m[1].slice(i, i + 2), 16)) : [130, 150, 165]; };
@@ -181,7 +182,7 @@ export class MillView {
   pinchInfo() { const [a, b] = [...this.pointers.values()]; return { d: Math.hypot(a.x - b.x, a.y - b.y), mx: (a.x + b.x) / 2, my: (a.y + b.y) / 2 }; }
 
   // ----- találat, befogás -----
-  *segsAll() { const r = this.res; if (!r) return; for (let i = 0; i < r.trace.length; i++) { const e = r.trace[i]; for (const s of e.segs) yield { i, e, s }; } }
+  *segsAll() { const r = this.res; if (!r || this.app.settings.view.hidePath) return; for (let i = 0; i < r.trace.length; i++) { const e = r.trace[i]; for (const s of e.segs) yield { i, e, s }; } }
   nearest(px, py, tol) {
     let best = null;
     for (const { i, e, s } of this.segsAll()) {
@@ -278,7 +279,6 @@ export class MillView {
     const ch = tl.ch[side]; this._res = ch.res; const st = stateAt(ch, T); const cur = st ? st.idx : -1;
     const tr = ch.res.trace; const lowerCh = side === 'R';
     if (lowerCh) { ctx.save(); ctx.globalAlpha = .85; }
-    const styles = { rapid: { c: C.rapid, w: 1, d: [6, 4] }, feed: { c: C.feed, w: 1.5, d: [] }, arc: { c: C.arc, w: 1.5, d: [] }, ref: { c: C.ref, w: 1, d: [2, 3] } };
     const strokeSeg = (s, u0, u1) => {
       const P = this.pts(s); const n = P.length - 1;
       const a = u0 * n, b = u1 * n;
@@ -287,6 +287,9 @@ export class MillView {
       for (let i = Math.floor(a) + 1; i < b; i++) { q = this.proj(P[i]); ctx.lineTo(q[0], q[1]); }
       q = this.proj(u1 === 1 ? P[n] : at(b)); ctx.lineTo(q[0], q[1]);
     };
+    const hide = !!view.hidePath, end = hide && T >= tl.total - 1e-6;
+    if (!hide) {
+    const styles = { rapid: { c: C.rapid, w: 1, d: [6, 4] }, feed: { c: C.feed, w: 1.5, d: [] }, arc: { c: C.arc, w: 1.5, d: [] }, ref: { c: C.ref, w: 1, d: [2, 3] } };
     for (const ty of ['ref', 'rapid', 'feed', 'arc']) {
       if (view.showFuture) {
         ctx.save(); ctx.globalAlpha = .45; ctx.beginPath(); ctx.strokeStyle = C.future; ctx.lineWidth = 1; ctx.setLineDash(styles[ty].d);
@@ -321,8 +324,9 @@ export class MillView {
       }
       ctx.restore();
     }
+    }
     // kijelölt sor
-    const sel = side === 'L' ? this.app.selection.L : null;
+    const sel = !hide && side === 'L' ? this.app.selection.L : null;
     if (sel) {
       ctx.save(); ctx.strokeStyle = C.measure; ctx.lineWidth = 3.5; ctx.globalAlpha = .85; ctx.beginPath();
       for (const i of sel.idxs) for (const s of tr[i].segs) strokeSeg(s, 0, 1);
@@ -331,7 +335,7 @@ export class MillView {
       if (e && e.m1) { const q = this.proj(this.toFrame(e.m1, e.wcs, e.sub)); this.dot(q[0], q[1], C.measure); this.box(this.app.millTechLines(e, e.m1), q[0], q[1], C, true); }
     }
     { // kontúr eltolás: kijelölt tartomány és az eltolt helyzet
-      const h = side === 'L' && this.app.cof && this.app.cof.highlight('L');
+      const h = !hide && side === 'L' && this.app.cof && this.app.cof.highlight('L');
       if (h) {
         ctx.save(); ctx.strokeStyle = '#ff9800'; ctx.lineWidth = 4; ctx.globalAlpha = .9; ctx.beginPath();
         for (const i of h.idxs) for (const s of tr[i].segs) strokeSeg(s, 0, 1);
@@ -347,13 +351,13 @@ export class MillView {
         ctx.restore();
       }
     }
-    if (this.pick && side === 'L') {
+    if (this.pick && !hide && side === 'L') {
       const e = tr[this.pick.i];
       ctx.save(); ctx.strokeStyle = C.measure; ctx.lineWidth = 3; ctx.beginPath(); for (const s of e.segs) strokeSeg(s, 0, 1); ctx.stroke(); ctx.restore();
       const q = this.proj(this.pick.w); this.dot(q[0], q[1], C.measure); this.box(this.app.millTechLines(e, this.pick.m), q[0], q[1], C, true);
     }
     // szerszám (a szerszámtábla szerinti átmérővel, hosszal és csúcs alakkal)
-    if (st && st.pos) {
+    if (st && st.pos && !end) {   // elrejtett pályánál a program végén a szerszám sincs a darab előtt
       const e = st.e, m0 = st.pos, m = compMillPos(e.segs[st.segIdx], st.segU, m0) || m0;   // G41/G42: a szerszám az eltolt pályán
       const tip = this.proj(this.toFrame(m, e.wcs, e.sub));
       const ti = this.app.toolInfo(e);
@@ -440,11 +444,11 @@ export class MillView {
   }
   // nyersdarab (esztergamaró): henger a Z tengely mentén, a G54 homloktól a tokmány felé
   drawStock(C) {
-    const m = this.app.machine(); const D = parseFloat(m.mt && m.mt.stockD), L = parseFloat(m.mt && m.mt.stockL);
+    const q = latheDef(this.app.blankDef().b); if (!q) return; const D = q.d, L = q.l;
     if (!(D > 0 && L > 0)) return;
     const ctx = this.ctx, R = D / 2, N = 48;
     const ring = z => { const P = []; for (let k = 0; k <= N; k++) { const a = k / N * Math.PI * 2; P.push(this.proj([R * Math.cos(a), R * Math.sin(a), z])); } return P; };
-    const z1 = parseFloat(m.mt.stockZ) || 0;
+    const z1 = q.z;
     const A = ring(z1), B = ring(z1 - L);
     ctx.save(); ctx.strokeStyle = C.simText; ctx.fillStyle = C.simText; ctx.lineWidth = 1;
     const hull = convexHull(A.concat(B));
@@ -453,7 +457,7 @@ export class MillView {
     for (const P of [A, B]) { ctx.beginPath(); P.forEach((p, i) => i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])); ctx.stroke(); }
     ctx.beginPath(); hull.forEach((p, i) => i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])); ctx.closePath(); ctx.stroke();
     // furat
-    const Di = parseFloat(m.mt.stockDi);
+    const Di = q.di;
     if (Di > 0 && Di < D) {
       const ringI = z => { const P = []; for (let k = 0; k <= N; k++) { const a = k / N * Math.PI * 2; P.push(this.proj([Di / 2 * Math.cos(a), Di / 2 * Math.sin(a), z])); } return P; };
       ctx.globalAlpha = .5; for (const P of [ringI(z1), ringI(z1 - L)]) { ctx.beginPath(); P.forEach((p, i) => i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])); ctx.stroke(); }
@@ -485,7 +489,7 @@ export class MillView {
   }
   // maró nyersdarab: téglatest vagy függőleges henger, furattal (G54-hez képest; gépi nézetben a G54 eltolásával)
   drawMillStock(C, r) {
-    const s = this.app.machine().mstock; if (!s || !s.shape || s.shape === 'none') return;
+    const s = millDef(this.app.blankDef().b); if (!s) return;
     const H = +s.h, zt = +s.z || 0; if (!(H > 0)) return;
     let off = [0, 0, 0];
     if (this.frame === 'mach') { const z = r && r.zero && (r.zero.G54 || Object.values(r.zero)[0]); if (z && z.off) off = [z.off.x || 0, z.off.y || 0, z.off.z || 0]; }

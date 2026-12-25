@@ -70,11 +70,26 @@ function stack(p, d, prof, L, R = 0) {
 // hasáb: p–q egyenes marás r sugarú hengerrel, a tengely mentén h magasan
 function slab(p, q, d, r, h) {
   const w = sub(q, p), n = cross(d, w), l = len(n); if (l < 1e-9) return null; const n1 = mul(n, 1 / l), n2 = (() => { const m = cross(n1, w), k = len(m); return mul(m, (dot(m, d) < 0 ? -1 : 1) / k); })(), n3 = (() => { const m = cross(d, n1), k = len(m); return mul(m, (dot(m, w) < 0 ? -1 : 1) / k); })();
-  const c1 = dot(n1, p), c2 = dot(n2, p), c3 = dot(n3, p); return { box: 1, n: [n1, n2, n3], lo: [c1 - r, c2, c3], hi: [c1 + r, c2 + h * dot(n2, d), c3 + dot(n3, w)] };
+  const c1 = dot(n1, p), c2 = dot(n2, p), c3 = dot(n3, p); return { box: 1, pq: [p, q], d, r, h, n: [n1, n2, n3], lo: [c1 - r, c2, c3], hi: [c1 + r, c2 + h * dot(n2, d), c3 + dot(n3, w)] };
+}
+// ék: csonkakúp p–q egyenes mozgása a tengelyére merőlegesen (a két vége kúp, közte ez a ferde oldalú hasáb)
+function wedge(c, w, l) { return { wedge: 1, a: c.a, d: c.d, h: c.h, r0: c.r0, r1: c.r1, w, l }; }
+// ami a darab dobozán kívül van, az nem kell: a szerszám szárát a darabnál elvágja (kisebb folt a képen, gyorsabb rajz)
+function clipTo(B) {
+  const span = (a, d, r) => { let t0 = -Infinity, t1 = Infinity; for (let i = 0; i < 3; i++) { const e = r * Math.sqrt(Math.max(0, 1 - d[i] * d[i])) + 0.01, lo = B[2 * i] - e, hi = B[2 * i + 1] + e; if (Math.abs(d[i]) < 1e-9) { if (a[i] < lo || a[i] > hi) return null; continue; } const x = (lo - a[i]) / d[i], y = (hi - a[i]) / d[i]; t0 = Math.max(t0, Math.min(x, y)); t1 = Math.min(t1, Math.max(x, y)); } return t1 > t0 ? [t0, t1] : null; };
+  const cone = s => {
+    const R = Math.max(s.r0, s.r1), g = span(s.a, s.d, R); if (!s.wedge && !g) return null; let t0 = g ? g[0] : 0, t1 = g ? g[1] : s.h;
+    if (s.wedge) { const q = span(add(s.a, s.w, s.l), s.d, R + s.l); const p = span(s.a, s.d, R + s.l); if (!p && !q) return null; t0 = Math.min(p ? p[0] : Infinity, q ? q[0] : Infinity); t1 = Math.max(p ? p[1] : -Infinity, q ? q[1] : -Infinity); }
+    t0 = Math.max(0, t0 - 0.05); t1 = Math.min(s.h, t1 + 0.05); if (t1 - t0 < 1e-6) return null; if (t0 <= 0 && t1 >= s.h) return s;
+    const f = (a, b, t) => a + (b - a) * t / s.h; return { ...s, a: add(s.a, s.d, t0), h: t1 - t0, r0: f(s.r0, s.r1, t0), r1: f(s.r0, s.r1, t1), i0: f(s.i0 || 0, s.i1 || 0, t0), i1: f(s.i0 || 0, s.i1 || 0, t1) };
+  };
+  return L => { const o = []; for (const s of L) { const c = s.box ? s : cone(s); if (c) o.push(c); } return o; };
 }
 const inPrim = (s, p, g = 0) => {
   if (s.box) return s.n.every((n, i) => { const v = dot(n, p); return v >= s.lo[i] - g && v <= s.hi[i] + g; });
-  const v = sub(p, s.a), z = dot(v, s.d); if (z < -g || z > s.h + g) return false; const r = Math.sqrt(Math.max(0, dot(v, v) - z * z)), u = Math.max(0, Math.min(1, z / s.h)); return r <= s.r0 + (s.r1 - s.r0) * u + g && r >= s.i0 + (s.i1 - s.i0) * u - (s.i0 || s.i1 ? g : 0);
+  const v = sub(p, s.a), z = dot(v, s.d); if (z < -g || z > s.h + g) return false;
+  if (s.wedge) { const t = dot(v, s.w); return t >= -g && t <= s.l + g && Math.abs(dot(v, cross(s.d, s.w))) <= s.r0 + (s.r1 - s.r0) * Math.max(0, Math.min(1, z / s.h)) + g; }
+  const r = Math.sqrt(Math.max(0, dot(v, v) - z * z)), u = Math.max(0, Math.min(1, z / s.h)); return r <= s.r0 + (s.r1 - s.r0) * u + g && r >= s.i0 + (s.i1 - s.i0) * u - (s.i0 || s.i1 ? g : 0);
 };
 
 /**
@@ -82,7 +97,7 @@ const inPrim = (s, p, g = 0) => {
  * -> { base, items, missing: [{ tool, line }], hits: [{ e, seg, at }] }; items: { t0, t1, until, prims(u) }
  */
 export function millRemoval(res, starts, base, toolOf) {
-  const items = [], missing = new Map(), hits = [], keys = new Map(), profs = new Map(), [bx0, bx1, by0, by1, bz0, bz1] = base.box, bc = [(bx0 + bx1) / 2, (by0 + by1) / 2, (bz0 + bz1) / 2], bR = Math.hypot(bx1 - bx0, by1 - by0, bz1 - bz0) / 2;
+  const clip = clipTo(base.box), items = [], missing = new Map(), hits = [], keys = new Map(), profs = new Map(), [bx0, bx1, by0, by1, bz0, bz1] = base.box, bc = [(bx0 + bx1) / 2, (by0 + by1) / 2, (bz0 + bz1) / 2], bR = Math.hypot(bx1 - bx0, by1 - by0, bz1 - bz0) / 2;
   if (base.hole) items.push({ t0: -Infinity, t1: -Infinity, until: Infinity, raw: 1, prims: () => [{ a: [base.hole.x, base.hole.y, bz0 - 1], d: [0, 0, 1], h: bz1 - bz0 + 2, r0: base.hole.r, r1: base.hole.r, i0: 0, i1: 0 }] });
   const axisAt = m => { const x = res.toolAxis(m).d, a = res.toPart(m), b = res.toPart({ ...m, x: m.x + x[0] * 100, y: m.y + x[1] * 100, z: m.z + x[2] * 100 }); return mul(sub(b, a), 0.01); };
   const far = (p, q, r) => { const w = sub(q, p), t = Math.max(0, Math.min(1, dot(sub(bc, p), w) / (dot(w, w) || 1))); return len(sub(mix(p, q, t), bc)) > bR + r; };
@@ -91,6 +106,12 @@ export function millRemoval(res, starts, base, toolOf) {
   // tömör (mag nélküli) kör nyomába eső rá- és elállás is fölösleges
   const discs = [], within = (it, o) => it.pts && it.id === o.id && it.dk === o.dk && it.low >= o.low - 1e-6 && it.pts.every(p => { const w = sub(p, o.C); return len(add(w, o.d, -dot(w, o.d))) <= o.R + 1e-4; });
   const push = (key, low, it) => { it.low = low; if (discs.some(o => within(it, o))) return; const o = keys.get(key); if (o && low >= o.low - 1e-6) return; if (o) o.it.until = it.t1; keys.set(key, { low, it }); items.push(it); };
+  // egy szakasz nyoma tetszőleges profilú szerszámmal: merőleges mozgásnál pontosan (kúp, ék, kúp), ferdénél egymást átfedő helyzetekkel
+  const sweep = (p, q, d, prof, L, R) => {
+    const w = sub(q, p), l = len(w), ax = dot(w, d); if (l < 1e-9) return stack(p, d, prof, L);
+    if (Math.abs(ax) < 1e-4) { const A = stack(p, d, prof, L), B = stack(q, d, prof, L), n = mul(w, 1 / l); return [...A, ...A.map(c => wedge(c, n, l)), ...B]; }
+    const n = Math.max(1, Math.min(72, Math.ceil(l / Math.max(0.25, R * 0.12)))), o = []; for (let k = 0; k <= n; k++) o.push(...stack(mix(p, q, k / n), d, prof, L)); return o;
+  };
   let orb = null;
   for (let ei = 0; ei < res.trace.length; ei++) {
     const e = res.trace[ei]; if (!e.segs.length) continue; let tm = (starts ? starts[ei] : 0) + Math.max(0, (e.dur || 0) - e.segs.reduce((m, q) => m + (q.dur || 0), 0));
@@ -121,8 +142,8 @@ export function millRemoval(res, starts, base, toolOf) {
       if (flat && pts.length > 2 || flat && s.type === 'feed') {   // hengeres maró: egyenes szakaszonként hasáb és henger
         const n = pts.length - 1; for (let k = 0; k < n; k++) { const p = pts[k], q = pts[k + 1], a = foot(p, d), b = foot(q, d), low = Math.max(dot(p, d), dot(q, d)), ta = t0 + (t1 - t0) * k / n, tb = t0 + (t1 - t0) * (k + 1) / n; push(`l${id}|${dk(d)}|${a < b ? a + b : b + a}`, low, { id, dk: dk(d), pts: [p, q], t0: ta, t1: tb, until: Infinity, prims: u => { const z = mix(p, q, u), v = slab(p, z, d, R, L), c = [...stack(p, d, prof, L), ...stack(z, d, prof, L)]; if (v) c.push(v); return c; } }); }
       } else {   // fokos, alakos, gömbvégű maró: egymást átfedő helyzetek
-        const D = s.len || len(w), n = Math.max(2, Math.min(72, Math.ceil(D / Math.max(0.25, R * 0.12)))), at = u => { const v = u * (pts.length - 1), k = Math.min(pts.length - 2, Math.floor(v)); return mix(pts[k], pts[k + 1], v - k); };
-        push(`s${id}|${dk(d)}|${foot(A, d)}|${foot(at(0.5), d)}|${foot(B, d)}`, Math.max(dot(A, d), dot(B, d)), { id, dk: dk(d), pts, t0, t1, until: Infinity, prims: u => { const o = []; for (let k = 0; k <= n && k / n <= u + 1e-9; k++) o.push(...stack(at(k / n), d, prof, L)); return o; } });
+        const N = pts.length - 1, at = u => { const v = u * N, k = Math.min(N - 1, Math.floor(v)); return mix(pts[k], pts[k + 1], v - k); };
+        push(`s${id}|${dk(d)}|${foot(A, d)}|${foot(at(0.5), d)}|${foot(B, d)}`, Math.max(dot(A, d), dot(B, d)), { id, dk: dk(d), pts, t0, t1, until: Infinity, prims: u => { const o = [], m = Math.max(1e-6, u * N); for (let k = 0; k < N && k < m; k++) o.push(...sweep(pts[k], k + 1 <= m ? pts[k + 1] : at(u), d, prof, L, R)); return o; } });
       }
       // teljes kör (egyben vagy több ívből): a nyom a kör tengelye körüli forgástest
       if (s.type === 'arc' && s.arc && s.arc.h === 'z') {
@@ -146,10 +167,11 @@ export function millRemoval(res, starts, base, toolOf) {
       } else orb = null;
     });
   }
+  for (const it of items) { const f = it.prims; it.prims = u => clip(f(u)); it.full = null; }
   return { base, items, missing: [...missing].map(([tool, line]) => ({ tool, line })), hits };
 }
 // az adott pillanatban érvényes nyomok; kész (nem változó) részeket egyszer számol
-export function primsAt(sim, T, max = 900) {
+export function primsAt(sim, T, max = 60000) {
   const out = []; for (const it of sim.items) { if (it.t0 > T || (it.until <= T && it.until < Infinity)) continue; const u = it.t1 <= T || it.t1 <= it.t0 ? 1 : (T - it.t0) / (it.t1 - it.t0), P = u >= 1 ? (it.full ||= it.prims(1)) : it.prims(u); for (const p of P) out.push(it.raw ? { ...p, raw: 1 } : p); }
   return out.length > max ? { list: out.slice(0, max), cut: out.length - max } : { list: out, cut: 0 };
 }
