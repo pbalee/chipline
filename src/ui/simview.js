@@ -711,7 +711,7 @@ export class SimView {
   // opcionális nyersdarab: a még meglévő anyag az aktuális időpontban (satírozott), a nyers körvonal szaggatottan
   drawStock(C) {
     const st = this.app.stock(); if (!st) return;
-    const sim = this.app.stockSim && this.app.stockSim.st.R === st.R && this.app.stockSim.st.z1 === st.z1 && this.app.stockSim.st.z0 === st.z0 ? this.app.stockSim : null;
+    const sim = this.app.stockSim && this.app.stockSim.st.R === st.R && this.app.stockSim.st.z1 === st.z1 && this.app.stockSim.st.z0 === st.z0 && this.app.stockSim.st.loops === st.loops ? this.app.stockSim : null;
     const T = this.app.time;
     const ctx = this.ctx; ctx.save();
     const col = C.simText || '#fff';
@@ -724,9 +724,15 @@ export class SimView {
         ctx.beginPath();
         for (const o of sim.surface.outline(T)) { o.forEach(([r, z], i) => { const a = this.P(s, sgn * r, z); if (i) ctx.lineTo(a[0], a[1]); else ctx.moveTo(a[0], a[1]); }); ctx.closePath(); }
         ctx.fill();
+        if (st.loops) {   // alakos nyersdarabnál a nyersen maradt felület külön színnel: látszik, hol visz és hol nem
+          ctx.beginPath(); ctx.strokeStyle = C.simRaw || '#c08a5a'; ctx.lineWidth = 2.4; ctx.lineJoin = 'round'; ctx.globalAlpha = sgn > 0 ? 0.95 : 0.45;
+          for (const o of sim.surface.outline(T)) o.forEach((a, i) => { const b = o[(i + 1) % o.length]; if (!a[2] || (a[0] < 1e-6 && b[0] < 1e-6)) return; const p = this.P(s, sgn * a[0], a[1]), q = this.P(s, sgn * b[0], b[1]); ctx.moveTo(p[0], p[1]); ctx.lineTo(q[0], q[1]); });
+          ctx.stroke();
+        }
       }
-      const q = [this.P(s, sgn * st.Ri, st.z0), this.P(s, sgn * st.R, st.z0), this.P(s, sgn * st.R, st.z1), this.P(s, sgn * st.Ri, st.z1)];
-      ctx.beginPath(); q.forEach((p, i) => i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])); ctx.closePath();
+      if (st.loops) { ctx.beginPath(); for (const o of st.loops) { o.forEach(([r, z], i) => { const a = this.P(s, sgn * r, z); if (i) ctx.lineTo(a[0], a[1]); else ctx.moveTo(a[0], a[1]); }); ctx.closePath(); } }
+      const q = st.loops ? [] : [this.P(s, sgn * st.Ri, st.z0), this.P(s, sgn * st.R, st.z0), this.P(s, sgn * st.R, st.z1), this.P(s, sgn * st.Ri, st.z1)];
+      if (!st.loops) { ctx.beginPath(); q.forEach((p, i) => i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])); ctx.closePath(); }
       if (!sim) { ctx.globalAlpha = 0.07; ctx.fillStyle = col; ctx.fill(); }
       ctx.globalAlpha = 0.4; ctx.strokeStyle = col; ctx.lineWidth = 1; ctx.setLineDash([4, 4]); ctx.stroke(); ctx.setLineDash([]);
     }
@@ -735,27 +741,27 @@ export class SimView {
   // térbeli nézetben a darab tömör, árnyékolt forgástest (külső palást, homlokok, furat)
   drawRevolved(st, sim, C) {
     // sima, árnyékolt kép WebGL-lel; ha a gépen nem érhető el, az alábbi egyszerűbb rajz
-    const loops = sim ? sim.surface.outline(this.app.time) : [[[st.Ri, st.z0], [st.R, st.z0], [st.R, st.z1], [st.Ri, st.z1]]], [m0, m1, m2, m3, m4, m5] = this.M3;
-    const im = revolveImage(loops, { M: [m0, m1, m2, m3, m4, m5], D: this._D3, k: this.k, ox: this.ox, oy: this.oy, w: this.w, h: this.h, dpr: this.cv.width / this.w, color: hexRgb(C.simStock), detail: this.app.settings.sim.detail ?? 1 });
+    const loops = sim ? sim.surface.outline(this.app.time) : st.loops ? st.loops.map(P => P.map(p => [p[0], p[1], p[2] ? 0 : 1])) : [[[st.Ri, st.z0], [st.R, st.z0], [st.R, st.z1], [st.Ri, st.z1]]], [m0, m1, m2, m3, m4, m5] = this.M3;
+    const im = revolveImage(loops, { M: [m0, m1, m2, m3, m4, m5], D: this._D3, k: this.k, ox: this.ox, oy: this.oy, w: this.w, h: this.h, dpr: this.cv.width / this.w, color: hexRgb(C.simStock), raw: st.loops ? hexRgb(C.simRaw || '#c08a5a') : null, detail: this.app.settings.sim.detail ?? 1 });
     if (im) { this.ctx.drawImage(im, 0, 0, im.width, im.height, 0, 0, this.w, this.h); return; }
     const ctx = this.ctx, [a, b, e, c, d, f] = this.M3, D = this._D3, N = 96, cs = [...Array(N + 1)].map((_, i) => [Math.cos(i / N * 2 * Math.PI), Math.sin(i / N * 2 * Math.PI)]), mid = cs.slice(0, N).map((_, i) => [Math.cos((i + 0.5) / N * 2 * Math.PI), Math.sin((i + 0.5) / N * 2 * Math.PI)]);
     const P = (r, z, i) => { const x = r * cs[i][0], y = r * cs[i][1]; return [this.ox + this.k * (a * x + b * z + e * y), this.oy + this.k * (c * x + d * z + f * y), D[0] * x + D[1] * z + D[2] * y]; };
     const quads = [], S = ringSegs(loops), step = Math.max(st.R, st.z1 - st.z0) / 25;
-    for (let q = 0; q < S.length; q += 8) {
+    for (let q = 0; q < S.length; q += 9) {
       const l = Math.hypot(S[q + 2] - S[q], S[q + 3] - S[q + 1]) || 1, gr = (S[q + 3] - S[q + 1]) / l, gz = (S[q] - S[q + 2]) / l, m = Math.max(1, Math.ceil(l / step)), at = (o, u) => S[q + o] + (S[q + o + 2] - S[q + o]) * u;   // a hosszú sávok darabolva: a takarás sorrendje így jó
       for (let k = 0; k < m; k++) {
         const u = k / m, v = (k + 1) / m, w = (u + v) / 2, nr = at(4, w), sz = at(5, w);
         for (let i = 0; i < N; i++) {
           const nx = nr * mid[i][0], ny = nr * mid[i][1], nd = nx * D[0] + ny * D[2] + sz * D[1]; if (gr * (mid[i][0] * D[0] + mid[i][1] * D[2]) + gz * D[1] <= 0.001) continue;
           const up = -(nx * c + ny * f + sz * d), p = [P(at(0, u), at(1, u), i), P(at(0, v), at(1, v), i), P(at(0, v), at(1, v), i + 1), P(at(0, u), at(1, u), i + 1)];
-          quads.push([(p[0][2] + p[1][2] + p[2][2] + p[3][2]) / 4, Math.max(0, Math.min(1, 0.3 + nd * 0.45 + up * 0.3)), p]);
+          quads.push([(p[0][2] + p[1][2] + p[2][2] + p[3][2]) / 4, Math.max(0, Math.min(1, 0.3 + nd * 0.45 + up * 0.3)), p, S[q + 8]]);
         }
       }
     }
     quads.sort((x, y) => x[0] - y[0]);
-    const base = hexRgb(C.simStock), sh = v => { const m = 0.35 + v * 0.85; return `rgb(${base.map(x => Math.round(Math.min(255, m <= 1 ? x * m : x + (255 - x) * (m - 1) * 1.6))).join(',')})`; };
+    const cols = [hexRgb(C.simStock), hexRgb(st.loops ? C.simRaw || '#c08a5a' : C.simStock)], sh = (v, w) => { const m = 0.35 + v * 0.85; return `rgb(${cols[w].map(x => Math.round(Math.min(255, m <= 1 ? x * m : x + (255 - x) * (m - 1) * 1.6))).join(',')})`; };
     ctx.save(); ctx.lineWidth = 0.7; ctx.lineJoin = 'round';
-    for (const [, v, q] of quads) { ctx.fillStyle = ctx.strokeStyle = sh(v); ctx.beginPath(); ctx.moveTo(q[0][0], q[0][1]); for (let i = 1; i < 4; i++) ctx.lineTo(q[i][0], q[i][1]); ctx.closePath(); ctx.fill(); ctx.stroke(); }
+    for (const [, v, q, w] of quads) { ctx.fillStyle = ctx.strokeStyle = sh(v, w); ctx.beginPath(); ctx.moveTo(q[0][0], q[0][1]); for (let i = 1; i < 4; i++) ctx.lineTo(q[i][0], q[i][1]); ctx.closePath(); ctx.fill(); ctx.stroke(); }
     ctx.restore();
   }
   // tengelykereszt a bal alsó sarokban (térbeli nézetben)

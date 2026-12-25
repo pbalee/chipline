@@ -699,3 +699,31 @@ M30
   }
   console.log('OK a darab sima körvonala');
 }
+
+// alakos nyersdarab
+{
+  const { parseBlank, blankText, blankStock, blankLoops, blankError, flipBlank, blankFromOutline, ringBlank } = await import('../src/cnc/blank.js'), { simulateStock } = await import('../src/cnc/stock.js'), { buildSurface } = await import('../src/cnc/surface.js');
+  const A = P => P.reduce((s, a, i) => { const b = P[(i + 1) % P.length]; return s + a[0] * b[1] - b[0] * a[1]; }, 0) / 2, near = (a, b, e = 1e-6, m = '') => assert.ok(Math.abs(a - b) < e, `${m} ${a} ≠ ${b}`);
+  // kitalált tárcsa: agy, vékony gerinc, perem
+  const W = { name: 'próba', off: 0, dz: 0, loops: [[{ d: 60, z: -40 }, { d: 60, z: 0, r: 2 }, { d: 100, z: 0, r: 5 }, { d: 100, z: -14, r: 4 }, { d: 200, z: -14, r: 4 }, { d: 200, z: 5, c: 2 }, { d: 230, z: 5, q: 1 }, { d: 230, z: -40 }, { d: 200, z: -40 }, { d: 200, z: -24 }, { d: 100, z: -24 }, { d: 100, z: -40 }]] };
+  assert.equal(blankError(W), null); const w2 = parseBlank(blankText(W)); assert.deepEqual(w2.loops, W.loops); assert.ok(blankText(W).split('\n').length > 14);
+  assert.throws(() => parseBlank('G0 X1')); assert.throws(() => parseBlank('{"format":"mas"}'));
+  near(A(blankLoops(W)[0]), 20 * 40 + 50 * 10 + 15 * 45 - (4 + 25) * (1 - Math.PI / 4) + 2 * 16 * (1 - Math.PI / 4) - 2, 0.2, 'terület');
+  assert.ok(A(blankLoops({ ...W, loops: [[...W.loops[0]].reverse()] })[0]) > 0);
+  const sq = ringBlank(100, 60, -20, 0); near(A(blankLoops({ ...sq, off: 1 })[0]), 22 * 22); near(A(blankLoops({ ...sq, off: -1 })[0]), 18 * 18); near(blankStock({ ...sq, dz: 3 }).z1, 3);
+  near(blankStock({ ...ringBlank(50, 0, -20, 0), off: 1 }).Ri, 0); assert.ok(/keresztezi/.test(blankError({ ...sq, loops: [[{ d: 10, z: 0 }, { d: 50, z: 10 }, { d: 50, z: 0 }, { d: 10, z: 10 }]] })));
+  // megfordítás: kétszer vissza az eredeti, a megmunkált oldal jelzője is
+  const M = { ...sq, loops: [sq.loops[0].map((p, i) => (i === 1 ? { ...p, m: 1 } : p))] }, F = flipBlank(M, 0), side = b => blankLoops(b)[0].map((a, i, P) => [a, P[(i + 1) % P.length]]).filter(q => q[0][2]).map(q => q.flatMap(p => p.slice(0, 2)));
+  near(blankStock(F).z1, 0); near(blankStock(F).z0, -20); assert.equal(side(M).length, 1); assert.equal(side(F).length, 1); near(side(F)[0][0], 50); near(side(F)[0][2], 50); near(blankStock(flipBlank(W, 7)).z1, 7);
+  // megmunkálás: ahol a kés jár, megmunkált, máshol nyers marad; a perem belső üregében nincs anyag
+  const st = blankStock(W), nc = up => interpret(`T0101\nG97S300M3\nG0X240.Z8.\nX226.\nG1Z-50.F0.2\nX240.\n${up}\nG1X50.\nG0Z20.\nM30`, { ref: { x: 400, z: 100 } }), r = nc('G0Z8.\nX104.\nZ-1.'), chs = [{ side: 'L', trace: r.trace }], shape = () => null, sim = simulateStock(chs, st, { shape }), sf = buildSurface(sim, chs, shape), full = 1e9;
+  const o0 = sf.outline(-1); assert.equal(o0.length, 1); near(A(o0[0]), A(st.loops[0]), 0.6, 'kiinduló'); assert.ok(o0[0].every(p => p[2] === 1));
+  const o1 = sf.outline(full); const segs = o1.flatMap(o => o.map((a, i) => [a, o[(i + 1) % o.length]]));
+  assert.ok(segs.some(([a, b]) => !a[2] && Math.abs(a[0] - 113) < 0.01 && Math.abs(b[0] - 113) < 0.01 && Math.abs(a[1] - b[1]) > 40)); assert.ok(segs.some(([a, b]) => !a[2] && Math.abs(a[1] + 1) < 0.01 && Math.abs(b[1] + 1) < 0.01));
+  assert.ok(segs.some(([a, b]) => a[2] && Math.abs(a[1] + 24) < 0.01 && Math.abs(b[1] + 24) < 0.01 && Math.abs(a[0] - b[0]) > 45)); assert.equal(sim.hits.length, 0);
+  assert.equal(simulateStock([{ side: 'L', trace: nc('G0Z-1.\nX104.').trace }], st, { shape }).hits.length, 1);   // a peremen át: ütközés
+  // a megmaradt darab elmentve, visszatöltve, megfordítva ugyanaz az alak
+  const K = blankFromOutline(o1, 'K'), K2 = parseBlank(blankText(K)); near(A(blankLoops(K2)[0]), A(o1[0]), 0.3, 'mentett'); near(A(blankLoops(flipBlank(K2))[0]), A(o1[0]), 0.3, 'fordított'); assert.ok(K2.loops[0].some(p => p.m) && K2.loops[0].some(p => !p.m)); assert.ok(K2.loops[0].length < 22, 'pontok: ' + K2.loops[0].length); assert.equal(K2.loops[0].filter(p => p.r === 4).length, 2);
+  for (const o of o1) for (const [x, y] of o) assert.ok(blankLoops(K2).some(P => P.some((a, i) => { const b = P[(i + 1) % P.length], dx = b[0] - a[0], dy = b[1] - a[1], t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (y - a[1]) * dy) / (dx * dx + dy * dy))); return Math.hypot(a[0] + dx * t - x, a[1] + dy * t - y) < 0.05; })), `eltérés ${x} ${y}`);
+  console.log('OK alakos nyersdarab');
+}

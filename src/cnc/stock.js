@@ -46,6 +46,13 @@ export function simulateStock(chs, st, opts = {}) {
   while (nr * nz > (opts.max || 600000)) { h *= 1.25; nr = Math.max(1, Math.ceil((st.R - st.Ri) / h)); nz = Math.max(1, Math.ceil((st.z1 - st.z0) / h)); }
   const hr = (st.R - st.Ri) / nr, hz = (st.z1 - st.z0) / nz;
   const T = new Float32Array(nr * nz).fill(Infinity);   // a cella leválasztásának ideje
+  // alakos nyersdarab: ami a metszeten kívül van, az sosem volt anyag
+  if (st.loops) for (let j = 0; j < nz; j++) {
+    const z = st.z0 + (j + 0.5) * hz, xs = [];
+    for (const P of st.loops) for (let i = 0; i < P.length; i++) { const a = P[i], b = P[(i + 1) % P.length]; if ((a[1] <= z) !== (b[1] <= z)) xs.push(a[0] + (b[0] - a[0]) * (z - a[1]) / (b[1] - a[1])); }
+    xs.sort((a, b) => a - b); let k = 0;
+    for (let i = 0; i < nr; i++) { const r = st.Ri + (i + 0.5) * hr; while (k < xs.length && xs[k] <= r) k++; if (!(k & 1)) T[j * nr + i] = -Infinity; }
+  }
   const ci = r => Math.floor((r - st.Ri) / hr), cj = z => Math.floor((z - st.z0) / hz);
   const tol = opts.tol ?? 0.05;
   let now = 0;

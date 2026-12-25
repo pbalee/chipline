@@ -7,7 +7,9 @@ const hyp = Math.hypot;
 export function buildSurface(sim, chs, shape) {
   const { st, nr, nz, hr, hz, T: RT } = sim, h = Math.max(hr, hz), W = nr + 1, V = W * (nz + 1), REACH = 1.7 * h;
   // felületdarabok: a, b végpont (r, z) és az anyagtól kifelé mutató normális; elöl a nyersdarab négy oldala
-  const N = -Infinity, S = [[st.R, st.z0, st.R, st.z1, 1, 0, N, N], [st.Ri, st.z1, st.Ri, st.z0, -1, 0, N, N], [st.Ri, st.z1, st.R, st.z1, 0, 1, N, N], [st.R, st.z0, st.Ri, st.z0, 0, -1, N, N]];
+  // az utolsó szám: 1 = nyers felület
+  const N = -Infinity, S = st.loops ? st.loops.flatMap(P => P.map((a, i) => { const b = P[(i + 1) % P.length], l = hyp(b[0] - a[0], b[1] - a[1]) || 1; return [a[0], a[1], b[0], b[1], (b[1] - a[1]) / l, (a[0] - b[0]) / l, N, N, a[2] ? 0 : 1]; }))
+    : [[st.R, st.z0, st.R, st.z1, 1, 0, N, N, 1], [st.Ri, st.z1, st.Ri, st.z0, -1, 0, N, N, 1], [st.Ri, st.z1, st.R, st.z1, 0, 1, N, N, 1], [st.R, st.z0, st.Ri, st.z0, 0, -1, N, N, 1]];
   for (const q of surfaceSegs(chs, shape)) if (Math.max(q[0], q[2]) > st.Ri - h && Math.min(q[0], q[2]) < st.R + h && Math.max(q[1], q[3]) > st.z0 - h && Math.min(q[1], q[3]) < st.z1 + h) S.push(q);
   // rekeszek a gyors kereséshez
   const B = Math.max(4 * h, (st.z1 - st.z0) / 400), bw = Math.ceil((st.R - st.Ri) / B) + 3, bh = Math.ceil((st.z1 - st.z0) / B) + 3, bins = new Map();
@@ -27,7 +29,7 @@ export function buildSurface(sim, chs, shape) {
         const q = S[s], [r0, z0, r1, z1, ur, uz, t0, t1] = q; if (ur * er + uz * ez < -0.2) continue;
         const dr = r1 - r0, dz = z1 - z0, l2 = dr * dr + dz * dz; if (l2 < 1e-14) continue;
         const u = ((r - r0) * dr + (z - z0) * dz) / l2, c = Math.max(0, Math.min(1, u)), over = Math.abs(u - c) * Math.sqrt(l2), pr = r0 + dr * c, pz = z0 + dz * c;
-        const off = (pr - r) * ur + (pz - z) * uz; if (off < -0.4 * h || off > REACH || over > 0.7 * h) continue;
+        const off = (pr - r) * ur + (pz - z) * uz; if (off < (t0 === N && st.loops ? -0.95 : -0.4) * h || off > REACH || over > 0.7 * h) continue;
         g.push([pr, pz, s, t0 === t1 ? t0 : t0 + (t1 - t0) * c, Math.max(off, 0) + 2 * over]);
       }
       g.sort((a, b) => a[4] - b[4]); g.push([r, z, -1, N]); memo.set(key, g);
@@ -84,10 +86,10 @@ export function buildSurface(sim, chs, shape) {
     for (let i = 0; i < n; i++) { const g = P[(s + i) % n], l = R[R.length - 1]; if (l && l.id === g[2]) l.p.push(g); else R.push({ id: g[2], p: [g] }); }
     const near = (x, g) => hyp(x[0] - g[0], x[1] - g[1]) < 3 * h;
     R.forEach((q, i) => { const w = R[(i + 1) % R.length], x = q.id >= 0 && w.id >= 0 && q.id !== w.id ? cross(q.id, w.id) : null; if (x && near(x, q.p[q.p.length - 1]) && near(x, w.p[0])) q.x1 = w.x0 = x; });
-    const o = [], push = p => { const l = o[o.length - 1]; if (!l || hyp(l[0] - p[0], l[1] - p[1]) > 1e-4) o.push(p); };
+    const o = [], push = (p, f) => { const l = o[o.length - 1]; if (!l || hyp(l[0] - p[0], l[1] - p[1]) > 1e-4) o.push([p[0], p[1], f]); else l[2] = f; };   // f: az innen induló szakasz nyers
     for (const q of R) {
-      if (q.id >= 0) { const a = q.p[0], b = q.p[q.p.length - 1]; push(q.x0 || [a[0], a[1]]); push(q.x1 || [b[0], b[1]]); }
-      else { const t = []; smooth(q.p, 0.75 * h, t); t.forEach(push); }
+      if (q.id >= 0) { const a = q.p[0], b = q.p[q.p.length - 1], f = S[q.id][8] ? 1 : 0; push(q.x0 || a, f); push(q.x1 || b, f); }
+      else { const t = []; smooth(q.p, 0.75 * h, t); t.forEach(p => push(p, 0)); }
     }
     if (o.length > 1 && hyp(o[0][0] - o[o.length - 1][0], o[0][1] - o[o.length - 1][1]) < 1e-4) o.pop();
     return o;

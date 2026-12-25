@@ -188,6 +188,8 @@ export class Shell {
     add('Program', 'Átvitel másik üzemmódba vagy oldalra', () => A.action('moveMode'), { d: 'eszterga, marás, esztergamarás' });
     if (!mill) add('Program', 'Megállás-próba', () => A.action('stops'), { sep: 1, d: 'lapkaszámlálók: mi áll meg, és mit csinál közben a másik oldal' });
     if (!mill) add('Program', 'Referenciapont (G28) megadása', () => A.action('ref'));
+    if (!mill) add('Program', 'Nyersdarab alakja', () => A.editBlank(side), { sep: 1, d: 'alakos előgyártmány rajzolása, méretekkel' });
+    if (!mill) add('Program', 'Megmunkált darab mentése', () => A.saveRest(side), { d: 'nyersdarabnak a következő felfogáshoz' });
 
     add('Eszközök', 'Számológép', () => this.openCalc('calc')); add('Eszközök', 'Vágósebesség, fordulat, előtolás', () => this.openCalc('cut'), { d: 'forgácsolási számoló' });
     add('Eszközök', 'Mérés: két pont távolsága', () => A.setMode('measure'), { sep: 1 }); add('Eszközök', 'Mérés a nullponttól', () => A.setMode('zero'));
