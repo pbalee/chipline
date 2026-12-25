@@ -12,7 +12,7 @@ const num = (v, d = 3) => (v == null || !isFinite(v) ? '' : String(+v.toFixed(d)
 
 function chanLabel(app, s) {
   if (app.isMT()) return s === 'L' ? 'Felső fej' : 'Alsó revolver';
-  if (app.isMill()) return 'Program';
+  if (app.lone()) return 'Program';
   return s === 'L' ? 'Bal revolver' : 'Jobb revolver';
 }
 

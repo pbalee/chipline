@@ -41,9 +41,9 @@ export function checkRapidsMulti(chs, st, opts = {}) {
 export function simulateStock(chs, st, opts = {}) {
   if (!st || !chs.length) return null;
   const span = Math.max(st.R - st.Ri, st.z1 - st.z0);
-  let h = opts.cell || Math.max(0.05, span / 600);
+  let h = opts.cell || Math.max(0.05, span / (opts.div || 600));
   let nr = Math.max(1, Math.ceil((st.R - st.Ri) / h)), nz = Math.max(1, Math.ceil((st.z1 - st.z0) / h));
-  while (nr * nz > 600000) { h *= 1.25; nr = Math.max(1, Math.ceil((st.R - st.Ri) / h)); nz = Math.max(1, Math.ceil((st.z1 - st.z0) / h)); }
+  while (nr * nz > (opts.max || 600000)) { h *= 1.25; nr = Math.max(1, Math.ceil((st.R - st.Ri) / h)); nz = Math.max(1, Math.ceil((st.z1 - st.z0) / h)); }
   const hr = (st.R - st.Ri) / nr, hz = (st.z1 - st.z0) / nz;
   const T = new Float32Array(nr * nz).fill(Infinity);   // a cella leválasztásának ideje
   const ci = r => Math.floor((r - st.Ri) / hr), cj = z => Math.floor((z - st.z0) / hz);

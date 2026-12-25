@@ -2,6 +2,7 @@
 import { InfoBoxes } from './infobox.js';
 import { Crosshair, kindOf } from './crosshair.js';
 import { toolShape, toolNum } from '../cnc/lathetool.js';
+import { revolveImage, ringSegs } from './revolve.js';
 import { stateAt, motionNow } from '../cnc/timeline.js';
 import { pointOn, partOf } from '../cnc/comp.js';
 import { drawGrid, gridStep, gridLabel } from './grid.js';
@@ -714,32 +715,14 @@ export class SimView {
     const T = this.app.time;
     const ctx = this.ctx; ctx.save();
     const col = C.simText || '#fff';
-    const [ma, mb, mc, md] = this.M, aligned = (Math.abs(mb) < 1e-9 && Math.abs(mc) < 1e-9) || (Math.abs(ma) < 1e-9 && Math.abs(md) < 1e-9);
     if (this.tiltAng) { this.drawRevolved(st, sim, C); ctx.restore(); return; }
     // egy oldalnál a tengely túlsó fele is látszik, sötétebben
     const parts = this.sides.map(s => [s, 1, 0.62]); if (this.sides.length === 1) parts.push([this.sides[0], -1, 0.3]);
     for (const [s, sgn, al] of parts) {
       if (sim) {
         ctx.fillStyle = C.simStock; ctx.globalAlpha = al;
-        const { nr, nz, hr, hz, T: RT } = sim;
         ctx.beginPath();
-        for (let j = 0; j < nz; j++) {
-          let i = 0;
-          while (i < nr) {
-            while (i < nr && RT[j * nr + i] <= T) i++;
-            if (i >= nr) break;
-            const i0 = i; while (i < nr && RT[j * nr + i] > T) i++;
-            const r0 = sgn * (st.Ri + i0 * hr), r1 = sgn * (st.Ri + i * hr), z0 = st.z0 + j * hz, z1 = st.z0 + (j + 1) * hz;
-            const a = this.P(s, r0, z0), b = this.P(s, r1, z1);
-            if (aligned) {
-              const x = Math.floor(Math.min(a[0], b[0])), y = Math.floor(Math.min(a[1], b[1]));
-              ctx.rect(x, y, Math.ceil(Math.max(a[0], b[0])) - x, Math.ceil(Math.max(a[1], b[1])) - y);
-            } else { // elforgatott / térben billentett nézet: a cella paralelogramma
-              const c = this.P(s, r1, z0), d = this.P(s, r0, z1);
-              ctx.moveTo(a[0], a[1]); ctx.lineTo(c[0], c[1]); ctx.lineTo(b[0], b[1]); ctx.lineTo(d[0], d[1]); ctx.closePath();
-            }
-          }
-        }
+        for (const o of sim.surface.outline(T)) { o.forEach(([r, z], i) => { const a = this.P(s, sgn * r, z); if (i) ctx.lineTo(a[0], a[1]); else ctx.moveTo(a[0], a[1]); }); ctx.closePath(); }
         ctx.fill();
       }
       const q = [this.P(s, sgn * st.Ri, st.z0), this.P(s, sgn * st.R, st.z0), this.P(s, sgn * st.R, st.z1), this.P(s, sgn * st.Ri, st.z1)];
@@ -751,37 +734,24 @@ export class SimView {
   }
   // térbeli nézetben a darab tömör, árnyékolt forgástest (külső palást, homlokok, furat)
   drawRevolved(st, sim, C) {
-    const ctx = this.ctx, T = this.app.time, nSt = 90, runs = [];
-    // profil Z mentén: külső és belső sugár az adott pillanatban, az egyforma állomások összevonva
-    for (let k = 0; k < nSt; k++) {
-      let ro = st.R, ri = st.Ri;
-      if (sim) {
-        const { nr, nz, hr, T: RT } = sim, j = Math.min(nz - 1, Math.floor((k + 0.5) / nSt * nz)); let i0 = -1, i1 = -1;
-        for (let i = 0; i < nr; i++) if (RT[j * nr + i] > T) { if (i0 < 0) i0 = i; i1 = i; }
-        if (i1 < 0) { runs.push(null); continue; }
-        ro = st.Ri + (i1 + 1) * hr; ri = st.Ri + i0 * hr;
-      }
-      const z0 = st.z0 + (st.z1 - st.z0) * k / nSt, z1 = st.z0 + (st.z1 - st.z0) * (k + 1) / nSt, p = runs[runs.length - 1];
-      if (p && Math.abs(p.ro - ro) < 0.02 && Math.abs(p.ri - ri) < 0.02) p.z1 = z1; else runs.push({ z0, z1, ro, ri });
-    }
-    const [a, b, e, c, d, f] = this.M3, D = this._D3, N = 48, ang = [...Array(N + 1)].map((_, i) => i / N * 2 * Math.PI), cs = ang.map(t => [Math.cos(t), Math.sin(t)]);
+    // sima, árnyékolt kép WebGL-lel; ha a gépen nem érhető el, az alábbi egyszerűbb rajz
+    const loops = sim ? sim.surface.outline(this.app.time) : [[[st.Ri, st.z0], [st.R, st.z0], [st.R, st.z1], [st.Ri, st.z1]]], [m0, m1, m2, m3, m4, m5] = this.M3;
+    const im = revolveImage(loops, { M: [m0, m1, m2, m3, m4, m5], D: this._D3, k: this.k, ox: this.ox, oy: this.oy, w: this.w, h: this.h, dpr: this.cv.width / this.w, color: hexRgb(C.simStock), detail: this.app.settings.sim.detail ?? 1 });
+    if (im) { this.ctx.drawImage(im, 0, 0, im.width, im.height, 0, 0, this.w, this.h); return; }
+    const ctx = this.ctx, [a, b, e, c, d, f] = this.M3, D = this._D3, N = 96, cs = [...Array(N + 1)].map((_, i) => [Math.cos(i / N * 2 * Math.PI), Math.sin(i / N * 2 * Math.PI)]), mid = cs.slice(0, N).map((_, i) => [Math.cos((i + 0.5) / N * 2 * Math.PI), Math.sin((i + 0.5) / N * 2 * Math.PI)]);
     const P = (r, z, i) => { const x = r * cs[i][0], y = r * cs[i][1]; return [this.ox + this.k * (a * x + b * z + e * y), this.oy + this.k * (c * x + d * z + f * y), D[0] * x + D[1] * z + D[2] * y]; };
-    const quads = [];
-    // sz: a normális Z-összetevője (homlok), sr: sugárirányú (+1 külső, −1 furat)
-    const band = (r0, z0, r1, z1, sr, sz) => {
-      if (Math.abs(r0 - r1) < 1e-6 && Math.abs(z0 - z1) < 1e-6) return;
-      for (let i = 0; i < N; i++) {
-        const m = (ang[i] + ang[i + 1]) / 2, nx = sr * Math.cos(m), ny = sr * Math.sin(m), nd = nx * D[0] + ny * D[2] + sz * D[1]; if (nd <= 0.001) continue;
-        const up = -(nx * c + ny * f + sz * d), q = [P(r0, z0, i), P(r1, z1, i), P(r1, z1, i + 1), P(r0, z0, i + 1)];
-        quads.push([(q[0][2] + q[1][2] + q[2][2] + q[3][2]) / 4, Math.max(0, Math.min(1, 0.3 + nd * 0.45 + up * 0.3)), q]);
+    const quads = [], S = ringSegs(loops), step = Math.max(st.R, st.z1 - st.z0) / 25;
+    for (let q = 0; q < S.length; q += 8) {
+      const l = Math.hypot(S[q + 2] - S[q], S[q + 3] - S[q + 1]) || 1, gr = (S[q + 3] - S[q + 1]) / l, gz = (S[q] - S[q + 2]) / l, m = Math.max(1, Math.ceil(l / step)), at = (o, u) => S[q + o] + (S[q + o + 2] - S[q + o]) * u;   // a hosszú sávok darabolva: a takarás sorrendje így jó
+      for (let k = 0; k < m; k++) {
+        const u = k / m, v = (k + 1) / m, w = (u + v) / 2, nr = at(4, w), sz = at(5, w);
+        for (let i = 0; i < N; i++) {
+          const nx = nr * mid[i][0], ny = nr * mid[i][1], nd = nx * D[0] + ny * D[2] + sz * D[1]; if (gr * (mid[i][0] * D[0] + mid[i][1] * D[2]) + gz * D[1] <= 0.001) continue;
+          const up = -(nx * c + ny * f + sz * d), p = [P(at(0, u), at(1, u), i), P(at(0, v), at(1, v), i), P(at(0, v), at(1, v), i + 1), P(at(0, u), at(1, u), i + 1)];
+          quads.push([(p[0][2] + p[1][2] + p[2][2] + p[3][2]) / 4, Math.max(0, Math.min(1, 0.3 + nd * 0.45 + up * 0.3)), p]);
+        }
       }
-    };
-    runs.forEach((q, k) => {
-      if (!q) return; const n = runs[k + 1], p = runs[k - 1];
-      band(q.ro, q.z0, q.ro, q.z1, 1, 0); if (q.ri > 1e-3) band(q.ri, q.z0, q.ri, q.z1, -1, 0);
-      const face = (o, z, sz) => { if (!o) band(q.ri, z, q.ro, z, 0, sz); else { if (q.ro > o.ro + 1e-6) band(Math.max(o.ro, q.ri), z, q.ro, z, 0, sz); if (q.ri < o.ri - 1e-6) band(q.ri, z, Math.min(o.ri, q.ro), z, 0, sz); } };
-      face(n, q.z1, 1); face(p, q.z0, -1);
-    });
+    }
     quads.sort((x, y) => x[0] - y[0]);
     const base = hexRgb(C.simStock), sh = v => { const m = 0.35 + v * 0.85; return `rgb(${base.map(x => Math.round(Math.min(255, m <= 1 ? x * m : x + (255 - x) * (m - 1) * 1.6))).join(',')})`; };
     ctx.save(); ctx.lineWidth = 0.7; ctx.lineJoin = 'round';
