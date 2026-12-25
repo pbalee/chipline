@@ -2,11 +2,13 @@
 <h1 align="center">ChipLine</h1>
 <p align="center">CNC-programszerkesztő és szerszámpálya-szimulátor esztergához, marógéphez és esztergamaróhoz.<br>Androidra, Linuxra és Windowsra, internet nélkül is működik.</p>
 <p align="center"><a href="https://github.com/pbalee/chipline/releases/download/legujabb/ChipLine-Android.apk"><img src="docs/letoltes-android.svg" width="360" alt="Letöltés Androidra (APK)"></a></p>
-<p align="center">Verzió: <b>0.18.1</b>, készítő: <b>pbalee</b>, licenc: <a href="LICENSE">MIT</a></p>
+<p align="center">Verzió: <b>0.19.0</b>, készítő: <b>pbalee</b>, licenc: <a href="LICENSE">MIT</a></p>
 
 ![Eszterga térbeli nézetben, mellette a program, alatta a mondat adatai és a lejátszócsík](docs/kepek/eszterga.png)
 
 > **FIGYELMEZTETÉS: a szimuláció kizárólag tájékoztató jellegű.** Nem garantálja a program tényleges gépi végrehajtásának helyességét vagy biztonságosságát, és nem helyettesíti a gépgyártói dokumentációt, az ütközésvizsgálatot és a szakmai ellenőrzést.
+
+**[Használati útmutató képekkel](docs/UTMUTATO.md)** ([PDF](docs/ChipLine-utmutato.pdf)). A programban is megvan: *Súgó → Használati útmutató*.
 
 ## Letöltés
 
@@ -55,7 +57,7 @@ A ChipLine az [Eszterga CNC Editor](https://github.com/pbalee/Eszterga) újragon
 - **Kártyák**: a köztük lévő rés húzható, dupla kattintásra visszaáll az alapméret.
 - **Lejátszócsík**: a szerszámok időarányosan, két revolvernél két sávban, a várakozásokkal és a szinkronkódokkal.
 - **Nyersdarab** (Program menü, nem kötelező): esztergán rúd, cső vagy rajzolt alak, marón tégla, henger (furattal) vagy rajzolt forgástest, a méret a pályából is felvehető. A programhoz tartozik, de a gép alapértelmezettje is lehet. A rajzolt alak sarokrádiusszal, letöréssel, `.alak` fájlba menthető, megfordítható; átvehető egy másik megnyitott program kész darabja is. A nyersen maradt és a megmunkált felület más színű.
-- **Megmunkált darab marón** (készülő funkció): téglatest, henger vagy esztergált alak, amiből a szerszámtábla szerinti szerszámok döntött asztallal is anyagot vesznek le (fúrás, marás, letörés és furatmarás körinterpolációval, alakos maró). Gyorsjárat az anyagba: figyelmeztet.
+- **Megmunkált darab marón**: téglatest, henger vagy esztergált alak, amiből a szerszámtábla szerinti szerszámok döntött asztallal is anyagot vesznek le (fúrás, marás, letörés és furatmarás körinterpolációval, alakos maró). Gyorsjárat az anyagba: figyelmeztet.
 - **Alsó panel**: mondat adatai, szerszámok, makrók, szerszámtábla, alprogramok, jelzések. Az aktív fülre kattintva összecsukódik. A fülek alul maradnak, a panel fölöttük nyílik; a Bezárás gombbal, telefonon lefelé húzva is záródik.
 - **Metszet**: a nyersdarab térben egészben, félnézet–félmetszetben vagy teljes metszetben, hogy a belsejében is látszódjon a pálya.
 - **Két revolver**: a rajz két oldalon, **egy oldalra tükrözve** (a két pálya külön színnel, ugyanazon a félen) vagy külön rajzon. A kódok a rajz alatt, a két oldalán vagy egyetlen kártyán, Bal / Jobb váltóval (Nézet menü).
@@ -65,8 +67,9 @@ A ChipLine az [Eszterga CNC Editor](https://github.com/pbalee/Eszterga) újragon
 - **Összehasonlítás**: egymás mellett szerkeszthetően, vagy egy oszlopban, csak az eltérésekkel.
 - **Stílus és színek** (Nézet menü): ChipLine, GNOME-os, KDE-s vagy Windows 11-es forma, sötét és világos változatban; ettől függetlenül kész színvilágok, minden szín külön is átírható, és saját színvilágként elmenthető.
 - **Számológép** és vágósebesség-számoló egy ablakban (Eszközök menü).
-- **Telefon fektetve**: két revolvernél a bal program a rajz bal oldalán, a jobb a jobb oldalán (Nézet menüben kikapcsolható).
-- **Telefonon saját CNC-billentyűzet**: egy sorra koppintva a műveletei jönnek elő, másodszorra az írás.
+- **Telefonon nézetválasztó** a felső sávban: rajz, egy vagy két program, bármilyen párosításban. Állóban a két program a rajz alatt, fektetve a két oldalán van.
+- **Telefonon saját billentyűzet**: a kódhoz CNC-billentyűzet (egy sorra koppintva a műveletei jönnek elő, másodszorra az írás), a számmezőkhöz számbillentyűzet, ami nem takarja ki az ablakot.
+- **Szerszámpálya elrejtése** (Nézet menü, jobb klikk): csak a darab látszik.
 - **Szerszámtábla esztergán** (alsó fül vagy Program menü): szerszámonként megadható a rajzolt lapka alakja (rombusz, háromszög, négyzet, kör, beszúró, fúró), mérete, csúcssugara, állásszöge és a szár. A programozott pont az elméleti csúcs. A beszúró dönthető is. Ha van nyersdarab, az anyagleválasztás is a megadott lapkát követi. A szár ütközését a program nem figyeli.
 - **G41/G42 sugárkorrekció**: a programozott kontúr mellett látszik a szerszám tényleges, sugárral eltolt útja, marón és esztergán is, és a szerszám ezen halad. A sugár a szerszámtáblából jön (marón a programban lévő D szám szerinti sor átmérőjének fele vagy a D sugár, D nélkül a szerszám saját sora, esztergán a lapka csúcssugara). Szól, ha a szerszám nem fér el egy belső sarokban vagy ívben.
 - **Ablakok**: gépen minden ablak a fejlécénél fogva odébb húzható, a fejlécre dupla kattintás visszateszi a helyére. Telefonon a rendszer Vissza gombja előbb a nyitott menüt vagy ablakot zárja be.
@@ -96,9 +99,11 @@ Billentyűk: F5 vagy szóköz lejátszás és megállítás (a szóköz akkor, h
 
 G0–G3, G28, G50, G53–G59, G96/G97, G98/G99, G10, alprogramok (M98, G65), makrók (`#`, IF, WHILE, GOTO), esztergaciklusok (G70–G76, G90/G92/G94), két revolver szinkronnal, marós fúróciklusok, B/C tengelyes esztergamarás, Sinumerik programok, program beolvasása fényképről. Részletesen: [HOGYAN-MUKODIK.md](HOGYAN-MUKODIK.md).
 
-Nem szimulált többek között: döntött sík és TCP (G68.2, G43.4), esztergamarón a G83–G89 és a G7.1. Anyagleválasztás csak esztergán, egyszerűsítve látszik, ütközést csak a gyorsjárat és a nyersdarab között vizsgál.
+Nem szimulált többek között: döntött sík és TCP (G68.2, G43.4), esztergamarón a G83–G89 és a G7.1. Az anyagleválasztás esztergán és marón látszik, esztergamarón nem. Ütközést csak a gyorsjárat és a nyersdarab között vizsgál.
 
 ## Fejlesztés
+
+Az útmutató szövege a `docs/UTMUTATO.md` fájlban van, a képei a `docs/utmutato` mappában; a fordítás ebből készíti a programban megnyíló változatot is.
 
 ```bash
 npm install
