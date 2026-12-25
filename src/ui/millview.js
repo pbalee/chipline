@@ -1,4 +1,5 @@
 // Maró szerszámpálya: 3D ortografikus nézet (felül / elöl / oldal / 3D), forgatás, zoom, mérés
+import { InfoBoxes } from './infobox.js';
 import { Crosshair, kindOf } from './crosshair.js';
 import { stateAt } from '../cnc/timeline.js';
 import { partOf, compMillPos } from '../cnc/comp.js';
@@ -36,7 +37,7 @@ export class MillView {
     this.k = 1; this.ox = 0; this.oy = 0; this.userMoved = false; this.fitted = false;
     this.pointers = new Map(); this.measure = []; this.pick = null; this.lastTap = 0; this.orbit = false;
     this.needs = false;
-    this.bind(); this.cross = new Crosshair(this);
+    this.info = new InfoBoxes(this); this.bind(); this.cross = new Crosshair(this);
     new ResizeObserver(() => this.resize()).observe(canvas.parentElement);
   }
   get res() { if (this._res) return this._res; const tl = this.app.timeline; return tl && tl.ch.L ? tl.ch.L.res : null; }
@@ -233,7 +234,7 @@ export class MillView {
   clearOverlays() { this.measure = []; this.pick = null; this.render(); if (this.cross) this.cross.update(); }
 
   // ----- rajz -----
-  render() { if (this.needs) return; this.needs = true; requestAnimationFrame(() => { this.needs = false; this.draw(); if (this.cross && this.cross.p) this.cross.update(); }); }
+  render() { if (this.needs) return; this.needs = true; requestAnimationFrame(() => { this.needs = false; this.info.list = []; this.draw(); this.info.flush(this.app.theme.colors); if (this.cross && this.cross.p) this.cross.update(); }); }
   draw() {
     if (!this.w || !this.app.isMill()) return;
     const ctx = this.ctx, C = this.app.theme.colors, dpr = this.dpr;
@@ -486,7 +487,9 @@ export class MillView {
     ctx.restore();
   }
   dot(x, y, c) { const ctx = this.ctx; ctx.save(); ctx.fillStyle = c; ctx.strokeStyle = '#000'; ctx.beginPath(); ctx.arc(x, y, 4, 0, 7); ctx.fill(); ctx.stroke(); ctx.restore(); }
-  box(lines, x, y, C, alt) {
+  boxArea() { return { top: this.w < 520 ? 42 : 52, padBelow: 160, round: true, right: () => true, y: (k, h) => this.h - h - (this.w < 700 ? 44 : 10) }; }
+  box(lines, x, y, C, alt, near) {
+    if (!near && this.info.fixed) return this.info.add(lines, 'M', alt);
     const ctx = this.ctx; ctx.save();
     const small = this.w < 520; ctx.font = (small ? '10px ' : '11px ') + this.app.theme.font;
     const lh = small ? 12 : 14, padX = small ? 4 : 6;
@@ -507,7 +510,7 @@ export class MillView {
     ctx.restore();
     for (const q of P) this.dot(q[0], q[1], C.measure);
     const last = P[P.length - 1];
-    this.box(this.app.millMeasureLines(this.measure, this.app.mode), last[0], last[1], C, true);
+    this.box(this.app.millMeasureLines(this.measure, this.app.mode), last[0], last[1], C, true, true);
   }
 }
 

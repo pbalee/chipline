@@ -83,7 +83,7 @@ small { font-size: 13px; color: var(--c-uiMuted); }
 .sim-area { flex: 1; min-height: 0; display: flex; position: relative; }
 .cvwrap { flex: 1; min-width: 0; position: relative; overflow: hidden; }
 .cvwrap + .cvwrap:not(.hidden) { border-left: var(--gap) solid var(--c-uiBg); }
-.cvwrap canvas { position: absolute; inset: 0; touch-action: none; display: block; cursor: grab; } .cvwrap canvas:active { cursor: grabbing; }
+.cvwrap canvas { position: absolute; inset: 0; touch-action: none; display: block; cursor: default; }
 .sim-tl { position: absolute; left: 10px; top: 10px; display: flex; flex-wrap: wrap; gap: 6px; z-index: 3; max-width: calc(100% - 150px); pointer-events: none; }
 .sim-tl .btn { background: var(--c-uiPanel); pointer-events: auto; } .sim-tl .toggle:not(.on) { color: var(--c-uiMuted); }
 .sim-tr { position: absolute; right: 8px; top: 8px; width: 118px; z-index: 3; display: flex; flex-direction: column; align-items: center; gap: 2px; pointer-events: none; }
@@ -615,3 +615,4 @@ dialog[open] { display: flex; flex-direction: column; } dialog[open] > form { mi
 .palette .pal-in { flex: none; } .phone .palette .pal-list { flex: 1 1 auto; min-height: 0; max-height: none; }
 .pop { max-height: calc(100vh - 16px - var(--sat) - var(--sab)); }
 .phone .eval-panel { bottom: calc(var(--sab) + var(--gap)); max-height: calc(88vh - var(--sat) - var(--sab)); } .phone .side-panel { bottom: calc(var(--sab) + var(--gap)); }
+.cvwrap canvas.onbox { cursor: move; }

@@ -1,6 +1,6 @@
 [package]
 name = "chipline"
-version = "0.13.0"
+version = "0.14.0"
 description = "ChipLine – Windows (WebView2)"
 authors = ["pbalee"]
 license = "MIT"

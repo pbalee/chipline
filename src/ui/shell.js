@@ -583,13 +583,13 @@ export class Shell {
   }
   // a futó mondat adatai (buborék): a szerszám mellett, lent a Mondat fülön, vagy sehol
   tipItems() {
-    const v = this.v, now = v.showLabels ? 'tool' : v.tipDock ? 'dock' : 'off';
+    const v = this.v, now = v.showLabels ? (v.boxFix ? 'fix' : 'tool') : v.tipDock ? 'dock' : 'off';
     const set = k => () => {
-      v.showLabels = k === 'tool'; v.tipDock = k === 'dock';
+      v.showLabels = k === 'tool' || k === 'fix'; v.boxFix = k === 'fix'; v.tipDock = k === 'dock';
       if (k === 'dock') this.openDock('block'); else this.layout();
       this.app.renderViews(); this.save();
     };
-    return [['tool', 'A szerszám mellett', 'Buborék a szerszám mellett'], ['dock', 'Lent, a Mondat fülön', 'Buborék helyett lent, a Mondat fülön'], ['off', 'Kikapcsolva', 'Buborék kikapcsolva']].map(([k, n, long]) => ({ n, long, on: now === k, run: set(k) }));
+    return [['tool', 'A szerszám mellett', 'Buborék a szerszám mellett'], ['fix', 'Rögzítve a rajzon (húzható)', 'Buborék rögzítve a rajzon, húzható'], ['dock', 'Lent, a Mondat fülön', 'Buborék helyett lent, a Mondat fülön'], ['off', 'Kikapcsolva', 'Buborék kikapcsolva']].map(([k, n, long]) => ({ n, long, on: now === k, run: set(k) }));
   }
   renderBlock() {
     const mini = $('#miniDro'), ph = this.phone, big = this.dockOpen && (this.v.dock || 'block') === 'block'; if (!ph && !big) return;
