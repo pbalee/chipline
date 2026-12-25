@@ -13,13 +13,13 @@ export const COLOR_LABELS = {
   // szimuláció
   simBg1: 'Szimuláció háttér (fent)', simBg2: 'Szimuláció háttér (lent)', rapid: 'G0 pálya (pontvonal)', feed: 'G1 pálya', arc: 'G2/G3 pálya',
   ref: 'G28/G53 pálya', axis: 'Z tengely vonal', zero: 'Nullpont jel', tool: 'Szerszám jel', simText: 'Szimuláció szöveg',
-  boxBg: 'Szövegdoboz háttér', boxText: 'Szövegdoboz szöveg', measure: 'Mérés', future: 'Hátralévő pálya', comp: 'Korrekciós pálya (G41/G42)', finish: 'Kész kontúr', sync: 'Szinkronpont', simStock: 'Nyersdarab', simHolder: 'Szerszámszár',
+  boxBg: 'Szövegdoboz háttér', boxText: 'Szövegdoboz szöveg', measure: 'Mérés', future: 'Hátralévő pálya', comp: 'Korrekciós pálya (G41/G42)', finish: 'Kész kontúr', sync: 'Szinkronpont', simStock: 'Nyersdarab', simRaw: 'Nyersen maradt felület', simHolder: 'Szerszámszár',
 };
 
 export const COLOR_GROUPS = {
   'Felület': ['uiBg', 'uiPanel', 'uiText', 'uiRaise', 'uiAccent', 'uiMuted', 'uiBorder', 'stripBg', 'stripDone'],
   'Kód': ['codeBg', 'codeText', 'gutterBg', 'gutterText', 'simLine', 'selLine', 'n', 'g0', 'g1', 'g23', 'gref', 'g', 'm', 'msync', 'msyncBg', 't', 's', 'f', 'ax', 'p', 'var', 'kw', 'op', 'cmt', 'num', 'prog', 'err'],
-  'Szimuláció': ['simBg1', 'simBg2', 'simStock', 'rapid', 'feed', 'arc', 'ref', 'future', 'comp', 'finish', 'sync', 'tool', 'simHolder', 'axis', 'zero', 'simText', 'boxBg', 'boxText', 'measure'],
+  'Szimuláció': ['simBg1', 'simBg2', 'simStock', 'simRaw', 'rapid', 'feed', 'arc', 'ref', 'future', 'comp', 'finish', 'sync', 'tool', 'simHolder', 'axis', 'zero', 'simText', 'boxBg', 'boxText', 'measure'],
 };
 
 const base = {
@@ -28,7 +28,7 @@ const base = {
   n: '#000000', g0: '#d50000', g1: '#00a000', g23: '#0000e0', gref: '#808080', g: '#000080', m: '#000000', msync: '#e65100', msyncBg: '#ffe0b2',
   t: '#000000', s: '#000000', f: '#000000', ax: '#000000', p: '#000000', var: '#008080', kw: '#0000ff', op: '#000080', cmt: '#8000ff', num: '#000000', prog: '#000000', err: '#ff0000',
   simBg1: '#000040', simBg2: '#2a2aff', rapid: '#ff3030', feed: '#40ff40', arc: '#40ff40', ref: '#c0c0c0', axis: '#9aa4ff', zero: '#ffffff', tool: '#ff2080',
-  simText: '#ffffff', boxBg: '#fffde7', boxText: '#111111', measure: '#ffeb3b', future: '#7f86c9', comp: '#e64bff', finish: '#ffc400', sync: '#ff9800',
+  simText: '#ffffff', boxBg: '#fffde7', boxText: '#111111', measure: '#ffeb3b', future: '#7f86c9', comp: '#e64bff', simRaw: '#c08a5a', finish: '#ffc400', sync: '#ff9800',
 };
 
 export const THEMES = {

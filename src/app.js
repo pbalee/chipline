@@ -21,6 +21,8 @@ import { compLathe, compMill } from './cnc/comp.js';
 import { finishContour } from './cnc/finish.js';
 import { evalExpr, exprToString, subExprs } from './cnc/expr.js';
 import { buildSurface } from './cnc/surface.js';
+import { blankStock, parseBlank, blankText, blankFromOutline } from './cnc/blank.js';
+import { openBlankEditor } from './ui/blankedit.js';
 import { stockOf, stockFromText, simulateStock, rapidWarnings } from './cnc/stock.js';
 import { openToolList } from './ui/toollist.js';
 import { renumber } from './cnc/renumber.js';
@@ -199,7 +201,7 @@ class App {
       (tabs[s] || []).forEach((d, i) => {
         if (!d.loaded && !d.dirty) return;
         if (i === active[s]) act = list.length;
-        list.push({ name: d.name, ref: this.serRef(d.ref), text: this.docText(d), dirty: !!d.dirty, subs: [...(d.manualSubs || new Map())], subInfo: [...(d.manualInfo || new Map())].map(([n, i]) => [n, { name: i.name, ref: this.serRef(i.ref) }]), machine: d.machineId || null });
+        list.push({ name: d.name, ref: this.serRef(d.ref), text: this.docText(d), dirty: !!d.dirty, blank: d.blank || undefined, subs: [...(d.manualSubs || new Map())], subInfo: [...(d.manualInfo || new Map())].map(([n, i]) => [n, { name: i.name, ref: this.serRef(i.ref) }]), machine: d.machineId || null });
       });
       out[s] = { active: act, tabs: list };
     }
@@ -219,7 +221,7 @@ class App {
       const sdd = sd && sd[s];
       if (sdd && sdd.tabs) for (const t of sdd.tabs) {
         const d = this.newDoc(s);
-        d.name = t.name; d.ref = t.ref; d.loaded = true; d.dirty = !!t.dirty; d.machineId = t.machine || null;
+        d.name = t.name; d.ref = t.ref; d.loaded = true; d.dirty = !!t.dirty; d.machineId = t.machine || null; d.blank = t.blank || null;
         d.manualSubs = new Map(t.subs || []); d.manualInfo = new Map(t.subInfo || []);
         let text = t.text || '';
         // nem módosított fájl: friss tartalom a lemezről, ha elérhető
@@ -701,6 +703,7 @@ class App {
   }
   // Megnyitás új fülön (az üres fület újrahasznosítja; ugyanaz a fájl már nyitva: oda vált)
   async loadDoc(side, name, text, ref) {
+    if (/\.alak$/i.test(name || '')) return this.loadBlank(side, text, name);   // nyersdarab-alak: a nyitott programhoz
     const key = r => r && (r.path || r.uri || (r.tree && r.tree + '|' + r.path)) || null;
     const k = key(ref);
     const same = k ? this.tabs[side].findIndex(t => key(t.ref) === k) : -1;
@@ -727,7 +730,7 @@ class App {
         d = this.newDoc(side); this.tabs[side].push(d); this.active[side] = this.tabs[side].length - 1;
       }
     }
-    d.name = name; d.ref = ref; d.loaded = true; d.dirty = false; d.subs = null; d.manualSubs = new Map(); d.manualInfo = new Map(); d.res = null; d.dynCalls = new Set(); d.dynTried = new Set();
+    d.name = name; d.ref = ref; d.blank = (this.settings.blanks || {})[this.blankKey(ref)] || null; d.loaded = true; d.dirty = false; d.subs = null; d.manualSubs = new Map(); d.manualInfo = new Map(); d.res = null; d.dynCalls = new Set(); d.dynTried = new Set();
     const nRest = await this.restoreSubs(d, side);
     if (nRest) setTimeout(() => this.status(`${name}: ${nRest} megjegyzett alprogram újra betöltve.`), 600);
     d.machineId = this.settings.machine;
@@ -1055,8 +1058,39 @@ class App {
   }
 
   // nyersdarab: a gép beállítása, ennek híján a program fejlécében lévő (NYERS D… X …) megjegyzés; csak esztergán
+  // ---- alakos nyersdarab: a programhoz tartozik, és a fájljához is megjegyzi ----
+  blankKey(ref) { return ref && (ref.path || ref.uri || (ref.tree && ref.tree + '|' + ref.path)) || null; }
+  blankOf(side) { if (this.docs[side].blank) return this.docs[side].blank; for (const s of this.activeSides()) if (this.docs[s].blank) return this.docs[s].blank; return null; }
+  setBlank(side, b) {
+    for (const s of this.activeSides()) if (s !== side) this.keepBlank(this.docs[s], null);   // két revolvernél is egy darab van
+    this.keepBlank(this.docs[side], b); this.saveSettings(); this.saveSessionSoon();
+    this.pause(); if (this.timeline) this.rebuildTimeline(); this.renderViews(); this.shell.renderDock();
+    this.status(b ? 'A nyersdarab alakja beállítva.' : 'A nyersdarab alakja törölve.');
+  }
+  keepBlank(d, b) {
+    d.blank = b || null; const k = this.blankKey(d.ref), S = this.settings; if (!k) return;
+    const m = { ...(S.blanks || {}) }; delete m[k]; if (b) m[k] = b; const K = Object.keys(m); while (K.length > 40) delete m[K.shift()]; S.blanks = m;
+  }
+  editBlank(side = this.focusSide()) {
+    if (this.isMill()) return this.status('Alakos nyersdarab csak eszterga üzemmódban adható meg.');
+    if (!this.activeSides().includes(side)) side = this.activeSides()[0];
+    return openBlankEditor(this, side);
+  }
+  loadBlank(side, text, name) {
+    let b; try { b = parseBlank(text); } catch (e) { return this.status(`${name}: ${e.message}.`); }
+    if (this.isMill()) return this.status(`${name}: nyersdarab-alak, csak eszterga üzemmódban használható.`);
+    this.setBlank(this.activeSides().includes(side) ? side : this.activeSides()[0], { ...b, name: b.name || String(name).replace(/\.alak$/i, '') }); this.views.forEach(v => v.fit());
+  }
+  // ami a program végén a darabból megmarad, alakként elmentve: a következő felfogás nyersdarabja
+  async saveRest(side = this.focusSide()) {
+    if (!this.stockSim) return this.status('Ehhez nyersdarab kell: add meg az alakját vagy a hengert, és nyiss meg egy programot.');
+    const base = (this.docs[side].name || 'darab').replace(/\.[^.]*$/, '') + '_megmunkalt', b = blankFromOutline(this.stockSim.surface.outline(this.timeline.total + 1), base);
+    if (!b.loops.length) return this.status('A darabból nem maradt semmi.');
+    try { const r = await this.platform.saveProgramAs(base + '.alak', blankText(b)); if (r) this.status(`Megmunkált darab mentve: ${r.name}. A következő programnál nyisd meg nyersdarabnak.`); } catch (e) { this.status('Mentési hiba: ' + (e.message || e)); }
+  }
   stock() {
     if (this.isMill()) return null;
+    for (const s of this.activeSides()) { const b = this.docs[s] && this.docs[s].blank && blankStock(this.docs[s].blank); if (b) return b; }   // a programhoz rajzolt alak az első
     const m = stockOf(this.machine()); if (m) return m;
     for (const s of this.activeSides()) { const d = this.docs[s]; if (d.loaded) { const x = stockFromText(this.docText(d)); if (x) return x; } }
     return null;
@@ -2005,7 +2039,7 @@ class App {
         <label class="row">Revolverek <select name="mSides">${(() => { const cur = m.sides === 'dual' ? 'dual' : m.turrets === 2 ? 'd' + m.sides : 'S' + m.sides; return opt('S' + (m.sides === 'R' && m.turrets !== 2 ? 'R' : 'L'), cur, 'Egy revolver (sima eszterga)') + opt('dual', cur, 'Két revolver (bal + jobb)') + opt('dL', cur, 'Két revolverből csak a bal') + opt('dR', cur, 'Két revolverből csak a jobb'); })()}</select></label>
         <label class="row">Nézet <select name="mOrient">${opt('h', m.orient || 'v', 'Vízszintes: Z jobbra, X felfelé (egy revolvernél)')}${opt('v', m.orient || 'v', 'Függőleges: X oldalra, Z felfelé')}</select></label>
         <h4>Nyersdarab (nem kötelező)</h4>
-        <p class="hint">Alakos előgyártmánynál hagyd kikapcsolva. Bekapcsolva a nézetben megjelenik, és a program szól, ha egy gyorsjárat (G0) a még le nem esztergált anyagba menne.</p>
+        <p class="hint">Henger vagy gyűrű. Alakos előgyártmányt a Program menü „Nyersdarab alakja” pontjában rajzolhatsz. Bekapcsolva a nézetben megjelenik, és a program szól, ha egy gyorsjárat (G0) a még le nem esztergált anyagba menne.</p>
         <label class="row">Nyersdarab használata<input type="checkbox" name="stOn" ${m.stock && m.stock.on ? 'checked' : ''}></label>
         <div class="xz"><span>Ø</span><input type="number" step="0.1" name="stD" value="${m.stock?.d || ''}"><span>Hossz</span><input type="number" step="0.1" name="stL" value="${m.stock?.l || ''}"></div>
         <div class="xz" style="margin-top:4px"><span>Furat Ø</span><input type="number" step="0.1" name="stDi" value="${m.stock?.di || ''}" placeholder="0 = tömör"><span>Homlok Z</span><input type="number" step="0.1" name="stZ" value="${m.stock?.z ?? ''}" placeholder="0"></div>
