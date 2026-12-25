@@ -1,4 +1,5 @@
 // Maró szerszámpálya: 3D ortografikus nézet (felül / elöl / oldal / 3D), forgatás, zoom, mérés
+import { Crosshair, kindOf } from './crosshair.js';
 import { stateAt } from '../cnc/timeline.js';
 import { partOf, compMillPos } from '../cnc/comp.js';
 import { drawGrid, gridStep, gridLabel } from './grid.js';
@@ -35,7 +36,7 @@ export class MillView {
     this.k = 1; this.ox = 0; this.oy = 0; this.userMoved = false; this.fitted = false;
     this.pointers = new Map(); this.measure = []; this.pick = null; this.lastTap = 0; this.orbit = false;
     this.needs = false;
-    this.bind();
+    this.bind(); this.cross = new Crosshair(this);
     new ResizeObserver(() => this.resize()).observe(canvas.parentElement);
   }
   get res() { if (this._res) return this._res; const tl = this.app.timeline; return tl && tl.ch.L ? tl.ch.L.res : null; }
@@ -161,9 +162,9 @@ export class MillView {
       if (p.btn === 2 && !p.moved) { this.app.shell.simMenu(this, p.x, p.y, 12); return; }
       if (!p.moved && this.pointers.size === 0 && p.btn === 0) {
         const now = performance.now();
-        if (now - this.lastTap < 300 && Math.hypot(p.x - this.lastTapX, p.y - this.lastTapY) < 20) { this.lastTap = 0; const hit = this.app.mode === 'info' && this.nearest(p.x, p.y, p.type === 'touch' ? 22 : 12); if (hit) this.app.jumpToTrace('L', hit.i); else this.fit(); return; }
+        if (this.app.mode === 'info' && now - this.lastTap < 300 && Math.hypot(p.x - this.lastTapX, p.y - this.lastTapY) < 20) { this.lastTap = 0; const hit = this.app.mode === 'info' && this.nearest(p.x, p.y, p.type === 'touch' ? 22 : 12); if (hit) this.app.jumpToTrace('L', hit.i); else this.fit(); return; }
         this.lastTap = now; this.lastTapX = p.x; this.lastTapY = p.y;
-        this.tap(p.x, p.y, p.type === 'touch' ? 22 : 12);
+        this.tap(p.x, p.y, p.type === 'touch' ? 22 : 12, e.shiftKey);
       }
     };
     cv.addEventListener('pointerup', up);
@@ -189,7 +190,8 @@ export class MillView {
     }
     return best;
   }
-  snap(px, py, tol) {
+  snap(px, py, tol, free) {
+    if (free) return { w: this.unproj(px, py), label: this.preset === 'iso' || this.preset === 'free' ? 'szabad (nézet síkja)' : 'szabad' };   // Shift: nem ugrik pontra
     if (this.frame !== 'mach') { const o = this.proj([0, 0, 0]); if (Math.hypot(px - o[0], py - o[1]) <= tol * 1.8) return { w: [0, 0, 0], label: 'nullpont' }; }
     let best = null;
     for (const { s } of this.segsAll()) {
@@ -197,18 +199,24 @@ export class MillView {
       for (const q of [P[0], P[P.length - 1]]) { const o = this.proj(q); const d = Math.hypot(px - o[0], py - o[1]); if (d <= tol && (!best || d < best.d)) best = { d, w: q, label: 'végpont' }; }
     }
     if (best) return best;
+    for (const { e, s } of this.segsAll()) {
+      if (!s.arc || s.polar || !'xyz'.includes(s.arc.u) || !'xyz'.includes(s.arc.v)) continue;
+      const q = this.toFrame({ ...s.from, [s.arc.u]: s.arc.cu, [s.arc.v]: s.arc.cv }, s.wcs, s.sub), o = this.proj(q), d = Math.hypot(px - o[0], py - o[1]);
+      if (d <= tol * 0.7 && (!best || d < best.d)) best = { d, w: q, label: `ívközép (R${+s.arc.rad.toFixed(3)})` };
+    }
+    if (best) return best;
     const on = this.nearest(px, py, tol * 0.7);
     if (on) return { w: on.w, label: 'pályán' };
     return { w: this.unproj(px, py), label: this.preset === 'iso' || this.preset === 'free' ? 'szabad (nézet síkja)' : 'szabad' };
   }
-  tap(px, py, tol) {
+  tap(px, py, tol, free) {
     const mode = this.app.mode;
     if (mode === 'measure') {
-      const s = this.snap(px, py, tol);
+      const s = this.snap(px, py, tol, free);
       if (this.measure.length >= 2) this.measure = [];
       this.measure.push(s); this.app.reportMillMeasure(this.measure, 'measure');
     } else if (mode === 'zero') {
-      this.measure = [this.snap(px, py, tol)]; this.app.reportMillMeasure(this.measure, 'zero');
+      this.measure = [this.snap(px, py, tol, free)]; this.app.reportMillMeasure(this.measure, 'zero');
     } else {
       const h = this.nearest(px, py, tol);
       if (h) { this.pick = { i: h.i, w: h.w, m: millSegPoint(h.s, (h.mi + h.mu) / (this.pts(h.s).length - 1)) }; this.app.onPathPick('L', h.i, this.pick.m); }
@@ -216,10 +224,15 @@ export class MillView {
     }
     this.render();
   }
-  clearOverlays() { this.measure = []; this.pick = null; this.render(); }
+  hoverInfo(px, py, free) {
+    const s = this.snap(px, py, 12, free), one = this.app.mode === 'measure' && this.measure.length === 1 ? this.measure[0] : null;
+    const lines = [`X${s.w[0].toFixed(3)}  Y${s.w[1].toFixed(3)}  Z${s.w[2].toFixed(3)}`, s.label]; if (one) lines.push(`Távolság: ${Math.hypot(...s.w.map((q, i) => q - one.w[i])).toFixed(3)}`);
+    return { at: this.proj(s.w).slice(0, 2), kind: kindOf(s.label), lines, from: one && this.proj(one.w).slice(0, 2) };
+  }
+  clearOverlays() { this.measure = []; this.pick = null; this.render(); if (this.cross) this.cross.update(); }
 
   // ----- rajz -----
-  render() { if (this.needs) return; this.needs = true; requestAnimationFrame(() => { this.needs = false; this.draw(); }); }
+  render() { if (this.needs) return; this.needs = true; requestAnimationFrame(() => { this.needs = false; this.draw(); if (this.cross && this.cross.p) this.cross.update(); }); }
   draw() {
     if (!this.w || !this.app.isMill()) return;
     const ctx = this.ctx, C = this.app.theme.colors, dpr = this.dpr;

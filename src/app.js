@@ -35,7 +35,7 @@ const SIDE_HU = { L: 'Bal', R: 'Jobb' };
 // program címke: szám → O0012, név → <O77>
 const progLabel = n => (typeof n === 'string' ? `<${n}>` : 'O' + String(n).padStart(4, '0'));
 const refKeyOf = r => (r && (r.path || r.uri || (r.tree && r.tree + '|' + r.path))) || null;
-const VERSION = '0.10.2';
+const VERSION = '0.11.0';
 
 class App {
   constructor() {
@@ -521,7 +521,7 @@ class App {
     this.mode = m;
     this.shell.updateMode();
     this.allViews().forEach(v => v.clearOverlays());
-    this.status({ info: 'Kattints egy pályaszakaszra a technológiához.', measure: 'Mérés: két pont kijelölése (végpontokra ugrik).', zero: 'Nullpont mérés: jelölj ki egy pontot – X/Z a G54 nullponttól.' }[m]);
+    this.status({ info: 'Kattints egy pályaszakaszra a technológiához.', measure: 'Mérés: jelölj ki két pontot. A jelölt pontra ugrik, Shifttel nem; görgővel nagyíthatsz, Esc: vége.', zero: 'Nullpont mérés: jelölj ki egy pontot – X/Z a G54 nullponttól.' }[m]);
   }
   async afterMachineChange() {
     const t = this.time;
@@ -1848,7 +1848,7 @@ class App {
     if (this.isMT()) return [`Távolság: ${Math.hypot(...d).toFixed(3)} mm`, `ΔX ${d[0].toFixed(3)} (Ø ${(2 * d[0]).toFixed(3)})  ΔY ${d[1].toFixed(3)}  ΔZ ${d[2].toFixed(3)}`, `Átmérők: Ø${(2 * Math.hypot(a[0], a[1])).toFixed(3)} → Ø${(2 * Math.hypot(b[0], b[1])).toFixed(3)}`];
     return [`Távolság: ${Math.hypot(...d).toFixed(3)} mm`, `ΔX ${d[0].toFixed(3)}  ΔY ${d[1].toFixed(3)}  ΔZ ${d[2].toFixed(3)}`, `Vízszintes (XY): ${Math.hypot(d[0], d[1]).toFixed(3)}`];
   }
-  reportMillMeasure(pts, mode) { this.status(this.millMeasureLines(pts, mode).join('   ')); }
+  reportMillMeasure() { this.shell.hideToast && this.shell.hideToast(); }   // az eredmény a rajzon, a pontnál látszik
   setMillCursor(w, planar) { $('#stCursor').textContent = planar ? (this.isMT() ? `X Ø${(2 * w[0]).toFixed(2)} Y${w[1].toFixed(2)} Z${w[2].toFixed(2)}` : `X${w[0].toFixed(2)} Y${w[1].toFixed(2)} Z${w[2].toFixed(2)}`) : ''; }
 
   measureLines(pts, mode) {
@@ -1868,7 +1868,7 @@ class App {
     const l = [`Távolság: ${dist.toFixed(3)} mm`, same ? `ΔX Ø${(2 * dr).toFixed(3)}  (sugár ${dr.toFixed(3)})` : 'Két oldal között (képernyő szerint)', `ΔZ ${dz.toFixed(3)}`, `Szög a vízszinteshez: ${ang.toFixed(2)}°`];
     return l;
   }
-  reportMeasure(pts, mode) { this.status(this.measureLines(pts, mode).join('   ')); }
+  reportMeasure() { this.shell.hideToast && this.shell.hideToast(); }
 
   // ---------- Könyvtár ----------
   async browseLibrary() {

@@ -602,6 +602,7 @@ export class Shell {
   // ---------- Apróságok ----------
   updateMode() { const A = this.app, b = $('#btnMeasure'); if (b) { b.classList.toggle('on', A.mode !== 'info'); b.textContent = A.mode === 'info' ? 'Mérés' : 'Mérés vége'; } }
   updateHist() { const A = this.app, ed = A.editors && A.editors[A.activeSides().includes(A.lastEdSide) ? A.lastEdSide : A.activeSides()[0]]; if (!ed || !$('#btnUndo')) return; $('#btnUndo').disabled = !ed.canUndo(); $('#btnRedo').disabled = !ed.canRedo(); }
+  hideToast() { const T = $('#toast'); if (T) T.classList.remove('show', 'on'); }
   toast(t) {
     const T = $('#toast'); if (!t || t === '—' || !T) return;
     T.textContent = t; T.classList.add('on'); clearTimeout(this.tt); this.tt = setTimeout(() => T.classList.remove('on'), Math.min(9000, 2600 + t.length * 45));

@@ -1,4 +1,5 @@
 // Szerszámpálya rajzoló vászon: zoom, mozgatás, mérés, technológia-info
+import { Crosshair, kindOf } from './crosshair.js';
 import { toolShape, toolNum } from '../cnc/lathetool.js';
 import { stateAt, motionNow } from '../cnc/timeline.js';
 import { pointOn, partOf } from '../cnc/comp.js';
@@ -18,7 +19,7 @@ export class SimView {
     this.sides = sides; this.k = 1; this.ox = 0; this.oy = 0; this.fitted = false;
     this.pointers = new Map(); this.measure = []; this.pick = null; this.lastTap = 0;
     this.needs = false;
-    this.bind();
+    this.bind(); this.cross = new Crosshair(this);
     const ro = new ResizeObserver(() => this.resize());
     ro.observe(canvas.parentElement);
     this.resize();
@@ -219,7 +220,7 @@ export class SimView {
       }
       if (!p.moved && this.pointers.size === 0) {
         const now = performance.now();
-        if (now - this.lastTap < 300 && Math.hypot(p.x - this.lastTapX, p.y - this.lastTapY) < 20) {
+        if (this.app.mode === 'info' && now - this.lastTap < 300 && Math.hypot(p.x - this.lastTapX, p.y - this.lastTapY) < 20) {
           this.lastTap = 0;
           // dupla kattintás: a pályán a szimuláció és a kód is odaugrik, máshol illesztés
           const hit = this.app.mode === 'info' && this.nearestOnSegs(p.x, p.y, p.type === 'touch' ? 22 : 12);
@@ -227,7 +228,7 @@ export class SimView {
           return;
         }
         this.lastTap = now; this.lastTapX = p.x; this.lastTapY = p.y;
-        this.tap(p.x, p.y, p.type === 'touch' ? 22 : 12);
+        this.tap(p.x, p.y, p.type === 'touch' ? 22 : 12, e.shiftKey);
       }
     };
     cv.addEventListener('pointerup', up);
@@ -278,7 +279,9 @@ export class SimView {
     }
     return best;
   }
-  snap(px, py, tol) {
+  snap(px, py, tol, free) {
+    // Shift: nem ugrik pontra
+    if (free) { const { wx } = this.toWorld(px, py); return { x: px, y: py, side: this.sides.length === 1 ? this.sides[0] : (wx < 0 ? 'L' : 'R'), label: 'szabad' }; }
     // végpontok, nullpont
     let best = null;
     const cand = (x, y, side, label) => {
@@ -295,6 +298,8 @@ export class SimView {
       cand(...this.P(it.side, it.seg.to.r, it.seg.to.z), it.side, 'végpont');
     }
     if (best) return best;
+    for (const it of this.allSegs()) if (it.seg.type === 'arc') cand(...this.P(it.side, it.seg.c.r, it.seg.c.z), it.side, `ívközép (R${+it.seg.rad.toFixed(3)})`);
+    if (best && best.d <= tol * 0.7) return best;
     const on = this.nearestOnSegs(px, py, tol * 0.7);
     if (on) return { x: on.qx, y: on.qy, side: on.side, label: 'pályán' };
     const { wx } = this.toWorld(px, py);
@@ -306,16 +311,16 @@ export class SimView {
     return { side: sn.side, r, z: wy, wx, wy, label: sn.label };
   }
 
-  tap(px, py, tol) {
+  tap(px, py, tol, free) {
     const mode = this.app.mode;
     if (mode === 'measure') {
-      const p = this.ptInfo(this.snap(px, py, tol));
+      const p = this.ptInfo(this.snap(px, py, tol, free));
       if (this.measure.length >= 2) this.measure = [];
       this.measure.push(p);
       this.app.reportMeasure(this.measure, 'measure');
       this.render();
     } else if (mode === 'zero') {
-      const p = this.ptInfo(this.snap(px, py, tol));
+      const p = this.ptInfo(this.snap(px, py, tol, free));
       this.measure = [p];
       this.app.reportMeasure(this.measure, 'zero');
       this.render();
@@ -331,13 +336,18 @@ export class SimView {
       this.render();
     }
   }
-  clearOverlays() { this.measure = []; this.pick = null; this.render(); }
+  hoverInfo(px, py, free) {
+    const sn = this.snap(px, py, 12, free), p = this.ptInfo(sn), lines = [`X${(2 * p.r).toFixed(3)}  Z${p.z.toFixed(3)}`, p.label], one = this.app.mode === 'measure' && this.measure.length === 1 ? this.measure[0] : null;
+    if (one) lines.push(`Távolság: ${(one.side === p.side ? Math.hypot(p.r - one.r, p.z - one.z) : Math.hypot(p.wx - one.wx, p.wy - one.wy)).toFixed(3)}`);
+    return { at: [sn.x, sn.y], kind: kindOf(p.label), lines, from: one && this.W2S(one.wx, one.wy) };
+  }
+  clearOverlays() { this.measure = []; this.pick = null; this.render(); if (this.cross) this.cross.update(); }
 
   // ---------- Rajzolás ----------
   render() {
     if (this.needs) return;
     this.needs = true;
-    requestAnimationFrame(() => { this.needs = false; this.draw(); });
+    requestAnimationFrame(() => { this.needs = false; this.draw(); if (this.cross && this.cross.p) this.cross.update(); });
   }
   draw() {
     if (this.app.isMill()) return;
