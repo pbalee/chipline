@@ -727,3 +727,31 @@ M30
   for (const o of o1) for (const [x, y] of o) assert.ok(blankLoops(K2).some(P => P.some((a, i) => { const b = P[(i + 1) % P.length], dx = b[0] - a[0], dy = b[1] - a[1], t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (y - a[1]) * dy) / (dx * dx + dy * dy))); return Math.hypot(a[0] + dx * t - x, a[1] + dy * t - y) < 0.05; })), `eltérés ${x} ${y}`);
   console.log('OK alakos nyersdarab');
 }
+
+// marós anyagleválasztás: fúrás döntött asztallal, letörés és furatmarás körinterpolációval
+{
+  const { millBase, millRemoval, solidAt, toolProfile, guessMillTool, parseProfile, primsAt } = await import('../src/cnc/millstock.js'), { blankStock, ringBlank } = await import('../src/cnc/blank.js');
+  assert.deepEqual(guessMillTool('FÚRÓ D8,5'), { dia: 8.5, shape: 'drill', param: 118 }); assert.equal(guessMillTool('MENETFURO M8X1.25').dia, 8); assert.deepEqual(guessMillTool('LETORO D16 90'), { dia: 16, shape: 'chamfer', param: 90 }); assert.equal(guessMillTool('PROGRAM VEGE'), null);
+  assert.deepEqual(parseProfile('4x0 4x2 10,5x5'), [[0, 2], [2, 2], [5, 5.25]]); assert.equal(parseProfile('4x5 6x1'), null); assert.equal(toolProfile({ dia: 10, shape: 'form', param: '2x0 10x4' }).length, 2);
+  const base = millBase(blankStock(ringBlank(200, 40, -30, 0)), null), T = { 1: { dia: 10, len: 60, shape: 'drill', param: 118 }, 2: { dia: 16, len: 40, shape: 'chamfer', param: 90 }, 3: { dia: 12, len: 50, shape: 'flat' }, 4: { dia: 20, len: 40, shape: 'form', param: '10x0 10x2 20x2 20x10' } };
+  const run = (nc, b = base) => { const r = interpretMill('G90G54\n' + nc + '\nM30', { control: 'fanuc' }); let t = 0; const st = r.trace.map(e => { const q = t; t += e.dur || 0; return q; }); return millRemoval(r, st, b, e => T[+e.tool.slice(1)]); };
+  // alaphelyzet: szakaszos fúrás egy nyom, kúpos fenékkel
+  let s = run('T1M6\nM3S1000\nG0X60.Y0Z5.\nG98G83Z-20.R2.Q5.F100\nG80\nG0Z50.');
+  assert.equal(primsAt(s, Infinity).list.length, 2); assert.equal(s.hits.length, 0); assert.equal(s.missing.length, 0);
+  assert.ok(!solidAt(s, [60, 0, -10]) && !solidAt(s, [64.9, 0, -16.5]) && solidAt(s, [65.1, 0, -10]) && solidAt(s, [64.9, 0, -18]) && solidAt(s, [60, 0, -20.1]) && !solidAt(s, [60, 0, -19.9]));
+  assert.ok(solidAt(s, [60, 0, -10], 0));
+  // döntött asztal: a furat a munkadarabban ferde, az iránya az asztal döntésével egyezik
+  s = run('T1M6\nM3S1000\nG0A30.C0\nG0X0Y0Z60.\nG1Z-60.F100\nG0Z100.'); const h = s.items.find(i => i.hole).hole; assert.ok(Math.abs(h.d[2] - Math.cos(Math.PI / 6)) < 1e-6 && Math.abs(Math.abs(h.d[1]) - 0.5) < 1e-6 && Math.abs(h.d[0]) < 1e-9);
+  // letörés körinterpolációval, fokos maróval egy meglévő furat szélén: pontos kúp
+  s = run('T3M6\nM3S1000\nG0X60.Y0Z5.\nG1Z-31.F100\nX64.\nG3I-4.\nG1X60.\nG0Z50.\nT2M6\nM3S1000\nG0X60.Y0Z5.\nG1Z-5.F100\nX67.\nG3I-7.\nG1X60.\nG0Z50.'); assert.equal(s.hits.length, 0);
+  for (const g of [0, 1, 2, 3, 4, 5]) { const at = (r, z) => [60 + r * Math.cos(g + 0.3), r * Math.sin(g + 0.3), z]; assert.ok(!solidAt(s, at(9.9, -20)) && solidAt(s, at(10.1, -20)), 'furat ' + g); assert.ok(!solidAt(s, at(11.9, -0.05)) && solidAt(s, at(12.1, -0.05)) && !solidAt(s, at(10.9, -1.05)) && solidAt(s, at(11.1, -1.05)), 'letörés ' + g); }
+  assert.ok(!solidAt(s, [60, 0, -20])); assert.ok(primsAt(s, Infinity).list.length < 8, 'nyomok: ' + primsAt(s, Infinity).list.length);
+  // nagy kör: vak horonynál a közép megmarad, átmenőnél kiesik; két félkör is teljes kör
+  s = run('T3M6\nM3S1000\nG0X80.Y0Z5.\nG1Z-10.F100\nG3X40.I-20.\nX80.I20.\nG0Z50.'); assert.ok(solidAt(s, [60, 0, -5]) && !solidAt(s, [80, 0, -5]) && !solidAt(s, [60, 20, -5]) && solidAt(s, [60, 13.9, -5]) && !solidAt(s, [60, 14.1, -5]));
+  s = run('T3M6\nM3S1000\nG0X80.Y0Z5.\nG1Z-31.F100\nG3I-20.\nG0Z50.'); assert.ok(!solidAt(s, [60, 0, -5]) && solidAt(s, [60, 26.1, -5]));
+  // alakos maró, egyenes horony, hiányzó szerszám, gyorsjárat az anyagba, téglatest
+  s = run('T4M6\nM3S1000\nG0X120.Y60.Z5.\nG0Z-4.\nG1X-120.F200\nG0Z50.'); assert.ok(!solidAt(s, [0, 60, -3]) && !solidAt(s, [0, 64, -3.9]) && solidAt(s, [0, 66, -3.9]) && !solidAt(s, [0, 69, -1.9]));
+  assert.deepEqual(run('T9M6\nM3S1000\nG0X60.Y0Z5.\nG1Z-5.F100').missing.map(m => m.tool), ['T9']); assert.equal(run('T1M6\nM3S1000\nG0X60.Y0Z5.\nZ-10.\nZ5.').hits.length > 0, true);
+  const bx = millBase(null, { shape: 'box', x0: 0, x1: 100, y0: 0, y1: 60, z: 0, h: 20 }); s = run('T3M6\nM3S1000\nG0X-10.Y30.Z5.\nZ-5.\nG1X110.F200\nG0Z50.', bx); assert.ok(!solidAt(s, [50, 30, -2]) && !solidAt(s, [50, 35.9, -4.9]) && solidAt(s, [50, 36.1, -2]) && solidAt(s, [50, 30, -5.1])); assert.equal(s.hits.length, 0);
+  console.log('OK marós anyagleválasztás');
+}

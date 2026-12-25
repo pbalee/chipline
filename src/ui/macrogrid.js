@@ -1,6 +1,7 @@
 // Excel-szerű makró táblázat (és marógépnél szerszámtábla)
 import { macroInfo, varGroup, GROUP_NAMES } from '../cnc/macroinfo.js';
 import { isTurning } from './lathetools.js';
+import { openProfile } from './toolprofile.js';
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const SIDE_HU = { L: 'Bal', R: 'Jobb' };
@@ -251,15 +252,16 @@ export class MacroGrid {
     if (mt) m.tools = m.tools.filter(x => used.has(+x.t) || !turned.has(+x.t) || x.own || x.name || x.len || x.dia || x.param || x.vis || x.drad);
     for (const t of used) if (!m.tools.some(x => +x.t === t)) m.tools.push({ t, name: '', len: '', dia: '' });
     m.tools.sort((a, b) => a.t - b.t);
-    const SH = [['flat','Lapos'],['ball','Gömb'],['corner','Sarok R'],['drill','Fúró csúcs'],['chamfer','Letörő']];
-    const pHint = sh => sh === 'corner' ? 'R mm' : sh === 'drill' ? '118°' : sh === 'chamfer' ? '90°' : '';
-    body.innerHTML = `<table class="mg"><thead><tr><th class="c-n">T</th><th>Név</th><th class="c-v">Hossz</th><th class="c-v">Átmérő</th><th>Csúcs alak</th><th class="c-v">R / szög</th><th class="c-v" title="A rajzon látható kinyúlás (ha üres: a hossz, vagy 3×Ø)">Kinyúlás</th><th class="c-v" title="A G41/G42 korrekció sugara (D). Üresen az átmérő fele. Ha a program eleve a szerszámközép pályáját írja le (CAM), ide 0 vagy a kopás kerül.">D sugár</th><th></th></tr></thead><tbody>${
+    const SH = [['flat','Lapos'],['ball','Gömb'],['corner','Sarok R'],['drill','Fúró csúcs'],['chamfer','Letörő, fokos'],['form','Alakos']];
+    const pHint = sh => sh === 'corner' ? 'R mm' : sh === 'drill' ? '118°' : sh === 'chamfer' ? '90°' : sh === 'form' ? 'profil' : '';
+    body.innerHTML = `<table class="mg"><thead><tr><th class="c-n">T</th><th>Név</th><th class="c-v">Hossz</th><th class="c-v">Átmérő</th><th>Csúcs alak</th><th class="c-v">R / szög</th><th class="c-v" title="Fokos marónál a hegy átmérője, ha nem hegyes">Hegy Ø</th><th class="c-v" title="A rajzon látható kinyúlás (ha üres: a hossz, vagy 3×Ø)">Kinyúlás</th><th class="c-v" title="A G41/G42 korrekció sugara (D). Üresen az átmérő fele. Ha a program eleve a szerszámközép pályáját írja le (CAM), ide 0 vagy a kopás kerül.">D sugár</th><th></th></tr></thead><tbody>${
       m.tools.map((t, i) => `<tr data-i="${i}" class="${used.has(+t.t) ? '' : 'unused'}"><td class="c-n">T${t.t}</td>
         <td><input enterkeyhint="go" class="mg-name" data-f="name" data-i="${i}" value="${esc(t.name)}" placeholder="—"></td>
         <td class="c-v"><input enterkeyhint="go" data-f="len" data-i="${i}" inputmode="decimal" value="${esc(t.len)}" placeholder="mm"></td>
         <td class="c-v"><input enterkeyhint="go" data-f="dia" data-i="${i}" inputmode="decimal" value="${esc(t.dia)}" placeholder="mm"></td>
         <td><select data-shape="${i}">${SH.map(([k, n]) => `<option value="${k}" ${(t.shape || 'flat') === k ? 'selected' : ''}>${n}</option>`).join('')}</select></td>
-        <td class="c-v"><input enterkeyhint="go" data-f="param" data-i="${i}" inputmode="decimal" value="${esc(t.param ?? '')}" placeholder="${pHint(t.shape)}" ${['corner', 'drill', 'chamfer'].includes(t.shape) ? '' : 'disabled'}></td>
+        <td class="c-v"><input enterkeyhint="go" data-f="param" data-i="${i}" inputmode="decimal" value="${esc(t.param ?? '')}" placeholder="${pHint(t.shape)}" ${['corner', 'drill', 'chamfer'].includes(t.shape) ? '' : 'disabled'}${t.shape === 'form' ? ' hidden' : ''}>${t.shape === 'form' ? `<button type="button" data-prof="${i}">Profil…</button>` : ''}</td>
+        <td class="c-v"><input enterkeyhint="go" data-f="tipDia" data-i="${i}" inputmode="decimal" value="${esc(t.tipDia ?? '')}" placeholder="${t.shape === 'chamfer' ? 'hegyes' : ''}" ${t.shape === 'chamfer' ? '' : 'disabled'}></td>
         <td class="c-v"><input enterkeyhint="go" data-f="vis" data-i="${i}" inputmode="decimal" value="${esc(t.vis ?? '')}" placeholder="auto"></td>
         <td class="c-v"><input enterkeyhint="go" data-f="drad" data-i="${i}" inputmode="decimal" value="${esc(t.drad ?? '')}" placeholder="${parseFloat(t.dia) > 0 ? +(parseFloat(t.dia) / 2).toFixed(3) : 'Ø/2'}"></td>
         <td><button type="button" class="del" data-del="${i}" title="Sor törlése">Törlés</button></td></tr>`).join('')}</tbody></table>
@@ -278,7 +280,8 @@ export class MacroGrid {
         }
       });
     });
-    body.querySelectorAll('select[data-shape]').forEach(sel => sel.onchange = () => { const t = m.tools[+sel.dataset.shape]; t.shape = sel.value; if (!['corner', 'drill', 'chamfer'].includes(t.shape)) t.param = ''; this.changed(); this.render(true); });
+    body.querySelectorAll('select[data-shape]').forEach(sel => sel.onchange = () => { const t = m.tools[+sel.dataset.shape]; t.shape = sel.value; t.param = ''; this.changed(); this.render(true); });
+    body.querySelectorAll('[data-prof]').forEach(b => b.onclick = () => openProfile(this.app, m.tools[+b.dataset.prof], () => { this.changed(); this.render(true); }));
     body.querySelectorAll('[data-del]').forEach(b => b.onclick = () => { m.tools.splice(+b.dataset.del, 1); this.changed(); this.render(true); });
     body.querySelector('#mgAddT').onclick = () => {
       const t = parseInt(body.querySelector('#mgNewT').value, 10); if (!(t > 0) || m.tools.some(x => +x.t === t)) return;

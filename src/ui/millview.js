@@ -7,6 +7,10 @@ import { drawGrid, gridStep, gridLabel } from './grid.js';
 import { millSegPoint } from '../cnc/mill.js';
 import { toolShape } from '../cnc/lathetool.js';
 import { turnToolNum } from './lathetools.js';
+import { toolProfile, primsAt } from '../cnc/millstock.js';
+import { ringSegs } from './revolve.js';
+import { solidImage, solidDead } from './solid.js';
+const hexRgb = h => { const m = /^#?([0-9a-f]{6})$/i.exec(h || ''); return m ? [0, 2, 4].map(i => parseInt(m[1].slice(i, i + 2), 16)) : [130, 150, 165]; };
 
 const PRESETS = {
   top: { yaw: 0, pitch: 0, name: 'Felülnézet (XY)' },
@@ -103,6 +107,7 @@ export class MillView {
     let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
     const corners = b ? [[b.x0, b.y0, b.z0], [b.x1, b.y0, b.z0], [b.x0, b.y1, b.z0], [b.x1, b.y1, b.z0], [b.x0, b.y0, b.z1], [b.x1, b.y0, b.z1], [b.x0, b.y1, b.z1], [b.x1, b.y1, b.z1]] : [[-100, -100, -50], [100, 100, 50]];
     if (this.frame !== 'mach') corners.push([0, 0, 0]);
+    const sb = this.frame === 'part' && this.app.millSim && this.app.settings.view.solid !== false && this.app.millSim.base.box; if (sb) { if (!b) corners.length = 0; for (let i = 0; i < 8; i++) corners.push([sb[i & 1], sb[2 + (i >> 1 & 1)], sb[4 + (i >> 2)]]); }
     for (const c of corners) { const q = this.rot(c); x0 = Math.min(x0, q[0]); x1 = Math.max(x1, q[0]); y0 = Math.min(y0, q[1]); y1 = Math.max(y1, q[1]); }
     const bw = Math.max(x1 - x0, 10), bh = Math.max(y1 - y0, 10), pad = 0.1, rp = (this.app.shell && this.app.shell.cubeWidth()) || 8, top = 50;
     const W = Math.max(20, this.w - rp), H = Math.max(20, this.h - top - 30);
@@ -245,7 +250,7 @@ export class MillView {
     ctx.fillStyle = g; ctx.fillRect(0, 0, this.w, this.h);
     const r = this.res; const tl = this.app.timeline; const T = this.app.time; const view = this.app.settings.view;
     if (this.mt && this.frame === 'part') this.drawStock(C);
-    if (!this.mt) this.drawMillStock(C, r);
+    if (!this.mt && !this.drawSolid(C, r, tl, T)) this.drawMillStock(C, r);
     // segédrács (bekapcsolható): a munkadarab-nullpont XY síkjában (esztergamarón a ZX síkban), a pálya körül
     if (view.grid) {
       let o = [0, 0, 0];
@@ -459,6 +464,25 @@ export class MillView {
     ctx.beginPath(); ctx.moveTo(c0[0], c0[1]); ctx.lineTo(c1[0], c1[1]); ctx.stroke();
     ctx.restore();
   }
+  // a darab testként, az adott pillanatig levett anyaggal; gépi nézetben az asztallal együtt dől. Mozgatás közben gyorsabb, megállva finomabb kép
+  drawSolid(C, r, tl, T) {
+    const sim = this.app.millSim; if (!sim || this.app.settings.view.solid === false || solidDead()) return false;
+    const st = r && tl.ch.L ? stateAt(tl.ch.L, T) : null, m = st && st.pos, b = sim.base; let F = p => p;
+    if (this.frame !== 'part') {
+      if (!r || !m) return false; const at = (x, y, z) => r.toPart({ ...m, x, y, z }), o = at(0, 0, 0), ax = [at(1, 0, 0), at(0, 1, 0), at(0, 0, 1)].map(q => q.map((v, i) => v - o[i])), f = this.frame === 'prog' ? r.offOf(st.e.wcs) : { x: 0, y: 0, z: 0 };
+      F = p => { const d = p.map((v, i) => v - o[i]); return ax.map((a, i) => a[0] * d[0] + a[1] * d[1] + a[2] * d[2] - f['xyz'[i]]); };
+    }
+    const V = p => this.rot(F(p)), b0 = V([0, 0, 0]), c = [V([1, 0, 0]), V([0, 1, 0]), V([0, 0, 1])].map(q => q.map((v, i) => v - b0[i])), M = [0, 1, 2].map(i => [c[0][i], c[1][i], c[2][i]]), B = b.box;
+    const depth = Math.max(...[0, 1, 2, 3, 4, 5, 6, 7].map(i => V([B[i & 1], B[2 + (i >> 1 & 1)], B[4 + (i >> 2)]])[2])) + 10;
+    if (b.type === 'rev' && !b.segs) b.segs = ringSegs(b.loops.map(P => P.map(p => [p[0], p[1], p[2] ? 0 : 1])));
+    const P = primsAt(sim, T), key = [M.flat().map(v => v.toFixed(5)), this.k, this.ox, this.oy, this.w, this.h, P.list.length, T].join();
+    const det = this.app.settings.sim.detail ?? 1, lim = [0.5, 1, 1][det], calm = this.solidKey === key, fast = this.solidFast ??= Math.min(1, this.dpr) * lim, best = Math.min(2.4, this.dpr * (det ? 2 : 1), 3400 / Math.max(this.w, this.h)), scale = calm ? Math.max(fast, Math.min(best, (this.solidAt || fast) * Math.sqrt(1000 / Math.max(1, this.solidMs || 1)))) : fast;
+    this.solidKey = key; clearTimeout(this.solidT); if (!calm) this.solidT = setTimeout(() => this.render(), 160);
+    const t0 = performance.now(), im = solidImage(b, b.segs, P.list, { M, b: b0, k: this.k, ox: this.ox, oy: this.oy, w: this.w, h: this.h, scale, depth, sync: !calm, colM: hexRgb(C.simStock), colR: hexRgb(C.simRaw || '#c08a5a') }); if (!im) return false;
+    this.ctx.imageSmoothingEnabled = true; this.ctx.imageSmoothingQuality = 'high'; this.ctx.drawImage(im, 0, 0, im.width, im.height, 0, 0, this.w, this.h);
+    if (!calm) { const ms = this.solidMs = performance.now() - t0; this.solidAt = scale; if (ms > 45) this.solidFast = Math.max(0.25, fast * Math.max(0.6, Math.sqrt(30 / ms))); else if (ms < 14 && fast < Math.min(1.5, this.dpr) * lim) this.solidFast = Math.min(Math.min(1.5, this.dpr) * lim, fast * 1.15); }
+    return true;
+  }
   // maró nyersdarab: téglatest vagy függőleges henger, furattal (G54-hez képest; gépi nézetben a G54 eltolásával)
   drawMillStock(C, r) {
     const s = this.app.machine().mstock; if (!s || !s.shape || s.shape === 'none') return;
@@ -533,19 +557,8 @@ export class MillView {
   }
 }
 
-// Szerszám csúcsprofil: [magasság a csúcstól, sugár] pontok a teljes átmérőig
-export function toolProfile(ti) {
-  const R = ti.dia / 2; const sh = ti.shape || 'flat'; const p = parseFloat(ti.param);
-  const out = [];
-  if (sh === 'ball') { for (let k = 0; k <= 8; k++) { const t = k / 8 * Math.PI / 2; out.push([R - R * Math.cos(t), R * Math.sin(t)]); } }
-  else if (sh === 'corner' && p > 0) { const rc = Math.min(p, R); out.push([0, R - rc]); for (let k = 1; k <= 6; k++) { const t = k / 6 * Math.PI / 2; out.push([rc - rc * Math.cos(t), R - rc + rc * Math.sin(t)]); } }
-  else if (sh === 'drill' || sh === 'chamfer') {
-    const ang = (p > 0 && p < 180 ? p : (sh === 'drill' ? 118 : 90)) * Math.PI / 180;
-    out.push([0, sh === 'chamfer' && ti.tipDia > 0 ? ti.tipDia / 2 : 0]); out.push([(R - (out[0][1])) / Math.tan(ang / 2), R]);
-  } else out.push([0, R]);
-  return out;
-}
 // csúcs és teljes átmérő közti magasság (fúró / letörő / gömb / sarokrádiusz)
+export { toolProfile };
 export function tipLength(ti) { const pr = toolProfile(ti); return pr[pr.length - 1][0]; }
 
 function convexHull(P) {

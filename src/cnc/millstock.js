@@ -1,0 +1,157 @@
+// Marós anyagleválasztás pontos alakokkal: a darab (forgástest vagy téglatest) mínusz a szerszámok nyomai, bármilyen döntésben.
+// Egy nyom csonkakúpokból (a szerszám profilja) és hasábokból (egyenes marás) áll, a munkadarab koordinátáiban. Fúrásnál egy nyom egy furat;
+// teljes körinterpolációnál a nyom maga is forgástest a kör tengelye körül (letörés fokos vagy alakos maróval, furatmarás).
+const RAD = Math.PI / 180, add = (a, b, k = 1) => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k], sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], len = a => Math.hypot(a[0], a[1], a[2]), cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+const mul = (a, k) => [a[0] * k, a[1] * k, a[2] * k], mix = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
+
+// alakos maró profilja szövegből: "4x0 4x2 10x5" (átmérő x magasság a csúcstól)
+export function parseProfile(s) {
+  const P = []; for (const m of String(s || '').matchAll(/(\d+(?:[.,]\d+)?)\s*[x×]\s*(\d+(?:[.,]\d+)?)/gi)) P.push([+m[2].replace(',', '.'), +m[1].replace(',', '.') / 2]);
+  return P.length > 1 && P.every((p, i) => !i || p[0] >= P[i - 1][0] - 1e-9) ? P : null;
+}
+// szerszám csúcsprofil: [magasság a csúcstól, sugár] pontok a teljes átmérőig
+export function toolProfile(ti) {
+  const R = ti.dia / 2, sh = ti.shape || 'flat', p = parseFloat(ti.param), out = [];
+  if (sh === 'form') { const P = parseProfile(ti.param); if (P) return P; }
+  if (sh === 'ball') { for (let k = 0; k <= 8; k++) { const t = k / 8 * Math.PI / 2; out.push([R - R * Math.cos(t), R * Math.sin(t)]); } }
+  else if (sh === 'corner' && p > 0) { const rc = Math.min(p, R); out.push([0, R - rc]); for (let k = 1; k <= 6; k++) { const t = k / 6 * Math.PI / 2; out.push([rc - rc * Math.cos(t), R - rc + rc * Math.sin(t)]); } }
+  else if (sh === 'drill' || sh === 'chamfer') {
+    const ang = (p > 0 && p < 180 ? p : (sh === 'drill' ? 118 : 90)) * RAD, r0 = sh === 'chamfer' && ti.tipDia > 0 ? Math.min(R, ti.tipDia / 2) : 0;
+    out.push([0, r0]); out.push([(R - r0) / Math.tan(ang / 2), R]);
+  } else out.push([0, R]);
+  return out;
+}
+// ha a szerszámtáblában nincs átmérő: a program megjegyzéséből, pl. (FURO D8.5), (MENETFURO M8), (LETORO D16 90)
+export function guessMillTool(name) {
+  const s = String(name || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().replace(/,/g, '.'), d = /(?:^|[^A-Z])(?:D|Ø|O\/|ATM\.?|DM)\s*(\d+(?:\.\d+)?)/.exec(s), m = /(?:^|[^A-Z0-9])M\s*(\d+(?:\.\d+)?)(?![\d.]*[A-WYZ])/.exec(s);
+  const dia = d ? +d[1] : m && /MENET|TAP|FURAT/.test(s) ? +m[1] : 0; if (!(dia > 0 && dia < 400)) return null;
+  if (/LETOR|FOKOS|SULLYESZT|CHAMF|KUPOS/.test(s)) { const a = /(?:^|\s)(60|82|90|100|118|120)\s*(?:FOK|°|DEG)?(?:\s|$)/.exec(s.replace(d ? d[0] : '', ' ')); return { dia, shape: 'chamfer', param: a ? +a[1] : 90 }; }
+  if (/GOMB|BALL/.test(s)) return { dia, shape: 'ball' };
+  if (/MENET|TAP|DORZS|REAM|MARO|MILL/.test(s)) return { dia, shape: 'flat' };
+  return /FUR|DRILL/.test(s) ? { dia, shape: 'drill', param: 118 } : { dia, shape: 'flat' };
+}
+
+// ---- a darab ----
+// st: a blank.js alakja (loops) a Z tengely körül, vagy a gép marós nyersdarabja
+export function millBase(blank, ms) {
+  if (blank) return { type: 'rev', c: [0, 0], loops: blank.loops, box: [-blank.R, blank.R, -blank.R, blank.R, blank.z0, blank.z1] };
+  if (!ms || !ms.shape || ms.shape === 'none') return null;
+  const H = +ms.h, z1 = +ms.z || 0; if (!(H > 0)) return null; let b = null;
+  if (ms.shape === 'box') { const x0 = Math.min(+ms.x0, +ms.x1), x1 = Math.max(+ms.x0, +ms.x1), y0 = Math.min(+ms.y0, +ms.y1), y1 = Math.max(+ms.y0, +ms.y1); if (!(x1 > x0 && y1 > y0)) return null; b = { type: 'box', c: [(x0 + x1) / 2, (y0 + y1) / 2], box: [x0, x1, y0, y1, z1 - H, z1] }; }
+  else { const R = +ms.d / 2, cx = +ms.cx || 0, cy = +ms.cy || 0; if (!(R > 0)) return null; b = { type: 'rev', c: [cx, cy], loops: [[[0, z1 - H, 0], [R, z1 - H, 0], [R, z1, 0], [0, z1, 0]]], box: [cx - R, cx + R, cy - R, cy + R, z1 - H, z1] }; }
+  if (+ms.hd > 0) b.hole = { x: ms.hx != null && ms.hx !== '' ? +ms.hx : b.c[0], y: ms.hy != null && ms.hy !== '' ? +ms.hy : b.c[1], r: +ms.hd / 2 };
+  return b;
+}
+// a pont legalább „d” mélyen van-e a kiinduló darabban
+export function inBase(b, p, d = 0) {
+  const [x0, x1, y0, y1, z0, z1] = b.box; if (p[2] < z0 + d || p[2] > z1 - d || p[0] < x0 + d || p[0] > x1 - d || p[1] < y0 + d || p[1] > y1 - d) return false;
+  if (b.hole && Math.hypot(p[0] - b.hole.x, p[1] - b.hole.y) < b.hole.r + d) return false;
+  if (b.type === 'box') return true;
+  const r = Math.hypot(p[0] - b.c[0], p[1] - b.c[1]), z = p[2]; let c = false, m = Infinity;
+  for (const P of b.loops) for (let i = 0, j = P.length - 1; i < P.length; j = i++) {
+    const a = P[j], q = P[i]; if ((q[1] > z) !== (a[1] > z) && r < (a[0] - q[0]) * (z - q[1]) / (a[1] - q[1]) + q[0]) c = !c;
+    if (d && !(a[0] < 1e-6 && q[0] < 1e-6)) { const dx = q[0] - a[0], dy = q[1] - a[1], t = Math.max(0, Math.min(1, ((r - a[0]) * dx + (z - a[1]) * dy) / (dx * dx + dy * dy || 1))); m = Math.min(m, Math.hypot(a[0] + dx * t - r, a[1] + dy * t - z)); }
+  }
+  return c && (!d || m >= d);
+}
+
+// ---- nyomok ----
+// csonkakúp: a (alsó középpont), d (tengely, a szerszám szára felé), h, r0, r1; i0, i1: a megmaradó mag sugara
+function stack(p, d, prof, L, R = 0) {
+  const out = [], one = (h0, r0, h1, r1) => {
+    if (h1 - h0 < 1e-6) return; if (!R) { if (r0 > 1e-6 || r1 > 1e-6) out.push({ a: add(p, d, h0), d, h: h1 - h0, r0, r1, i0: 0, i1: 0 }); return; }
+    // a kör közepén maradó mag ott szűnik meg, ahol a szerszám sugara eléri a pálya sugarát
+    if ((r0 - R) * (r1 - R) < -1e-9) { const hm = h0 + (h1 - h0) * (R - r0) / (r1 - r0); one(h0, r0, hm, R); one(hm, R, h1, r1); return; }
+    out.push({ a: add(p, d, h0), d, h: h1 - h0, r0: R + r0, r1: R + r1, i0: Math.max(0, R - r0), i1: Math.max(0, R - r1) });
+  };
+  for (let i = 0; i + 1 < prof.length; i++) one(prof[i][0], prof[i][1], prof[i + 1][0], prof[i + 1][1]);
+  const e = prof[prof.length - 1]; one(e[0], e[1], Math.max(L, e[0] + 0.1), e[1]); return out;
+}
+// hasáb: p–q egyenes marás r sugarú hengerrel, a tengely mentén h magasan
+function slab(p, q, d, r, h) {
+  const w = sub(q, p), n = cross(d, w), l = len(n); if (l < 1e-9) return null; const n1 = mul(n, 1 / l), n2 = (() => { const m = cross(n1, w), k = len(m); return mul(m, (dot(m, d) < 0 ? -1 : 1) / k); })(), n3 = (() => { const m = cross(d, n1), k = len(m); return mul(m, (dot(m, w) < 0 ? -1 : 1) / k); })();
+  const c1 = dot(n1, p), c2 = dot(n2, p), c3 = dot(n3, p); return { box: 1, n: [n1, n2, n3], lo: [c1 - r, c2, c3], hi: [c1 + r, c2 + h * dot(n2, d), c3 + dot(n3, w)] };
+}
+const inPrim = (s, p, g = 0) => {
+  if (s.box) return s.n.every((n, i) => { const v = dot(n, p); return v >= s.lo[i] - g && v <= s.hi[i] + g; });
+  const v = sub(p, s.a), z = dot(v, s.d); if (z < -g || z > s.h + g) return false; const r = Math.sqrt(Math.max(0, dot(v, v) - z * z)), u = Math.max(0, Math.min(1, z / s.h)); return r <= s.r0 + (s.r1 - s.r0) * u + g && r >= s.i0 + (s.i1 - s.i0) * u - (s.i0 || s.i1 ? g : 0);
+};
+
+/**
+ * res: interpretMill eredménye, starts: mondatok kezdőideje, base: millBase, toolOf(e) -> { dia, len, shape, param, tipDia } | null
+ * -> { base, items, missing: [{ tool, line }], hits: [{ e, seg, at }] }; items: { t0, t1, until, prims(u) }
+ */
+export function millRemoval(res, starts, base, toolOf) {
+  const items = [], missing = new Map(), hits = [], keys = new Map(), profs = new Map(), [bx0, bx1, by0, by1, bz0, bz1] = base.box, bc = [(bx0 + bx1) / 2, (by0 + by1) / 2, (bz0 + bz1) / 2], bR = Math.hypot(bx1 - bx0, by1 - by0, bz1 - bz0) / 2;
+  if (base.hole) items.push({ t0: -Infinity, t1: -Infinity, until: Infinity, raw: 1, prims: () => [{ a: [base.hole.x, base.hole.y, bz0 - 1], d: [0, 0, 1], h: bz1 - bz0 + 2, r0: base.hole.r, r1: base.hole.r, i0: 0, i1: 0 }] });
+  const axisAt = m => { const x = res.toolAxis(m).d, a = res.toPart(m), b = res.toPart({ ...m, x: m.x + x[0] * 100, y: m.y + x[1] * 100, z: m.z + x[2] * 100 }); return mul(sub(b, a), 0.01); };
+  const far = (p, q, r) => { const w = sub(q, p), t = Math.max(0, Math.min(1, dot(sub(bc, p), w) / (dot(w, w) || 1))); return len(sub(mix(p, q, t), bc)) > bR + r; };
+  const f = v => Math.round(v * 200) / 200, foot = (p, d) => add(p, d, -dot(p, d)).map(f).join(), dk = d => d.map(v => Math.round(v * 1e4)).join();
+  // ugyanott, legalább ilyen mélyen járt nyom elnyeli az előzőt (szakaszos fúrás, mélységi fogások)
+  // tömör (mag nélküli) kör nyomába eső rá- és elállás is fölösleges
+  const discs = [], within = (it, o) => it.pts && it.id === o.id && it.dk === o.dk && it.low >= o.low - 1e-6 && it.pts.every(p => { const w = sub(p, o.C); return len(add(w, o.d, -dot(w, o.d))) <= o.R + 1e-4; });
+  const push = (key, low, it) => { it.low = low; if (discs.some(o => within(it, o))) return; const o = keys.get(key); if (o && low >= o.low - 1e-6) return; if (o) o.it.until = it.t1; keys.set(key, { low, it }); items.push(it); };
+  let orb = null;
+  for (let ei = 0; ei < res.trace.length; ei++) {
+    const e = res.trace[ei]; if (!e.segs.length) continue; let tm = (starts ? starts[ei] : 0) + Math.max(0, (e.dur || 0) - e.segs.reduce((m, q) => m + (q.dur || 0), 0));
+    e.segs.forEach((s, si) => {
+      const t0 = tm, t1 = tm += s.dur || 0, cut = s.type === 'feed' || s.type === 'arc'; if (!cut && s.type !== 'rapid') { orb = null; return; }
+      const ti = toolOf(e); if (!ti || !(ti.dia > 0)) { if (cut && e.tool && !missing.has(e.tool)) missing.set(e.tool, e.prog === 0 ? e.line : (e.callLine ?? e.line)); orb = null; return; }
+      const pk = [ti.dia, ti.shape, ti.param, ti.tipDia, ti.len].join('|'); if (!profs.has(pk)) { const prof = toolProfile(ti); profs.set(pk, { prof, R: Math.max(...prof.map(q => q[1])), flat: prof.length === 1, id: profs.size }); }
+      const { prof, R, flat, id } = profs.get(pk), L = ti.len, pts = s.cf && s.cf.pp && s.cf.pp.length > 1 ? s.cf.pp : s.pp, tilt = Math.abs((s.from.a || 0) - (s.to.a || 0)) + Math.abs((s.from.b || 0) - (s.to.b || 0)) + Math.abs((s.from.c || 0) - (s.to.c || 0)) > 1e-4, d = axisAt(s.from), A = pts[0], B = pts[pts.length - 1];
+      if (!cut) {   // gyorsjárat: ütközés a még meglévő anyaggal
+        orb = null; if (hits.length > 40) return; const D = s.len || len(sub(B, A)), n = Math.max(1, Math.min(400, Math.ceil(D / 2))); if (!tilt && far(A, B, L + R)) return;
+        for (let k = 0; k <= n; k++) {
+          const u = k / n, m = tilt || pts.length > 2 ? res.segPoint(s, u) : null, p = m ? res.toPart(m, s.wcs, s.sub) : mix(A, B, u), x = tilt ? axisAt(m) : d; if (far(p, add(p, x, L), R)) continue;
+          const a1 = Math.abs(x[2]) < 0.9 ? [0, 0, 1] : [1, 0, 0], v1 = mul(cross(x, a1), 1 / len(cross(x, a1))), v2 = cross(x, v1);
+          for (const h of [0.02, L * 0.25, L * 0.6, L]) for (let g = 0; g < 9; g++) {
+            const rr = (h < 0.1 ? prof[0][1] : R) * 0.94, w = g < 8 ? g * Math.PI / 4 : 0, q = add(add(add(p, x, h), v1, g < 8 ? rr * Math.cos(w) : 0), v2, g < 8 ? rr * Math.sin(w) : 0); if (!inBase(base, q, 1)) continue;
+            if (!items.some(it => it.t1 <= t0 + 1e-9 && it.prims(1).some(z => inPrim(z, q, 0.6)))) { hits.push({ e, seg: si, at: q }); return; }
+          }
+        }
+        return;
+      }
+      if (tilt) { orb = null; const n = Math.min(60, Math.max(4, pts.length)), P = Array.from({ length: n + 1 }, (_, k) => { const m = res.segPoint(s, k / n); return [res.toPart(m, s.wcs, s.sub), axisAt(m)]; }); if (!P.every(q => far(q[0], add(q[0], q[1], L), R))) items.push({ t0, t1, until: Infinity, prims: u => P.filter((_, k) => k / n <= u + 1e-9).flatMap(q => stack(q[0], q[1], prof, L)) }); return; }
+      if (far(A, B, L + 2 * R + (s.arc ? 2 * s.arc.rad : 0))) { orb = null; return; }
+      const w = sub(B, A), ax = dot(w, d), side = len(add(w, d, -ax));
+      if (s.type === 'feed' && side < 1e-4) {   // a tengely mentén: fúrás, süllyesztés
+        orb = null; const low = Math.min(dot(A, d), dot(B, d)), down = ax < 0; if (!down) return;   // visszahúzásnál nincs új anyag
+        push(`a${id}|${dk(d)}|${foot(A, d)}`, low, { t0, t1, until: Infinity, hole: { p: B, d, r: R }, prims: u => stack(mix(A, B, u), d, prof, Math.max(L, -ax * u)) }); return;
+      }
+      if (flat && pts.length > 2 || flat && s.type === 'feed') {   // hengeres maró: egyenes szakaszonként hasáb és henger
+        const n = pts.length - 1; for (let k = 0; k < n; k++) { const p = pts[k], q = pts[k + 1], a = foot(p, d), b = foot(q, d), low = Math.max(dot(p, d), dot(q, d)), ta = t0 + (t1 - t0) * k / n, tb = t0 + (t1 - t0) * (k + 1) / n; push(`l${id}|${dk(d)}|${a < b ? a + b : b + a}`, low, { id, dk: dk(d), pts: [p, q], t0: ta, t1: tb, until: Infinity, prims: u => { const z = mix(p, q, u), v = slab(p, z, d, R, L), c = [...stack(p, d, prof, L), ...stack(z, d, prof, L)]; if (v) c.push(v); return c; } }); }
+      } else {   // fokos, alakos, gömbvégű maró: egymást átfedő helyzetek
+        const D = s.len || len(w), n = Math.max(2, Math.min(72, Math.ceil(D / Math.max(0.25, R * 0.12)))), at = u => { const v = u * (pts.length - 1), k = Math.min(pts.length - 2, Math.floor(v)); return mix(pts[k], pts[k + 1], v - k); };
+        push(`s${id}|${dk(d)}|${foot(A, d)}|${foot(at(0.5), d)}|${foot(B, d)}`, Math.max(dot(A, d), dot(B, d)), { id, dk: dk(d), pts, t0, t1, until: Infinity, prims: u => { const o = []; for (let k = 0; k <= n && k / n <= u + 1e-9; k++) o.push(...stack(at(k / n), d, prof, L)); return o; } });
+      }
+      // teljes kör (egyben vagy több ívből): a nyom a kör tengelye körüli forgástest
+      if (s.type === 'arc' && s.arc && s.arc.h === 'z') {
+        const C0 = res.toPart({ ...s.from, [s.arc.u]: s.arc.cu, [s.arc.v]: s.arc.cv }, s.wcs, s.sub), C = add(C0, d, dot(sub(A, C0), d)), Ro = len(sub(A, C)), low = Math.min(dot(A, d), dot(B, d)), at = add(C, d, low - dot(C, d));
+        const same = orb && orb.pk === pk && len(sub(add(orb.C, d, -dot(orb.C, d)), add(C, d, -dot(C, d)))) < 0.02 && Math.abs(orb.R - Ro) < 0.02 && orb.sw * s.arc.sweep > 0 && Math.abs(orb.end - dot(A, d)) < 0.02;
+        orb = same ? { ...orb, sw: orb.sw + s.arc.sweep, low: Math.min(orb.low, low), end: dot(B, d) } : { pk, C, R: Ro, sw: s.arc.sweep, low, end: dot(B, d), i: items.length };
+        if (Math.abs(orb.sw) > 2 * Math.PI - 0.03) {
+          const own = new Set(items.slice(Math.max(0, orb.i))), coreHas = p => inBase(base, p) && !items.some(it => !own.has(it) && it.t0 < t0 && !(it.pts && it.id === id && it.t1 > t0 - 1e-9) && (it.full ||= it.prims(1)).some(z => inPrim(z, p)));
+          let core = Ro > prof[0][1] ? Ro : 0; const a1 = Math.abs(d[2]) < 0.9 ? [0, 0, 1] : [1, 0, 0], v1 = mul(cross(d, a1), 1 / len(cross(d, a1))), v2 = cross(d, v1);
+          // ha a kör alatt már sehol nincs anyag, a közepe kiesik
+          if (Ro > prof[0][1]) { let hold = false; for (let k = 0; k < 24 && !hold; k++) { const g = k / 24 * 2 * Math.PI, q = add(add(add(at, d, -0.05), v1, Ro * Math.cos(g)), v2, Ro * Math.sin(g)); hold = inBase(base, q); } if (!hold) core = 0;
+            // ha a kör közepén már eddig sem volt anyag (letörés egy furat szélén), nincs mag
+            if (core) { let any = false; const top = Math.min(L, bR * 2.2); for (let h = 0.03; h < top && !any; h += Math.max(0.6, top / 24)) { let rh = prof[prof.length - 1][1]; for (let i = 0; i + 1 < prof.length; i++) if (h >= prof[i][0] && h < prof[i + 1][0]) { rh = prof[i][1] + (prof[i + 1][1] - prof[i][1]) * (h - prof[i][0]) / (prof[i + 1][0] - prof[i][0]); break; } const ci = Ro - rh - 0.02; if (ci <= 0) continue; for (let k = 0; k < 17 && !any; k++) { const g = k * Math.PI / 4, q = k < 16 ? ci * (k < 8 ? 1 : 0.5) : 0; any = coreHas(add(add(add(at, d, h), v1, q * Math.cos(g)), v2, q * Math.sin(g))); } } if (!any) core = 0; }
+          }
+          const lw = orb.low, big = core ? stack(at, d, prof, L, Ro) : stack(at, d, prof.map(q => [q[0], q[1] + Ro]), L);
+          for (let k = Math.max(0, orb.i); k < items.length; k++) if (items[k].t0 >= t0 - 1e9 && items[k].t1 <= t1 + 1e-9 && !items[k].orbit) items[k].until = Math.min(items[k].until, t1);
+          push(`o${id}|${dk(d)}|${foot(C, d)}|${f(Ro)}`, lw, { t0: t1, t1, until: Infinity, orbit: 1, hole: { p: at, d, r: Ro + R }, prims: () => big });
+          if (!core) { const D = { id, dk: dk(d), d, C, R: Ro, low: lw }; for (const it of items) if (!it.orbit && it.until > t1 && within(it, D)) it.until = t1; discs.push(D); }
+          orb = { ...orb, sw: 0, i: items.length };
+        }
+      } else orb = null;
+    });
+  }
+  return { base, items, missing: [...missing].map(([tool, line]) => ({ tool, line })), hits };
+}
+// az adott pillanatban érvényes nyomok; kész (nem változó) részeket egyszer számol
+export function primsAt(sim, T, max = 900) {
+  const out = []; for (const it of sim.items) { if (it.t0 > T || (it.until <= T && it.until < Infinity)) continue; const u = it.t1 <= T || it.t1 <= it.t0 ? 1 : (T - it.t0) / (it.t1 - it.t0), P = u >= 1 ? (it.full ||= it.prims(1)) : it.prims(u); for (const p of P) out.push(it.raw ? { ...p, raw: 1 } : p); }
+  return out.length > max ? { list: out.slice(0, max), cut: out.length - max } : { list: out, cut: 0 };
+}
+// anyag van-e a pontban a T pillanatban (próbákhoz, ütközéshez)
+export const solidAt = (sim, p, T = Infinity) => inBase(sim.base, p) && !primsAt(sim, T, Infinity).list.some(s => inPrim(s, p));

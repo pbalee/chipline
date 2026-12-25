@@ -172,7 +172,7 @@ export function openBlankEditor(app, side) {
 function pathOf(app, side) {
   const tl = app.timeline, out = []; if (!tl) return out;
   for (const s of Object.keys(tl.ch)) for (const e of tl.ch[s].res.trace) for (const g of e.segs) {
-    if (g.type !== 'feed' && g.type !== 'arc') continue; const P = [];
+    if (g.type !== 'feed' && g.type !== 'arc') continue; const P = []; if (g.pp) { out.push(g.pp.map(p => [Math.hypot(p[0], p[1]), p[2]])); continue; }   // marón: sugár és Z a darab tengelyéhez képest
     if (g.type === 'arc') { const n = Math.max(2, Math.ceil(Math.abs(g.sweep) / 0.12)); for (let i = 0; i <= n; i++) { const a = g.a0 + g.sweep * i / n; P.push([g.c.r + g.rad * Math.cos(a), g.c.z + g.rad * Math.sin(a)]); } } else P.push([g.from.r, g.from.z], [g.to.r, g.to.z]);
     out.push(P);
   }
