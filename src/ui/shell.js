@@ -113,12 +113,12 @@ export class Shell {
     this.updateMode(); this.updateSpeed();
   }
   draggable(P) {
-    const head = P.querySelector('.mp-head');
+    const head = P.querySelector('.mp-head'); head.classList.add('dragh');
     head.addEventListener('pointerdown', e => {
       if (e.target.closest('button') || this.phone) return;
       const r = P.getBoundingClientRect(), ox = e.clientX - r.left, oy = e.clientY - r.top;
       head.setPointerCapture(e.pointerId);
-      const mv = ev => { P.style.left = Math.max(0, Math.min(innerWidth - 80, ev.clientX - ox)) + 'px'; P.style.top = Math.max(0, Math.min(innerHeight - 40, ev.clientY - oy)) + 'px'; P.style.right = 'auto'; };
+      const mv = ev => { P.style.left = Math.max(0, Math.min(innerWidth - 80, ev.clientX - ox)) + 'px'; P.style.top = Math.max(0, Math.min(innerHeight - 40, ev.clientY - oy)) + 'px'; P.style.right = 'auto'; if (P.classList.contains('side-panel')) { P.style.bottom = 'auto'; P.style.height = r.height + 'px'; } };
       const up = () => { head.removeEventListener('pointermove', mv); head.removeEventListener('pointerup', up); };
       head.addEventListener('pointermove', mv); head.addEventListener('pointerup', up);
     });
@@ -222,13 +222,13 @@ export class Shell {
       P.append(b);
     }
     document.body.append(P); this.pop = P;
-    const z = parseFloat(document.documentElement.style.zoom) || 1, W = innerWidth / z, H = innerHeight / z, w = P.offsetWidth, h = P.offsetHeight;
+    const bs = getComputedStyle(document.body), T0 = (parseFloat(bs.paddingTop) || 0) + 8, z = parseFloat(document.documentElement.style.zoom) || 1, W = innerWidth / z, H = innerHeight / z - (this.phone ? parseFloat(bs.paddingBottom) || 0 : 0), w = P.offsetWidth, h = P.offsetHeight;
     let x, y;
     if (at instanceof Element) {
       this.popBtn = at; at.setAttribute('aria-expanded', 'true'); const r = at.getBoundingClientRect();
       x = r.left / z; y = o.up || r.bottom / z + h > H - 8 && r.top / z > h ? r.top / z - h - 6 : r.bottom / z + 6;
     } else { x = at.x / z; y = at.y / z; if (y + h > H - 8) y = Math.max(8, y - h); }
-    P.style.left = Math.max(8, Math.min(x, W - w - 8)) + 'px'; P.style.top = Math.max(8, Math.min(y, H - h - 8)) + 'px';
+    P.style.left = Math.max(8, Math.min(x, W - w - 8)) + 'px'; P.style.top = Math.max(T0, Math.min(y, H - h - 8)) + 'px';
     P.addEventListener('keydown', e => {
       const bs = [...P.querySelectorAll('button')], i = bs.indexOf(document.activeElement);
       if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); bs[(i + (e.key === 'ArrowDown' ? 1 : -1) + bs.length) % bs.length].focus(); }
@@ -651,6 +651,7 @@ export class Shell {
         <label class="cr-l">A kód színezése<select data-lm>${[['', 'A színvilág szerint'], ['motion', 'Teljes sor a mozgás színével'], ['token', 'Kódonként külön']].map(([k, t]) => `<option value="${k}" ${(S.lineMode || '') === k ? 'selected' : ''}>${t}</option>`).join('')}</select></label>
         </div><div class="mp-foot"><button type="button" class="btn pri" data-save>Mentés saját színvilágként</button>${n ? '<button type="button" class="btn" data-reset>Saját színek törlése</button>' : ''}${(S.userThemes || {})[S.theme] ? '<button type="button" class="btn" data-del>Ez a színvilág törlése</button>' : ''}</div>`;
       P.dataset.ready = '1'; P.querySelector('.sp-body').scrollTop = top;
+      this.draggable(P);
       P.querySelector('[data-close]').onclick = () => { P.classList.add('hidden'); delete P.dataset.ready; };
       P.querySelectorAll('[data-st]').forEach(b => b.onclick = () => { this.setStyle(b.dataset.st, document.documentElement.style.colorScheme === 'light'); draw(); });
       P.querySelectorAll('[data-sl]').forEach(b => b.onclick = () => { this.setTheme(STYLES.find(x => x[0] === (S.uiStyle || 'chipline'))[b.dataset.sl ? 3 : 2]); draw(); });
