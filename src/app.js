@@ -37,7 +37,7 @@ const SIDE_HU = { L: 'Bal', R: 'Jobb' };
 // program címke: szám → O0012, név → <O77>
 const progLabel = n => (typeof n === 'string' ? `<${n}>` : 'O' + String(n).padStart(4, '0'));
 const refKeyOf = r => (r && (r.path || r.uri || (r.tree && r.tree + '|' + r.path))) || null;
-const VERSION = '0.16.1';
+const VERSION = '0.17.0';
 
 class App {
   constructor() {
@@ -286,11 +286,26 @@ class App {
   isSingle() { const m = this.machine(); return !!m && this.modeOf(m) === 'lathe' && m.sides !== 'dual' && m.turrets !== 2; }
   sideLbl(s) { return this.isMill() || this.isSingle() ? 'Program' : SIDE_HU[s]; }
   isMT() { const m = this.machine(); return m.type === 'mill' && m.kinType === 'millturn'; }
+  // sima (egy revolveres) eszterga: ez az alap; ha nincs a gépek között, létrejön
+  plainLathe() {
+    const S = this.settings, one = S.machines.filter(isPlainLathe), last = one.find(x => x.id === (S.lastMachine || {}).lathe);
+    let m = last || one.find(x => x.orient === 'h') || one[0]; if (!m) { m = newPlainLathe(S.machines); S.machines.unshift(m); }
+    return m;
+  }
+  // melyik esztergára való az oldal programja: ahonnan jött; szinkronkóddal két revolveresre; egyébként a sima esztergára
+  latheFor(side) {
+    const S = this.settings, d = this.docs[side], L = S.machines.filter(x => this.modeOf(x) === 'lathe'), by = id => L.find(x => x.id === id), last = by((S.lastMachine || {}).lathe);
+    if (!d || (!d.loaded && !d.dirty)) return last || this.plainLathe();
+    if (by(d.cameFrom)) return by(d.cameFrom);
+    const codes = [...this.docText(d).replace(/\([^)]*\)?/g, ' ').matchAll(/M(\d{3})(?!\d)/gi)].map(q => +q[1]);
+    const dual = [last, ...L].find(m => m && m.sides === 'dual' && (d.homeSide === 'R' || codes.some(c => c >= (m.syncMin ?? 500) && c <= (m.syncMax ?? 599))));
+    return dual || this.plainLathe();
+  }
   setMachineMode(mode, side) {
     const cur = this.machine();
     if (this.modeOf(cur) === mode) return;
     const S = this.settings, last = S.lastMachine || {};
-    let next = S.machines.find(x => x.id === last[mode] && this.modeOf(x) === mode) || S.machines.find(x => this.modeOf(x) === mode);
+    let next = mode === 'lathe' ? this.latheFor(side || this.focusSide()) : S.machines.find(x => x.id === last[mode] && this.modeOf(x) === mode) || S.machines.find(x => this.modeOf(x) === mode);
     if (!next) { next = mode === 'mt' ? defaultMillTurnMachine('Esztergamaró') : mode === 'mill' ? defaultMillMachine('Marógép') : defaultMachine('Eszterga'); S.machines.push(next); }
     return this.useMachine(next.id, side);
   }
@@ -308,7 +323,7 @@ class App {
     return cross;
   }
   fillMachineSel() {
-    document.body.dataset.mtype = this.isMill() ? 'mill' : 'lathe';
+    document.body.dataset.mtype = this.isMill() ? 'mill' : 'lathe'; document.body.classList.toggle('is-mt', this.isMT());
     this.shell.updateMachine(); this.fillViewLbl();
   }
   fillViewLbl() { this.shell.updateCube(); }
@@ -724,12 +739,13 @@ class App {
   // Rossz üzemmódban megnyitott program: ha a tartalma egyértelműen marós (eszterga módban) vagy esztergás (marás módban), felajánlja az átvitelt
   async offerModeSwitch(side, text, ref) {
     if (!ref || ref.type === 'sample' || this._noModeOffer) return;
-    const cur = this.modeOf(this.machine()); if (cur === 'mt') return;
-    const g = guessProgMode(text); if (!g || g.mode === cur) return;
-    const to = g.mode === 'mill' ? 'Marás' : 'Eszterga';
+    const cur = this.modeOf(this.machine()), g = guessProgMode(text); if (!g || g.mode === cur) return;
+    // esztergamarón csak akkor kérdez, ha tisztán esztergálás: nincs B, C vagy Y tengely, polár, hajtott szerszám
+    if (cur === 'mt' && (g.mode !== 'lathe' || !isPureTurning(text, this.machine()))) return;
+    const to = g.mode === 'mill' ? 'Marás' : this.latheFor(side).name;
     const v = await new Promise(res => this.dialog({
       title: 'Másik üzemmód programja?',
-      body: `<p>A(z) <b>${esc(this.docs[side].name || 'program')}</b> ${g.mode === 'mill' ? 'marógépes' : 'esztergaprogramnak'} ${g.mode === 'mill' ? 'programnak ' : ''}tűnik (${esc(g.why)}), de most <b>${cur === 'mill' ? 'Marás' : 'Eszterga'}</b> üzemmód van.</p><p>Átvigyem <b>${to}</b> üzemmódba? (Később is: ☰ → Program átvitele másik üzemmódba.)</p>`,
+      body: `<p>A(z) <b>${esc(this.docs[side].name || 'program')}</b> ${g.mode === 'mill' ? 'marógépes programnak' : 'esztergaprogramnak'} tűnik (${esc(g.why)}), de most a(z) <b>${esc(this.machine().name)}</b> gép van kiválasztva.</p><p>Átvigyem ide: <b>${esc(to)}</b>? (Később is bármikor átviheted: elég másik gépet választani.)</p>`,
       buttons: [['Marad itt', 'stay'], [`Átvitel: ${to}`, 'move', true]],
       onClose: (val) => res(val),
     }));
@@ -803,7 +819,7 @@ class App {
         onClose: (v, f) => res(v === 'ok' ? { nm: f.elements.nm.value.trim(), cm: f.elements.cm.value.trim(), kind: f.elements.kind.value, mach: f.elements.mach.value, side: f.elements.side.value } : null) });
       const E = d.querySelector('form').elements, mach = () => S.machines.find(x => x.id === E.mach.value);
       const sides = () => d.querySelector('.np-side').classList.toggle('hidden', this.activeSides(mach()).length < 2);
-      const fill = () => { const L = of(E.mode.value), last = (S.lastMachine || {})[E.mode.value], on = L.find(x => x.id === now.id) || L.find(x => x.id === last) || L[0]; E.mach.innerHTML = L.map(x => `<option value="${esc(x.id)}" ${x === on ? 'selected' : ''}>${esc(x.name)}</option>`).join(''); sides(); };
+      const fill = () => { const L = of(E.mode.value), last = (S.lastMachine || {})[E.mode.value], on = L.find(x => x.id === now.id) || (E.mode.value === 'lathe' && L.find(isPlainLathe)) || L.find(x => x.id === last) || L[0]; E.mach.innerHTML = L.map(x => `<option value="${esc(x.id)}" ${x === on ? 'selected' : ''}>${esc(x.name)}</option>`).join(''); sides(); };
       d.querySelectorAll('input[name=mode]').forEach(b => b.onchange = fill); E.mach.onchange = sides; fill();
       setTimeout(() => { const i = d.querySelector('input[name=nm]'); i.focus(); i.select(); }, 50);
     });
@@ -2281,6 +2297,19 @@ function toHex(c) {
 // revolverek + nézet választó: sima (vízszintes) eszterga vagy két revolveres (függőleges) gép
 // térbeli billentés: [függőleges, vízszintes tengely körül], a vízszintes (Z jobbra, X fel) képhez képest
 export const LATHE_TILT = { top: [0, -90], bottom: [0, 90], face: [-90, 0], chuck: [90, 0], back: [180, 0], iso: [-38, -26] };
+// sima eszterga: egy revolver, nem egy két revolveres gép egyik oldala
+const isPlainLathe = m => m.type !== 'mill' && m.sides !== 'dual' && m.turrets !== 2;
+function newPlainLathe(list) {
+  const base = 'Vízszintes eszterga', used = n => list.some(x => x.id === n || x.name === n); let n = base, k = 2; while (used(n)) n = `${base} ${k++}`;
+  return defaultMachine(n, 'L', 'h');
+}
+// csak esztergálás van benne (esztergamarón nyitott programnál)
+function isPureTurning(text, m) {
+  const t = String(text).replace(/\([^)]*\)?/g, ' ').toUpperCase(), on = String((m.mt && m.mt.millOn) || '').split(/[\s,;]+/).filter(Boolean).map(Number);
+  if (/(^|[^A-Z#])[BCY]\s*-?[\d.#[]/m.test(t) || /G(12\.1|112|7\.1|107|68\.2|53\.5)(?!\d)/.test(t)) return false;
+  return ![...t.matchAll(/M(\d+)/g)].some(q => on.includes(+q[1]));
+}
+
 function mergeSettings(def, s) {
   const out = { ...def, ...s };
   out.view = { ...def.view, ...(s.view || {}) };
@@ -2308,6 +2337,8 @@ function mergeSettings(def, s) {
   }
   // régebbi beállításfájl: a vízszintes (egyrevolveres) eszterga a lista elejére; a kiválasztott gép nem változik
   if (!s.hLatheAdded) { const h = def.machines.find(m => m.type === 'lathe' && m.orient === 'h'); if (h && !out.machines.some(x => x.id === h.id)) out.machines.unshift(h); out.hLatheAdded = true; }
+  // sima eszterga mindig legyen: ha közben átalakult két revolveressé vagy törlődött, egyszer visszakerül a lista elejére
+  if (!s.plainLathe) { if (!out.machines.some(isPlainLathe)) out.machines.unshift(newPlainLathe(out.machines)); out.plainLathe = true; }
   // régebbi beállításfájl: a függőleges esztergamaró hozzáadása egyszer
   if (!s.mtvAdded) { for (const m of def.machines) if (m.kinType === 'millturn' && m.mt.orient === 'v' && !out.machines.some(x => x.id === m.id)) out.machines.push(m); out.mtvAdded = true; }
   // régebbi beállításfájl: az esztergamaró hozzáadása egyszer

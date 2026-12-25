@@ -671,3 +671,14 @@ M30
   const m = interpret('T0202\nG97S500M3\nG0X50.Z2.\nG1Z-5.F0.1\nM30', { ref: { x: 200, z: 100 } }); assert.deepEqual(finishContour([{ side: 'L', trace: m.trace }], () => null).missing, ['T0202']);
   console.log('OK – kész kontúr a lapka szerint');
 }
+
+// esztergamarón a G71 zsebes kontúrnál ugyanaz, mint esztergán: gyorsjárat nem megy át a kontúron
+{
+  const P = 'G18 G21 G90 G95\nG54 T0404\nG50 S1200\nG96 S150 M3\nG0 X92. Z3.\nG71 U1.5 R0.5\nG71 P100 Q200 U0.4 W0.1 F0.2\nN100 G0 X60. Z3.\nG1 Z-10.\nX80. Z-20.\nZ-28.\nX62. Z-36.\nZ-44.\nX80. Z-52.\nZ-60.\nX66. Z-68.\nN200 G1 Z-80.\nG0 X100.\nM30';
+  const h = z => { const K = [[30, 3], [30, -10], [40, -20], [40, -28], [31, -36], [31, -44], [40, -52], [40, -60], [33, -68], [33, -80]]; for (let i = 1; i < K.length; i++) if (z <= K[i - 1][1] && z >= K[i][1]) { const [a, b] = [K[i - 1], K[i]]; return a[0] + (b[0] - a[0]) * (z - a[1]) / (b[1] - a[1]); } return -Infinity; };
+  const mv = interpretMill(P, { kinType: 'millturn' }).trace.filter(e => /nagyol/.test(e.note || '')).flatMap(e => e.segs), la = interpret(P, { ref: { x: 200, z: 200 } }).trace.filter(e => /nagyol/.test(e.note || '')).flatMap(e => e.segs);
+  assert.ok(mv.length > 20);
+  for (const [S, at] of [[mv, (s, t) => [s.pw[0][0] + (s.pw.at(-1)[0] - s.pw[0][0]) * t, s.pw[0][2] + (s.pw.at(-1)[2] - s.pw[0][2]) * t]], [la, (s, t) => [s.from.r + (s.to.r - s.from.r) * t, s.from.z + (s.to.z - s.from.z) * t]]])
+    for (const s of S) if (s.type === 'rapid') for (let t = 0; t <= 1; t += 0.02) { const [r, z] = at(s, t); if (r < 45.9 && z < 2.9) assert.ok(r > h(z) - 1e-6, `gyorsjárat a kontúrban: ${r} ${z}`); }
+  console.log('OK esztergamaró G71 zsebekkel');
+}

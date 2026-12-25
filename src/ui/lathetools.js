@@ -5,15 +5,21 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': 
 const T2 = n => 'T' + String(n).padStart(2, '0');
 const sizeName = { R: 'Átmérő', G: 'Szélesség', F: 'Átmérő' };
 
+// esztergamarón a T szám egyben a szerszám száma (nincs benne a korrekció)
+export const turnToolNum = (app, t) => (app.isMT() ? parseInt(String(t || '').slice(1), 10) || null : toolNum(t));
+// esztergamarón: a mondat esztergálás (nem hajtott szerszám)
+export const isTurning = e => !!e.tool && !e.millMode && e.segs.some(q => (q.type === 'feed' || q.type === 'arc') && !q.mm);
+
 export class LatheTools {
   constructor(app) { this.app = app; this.sel = null; }
+  sides() { const A = this.app, tl = A.timeline; return A.isMT() ? (tl && Object.keys(tl.ch).length ? Object.keys(tl.ch) : ['L']) : A.activeSides(); }
   store(side) { const m = this.app.machine(); m.latheTools ||= {}; return (m.latheTools[side] ||= {}); }
   // a programban használt és a már megadott szerszámok, oldalanként
   list() {
     const A = this.app, tl = A.timeline, out = [];
-    for (const s of A.activeSides()) {
+    for (const s of this.sides()) {
       const seen = new Map(), ch = tl && tl.ch[s];
-      if (ch) for (const e of ch.res.trace) { const n = toolNum(e.tool); if (n && !seen.has(n)) seen.set(n, ''); if (n && !seen.get(n) && e.toolName) seen.set(n, e.toolName.replace(/^T\d+\s*/i, '')); }
+      if (ch) for (const e of ch.res.trace) { if (A.isMT() && !isTurning(e)) continue; const n = turnToolNum(A, e.tool); if (n && !seen.has(n)) seen.set(n, ''); if (n && !seen.get(n) && e.toolName) seen.set(n, e.toolName.replace(/^T\d+\s*/i, '')); }
       for (const n of Object.keys(this.store(s))) if (!seen.has(+n)) seen.set(+n, '');
       [...seen].sort((a, b) => a[0] - b[0]).forEach(([n, name]) => out.push({ s, n, name }));
     }
@@ -21,27 +27,27 @@ export class LatheTools {
   }
   // rajz: a kép iránya ugyanaz, mint a gép alapnézete
   svg(def, side, px) {
-    const q = toolShape(def), v = this.app.homeView ? this.app.homeView() === 'v' : this.app.latheNamed() !== 'h';
-    const map = v ? ([r, z]) => [side === 'L' ? -r : r, -z] : ([r, z]) => [z, -r];
+    const q = toolShape(def), v = this.app.isMT() ? !!(this.app.machine().mt && this.app.machine().mt.orient === 'v') : this.app.homeView ? this.app.homeView() === 'v' : this.app.latheNamed() !== 'h';
+    const map = v ? ([r, z]) => [side === 'L' && !this.app.isMT() ? -r : r, -z] : ([r, z]) => [z, -r];
     if (!q) return `<svg viewBox="-20 -34 40 40" width="${px}" height="${px}" aria-hidden="true"><path d="M0 0L-7-16H7Z" class="lt-i"/><path d="M-7-32H7V-16H-7Z" class="lt-s"/></svg>`;
     const I = q.insert.map(map), xs = I.map(p => p[0]).concat(0), ys = I.map(p => p[1]).concat(0), w = Math.max(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys)) * 1.9;
     const cx = (Math.max(...xs) + Math.min(...xs)) / 2, cy = (Math.max(...ys) + Math.min(...ys)) / 2, P = a => a.map(p => p.map(n => n.toFixed(3)).join(' ')).join('L'), k = w / px;
     return `<svg viewBox="${cx - w / 2} ${cy - w / 2} ${w} ${w}" width="${px}" height="${px}" aria-hidden="true">${q.shank ? `<path d="M${P(q.shank.map(map))}Z" class="lt-s"/>` : ''}<path d="M${P(I)}Z" class="lt-i"/>${px > 60 ? `<path d="M${-9 * k} 0H${9 * k}M0 ${-9 * k}V${9 * k}" class="lt-c" stroke-width="${1.6 * k}"/>` : ''}</svg>`;
   }
   render(root, force) {
-    this.root = root; const L = this.list(), two = this.app.activeSides().length > 1;
+    this.root = root; const L = this.list(), two = this.sides().length > 1, SD = this.app.isMT() ? { L: 'Felső ', R: 'Alsó ' } : { L: 'Bal ', R: 'Jobb ' };
     const sig = JSON.stringify([this.app.machine().id, L]);
     if (!force && sig === this.sig && root.firstChild) return;   // lejátszás, újraszámolás közben a mezők a helyükön maradnak
     if (!force && root.contains(document.activeElement) && /INPUT|SELECT/.test(document.activeElement.tagName) && this.sel && L.some(q => q.s === this.sel.s && q.n === this.sel.n)) return;
     this.sig = sig;
-    if (!L.length) { root.innerHTML = '<p>Nyiss meg egy programot, és itt megadhatod a benne lévő szerszámok alakját.</p>'; return; }
+    if (!L.length) { root.innerHTML = this.app.isMT() && this.app.timeline ? '<p>Ebben a programban nincs esztergálás.</p>' : '<p>Nyiss meg egy programot, és itt megadhatod a benne lévő szerszámok alakját.</p>'; return; }
     if (!this.sel || !L.some(q => q.s === this.sel.s && q.n === this.sel.n)) this.sel = { s: L[0].s, n: L[0].n };
     const { s, n } = this.sel, cur = L.find(q => q.s === s && q.n === n), def = this.store(s)[n] || {}, f = fullTool(def), sg = !def.shape && suggestTool(cur.name);
     const poses = Object.entries(POSES).filter(([k]) => k !== 'hn' || ['V35', 'D55', 'T60', 'R', 'G'].includes(def.shape));
     const fld = (k, name, ph, unit) => `<label><span>${name}</span><span class="lt-f"><input type="text" inputmode="decimal" enterkeyhint="go" data-k="${k}" value="${esc(def[k] ?? '')}" placeholder="${ph}"><small>${unit}</small></span></label>`;
     const quad = f && POSES[f.pose].sr && POSES[f.pose].sz;
     root.innerHTML = `<div class="lt">
-      <div class="lt-list">${L.map(q => `<button type="button" data-s="${q.s}" data-n="${q.n}" class="${q.s === s && q.n === n ? 'on' : ''}" aria-pressed="${q.s === s && q.n === n}">${this.svg(this.store(q.s)[q.n], q.s, 34)}<span><b>${two ? (q.s === 'L' ? 'Bal ' : 'Jobb ') : ''}${T2(q.n)}</b><small>${esc(q.name) || '&nbsp;'}</small></span></button>`).join('')}</div>
+      <div class="lt-list">${L.map(q => `<button type="button" data-s="${q.s}" data-n="${q.n}" class="${q.s === s && q.n === n ? 'on' : ''}" aria-pressed="${q.s === s && q.n === n}">${this.svg(this.store(q.s)[q.n], q.s, 34)}<span><b>${two ? SD[q.s] : ''}${T2(q.n)}</b><small>${esc(q.name) || '&nbsp;'}</small></span></button>`).join('')}</div>
       <div class="lt-pre">${this.svg(def, s, 150)}<small>a kereszt a programozott pont</small></div>
       <div class="lt-form">
         ${sg ? `<div class="lt-sg"><span>A megjegyzés alapján: <b>${esc(SHAPES[sg.shape].name)}${sg.shape === 'R' || sg.shape === 'F' ? `, Ø${sg.size ?? SHAPES[sg.shape].size}` : sg.shape === 'G' ? `, ${sg.size ?? 3} mm` : ''}${sg.re != null ? `, R${sg.re}` : ''}${sg.k ? `, ${sg.k}°-ban döntve` : ''}</b></span><button type="button" class="btn" data-sg>Elfogadom</button></div>` : ''}

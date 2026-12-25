@@ -1,5 +1,6 @@
 // Excel-szerű makró táblázat (és marógépnél szerszámtábla)
 import { macroInfo, varGroup, GROUP_NAMES } from '../cnc/macroinfo.js';
+import { isTurning } from './lathetools.js';
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const SIDE_HU = { L: 'Bal', R: 'Jobb' };
@@ -245,7 +246,9 @@ export class MacroGrid {
     const body = this.root.querySelector('#mgBody');
     const used = new Set();
     const res = this.app.docs.L.res;
-    if (res) for (const e of res.trace) { if (e.tool) used.add(parseInt(e.tool.slice(1), 10)); if (e.dn > 0 && e.segs.some(s => s.cc === 41 || s.cc === 42)) used.add(e.dn); }   // a G41/G42 D száma is egy sor
+    const mt = this.app.isMT(), turned = new Set();   // esztergamarón az esztergakések a saját táblájukban vannak
+    if (res) for (const e of res.trace) { if (mt && isTurning(e)) turned.add(parseInt(e.tool.slice(1), 10)); if (e.tool && (!mt || e.millMode)) used.add(parseInt(e.tool.slice(1), 10)); if (e.dn > 0 && e.segs.some(s => s.cc === 41 || s.cc === 42)) used.add(e.dn); }   // a G41/G42 D száma is egy sor
+    if (mt) m.tools = m.tools.filter(x => used.has(+x.t) || !turned.has(+x.t) || x.own || x.name || x.len || x.dia || x.param || x.vis || x.drad);
     for (const t of used) if (!m.tools.some(x => +x.t === t)) m.tools.push({ t, name: '', len: '', dia: '' });
     m.tools.sort((a, b) => a.t - b.t);
     const SH = [['flat','Lapos'],['ball','Gömb'],['corner','Sarok R'],['drill','Fúró csúcs'],['chamfer','Letörő']];
@@ -279,7 +282,7 @@ export class MacroGrid {
     body.querySelectorAll('[data-del]').forEach(b => b.onclick = () => { m.tools.splice(+b.dataset.del, 1); this.changed(); this.render(true); });
     body.querySelector('#mgAddT').onclick = () => {
       const t = parseInt(body.querySelector('#mgNewT').value, 10); if (!(t > 0) || m.tools.some(x => +x.t === t)) return;
-      m.tools.push({ t, name: '', len: '', dia: '' }); this.changed(); this.render(true);
+      m.tools.push({ t, name: '', len: '', dia: '', own: 1 }); this.changed(); this.render(true);
     };
   }
 
