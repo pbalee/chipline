@@ -69,7 +69,7 @@ export function openBlankEditor(app, side) {
     if (!S.draw) for (const m of [0, 1]) { ctx.strokeStyle = m ? c.simText : c.simRaw || '#c08a5a'; ctx.beginPath(); for (const P of pl) P.forEach((p, i) => { if ((p[2] ? 1 : 0) !== m) return; const q = P[(i + 1) % P.length], x = px(2 * p[0], p[1]), y = px(2 * q[0], q[1]); ctx.moveTo(x[0], x[1]); ctx.lineTo(y[0], y[1]); }); ctx.stroke(); }
     else { ctx.strokeStyle = c.simRaw || '#c08a5a'; ctx.beginPath(); line(L().map(p => [p.d / 2, p.z])); if (S.cur) { const q = px(S.cur.d, S.cur.z); if (L().length) ctx.lineTo(q[0], q[1]); } ctx.stroke(); }
     // a program pályája az alak fölött, hogy látszódjon, hol jár benne; két revolvernél mindkettő ugyanazon az oldalon, külön színnel
-    ctx.globalAlpha = .95; ctx.lineWidth = 1.3; for (const sd of sides) { ctx.strokeStyle = sd === 'R' ? c.arc : c.feed; ctx.beginPath(); for (const l of path) if (l.s === sd) l.p.forEach((p, i) => { const q = px(2 * p[0], p[1]); if (i) ctx.lineTo(q[0], q[1]); else ctx.moveTo(q[0], q[1]); }); ctx.stroke(); }
+    ctx.globalAlpha = .95; ctx.lineWidth = 1.3; for (const sd of sides) { ctx.strokeStyle = sd === 'R' ? (c.arc !== c.feed ? c.arc : c.sync) : c.feed; ctx.beginPath(); for (const l of path) if (l.s === sd) l.p.forEach((p, i) => { const q = px(2 * p[0], p[1]); if (i) ctx.lineTo(q[0], q[1]); else ctx.moveTo(q[0], q[1]); }); ctx.stroke(); }
     ctx.globalAlpha = 1;
     // a megadott pontok
     const few = S.b.loops.reduce((n, l) => n + l.length, 0) < 160;
@@ -171,7 +171,7 @@ export function openBlankEditor(app, side) {
   };
   dlg.querySelectorAll('button[data-a]').forEach(b => { b.onclick = () => act(b.dataset.a); }); $('select[data-a=step]').onchange = e => { S.step = +e.target.value; };
   let first = true; const ro = new ResizeObserver(() => { const q = cv.parentElement, w = q.clientWidth, h = q.clientHeight; if (!w || !h) return; const dpr = devicePixelRatio || 1; if (!first) { S.ox += (w - W) / 2; S.oy += (h - H) / 2; } W = w; H = h; cv.width = w * dpr; cv.height = h * dpr; if (first) { first = false; fit(); } else draw(); }); ro.observe(cv.parentElement);
-  if (sides.length > 1) { const c = C(); $('.be-leg').innerHTML = `<span style="color:${c.feed}">Bal revolver pályája</span><span style="color:${c.arc}">Jobb revolver pályája</span>`; }
+  if (sides.length > 1) { const c = C(); $('.be-leg').innerHTML = `<span style="color:${c.feed}">Bal revolver pályája</span><span style="color:${c.arc !== c.feed ? c.arc : c.sync}">Jobb revolver pályája</span>`; }
   table(); info(); return dlg;
 }
 // a gép állása: függőleges esztergánál állva rajzol
