@@ -178,6 +178,12 @@ export class ContourPanel {
     P.innerHTML = !out ? '' : (out.warnings.length ? `<div class="cof-warn">${out.warnings.map(w => '⚠ ' + esc(w)).join('<br>')}</div>` : '') +
       (ch.length ? `<div class="cof-list${out.copy ? ' add' : ''}">${ch.slice(0, 80).map(c => `<div><span class="ln">${c.line == null ? '+' : c.line + 1}</span><span class="o">${esc(c.old.trim())}</span><span class="n">${esc(c.new.trim())}</span></div>`).join('')}${ch.length > 80 ? `<div>… és még ${ch.length - 80} sor</div>` : ''}</div>` : '<p class="note">Add meg az eltolást – itt látod, melyik sor hogyan változik.</p>');
     $('#cofApply').disabled = !ch.length; $('#cofApply').textContent = this.st.copy ? 'Másolatok beillesztése' : 'Alkalmaz a programon';
+    const od = $('#cofOrder');
+    if (od) {   // a megmunkálás sorrendje az eltolásokkal
+      const d = this.delta(), n = this.st.n, one = k => this.axes.filter(a => d[a]).map(a => a + (d[a] > 0 ? '+' : '') + Math.round(d[a] * k * 1000) / 1000).join(' ');
+      const ks = Array.from({ length: n }, (_, i) => (this.st.before ? n - i : i + 1)), cut = ks.length > 5 ? [...ks.slice(0, 3).map(one), '…', one(ks[n - 1])] : ks.map(one);
+      od.textContent = !Object.keys(d).length ? (this.st.before ? 'Simítóból nagyolás: a legjobban eltolt fogással kezd, a végén jön az eredeti.' : '') : 'Sorrend: ' + (this.st.before ? [...cut, 'eredeti'] : ['eredeti', ...cut]).join(' → ');
+    }
     const sf = $('#cofBody [data-safe]'), co = sf && this.copyOpts(); if (co) sf.placeholder = String(co.auto);
   }
   render() {
@@ -199,7 +205,8 @@ export class ContourPanel {
       <hr>${this.axes.map(axRow).join('')}
       <button type="button" class="cof-copy" id="cofCopy" role="checkbox" aria-checked="${!!st.copy}"><i></i><span><b>Másolás</b>, az eredeti is megmarad</span></button>
       ${st.copy ? `<div class="cof-row"><span class="cof-l">Darab</span><span class="cof-num"><button type="button" data-n="-1" aria-label="Kevesebb másolat">−</button><input type="text" inputmode="numeric" data-cnt value="${st.n}" aria-label="Másolatok száma"><button type="button" data-n="1" aria-label="Több másolat">+</button></span><small>mindegyik ennyivel arrébb az előzőnél</small></div>
-      <div class="cof-row"><span class="cof-l">Helye</span><button type="button" data-bef="" class="${st.before ? '' : 'on'}">Az eredeti után</button><button type="button" data-bef="1" class="${st.before ? 'on' : ''}">Az eredeti elé</button></div>
+      <div class="cof-row"><span class="cof-l">Helye</span><button type="button" data-bef="" class="${st.before ? '' : 'on'}">Az eredeti után</button><button type="button" data-bef="1" class="${st.before ? 'on' : ''}">Elé (nagyolás)</button></div>
+      <div class="cof-info" id="cofOrder"></div>
       <div class="cof-row"><span class="cof-l">Kiállás</span>${this.mill ? '<b>Z</b>' : `<button type="button" data-exit="X" class="${st.exit === 'Z' ? '' : 'on'}">X</button><button type="button" data-exit="Z" class="${st.exit === 'Z' ? 'on' : ''}">Z</button>`}<input type="text" inputmode="text" data-safe value="${esc(st.safe ?? '')}" aria-label="Kiállás helye"><small>${this.mill ? 'ide emelkedik' : 'ide áll ki'} a másolatok között</small></div>` : ''}<hr>
       <div id="cofPrev"></div>
       <div class="cof-row cof-foot"><span class="ph-flex"></span><button type="button" id="cofApply" class="primary" disabled>Alkalmaz a programon</button></div>`;
