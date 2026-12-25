@@ -456,7 +456,7 @@ export function defaultSettings() {
       defaultMillTurnMachine('Esztergamaró'),
       defaultMillTurnMachine('Függőleges esztergamaró', 'v'),
     ],
-    millAdded: true, mtAdded: true, mtvAdded: true, hLatheAdded: true, plainLathe: true,
+    millAdded: true, mtAdded: true, mtvAdded: true, hLatheAdded: true, plainLathe: true, dualUp: true,
     view: { layout: 'common', dualCode: 'below', showFuture: true, showComp: true, showFinish: false, showLabels: true, showSync: true, showPath: true, dock: 'block', dockOpen: true, size: {}, hideSim: false, hideCode: false, linkZoom: false, codeTab: 'L', millFrame: 'part', millPreset: 'iso' },
     sim: { speed: 2, optStop: false },
     recent: [],

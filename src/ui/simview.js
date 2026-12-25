@@ -695,6 +695,7 @@ export class SimView {
   // a rögzített dobozok alaphelye és a szabad terület
   boxArea() { return { top: this.w < 520 ? 42 : 52, padBelow: 160, round: true, right: k => k === 'R' || this.sides.length === 1, y: (k, h) => this.h - h - (this.sides.length === 2 && this.w < 700 ? 44 : k === 'L' && this.sides.length === 2 ? 44 : 28) }; }
   drawBox(lines, x, y, side, C, alt, near) {
+    if (!near && this.sides.length === 2 && this.h < 230 && this.w < 520) return;   // fektetett telefonon a két program között nincs hely a buboréknak
     if (!near && this.info.fixed) return this.info.add(lines, side, alt);
     const ctx = this.ctx;
     ctx.save();

@@ -25,6 +25,7 @@ export function dragWindow(win, head, key) {
 const seen = el => el && !el.classList.contains('hidden') && el.getClientRects().length > 0;
 // a legfelső nyitott dolog bezárása; igaz, ha volt mit
 export function closeTop(app) {
+  if (app.shell && app.shell.numpad && app.shell.numpad.open) { app.shell.numpad.press('ok'); return true; }
   const dl = [...document.querySelectorAll('dialog[open]')].pop();
   if (dl) { if (dl.dispatchEvent(new Event('cancel', { cancelable: true })) && dl.open) dl.close(); return true; }
   const sh = app.shell;
