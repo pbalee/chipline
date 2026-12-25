@@ -176,6 +176,7 @@ export class Shell {
 
     add('Program', 'Lejátszás vagy megállítás', () => A.togglePlay(), { k: 'F5' });
     add('Program', 'Vissza a program elejére', () => A.toStart(), { k: 'Shift+F5', d: 'két revolvernél mindkét oldal' });
+    add('Program', 'Ugrás a program végére', () => A.toEnd(), { d: 'két revolvernél mindkét oldal' });
     add('Program', 'Megállás M0 / M1-nél', () => { const s = A.settings.sim; s.optStop = !s.optStop; this.save(); }, { on: !!A.settings.sim.optStop });
     add('Program', 'Sor kiértékelése', () => A.showEval(side), { k: 'F9', sep: 1, d: 'képletek, makróértékek az aktuális helyen' });
     add('Program', 'Makrók', () => this.openDock('macro', side)); add('Program', 'Szerszámtábla', () => this.openDock('ttab'), { d: mill ? 'hossz, átmérő, csúcs' : 'a rajzolt szerszám alakja, mérete, állása' }); add('Program', 'Alprogramok', a('sub')); add('Program', 'Szerszámok és ciklusidő', () => this.openDock('tools'));
