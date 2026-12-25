@@ -260,6 +260,7 @@ export function interpret(text, opts = {}) {
       const Rr = w.R ?? (prev ? prev.R : 0);
       const lead = g === 92 ? (w.F ?? (prev ? prev.lead : st.F)) : null;
       st.fixed = { g, r: tgt.r, z: tgt.z, R: Rr, lead };
+      if (g === 92) e.rough = true;
       execMoves(e, simpleCycle(g, A, tgt, Rr), lead);
       e.note = e.note || (g === 90 ? 'G90 hossz-esztergáló ciklus' : g === 94 ? 'G94 homlokciklus' : `G92 menetvágás (emelkedés ${lead})`);
       return true;
@@ -271,6 +272,7 @@ export function interpret(text, opts = {}) {
       const cs = cycSt[g] || { d: w.D != null ? microns(w.D) : 1, e: 0.5 };
       const on = a => lines[c.iP] && (lines[c.iP].words || []).some(q => a.includes(q.a));
       if (!(on('XU') && on('ZW')) && hasPocket(c.prof, g === 72)) warn(p.line, `G${g}: a kontúrban zseb van, de a P mondatban nincs X és Z is. A Fanuc ezt I. típusnak veszi, és a zsebet nem így nagyolja; írj mellé ${g === 72 ? 'U0' : 'W0'}-t`, 'warn');
+      e.rough = true;
       execMoves(e, roughCycle(c.prof, A, { face: g === 72, d: cs.d, e: cs.e, u: (w.U ?? 0) / 2, w: w.W ?? 0 }));
       e.note = e.note || `G${g} ${g === 71 ? 'hossz' : 'homlok'}nagyoló ciklus (fogás ${cs.d} mm)`;
       if (c.iP === pc) pc = c.iQ + 1;
@@ -280,6 +282,7 @@ export function interpret(text, opts = {}) {
       if (w.P == null || w.Q == null) { cycSt[73] = { i: w.U ?? 0, k: w.W ?? 0, n: w.R ?? 1 }; return true; }
       const c = pq(w, p, g); if (!c) return true;
       const cs = cycSt[73] || { i: 0, k: 0, n: 1 };
+      e.rough = true;
       execMoves(e, patternCycle(c.prof, A, { ...cs, u: (w.U ?? 0) / 2, w: w.W ?? 0 }));
       e.note = e.note || `G73 alakmásoló ciklus (${Math.round(cs.n)} fogás)`;
       if (c.iP === pc) pc = c.iQ + 1;
@@ -310,6 +313,7 @@ export function interpret(text, opts = {}) {
       const cs = cycSt[76] || { m: 1, dMin: 0, fin: 0 };
       const tgt = tgtOf(w, A);
       const lead = w.F ?? st.F;
+      e.rough = true;
       execMoves(e, threadCycle(A, { root: tgt.r, zEnd: tgt.z, i: w.R ?? 0, k: microns(w.P) ?? 0, dFirst: microns(w.Q) ?? 0, dMin: cs.dMin, fin: cs.fin, m: cs.m }), lead);
       e.note = e.note || `G76 menetvágó ciklus (emelkedés ${lead})`;
       return true;

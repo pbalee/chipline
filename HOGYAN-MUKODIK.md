@@ -2,7 +2,7 @@
 
 Ez a leírás azt mutatja be, mi történik a program belsejében: hogyan lesz egy NC programból kirajzolt pálya, idő és technológiai adat. A használatról a [README](README.md) szól.
 
-Érvényes a **0.15.0**-s verzióra.
+Érvényes a **0.15.1**-s verzióra.
 
 ---
 
@@ -247,5 +247,5 @@ A szimuláció a **dokumentált** Fanuc / Mazak EIA szabályokat és a valós pr
 - A lapka és a szár valódi mm-ben, a nagyítással együtt változik. Az **anyagleválasztás** a lapka körvonalával történik; ahol nincs megadva lapka, ott a korábbi becslés marad. A szár nem választ le anyagot, és az ütközését a program nem vizsgálja.
 - **Döntött beszúró**: a penge a megadott szöggel elfordul, utána az elméleti csúcs (az X és a Z irányú érintők metszéspontja) kerül vissza a programozott pontra.
 - **Sugárkorrekció** (`src/cnc/comp.js`): a G41 a haladási irány bal, a G42 a jobb oldalára tol. Bekapcsoláskor a mondat végén a szerszám a következő elem kezdőpontjára merőlegesen áll (Fanuc „A” típus), G40-nél innen megy a programozott pontra. Külső saroknál a meghosszabbított egyenesek, belsőnél az eltolt elemek metszéspontja számít; ha nincs ilyen, vagy a belső ív sugara kisebb a szerszáménál, hibát jelez. Esztergán a sugár középpontját tolja el, és az elméleti csúcs útját rajzolja. A nagyoló ciklusokban nincs korrekció, a G70 a kontúrban lévő G41/G42-t követi. Az idő és a kijelzett koordináta a programozott pályáé marad. Marón a sugarat a D szám választja ki: D7-nél a szerszámtábla 7. sora számít, D0-nál nincs eltolás. Ha a szerszámhoz nem írtak D-t, a saját sora érvényes; szerszámcsere után a korábbi D nem öröklődik (a valódi vezérlőn igen). Sinumeriken a D a szerszám éle, ott mindig a szerszám sora számít.
-- **Kész kontúr** (`src/cnc/finish.js`): minden előtoló szakasznál a lapka körvonalának az anyag felé eső érintőpontja adja a felületet, a sarkokban a lapka íve. Ami egy másik fogás vagy a másik revolver útján még lejön, az kimarad. Az anyag oldalát a lapka testének iránya adja; ahol a lapka a saját hossza irányában halad, ott a szomszédos szakaszé, magában álló beszúrásnál mindkét fal látszik. Ha van nyersdarab, azon kívül nincs felület. A szár, a fúró és a lapka nélküli szerszám nem számít bele, menetvágásnál és marón nem használható.
+- **Kész kontúr** (`src/cnc/finish.js`): minden előtoló szakasznál a lapka körvonalának az anyag felé eső érintőpontja adja a felületet, a sarkokban a lapka íve. Minden fogás (gyorsjárattól gyorsjáratig) külön számít, csak a saját hurkai maradnak ki; más fogás nem vesz el belőle. Az anyag oldalát a lapka testének iránya adja; ahol a lapka a saját hossza irányában halad, ott a szomszédos szakaszé, magában álló beszúrásnál mindkét fal látszik. A G71–G73 nagyolás, a menetvágó ciklus, a szár, a fúró és a lapka nélküli szerszám nem számít bele; marón nem használható.
 - Az adatok a gépnél, oldalanként és szerszámszámonként tárolódnak (`latheTools`).

@@ -37,7 +37,7 @@ const SIDE_HU = { L: 'Bal', R: 'Jobb' };
 // program címke: szám → O0012, név → <O77>
 const progLabel = n => (typeof n === 'string' ? `<${n}>` : 'O' + String(n).padStart(4, '0'));
 const refKeyOf = r => (r && (r.path || r.uri || (r.tree && r.tree + '|' + r.path))) || null;
-const VERSION = '0.15.0';
+const VERSION = '0.15.1';
 
 class App {
   constructor() {
@@ -918,10 +918,7 @@ class App {
   // kész kontúr a lapkák szerint; csak bekapcsolva számol, és az eredményt a következő újraszámolásig megőrzi
   finish() {
     if (!this.settings.view.showFinish || this.isMill() || !this.timeline) return null;
-    if (!this._fin) {
-      const st = this.stock();
-      this._fin = finishContour(this.activeSides().filter(s => this.timeline.ch[s]).map(s => ({ side: s, trace: this.timeline.ch[s].res.trace })), this.insertOf(), st && { z0: st.z0, z1: st.z1, Ri: st.Ri || 0, R: st.R });
-    }
+    if (!this._fin) this._fin = finishContour(this.activeSides().filter(s => this.timeline.ch[s]).map(s => ({ side: s, trace: this.timeline.ch[s].res.trace })), this.insertOf());
     return this._fin;
   }
   toggleFinish() {
@@ -929,7 +926,7 @@ class App {
     if (!v.showFinish) return this.status('Kész kontúr elrejtve');
     if (this.isMill()) return this.status('A kész kontúr csak esztergán látszik.');
     const f = this.finish(), m = f ? f.missing : [], any = f && (f.L.length || f.R.length);
-    this.status(m.length ? `Kész kontúr${any ? '' : ' nem rajzolható'}: nincs lapkája a Szerszámtáblában: ${m.join(', ')}` : 'Kész kontúr a lapkák szerint');
+    this.status(m.length ? `Kész kontúr${any ? '' : ' nem rajzolható'}: nincs lapkája a Szerszámtáblában: ${m.join(', ')}` : 'Kész kontúr: a programozott út a lapka alakjával');
   }
   insertOf() {
     const all = this.machine().latheTools || {}, memo = new Map();

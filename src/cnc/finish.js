@@ -1,6 +1,6 @@
-// Kész kontúr: amit a lapka a darabon ténylegesen hagy. Minden előtoló szakasznál a lapka körvonalának az anyag felé eső
-// érintőpontja rajzolja a felületet (a lapka alakja és a bemérési pont szerint); ami egy másik fogásban még lejön, az kimarad.
-// Síkbeli koordináta: [z, r]. Gyorsjárat, lapka nélküli szerszám és fúró nem számít.
+// Kész kontúr: a programozott út a lapka alakjával együtt, fogásonként; nem anyagleválasztás, más fogás nem vesz el belőle. Minden előtoló szakasznál a lapka körvonalának az anyag felé eső
+// érintőpontja rajzolja a felületet (a lapka alakja és a bemérési pont szerint); csak a fogás saját hurkai (belső sarkok) maradnak ki.
+// Síkbeli koordináta: [z, r]. Gyorsjárat, nagyoló és menetvágó ciklus, lapka nélküli szerszám és fúró nem számít.
 const EPS = 0.01, TOL = 0.002;
 const hyp = Math.hypot;
 
@@ -16,55 +16,61 @@ function ptsOf(sg) {
 function tool(poly) {
   const p = poly.map(([dr, dz]) => [dz, dr]).sort((a, b) => a[0] - b[0] || a[1] - b[1]), half = A => { const h = []; for (const q of A) { while (h.length > 1 && (h[h.length - 1][0] - h[h.length - 2][0]) * (q[1] - h[h.length - 2][1]) - (h[h.length - 1][1] - h[h.length - 2][1]) * (q[0] - h[h.length - 2][0]) <= 1e-12) h.pop(); h.push(q); } h.pop(); return h; };
   const H = [...half(p), ...half([...p].reverse())], N = H.map((a, i) => { const b = H[(i + 1) % H.length], l = hyp(b[0] - a[0], b[1] - a[1]); return [(b[1] - a[1]) / l, (a[0] - b[0]) / l]; });
-  const c = H.reduce((s, q) => [s[0] + q[0] / H.length, s[1] + q[1] / H.length], [0, 0]), l = hyp(...c) || 1;
-  return { H, N, off: H.map((q, i) => q[0] * N[i][0] + q[1] * N[i][1]), body: [c[0] / l, c[1] / l], box: [Math.min(...H.map(q => q[0])), Math.max(...H.map(q => q[0])), Math.min(...H.map(q => q[1])), Math.max(...H.map(q => q[1]))] };
+  // a test iránya a csúcssugár középpontjától; a penge vége nem érintkezhet, csak az éle
+  const F = poly.front ? poly.front.map(([dr, dz]) => [dz, dr]) : H, ax = poly.axis && [poly.axis[1], poly.axis[0]];
+  const c = ax || H.reduce((s, q) => [s[0] + q[0] / H.length, s[1] + q[1] / H.length], [0, 0]), l = hyp(...c) || 1;
+  if (poly.front) { const f = tool(poly.front); return { ...f, F, body: [c[0] / l, c[1] / l] }; }   // a penge szára nem törli a kontúrt, csak az orra
+  return { H, F, N, off: H.map((q, i) => q[0] * N[i][0] + q[1] * N[i][1]), body: [c[0] / l, c[1] / l], box: [Math.min(...H.map(q => q[0])), Math.max(...H.map(q => q[0])), Math.min(...H.map(q => q[1])), Math.max(...H.map(q => q[1]))] };
 }
-const support = (t, n) => { let b = 0, v = -Infinity; t.H.forEach((q, i) => { const d = q[0] * n[0] + q[1] * n[1]; if (d > v + 1e-9) { v = d; b = i; } }); return b; };
+const support = (t, n) => { let b = 0, v = -Infinity; t.F.forEach((q, i) => { const d = q[0] * n[0] + q[1] * n[1]; if (d > v + 1e-9) { v = d; b = i; } }); return b; };
 
 /**
- * box: a nyersdarab { z0, z1, Ri, R } vagy semmi; azon kívül nincs felület
  * chs: [{ side, trace }], shape(side, e) -> lapka körvonala [[dr, dz], …] | null
  * -> { L: [[[r, z], …], …], R: […], missing: [szerszámok lapka nélkül] }
  */
-export function finishContour(chs, shape, box) {
-  const tools = new Map(), sweeps = [], raw = [], missing = new Set();
+export function finishContour(chs, shape) {
+  const tools = new Map(), sweeps = [], raw = [], missing = new Set(); let ch = 0;
   // a lapka álló helyzetben a két normális között ezt az ívet hagyja
   const corner = (side, X, t, n0, n1) => {
     const a0 = Math.atan2(n0[1], n0[0]); let da = Math.atan2(n1[1], n1[0]) - a0; da = Math.atan2(Math.sin(da), Math.cos(da));
-    const m = Math.ceil(Math.abs(da) / (Math.PI / 60)); if (m < 2 || Math.abs(da) > 2.9) return;
+    const m = Math.max(1, Math.ceil(Math.abs(da) / (Math.PI / 60))); if (Math.abs(da) > 2.9) return;
     let p = null;
     for (let i = 0; i <= m; i++) {
-      const w = [Math.cos(a0 + da * i / m), Math.sin(a0 + da * i / m)], h = t.H[support(t, w)], c = [X[0] + h[0], X[1] + h[1]], l = p ? hyp(c[0] - p[0], c[1] - p[1]) : 0;
-      if (l > 1e-9) { const e = [(c[1] - p[1]) / l, (p[0] - c[0]) / l], f = e[0] * w[0] + e[1] * w[1] < 0 ? -1 : 1; raw.push({ side, a: p, b: c, n: [e[0] * f, e[1] * f] }); }
+      const w = [Math.cos(a0 + da * i / m), Math.sin(a0 + da * i / m)], h = t.F[support(t, w)], c = [X[0] + h[0], X[1] + h[1]], l = p ? hyp(c[0] - p[0], c[1] - p[1]) : 0;
+      if (l > 1e-9) { const e = [(c[1] - p[1]) / l, (p[0] - c[0]) / l], f = e[0] * w[0] + e[1] * w[1] < 0 ? -1 : 1; raw.push({ side, ch, a: p, b: c, n: [e[0] * f, e[1] * f] }); }
       p = c;
     }
   };
   for (const { side, trace } of chs) {
     let chain = [];
     const flush = () => {
-      // az anyag oldala: a lapka testével ellentétes normális; ahol a lapka a saját hossza irányában halad, ott a szomszéd szakaszé
-      for (const q of chain) { const k = -(q.n[0] * q.t.body[0] + q.n[1] * q.t.body[1]); q.s = Math.abs(k) > 0.34 ? Math.sign(k) : 0; }
-      const run = (from, to, step) => { let s = 0; for (let i = from; i !== to; i += step) { const q = chain[i], p = chain[i - step]; if (p && q.d[0] * p.d[0] + q.d[1] * p.d[1] < -0.985) s = 0; if (q.s) s = q.s; else if (s) q.g = q.g || s; } };
-      run(0, chain.length, 1); run(chain.length - 1, -1, -1);
+      // az anyag oldala: a lapka testével ellentétes normális; irányfordulóig a pálya végig ugyanazon az oldalán van, ezt a hosszabb rész dönti el
+      for (let i = 0; i < chain.length;) {
+        let j = i, v = 0;
+        do { const q = chain[j], k = -(q.n[0] * q.t.body[0] + q.n[1] * q.t.body[1]); if (Math.abs(k) > 0.34) v += k * hyp(q.b[0] - q.a[0], q.b[1] - q.a[1]); j++; } while (j < chain.length && chain[j].d[0] * chain[j - 1].d[0] + chain[j].d[1] * chain[j - 1].d[1] > -0.985);
+        for (; i < j; i++) chain[i].s = Math.sign(v);
+      }
       let last = null;
       for (const q of chain) {
-        const ss = q.s || q.g ? [q.s || q.g] : [1, -1];        // magában álló beszúrásnál mindkét fal
+        const ss = q.s ? [q.s] : [1, -1];        // magában álló beszúrásnál mindkét fal
         for (const s of ss) {
-          const n = [q.n[0] * s, q.n[1] * s], v = q.t.H[support(q.t, n)];
+          const n = [q.n[0] * s, q.n[1] * s], v = q.t.F[support(q.t, n)];
           if (last && last.s === s && last.t === q.t && hyp(last.b[0] - q.a[0], last.b[1] - q.a[1]) < 1e-6) {
             // irányváltásnál a lapka csúcsa a sarokban áll: a két érintőpont közötti ív a lapkáé
             corner(side, q.a, q.t, last.n, n);
           }
-          raw.push({ side, a: [q.a[0] + v[0], q.a[1] + v[1]], b: [q.b[0] + v[0], q.b[1] + v[1]], n });
+          raw.push({ side, ch, a: [q.a[0] + v[0], q.a[1] + v[1]], b: [q.b[0] + v[0], q.b[1] + v[1]], n });
           last = ss.length === 1 ? { ...q, s, n } : null;
         }
         if (ss.length === 2 && q.d[0] * q.t.body[0] + q.d[1] * q.t.body[1] < -0.3) { corner(side, q.b, q.t, q.n, q.d); corner(side, q.b, q.t, q.d, [-q.n[0], -q.n[1]]); }   // a beszúrás feneke
       }
-      chain = [];
+      chain = []; ch++;
     };
     for (const e of trace) {
       if (!e.segs.length) continue;
+      if (e.rough) { flush(); continue; }                  // nagyolás, menetvágás
       const poly = shape(side, e); let t = null;
+      if (poly && poly.drill) { flush(); continue; }
       if (poly) { if (!tools.has(poly)) tools.set(poly, tool(poly)); t = tools.get(poly); }
       for (const sg of e.segs) {
         if (sg.type === 'rapid' || sg.type === 'ref') { flush(); continue; }
@@ -75,7 +81,7 @@ export function finishContour(chs, shape, box) {
           const a = P[i], b = P[i + 1], l = hyp(b[0] - a[0], b[1] - a[1]); if (l < 1e-7) continue;
           const d = [(b[0] - a[0]) / l, (b[1] - a[1]) / l];
           chain.push({ a, b, d, n: [-d[1], d[0]], t });
-          sweeps.push({ a, b, t, x0: Math.min(a[0], b[0]) + t.box[0], x1: Math.max(a[0], b[0]) + t.box[1], y0: Math.min(a[1], b[1]) + t.box[2], y1: Math.max(a[1], b[1]) + t.box[3] });
+          sweeps.push({ ch, a, b, t, x0: Math.min(a[0], b[0]) + t.box[0], x1: Math.max(a[0], b[0]) + t.box[1], y0: Math.min(a[1], b[1]) + t.box[2], y1: Math.max(a[1], b[1]) + t.box[3] });
         }
       }
     }
@@ -93,9 +99,9 @@ export function finishContour(chs, shape, box) {
     for (let i = 0; i < N.length; i++) { const k = N[i][0] * dx + N[i][1] * dy, c = off[i] - 1e-4 - (N[i][0] * px + N[i][1] * py); if (Math.abs(k) < 1e-12) { if (c < 0) return false; } else if (k > 0) hi = Math.min(hi, c / k); else lo = Math.max(lo, c / k); if (lo > hi) return false; }
     return true;
   };
-  const gone = (q, u) => { const x = q.a[0] + (q.b[0] - q.a[0]) * u + q.n[0] * EPS, y = q.a[1] + (q.b[1] - q.a[1]) * u + q.n[1] * EPS; if (box && (x < box.z0 || x > box.z1 || y < box.Ri || y > box.R)) return true; for (const s of cell[ix(x, X0, gx) * G + ix(y, Y0, gy)]) if (inside(x, y, s)) return true; return false; };
+  const gone = (q, u) => { const x = q.a[0] + (q.b[0] - q.a[0]) * u + q.n[0] * EPS, y = q.a[1] + (q.b[1] - q.a[1]) * u + q.n[1] * EPS; for (const s of cell[ix(x, X0, gx) * G + ix(y, Y0, gy)]) if (s.ch === q.ch && inside(x, y, s)) return true; return false; };
   const out = { L: [], R: [], missing: [...missing] };
-  const add = (side, a, b) => { const A = out[side], l = A[A.length - 1], e = l && l[l.length - 1]; if (e && hyp(e[1] - a[0], e[0] - a[1]) < 0.02) l.push([b[1], b[0]]); else A.push([[a[1], a[0]], [b[1], b[0]]]); };
+  const add = (side, a, b) => { const A = out[side], l = A[A.length - 1], e = l && l[l.length - 1]; if (e && hyp(e[1] - a[0], e[0] - a[1]) < 0.06) l.push([b[1], b[0]]); else A.push([[a[1], a[0]], [b[1], b[0]]]); };
   for (const q of raw) {
     const L = hyp(q.b[0] - q.a[0], q.b[1] - q.a[1]), n = Math.max(1, Math.min(400, Math.ceil(L / 0.4))), at = u => [q.a[0] + (q.b[0] - q.a[0]) * u, q.a[1] + (q.b[1] - q.a[1]) * u];
     let on = !gone(q, 0), s = 0;

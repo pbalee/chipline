@@ -2,7 +2,7 @@
 <h1 align="center">ChipLine</h1>
 <p align="center">CNC-programszerkesztő és szerszámpálya-szimulátor esztergához, marógéphez és esztergamaróhoz.<br>Androidra, Linuxra és Windowsra, internet nélkül is működik.</p>
 <p align="center"><a href="https://github.com/pbalee/chipline/releases/download/legujabb/ChipLine-Android.apk"><img src="docs/letoltes-android.svg" width="360" alt="Letöltés Androidra (APK)"></a></p>
-<p align="center">Verzió: <b>0.15.0</b>, készítő: <b>pbalee</b>, licenc: <a href="LICENSE">MIT</a></p>
+<p align="center">Verzió: <b>0.15.1</b>, készítő: <b>pbalee</b>, licenc: <a href="LICENSE">MIT</a></p>
 
 ![Eszterga térbeli nézetben, mellette a program, alatta a mondat adatai és a lejátszócsík](docs/kepek/eszterga.png)
 
@@ -68,7 +68,7 @@ A ChipLine az [Eszterga CNC Editor](https://github.com/pbalee/Eszterga) újragon
 - **G41/G42 sugárkorrekció**: a programozott kontúr mellett látszik a szerszám tényleges, sugárral eltolt útja, marón és esztergán is, és a szerszám ezen halad. A sugár a szerszámtáblából jön (marón a programban lévő D szám szerinti sor átmérőjének fele vagy a D sugár, D nélkül a szerszám saját sora, esztergán a lapka csúcssugara). Szól, ha a szerszám nem fér el egy belső sarokban vagy ívben.
 - **Ablakok**: gépen minden ablak a fejlécénél fogva odébb húzható, a fejlécre dupla kattintás visszateszi a helyére. Telefonon a rendszer Vissza gombja előbb a nyitott menüt vagy ablakot zárja be.
 - **Adatdobozok a rajzon**: a futó és a rákattintott mondat adatai a szerszám mellett vagy rögzítve, a rajz szélén jelennek meg. A rögzített doboz odébb húzható, dupla kattintásra visszakerül a helyére. Kikapcsolt buboréknál a rákattintott mondat adatai is rögzítve látszanak.
-- **Kész kontúr** esztergán (Nézet menü): pontvonallal mutatja, mit hagynak a beállított lapkák a darabon a program végén. Alapból ki van kapcsolva; ahhoz a szerszámhoz látszik, amelyiknek a lapkája meg van adva a Szerszámtáblában.
+- **Kész kontúr** esztergán (Nézet menü): mutatja, milyen kontúrt ad a programozott út a beállított lapka alakjával. Nem anyagleválasztás: minden fogás a sajátját mutatja. Alapból ki van kapcsolva; ahhoz a szerszámhoz látszik, amelyiknek a lapkája meg van adva a Szerszámtáblában.
 - **Betűméret** a szerkesztőben: Ctrl + görgő.
 - **Mérés célkereszttel**: egérrel vékony szálkereszt jelenik meg a kéz helyett, és kattintás előtt látszik, melyik pontra ugrik (végpont, nullpont, ívközép vagy a pálya egy pontja), a koordinátájával és az első ponttól mért távolsággal. Shifttel nem ugrik pontra, görgővel nagyítható, Esc: vége. Ugyanez a célkereszt jelenik meg a kontúr eltolásánál is, ott a kijelölendő elem emelkedik ki a sorával együtt. Sima nézetben az egér alatti pályaszakasz halványan kiemelkedik.
 - **Nyersdarab**: a gép beállításaiban, vagy a program fejlécében egy megjegyzéssel: `(NYERS D60 X 105)`, furattal és homlok Z-vel: `(NYERS D304 X 62 FURAT D100 Z62)`.

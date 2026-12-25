@@ -655,8 +655,17 @@ M30
   nearLine(c, ([r, z]) => (z < -19.25 && z > -19.95 && r < 20.75 && r > 20.05 ? Math.hypot(r - 20.8, z + 19.2) - 0.8 : null));
   // teljes sugarú beszúró, X irányú pengével, a kontúr mentén: a legmélyebb pont a programozott átmérő
   c = fin('G0X60.Z2.\nG1X40.F0.2\nZ-10.\nX50.Z-20.\nZ-30.', { shape: 'G', size: 8, re: 4, pose: 'kn' }); nearLine(c, ([r, z]) => (z < -1 && z > -8 ? r - 20 : null)); assert.ok(pts(c).every(([r]) => r > 19.99));
-  // nagyolás után simítás: csak a simított felület látszik; szerszám lapka nélkül: jelzi
-  c = fin('G0X50.Z2.\nX46.\nG1Z-20.F0.2\nX52.\nG0Z2.\nX42.\nG1Z-20.\nX52.\nG0Z2.\nX40.\nG1Z-20.2\nX52.', { shape: 'C80', re: 0.4 }); assert.ok(pts(c).every(([r, z]) => Math.abs(r - 20) < 0.02 || Math.abs(z + 20.2) < 0.02 || (z < -19.7 && r < 20.5) || r > 25.9), JSON.stringify(pts(c).slice(0, 9)));
+  // két fogás: mindkettő a saját kontúrját mutatja; a nagyoló ciklus nem, a G70 igen
+  c = fin('G0X50.Z2.\nX46.\nG1Z-20.F0.2\nX52.\nG0Z2.\nX40.\nG1Z-20.2\nX52.', { shape: 'C80', re: 0.4 }); for (const R of [23, 20]) assert.ok(pts(c).some(([r, z]) => Math.abs(r - R) < 0.02 && z < -5 && z > -15));
+  const cyc = 'G0X50.Z2.\nG71U2.R0.5\nG71P10Q20U0.4W0.F0.2\nN10G0X30.\nG1Z-15.\nN20X50.\n'; assert.equal(fin(cyc, { shape: 'C80', re: 0.4 }).L.length, 0); assert.ok(fin(cyc + 'G70P10Q20', { shape: 'C80', re: 0.4 }).L.length > 0);
+  // elméleti csúcsra mért teljes sugarú beszúró, ami a saját hossza irányában is halad: a felület mindig a penge orránál van, sosem a hátuljánál
+  for (const pose of ['ko', 'kt', 'kn']) for (const k of [0, 45]) {
+    if (k && pose !== 'ko') continue; const def = { shape: 'G', size: 8, re: 4, k, pose }, nc = [4, pose === 'ko' ? 4 : 0]; if (pose === 'kt') continue;
+    c = fin('G0X110.Z2.\nX100.\nG1Z-5.F0.2\nG2X104.Z-7.R2.\nG3X120.Z-15.R8.\nG1Z-17.\nG3X100.Z-32.R16.\nX92.Z-34.R20.\nG2X88.Z-36.R3.\nG1X80.Z-60.', def); assert.equal(c.L.length, 1, 'folytonos: ' + c.L.length);
+    const path = []; for (let z = -5; z >= -60; z -= 0.05) path.push(z);
+    const r = interpret('T0101\nG97S500M3\nG0X110.Z2.\nX100.\nG1Z-5.F0.2\nG2X104.Z-7.R2.\nG3X120.Z-15.R8.\nG1Z-17.\nG3X100.Z-32.R16.\nX92.Z-34.R20.\nG2X88.Z-36.R3.\nG1X80.Z-60.\nM30', { ref: { x: 200, z: 100 } }), Q = r.trace.flatMap(e => e.segs.filter(s => s.type !== 'rapid').flatMap(s => Array.from({ length: 200 }, (_, i) => { const u = i / 199; if (s.type !== 'arc') return [s.from.r + (s.to.r - s.from.r) * u, s.from.z + (s.to.z - s.from.z) * u]; const a = s.a0 + s.sweep * u; return [s.c.r + s.rad * Math.cos(a), s.c.z + s.rad * Math.sin(a)]; })));
+    for (const [pr, pz] of pts(c)) { const m = Math.min(...Q.map(([r, z]) => Math.hypot(r + nc[0] - pr, z + nc[1] - pz))); assert.ok(m > 3.97 && m < 4.08, `${pose} ${k}: ${pr} ${pz} ${m}`); }
+  }
   // magában álló beszúrás: mindkét fal és a fenék
   c = fin('G0X50.Z-10.\nG1X40.F0.1\nG0X50.', { shape: 'G', size: 3, re: 0, pose: 'kn' }); assert.ok(pts(c).some(([, z]) => Math.abs(z + 8.5) < 0.02) && pts(c).some(([, z]) => Math.abs(z + 11.5) < 0.02) && pts(c).some(([r, z]) => Math.abs(r - 20) < 0.02 && Math.abs(z + 10) < 0.5));
   const m = interpret('T0202\nG97S500M3\nG0X50.Z2.\nG1Z-5.F0.1\nM30', { ref: { x: 200, z: 100 } }); assert.deepEqual(finishContour([{ side: 'L', trace: m.trace }], () => null).missing, ['T0202']);

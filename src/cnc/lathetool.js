@@ -42,11 +42,11 @@ export function toolShape(t) {
   const S = SHAPES[f.shape], P = POSES[f.pose], { re, size } = f; let pts = [], L = size;   // (a, b): sugár- és tengelyirány a test felé
   const C = [P.sr ? re : 0, P.sz ? re : 0];
   const arc = (c, r, g0, g1, n) => Array.from({ length: n + 1 }, (_, i) => { const [x, y] = dir(g0 + (g1 - g0) * i / n); return [c[0] + r * x, c[1] + r * y]; });
-  if (f.shape === 'R') pts = arc(C, re, 0, 350, 35);
+  if (f.shape === 'R') pts = arc(C, re, 0, 350, 70);
   else if (f.shape === 'F') { const h = size / 2 / Math.tan(Math.min(179, Math.max(20, f.k)) / 2 * D); L = h + size; pts = [[0, 0], [size / 2, h], [size / 2, L], [-size / 2, L], [-size / 2, h]]; }
   else if (f.shape === 'G') {
     L = Math.max(size * 3, 8); const w0 = P.sr && !P.sz || !P.sr ? -size / 2 : 0, w1 = w0 + size;
-    pts = [[L, w0], ...arc([re, w0 + re], re, 270, 180, 12), ...arc([re, w1 - re], re, 180, 90, 12), [L, w1]];
+    pts = [[L, w0], ...arc([re, w0 + re], re, 270, 180, 30), ...arc([re, w1 - re], re, 180, 90, 30), [L, w1]];
     // döntés: a penge elfordul, utána megint az elméleti csúcs (az X és Z irányú érintők metszéspontja) kerül a programozott pontra
     if (f.k) { const [c, s] = dir(f.k); pts = pts.map(([a, b]) => [a * c - b * s, a * s + b * c]); const a0 = Math.min(...pts.map(p => p[0])), b0 = P.sr && P.sz ? Math.min(...pts.map(p => p[1])) : 0; pts = pts.map(([a, b]) => [a - a0, b - b0]); }
     if (!P.sr) pts = pts.map(([a, b]) => [b, a]);
@@ -54,7 +54,7 @@ export function toolShape(t) {
     const g1 = P.sr && P.sz ? f.k - 90 : (P.sr ? 0 : 90) - S.eps / 2, g2 = g1 + S.eps, bis = dir(g1 + S.eps / 2), v = re / Math.sin(S.eps / 2 * D);
     const V = [C[0] - v * bis[0], C[1] - v * bis[1]], at = (p, g, l) => { const [x, y] = dir(g); return [p[0] + x * l, p[1] + y * l]; };
     const A = at(V, g1, size), B = at(V, g2, size);
-    pts = [...(re > 0 ? arc(C, re, g1 - 90, g2 - 270, 14).reverse() : [V]), A, ...(f.shape === 'T60' ? [] : [at(A, g2, size)]), B];
+    pts = [...(re > 0 ? arc(C, re, g1 - 90, g2 - 270, 28).reverse() : [V]), A, ...(f.shape === 'T60' ? [] : [at(A, g2, size)]), B];
   }
   let shank = null;
   if (f.shank !== 'n' && f.sw > 0) {
@@ -65,7 +65,15 @@ export function toolShape(t) {
     shank = r.map(([u, w]) => [o[0] + (u - o[0]) * c - (w - o[1]) * s, o[1] + (u - o[0]) * s + (w - o[1]) * c]).map(([u, w]) => (isX ? [u, w] : [w, u]));
   }
   const out = q => q.map(([a, b]) => [a * (P.sr || 1), b * (P.sz || 1)]);
-  return { insert: out(pts), shank: shank && out(shank) };
+  // a kész kontúrhoz: a lapka testének iránya a csúcssugártól nézve, és az élek (a beszúró hátsó vége nélkül)
+  const ins = out(pts), ax = f.shape === 'G' ? (P.sr ? dir(f.k || 0) : [...dir(f.k || 0)].reverse()) : f.shape === 'R' ? [P.sr ? 1 : 0, P.sz ? 1 : 0] : [0, 1].map(i => pts.reduce((m, p) => m + p[i] / pts.length, 0) - C[i]);
+  ins.axis = out([ax])[0]; if (f.shape === 'G') {
+    ins.front = ins.slice(1, -1);
+    // teljes sugarú orr: a teljes kör, így a kontúr mindenhol a sugárral van eltolva
+    if (Math.abs(2 * re - size) < 0.01) { const a = ins.front[0], b = ins.front[ins.front.length - 1]; ins.front = ins.front.concat(ins.front.map(p => [a[0] + b[0] - p[0], a[1] + b[1] - p[1]])); }
+  }
+  if (f.shape === 'F') ins.drill = true;
+  return { insert: ins, shank: shank && out(shank) };
 }
 
 // ajánlat a programban lévő megjegyzésből, pl. „35 ROMBUSZ R3”, „BESZURO 4MM”, „CSIGAFURO D20”; null, ha nem egyértelmű
