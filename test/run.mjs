@@ -640,3 +640,25 @@ M30
   assert.equal(fixGcodeLine('G0G91G2820.0').replace(/ /g, ''), 'G0G91G28Z0.0');
   console.log('OK – G41/G42: a sugár a D szám szerint');
 }
+// ---------- kész kontúr a lapka szerint ----------
+{
+  const { finishContour } = await import('../src/cnc/finish.js');
+  const { toolShape } = await import('../src/cnc/lathetool.js');
+  const fin = (body, def, second) => { const r = interpret('O1\nT0101\nG97S500M3\n' + body + '\nM30', { ref: { x: 200, z: 100 } }), p = toolShape(def).insert, p2 = second && toolShape(second).insert; return finishContour([{ side: 'L', trace: r.trace }], (s, e) => (/02/.test(e.tool) ? p2 : p)); };
+  const pts = c => c.L.flatMap(l => l.flatMap((p, i) => (i ? Array.from({ length: 21 }, (_, k) => [l[i - 1][0] + (p[0] - l[i - 1][0]) * k / 20, l[i - 1][1] + (p[1] - l[i - 1][1]) * k / 20]) : []))), nearLine = (c, f, t = 0.02) => { const q = pts(c).filter(p => f(p) != null); assert.ok(q.length > 1); q.forEach(p => assert.ok(Math.abs(f(p)) < t, JSON.stringify(p) + ' ' + f(p))); };
+  // 45°-os kúp korrekció nélkül, R0.8: a felület R·(2−√2)/√2-vel… az elméleti vonal fölött marad
+  const cone = 'G0X20.Z2.\nG1Z0.F0.2\nX40.Z-10.\nZ-20.\nX50.', D = 0.8 * (2 - Math.SQRT2) / Math.SQRT2;
+  let c = fin(cone, { shape: 'D55', re: 0.8, pose: 'ko' });
+  nearLine(c, ([r, z]) => (z < -2 && z > -8 ? (r + z - 10) / Math.SQRT2 - D : null)); nearLine(c, ([r, z]) => (z < -12 && z > -18 ? r - 20 : null));
+  assert.ok(pts(c).some(([r, z]) => Math.abs(z + 20) < 0.02 && r > 21));      // a váll
+  // belső sarok: a lapka sugara marad benne
+  nearLine(c, ([r, z]) => (z < -19.25 && z > -19.95 && r < 20.75 && r > 20.05 ? Math.hypot(r - 20.8, z + 19.2) - 0.8 : null));
+  // teljes sugarú beszúró, X irányú pengével, a kontúr mentén: a legmélyebb pont a programozott átmérő
+  c = fin('G0X60.Z2.\nG1X40.F0.2\nZ-10.\nX50.Z-20.\nZ-30.', { shape: 'G', size: 8, re: 4, pose: 'kn' }); nearLine(c, ([r, z]) => (z < -1 && z > -8 ? r - 20 : null)); assert.ok(pts(c).every(([r]) => r > 19.99));
+  // nagyolás után simítás: csak a simított felület látszik; szerszám lapka nélkül: jelzi
+  c = fin('G0X50.Z2.\nX46.\nG1Z-20.F0.2\nX52.\nG0Z2.\nX42.\nG1Z-20.\nX52.\nG0Z2.\nX40.\nG1Z-20.2\nX52.', { shape: 'C80', re: 0.4 }); assert.ok(pts(c).every(([r, z]) => Math.abs(r - 20) < 0.02 || Math.abs(z + 20.2) < 0.02 || (z < -19.7 && r < 20.5) || r > 25.9), JSON.stringify(pts(c).slice(0, 9)));
+  // magában álló beszúrás: mindkét fal és a fenék
+  c = fin('G0X50.Z-10.\nG1X40.F0.1\nG0X50.', { shape: 'G', size: 3, re: 0, pose: 'kn' }); assert.ok(pts(c).some(([, z]) => Math.abs(z + 8.5) < 0.02) && pts(c).some(([, z]) => Math.abs(z + 11.5) < 0.02) && pts(c).some(([r, z]) => Math.abs(r - 20) < 0.02 && Math.abs(z + 10) < 0.5));
+  const m = interpret('T0202\nG97S500M3\nG0X50.Z2.\nG1Z-5.F0.1\nM30', { ref: { x: 200, z: 100 } }); assert.deepEqual(finishContour([{ side: 'L', trace: m.trace }], () => null).missing, ['T0202']);
+  console.log('OK – kész kontúr a lapka szerint');
+}

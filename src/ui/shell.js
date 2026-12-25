@@ -145,7 +145,7 @@ export class Shell {
     add('Szerkesztés', 'Ugrás sorra vagy N számra', () => this.palette('N'), { k: 'Ctrl G' });
     add('Szerkesztés', 'Mondatszámok újraszámozása vagy törlése', a('renum'), { sep: 1, d: 'a GOTO és P/Q hivatkozásokat követi' });
     add('Szerkesztés', 'Kontúr eltolása', () => A.action('cof'), { d: 'ráhagyás a kijelölt sorokon' });
-    add('Szerkesztés', 'Nagyobb betű a kódban', () => A.setFontSize(1), { k: 'Ctrl +', sep: 1 }); add('Szerkesztés', 'Kisebb betű a kódban', () => A.setFontSize(-1), { k: 'Ctrl −' });
+    add('Szerkesztés', 'Nagyobb betű a kódban', () => A.setFontSize(1), { k: 'Ctrl + görgő', sep: 1 }); add('Szerkesztés', 'Kisebb betű a kódban', () => A.setFontSize(-1), { k: 'Ctrl −' });
 
     if (!mill) { const cur = A.latheNamed(); VIEWS.forEach(([k, n]) => add('Nézet', n, () => this.setView(k), { on: cur === k })); }
     else {
@@ -165,6 +165,7 @@ export class Shell {
     add('Nézet', 'Szinkronkódok', () => this.flip('showSync'), { on: v.showSync !== false });
     add('Nézet', 'Hátralévő pálya halványan', () => this.flip('showFuture'), { on: !!v.showFuture });
     add('Nézet', 'Korrekciós pálya (G41/G42)', () => this.flip('showComp'), { on: v.showComp !== false, d: 'a szerszám tényleges, sugárral eltolt útja' });
+    add('Nézet', 'Kész kontúr', () => A.toggleFinish(), { on: !!v.showFinish, d: 'amit a beállított lapkák a darabon hagynak (eszterga)' });
     add('Nézet', 'Segédrács', () => A.setGrid(!v.grid), { on: !!v.grid });
     if (v.grid) add('Nézet', 'Segédrács osztása', () => setTimeout(() => this.popup($('#btnFit'), [['auto', 'Automatikus'], ...[1, 5, 10, 25, 50, 100].map(x => [String(x), x + ' mm'])].map(([k, n]) => ({ n, on: String(v.gridStep || 'auto') === k, run: () => A.setGrid(true, k) })))), { d: v.gridStep && v.gridStep !== 'auto' ? v.gridStep + ' mm' : 'automatikus' });
     add('Nézet', 'Csak a rajz', () => { v.hideCode = !v.hideCode; v.hideSim = false; A.applyLayout(); this.save(); }, { on: !!v.hideCode, sep: 1 });
@@ -291,9 +292,15 @@ export class Shell {
   // ---------- Gép ----------
   updateMachine() {
     const A = this.app, m = A.machine(); if (!$('#machineLbl')) return;
-    const d = A.docs[A.activeSides()[0]];
-    $('#machineLbl').innerHTML = this.phone ? `<b>${esc((d && d.name) || 'Nincs program')}</b><small>${esc(m.name)}</small>` : esc(m.name);
+    const d = A.docs[A.activeSides()[0]], tu = this.turretsOf(m);
+    $('#machineLbl').innerHTML = this.phone ? `<b>${esc((d && d.name) || 'Nincs program')}</b><small>${esc(m.name)}${tu ? ` · ${tu}` : ''}</small>` : esc(m.name) + (tu ? ` <small class="mt">${tu}</small>` : '');
     $('#btnMachine').title = 'Gép: ebből jön az üzemmód, a revolverek száma és a nézet';
+  }
+  // a gép neve bármi lehet, ezért a két revolver mindig ki van írva mellé
+  turretsOf(m, long) {
+    if (this.app.modeOf(m) !== 'lathe') return '';
+    if (!long && /(két|kétt|2|dupla)\W*revolver/i.test(m.name)) return '';
+    return m.sides === 'dual' ? '2 revolver' : m.turrets === 2 ? `2 revolverből a ${m.sides === 'R' ? 'jobb' : 'bal'}` : long ? '1 revolver' : '';
   }
   pickMachine(id) {
     if (this.app.probe) { this.app.probe = null; $('#banner').classList.add('hidden'); }
@@ -303,7 +310,7 @@ export class Shell {
     const A = this.app, cur = A.machine(), items = [];
     for (const mode of ['lathe', 'mill', 'mt']) {
       items.push({ head: MODE_HU[mode] });
-      for (const m of A.settings.machines.filter(x => A.modeOf(x) === mode)) items.push({ n: m.name, on: m.id === cur.id, run: () => this.pickMachine(m.id) });
+      for (const m of A.settings.machines.filter(x => A.modeOf(x) === mode)) items.push({ n: m.name, d: this.turretsOf(m, true), on: m.id === cur.id, run: () => this.pickMachine(m.id) });
     }
     if (A.modeOf(cur) === 'lathe') {
       items.push({ head: 'Revolverek ezen a gépen' });
@@ -311,6 +318,7 @@ export class Shell {
       for (const [k, n] of [['S', 'Egy revolver'], ['D', 'Két revolver'], ['L', 'Kettőből csak a bal'], ['R', 'Kettőből csak a jobb']]) items.push({ n, on: now === k, run: () => A.action('layout' + k) });
     }
     items.push({ n: 'Új gép a mostani beállításaival', on: false, sep: 1, run: async () => { const n = await A.prompt('Új gép', 'A gép neve', ''); if (n && n.trim()) A.applyMachineName(n); } });
+    items.push({ n: 'Gép átnevezése', on: false, run: async () => { const n = await A.prompt('Gép átnevezése', 'A gép neve (a könyvtárban a mappáját is ez jelöli)', cur.name); if (n && n.trim() && n.trim() !== cur.name) { cur.name = n.trim(); A.saveSettings(); A.fillMachineSel(); this.updateMachine(); } } });
     items.push({ n: 'Gép beállításai', on: false, run: () => A.action('settings') });
     this.popup(btn, items);
   }

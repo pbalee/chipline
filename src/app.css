@@ -616,3 +616,4 @@ dialog[open] { display: flex; flex-direction: column; } dialog[open] > form { mi
 .pop { max-height: calc(100vh - 16px - var(--sat) - var(--sab)); }
 .phone .eval-panel { bottom: calc(var(--sab) + var(--gap)); max-height: calc(88vh - var(--sat) - var(--sab)); } .phone .side-panel { bottom: calc(var(--sab) + var(--gap)); }
 .cvwrap canvas.onbox { cursor: move; }
+#machineLbl small.mt { margin-left: 6px; font-weight: 400; opacity: .75; }
