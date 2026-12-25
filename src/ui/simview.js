@@ -220,7 +220,7 @@ export class SimView {
       }
       if (!p.moved && this.pointers.size === 0) {
         const now = performance.now();
-        if (this.app.mode === 'info' && now - this.lastTap < 300 && Math.hypot(p.x - this.lastTapX, p.y - this.lastTapY) < 20) {
+        if (this.app.mode === 'info' && !this.app.cof.picking && now - this.lastTap < 300 && Math.hypot(p.x - this.lastTapX, p.y - this.lastTapY) < 20) {
           this.lastTap = 0;
           // dupla kattintás: a pályán a szimuláció és a kód is odaugrik, máshol illesztés
           const hit = this.app.mode === 'info' && this.nearestOnSegs(p.x, p.y, p.type === 'touch' ? 22 : 12);
@@ -336,6 +336,8 @@ export class SimView {
       this.render();
     }
   }
+  // az egér alatti mondat teljes pályája a képernyőn
+  hitEntry(px, py, tol) { const h = this.nearestOnSegs(px, py, tol); return h && { side: h.side, idx: h.idx, pts: h.e.segs.map(sg => this.segScreenPts(h.side, sg)) }; }
   hoverInfo(px, py, free) {
     const sn = this.snap(px, py, 12, free), p = this.ptInfo(sn), lines = [`X${(2 * p.r).toFixed(3)}  Z${p.z.toFixed(3)}`, p.label], one = this.app.mode === 'measure' && this.measure.length === 1 ? this.measure[0] : null;
     if (one) lines.push(`Távolság: ${(one.side === p.side ? Math.hypot(p.r - one.r, p.z - one.z) : Math.hypot(p.wx - one.wx, p.wy - one.wy)).toFixed(3)}`);

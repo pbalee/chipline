@@ -46,6 +46,17 @@ export class ContourPanel {
   }
   close() { $('#cofPanel').classList.add('hidden'); if (this.st) this.st.picking = null; this.app.renderViews(); }
 
+  get picking() { return this.open_ && this.st ? this.st.picking : null; }
+  cancelPick() { if (!this.picking) return false; this.st.picking = null; this.render(); this.app.renderViews(); return true; }
+  // a célkereszt felirata: melyik sor lenne a kontúr eleje / vége
+  pickInfo(hit) {
+    const end = this.picking === 'to', t = `Kontúr ${end ? 'vége' : 'eleje'}`;
+    if (!hit) return { ok: false, lines: [`${t}: kattints a pályára`] };
+    const e = this.app.timeline.ch[hit.side].res.trace[hit.idx];
+    if (e.prog !== 0) return { ok: false, lines: [t, 'alprogramból jön, itt nem választható'] };
+    const d = this.app.docs[hit.side].editor.view.state.doc, txt = e.line < d.lines ? d.line(e.line + 1).text.trim() : '';
+    return { ok: true, end, lines: [`${t}: ${e.line + 1}. sor`, txt.length > 44 ? txt.slice(0, 43) + '…' : txt] };
+  }
   // a szimuláción érintett pont: kezdő- vagy végpont
   onPick(side, idx) {
     const st = this.st; if (!st || !st.picking || !this.open_) return false;

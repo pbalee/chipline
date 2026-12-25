@@ -1,4 +1,4 @@
-// Célkereszt méréshez (egér, toll): a kéz kurzor helyett vékony, teljes szélességű szálkereszt, külön rétegen,
+// Célkereszt méréshez és a kontúr kijelöléséhez (egér, toll): a kéz kurzor helyett vékony, teljes szélességű szálkereszt, külön rétegen,
 // hogy mozgatáskor ne kelljen az egész pályát újrarajzolni. Kattintás előtt mutatja, melyik pontra ugrik.
 export class Crosshair {
   constructor(view) {
@@ -10,18 +10,30 @@ export class Crosshair {
     const key = e => { if (e.key === 'Shift' && this.p) { this.free = e.type === 'keydown'; this.update(); } };
     window.addEventListener('keydown', key); window.addEventListener('keyup', key);
   }
-  get active() { return this.v.app.mode === 'measure' || this.v.app.mode === 'zero'; }
+  // point: pont mérése; seg: a kontúr első / utolsó eleme; hover: sima nézet, csak az egér alatti elem emelkedik ki
+  get kind() { const a = this.v.app; return a.mode === 'measure' || a.mode === 'zero' ? 'point' : a.cof && a.cof.picking ? 'seg' : 'hover'; }
   update() {
-    this.v.cv.classList.toggle('measuring', this.active);
-    const show = this.active && !!this.p; this.ov.classList.toggle('hidden', !show);
+    const k = this.kind, cl = this.v.cv.classList; cl.toggle('measuring', k !== 'hover'); if (k !== 'hover') cl.remove('onpath');
+    const show = !!this.p && !(k === 'hover' && (this.v.app.playing || this.v.pointers.size)); this.ov.classList.toggle('hidden', !show); if (!show) cl.remove('onpath');
     if (!show || this.req) return;
-    this.req = requestAnimationFrame(() => { this.req = 0; if (this.active && this.p) this.draw(); });
+    this.req = requestAnimationFrame(() => { this.req = 0; if (this.p) this.draw(); });
   }
   draw() {
     const v = this.v, ov = this.ov, dpr = v.dpr || 1, W = v.w, H = v.h, C = v.app.theme.colors, [x, y] = this.p;
     if (ov.width !== Math.round(W * dpr) || ov.height !== Math.round(H * dpr)) { ov.width = Math.round(W * dpr); ov.height = Math.round(H * dpr); ov.style.width = W + 'px'; ov.style.height = H + 'px'; }
     const c = ov.getContext('2d'); c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, W, H);
-    const s = v.hoverInfo(x, y, this.free);
+    const kind = this.kind, s = kind === 'point' ? v.hoverInfo(x, y, this.free) : { lines: [] };
+    if (kind !== 'point') {
+      const h = v.hitEntry(x, y, 12), q = kind === 'seg' ? v.app.cof.pickInfo(h) : { ok: true };
+      if (kind === 'hover') v.cv.classList.toggle('onpath', !!h);
+      if (h && q.ok) {
+        c.strokeStyle = C.measure; c.lineWidth = kind === 'seg' ? 5 : 4; c.globalAlpha = kind === 'seg' ? 0.8 : 0.45; c.lineJoin = c.lineCap = 'round'; c.beginPath();
+        for (const P of h.pts) P.forEach((a, i) => (i ? c.lineTo(a[0], a[1]) : c.moveTo(a[0], a[1]))); c.stroke(); c.globalAlpha = 1; c.lineCap = 'butt';
+        if (kind === 'seg') { const last = h.pts[h.pts.length - 1]; s.kind = 'end'; s.at = q.end ? last[last.length - 1] : h.pts[0][0]; }
+      }
+      if (kind === 'hover') return;
+      s.lines = q.lines;
+    }
     // fél képpontra igazított, egy képpont vastag szálak; középen rés, hogy a pont ne legyen takarva
     const X = Math.floor(x) + 0.5, Y = Math.floor(y) + 0.5, G = 9;
     c.strokeStyle = C.simText || '#fff'; c.lineWidth = 1; c.globalAlpha = 0.7;

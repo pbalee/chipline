@@ -2,7 +2,7 @@
 <h1 align="center">ChipLine</h1>
 <p align="center">CNC-programszerkesztő és szerszámpálya-szimulátor esztergához, marógéphez és esztergamaróhoz.<br>Androidra, Linuxra és Windowsra, internet nélkül is működik.</p>
 <p align="center"><a href="https://github.com/pbalee/chipline/releases/download/legujabb/ChipLine-Android.apk"><img src="docs/letoltes-android.svg" width="360" alt="Letöltés Androidra (APK)"></a></p>
-<p align="center">Verzió: <b>0.11.1</b>, készítő: <b>pbalee</b>, licenc: <a href="LICENSE">MIT</a></p>
+<p align="center">Verzió: <b>0.12.0</b>, készítő: <b>pbalee</b>, licenc: <a href="LICENSE">MIT</a></p>
 
 ![Eszterga térbeli nézetben, mellette a program, alatta a mondat adatai és a lejátszócsík](docs/kepek/eszterga.png)
 
@@ -66,7 +66,7 @@ A ChipLine az [Eszterga CNC Editor](https://github.com/pbalee/Eszterga) újragon
 - **Telefonon saját CNC-billentyűzet**: egy sorra koppintva a műveletei jönnek elő, másodszorra az írás.
 - **Szerszámtábla esztergán** (alsó fül vagy Program menü): szerszámonként megadható a rajzolt lapka alakja (rombusz, háromszög, négyzet, kör, beszúró, fúró), mérete, csúcssugara, állásszöge és a szár. A programozott pont az elméleti csúcs. A beszúró dönthető is. Ha van nyersdarab, az anyagleválasztás is a megadott lapkát követi. A szár ütközését a program nem figyeli.
 - **G41/G42 sugárkorrekció**: a programozott kontúr mellett látszik a szerszám tényleges, sugárral eltolt útja, marón és esztergán is, és a szerszám ezen halad. A sugár a szerszámtáblából jön (marón a programban lévő D szám szerinti sor átmérőjének fele vagy a D sugár, D nélkül a szerszám saját sora, esztergán a lapka csúcssugara). Szól, ha a szerszám nem fér el egy belső sarokban vagy ívben.
-- **Mérés célkereszttel**: egérrel vékony szálkereszt jelenik meg a kéz helyett, és kattintás előtt látszik, melyik pontra ugrik (végpont, nullpont, ívközép vagy a pálya egy pontja), a koordinátájával és az első ponttól mért távolsággal. Shifttel nem ugrik pontra, görgővel nagyítható, Esc: vége.
+- **Mérés célkereszttel**: egérrel vékony szálkereszt jelenik meg a kéz helyett, és kattintás előtt látszik, melyik pontra ugrik (végpont, nullpont, ívközép vagy a pálya egy pontja), a koordinátájával és az első ponttól mért távolsággal. Shifttel nem ugrik pontra, görgővel nagyítható, Esc: vége. Ugyanez a célkereszt jelenik meg a kontúr eltolásánál is, ott a kijelölendő elem emelkedik ki a sorával együtt. Sima nézetben az egér alatti pályaszakasz halványan kiemelkedik.
 - **Nyersdarab**: a gép beállításaiban, vagy a program fejlécében egy megjegyzéssel: `(NYERS D60 X 105)`, furattal és homlok Z-vel: `(NYERS D304 X 62 FURAT D100 Z62)`.
 
 ### Mozdulatok
