@@ -4,7 +4,7 @@
 // (esztergamarón az X belül sugár).
 import { parseProgram } from './parse.js';
 import { evalExpr, exprToString } from './expr.js';
-import { patternCycle, peckCycle, threadCycle, microns } from './lathecycles.js';
+import { roughCycle, patternCycle, peckCycle, threadCycle, microns } from './lathecycles.js';
 import { limitWarnings } from './checks.js';
 
 export const MILL_DEFAULTS = {
@@ -312,54 +312,14 @@ export function interpretMill(text, opts = {}) {
     const prof = contourOf(iP, iQ, cur, e, p);
     const go = (type, x, z) => { const t = toWork(st.m); t.x = x; t.z = z; mkSeg(e, type, st.m, toMach(t)); };
     if (kind === 'rough' || kind === 'face') {
-      // G71: hosszirányú fogások (X szintek), G72: homlokfogások (Z szintek) – ugyanaz a számítás, felcserélt tengelyekkel
-      const face = kind === 'face';
-      const u = (w.U ?? 0) * (st.xd ? 0.5 : 1), wz = w.W ?? 0;
-      const sw = (q) => (face ? [q[1], q[0]] : q);            // [szint-tengely, vágási tengely]
-      const P = prof.slice(1).map(([x, z]) => sw([x + u, z + wz]));
-      if (!P.length) return;
-      const [a0, b0] = sw([cur.x, cur.z]);
-      const ext = a0 >= P[0][0];                              // a szintek csökkennek (külső / homlok felülről)
-      const d = Math.max(0.05, (st.cyc && st.cyc.d) || 1);
-      const rr = (st.cyc && st.cyc.e) || 0.5;
-      const bEnd = P[P.length - 1][1];
-      const aAt = (bq) => {
-        for (let k = 0; k < P.length - 1; k++) { const [x1, z1] = P[k], [x2, z2] = P[k + 1]; if ((bq <= z1 && bq >= z2) || (bq >= z1 && bq <= z2)) { if (Math.abs(z2 - z1) < 1e-9) return ext ? Math.max(x1, x2) : Math.min(x1, x2); return x1 + (x2 - x1) * (bq - z1) / (z2 - z1); } }
-        return null;
-      };
-      const lim = ext ? Math.min(...P.map(q => q[0])) : Math.max(...P.map(q => q[0]));
-      const goS = (type, A, B) => { const [x, z] = sw([A, B]); go(type, x, z); };
-      const curB = () => sw([toWork(st.m).x, toWork(st.m).z])[1];
-      const bdir = bEnd < b0 ? 1 : -1;
-      let guard = 0;
-      for (let lv = ext ? a0 - d : a0 + d; ext ? lv > lim + 1e-6 : lv < lim - 1e-6; lv += ext ? -d : d) {
-        if (++guard > 1000) break;
-        const iv = []; const N = 600; let inCut = false, ba = null, prevB = b0;
-        for (let k = 0; k <= N; k++) {
-          const bq = b0 + (bEnd - b0) * k / N; const ap = aAt(bq);
-          const free = ap == null ? true : (ext ? ap < lv - 1e-9 : ap > lv + 1e-9);
-          if (free && !inCut) { inCut = true; ba = bq; }
-          if ((!free || k === N) && inCut) { inCut = false; iv.push([ba, free ? bq : prevB]); }
-          prevB = bq;
-        }
-        // Fanuc G71 szerint: a kezdő Z-ből (anyagon kívül) gyorsjárattal a fogásra, előtolással végig,
-        // 45°-os visszahúzás R-rel, majd a visszahúzott magasságon gyorsjárattal vissza a kezdő Z-be
-        const curA = () => sw([toWork(st.m).x, toWork(st.m).z])[0];
-        for (const [ba1, bb1] of iv) {
-          const out = ext ? lv + rr : lv - rr;
-          const atStart = Math.abs(ba1 - b0) < 1e-6;
-          if (!atStart) { goS('rapid', ext ? Math.max(curA(), out) : Math.min(curA(), out), ba1); }
-          if (atStart) goS('rapid', lv, ba1); else goS('feed', lv, ba1);   // zsebbe: előtolással
-          goS('feed', lv, bb1);
-          goS('feed', out, bb1 + bdir * rr);
-          goS('rapid', out, b0);
-        }
+      // G71 / G72: ugyanaz a számítás, mint az eszterga üzemmódban (zsebes kontúrnál zsebenként, a gyorsjárat a már lemunkált szint fölött)
+      const face = kind === 'face', P = prof.map(([x, z]) => ({ r: x, z })); if (P.length < 2) return;
+      const d = Math.max(0.05, (st.cyc && st.cyc.d) || 1), rr = (st.cyc && st.cyc.e) ?? 0.5;
+      let cr = cur.x, cz = cur.z;
+      for (const m of roughCycle(P, { r: cur.x, z: cur.z }, { face, d, e: rr, u: (w.U ?? 0) * (st.xd ? 0.5 : 1), w: w.W ?? 0 })) {
+        if (Math.hypot(m.r - cr, m.z - cz) < 1e-9) continue;
+        go(m.t === 'rapid' ? 'rapid' : 'feed', m.r, m.z); cr = m.r; cz = m.z;
       }
-      // a kontúr mentén (ráhagyással), majd vissza a kezdőpontba
-      goS('rapid', P[0][0], curB());
-      goS('rapid', P[0][0], b0);
-      for (const q of P) goS('feed', q[0], q[1]);
-      go('rapid', face ? toWork(st.m).x : S0.x, face ? S0.z : toWork(st.m).z); go('rapid', S0.x, S0.z);
       e.note = e.note || `${face ? 'Homlok' : 'Hossz'} nagyoló ciklus (${prof.length - 1} kontúrpont, fogás ${d} mm)`;
     } else {
       if (kind === 'contour') {

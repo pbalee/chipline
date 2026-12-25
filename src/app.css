@@ -623,3 +623,6 @@ dialog[open] { display: flex; flex-direction: column; } dialog[open] > form { mi
 #machineLbl small.mt { margin-left: 6px; font-weight: 400; opacity: .75; }
 
 .np-row { display: flex; flex-wrap: wrap; gap: 4px 18px; } .np-row label { display: inline-flex; align-items: center; gap: 6px; } .np-side.hidden { display: none; }
+#ttSw { display: flex; gap: 6px; margin-right: 10px; } #ttSw.hidden { display: none; } #ttSw button { height: 30px; padding: 0 12px; border-radius: 8px; color: var(--c-uiMuted); white-space: nowrap; } #ttSw button.on { background: var(--c-uiRaise); color: var(--c-uiText); font-weight: 600; } .phone #ttSw { gap: 2px; margin-right: 4px; } .phone #ttSw button { padding: 0 8px; }
+.phone #ttSw:not(.hidden) + b { display: none; } .phone #ttSw:not(.hidden) { flex: 1; }
+body:not(.phone) #ttSw { order: 1; } body:not(.phone) #dockHead > .btn { order: 2; }

@@ -5,6 +5,8 @@ import { stateAt } from '../cnc/timeline.js';
 import { partOf, compMillPos } from '../cnc/comp.js';
 import { drawGrid, gridStep, gridLabel } from './grid.js';
 import { millSegPoint } from '../cnc/mill.js';
+import { toolShape } from '../cnc/lathetool.js';
+import { turnToolNum } from './lathetools.js';
 
 const PRESETS = {
   top: { yaw: 0, pitch: 0, name: 'Felülnézet (XY)' },
@@ -350,7 +352,9 @@ export class MillView {
       const e = st.e, m0 = st.pos, m = compMillPos(e.segs[st.segIdx], st.segU, m0) || m0;   // G41/G42: a szerszám az eltolt pályán
       const tip = this.proj(this.toFrame(m, e.wcs, e.sub));
       const ti = this.app.toolInfo(e);
-      if (ti && ti.dia > 0) this.drawToolBody(m, e.wcs, ti, C, e.sub);
+      const sg0 = e.segs[st.segIdx], turn = this.mt && !(sg0 ? sg0.mm : e.millMode), all = turn && this.app.machine().latheTools, def = all && all[side] && all[side][turnToolNum(this.app, e.tool)], shp = def && toolShape(def);
+      if (turn && (shp || !(ti && ti.dia > 0))) this.drawTurnTool(m, e, shp, C);   // esztergálásnál a lapka és a szár, vagy egyszerű jelölő
+      else if (ti && ti.dia > 0) this.drawToolBody(m, e.wcs, ti, C, e.sub);
       else {
         const ax = ch.res.toolAxis ? ch.res.toolAxis(m) : { d: [0, 0, 1] };
         const up = this.proj(this.toFrame({ ...m, x: m.x + 40 * ax.d[0], y: m.y + 40 * ax.d[1], z: m.z + 40 * ax.d[2] }, e.wcs, e.sub));
@@ -381,6 +385,21 @@ export class MillView {
       const x = (this.w - w) / 2, y = this.h - 40;
       ctx.fillStyle = 'rgba(200,0,0,.88)'; ctx.fillRect(x, y, w, 28); ctx.fillStyle = '#fff'; ctx.fillText(t, x + 10, y + 19, w - 20);
     }
+  }
+  // Esztergakés az XZ síkban, a szerszámtábla szerinti alakkal; ha nincs megadva, háromszög, csúcsa a programozott pontban
+  drawTurnTool(m, e, shp, C) {
+    const ctx = this.ctx, at = (dr, dz) => this.proj(this.toFrame({ ...m, x: m.x + dr, z: m.z + dz }, e.wcs, e.sub));
+    const path = q => { ctx.beginPath(); q.forEach((p, i) => (i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1]))); ctx.closePath(); };
+    ctx.save(); ctx.lineWidth = 1; ctx.lineJoin = 'round';
+    if (shp) {
+      if (shp.shank) { path(shp.shank.map(p => at(...p))); ctx.fillStyle = C.simHolder || C.axis; ctx.globalAlpha = .85; ctx.fill(); ctx.globalAlpha = 1; }
+      path(shp.insert.map(p => at(...p))); ctx.fillStyle = C.tool; ctx.fill(); ctx.strokeStyle = C.simBg1; ctx.stroke();
+    } else {
+      const o = at(0, 0), u = at(40, 0), l = Math.hypot(u[0] - o[0], u[1] - o[1]), a = l > 4 ? [(u[0] - o[0]) / l, (u[1] - o[1]) / l] : [0, -1], pt = (h, w) => [o[0] + a[0] * h - a[1] * w, o[1] + a[1] * h + a[0] * w];
+      path([o, pt(16, 7), pt(16, -7)]); ctx.fillStyle = C.tool; ctx.fill();
+      path([pt(16, 7), pt(40, 7), pt(40, -7), pt(16, -7)]); ctx.fillStyle = C.simHolder || C.axis; ctx.fill();
+    }
+    ctx.restore();
   }
   // A szerszám test: forgástest a gép Z tengelye mentén, a csúcstól felfelé.
   // A vetülete a magasság-gyűrűk konvex burka (minden alak domború).
