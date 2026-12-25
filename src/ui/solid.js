@@ -4,8 +4,8 @@ const VS = `#version 300 es
 void main() { vec2 p = vec2((gl_VertexID << 1) & 2, gl_VertexID & 2); gl_Position = vec4(p * 2.0 - 1.0, 0.0, 1.0); }`;
 const FS = `#version 300 es
 precision highp float; precision highp int; precision highp sampler2D;
-uniform sampler2D E, H; uniform int nE, nH; uniform vec3 O, U, W, N, colM, colR; uniform vec4 V; uniform vec2 c0; uniform vec3 lo, hi; uniform bool isBox; out vec4 o;
-vec4 e(int i, int k) { return texelFetch(E, ivec2((i * 2 + k) & 1023, (i * 2 + k) >> 10), 0); }
+precision highp isampler2D; uniform sampler2D E, H; uniform isampler2D T, L; uniform int nE, TS; uniform vec3 O, U, W, N, colM, colR; uniform vec4 V; uniform vec2 c0; uniform vec3 lo, hi; uniform bool isBox; out vec4 o;
+vec4 e(int i, int k) { return texelFetch(E, ivec2((i * 3 + k) & 1023, (i * 3 + k) >> 10), 0); }
 vec4 h(int i, int k) { return texelFetch(H, ivec2((i * 4 + k) & 1023, (i * 4 + k) >> 10), 0); }
 // csonkakúp és sugár: a közös szakasz
 bool cone(vec3 x, vec3 v, vec3 d, float ht, float r0, float r1, out float a, out float b) {
@@ -16,6 +16,14 @@ bool cone(vec3 x, vec3 v, vec3 d, float ht, float r0, float r1, out float a, out
   float q = B * B - A * C; if (q <= 0.0) return A < 0.0 && b > a; q = sqrt(q); float s1 = (-B - q) / A, s2 = (-B + q) / A; if (s1 > s2) { float t = s1; s1 = s2; s2 = t; }
   if (A > 0.0) { a = max(a, s1); b = min(b, s2); return b > a; }
   float b1 = min(b, s1), a2 = max(a, s2); if (b1 - a > b - a2) b = b1; else a = a2; return b > a;
+}
+// ék és sugár: hat sík közé eső szakasz
+bool wedge(vec3 x, vec3 v, vec4 t0, vec4 t1, vec4 t2, vec3 w, out float a, out float b) {
+  vec3 n = cross(t1.xyz, w); float k = (t2.y - t2.x) / t1.w; a = -1e9; b = 1e9;
+  float z = dot(x, t1.xyz), dz = dot(v, t1.xyz), y = dot(x, n), dy = dot(v, n), l = dot(x, w), dl = dot(v, w);
+  for (int j = 0; j < 6; j++) { float g = j == 0 ? -z : j == 1 ? z - t1.w : j == 2 ? -l : j == 3 ? l - t0.w : j == 4 ? y - t2.x - k * z : -y - t2.x - k * z, h = j == 0 ? -dz : j == 1 ? dz : j == 2 ? -dl : j == 3 ? dl : j == 4 ? dy - k * dz : -dy - k * dz;
+    if (abs(h) < 1e-7) { if (g > 0.0) return false; continue; } float s = -g / h; if (h > 0.0) b = min(b, s); else a = max(a, s); }
+  return b > a;
 }
 void main() {
   vec2 q = gl_FragCoord.xy * V.zw + V.xy; vec3 p = O + U * q.x + W * q.y, v = -N;
@@ -37,30 +45,39 @@ void main() {
   }
   if (n < 2) discard;
   float first = S[0], last = S[n - 1];
-  // a sugarat érő nyomok
-  float P0[40], P1[40]; int K[40]; int m = 0;
-  for (int i = 0; i < nH && m < 38; i++) {
-    vec4 t3 = h(i, 3), t0 = h(i, 0), t1 = h(i, 1), t2 = h(i, 2); float a, b;
-    if (t3.w > 0.5) { a = -1e9; b = 1e9; bool ok = true; int ax = 0; for (int j = 0; j < 3; j++) { vec4 t = j == 0 ? t0 : j == 1 ? t1 : t2; float w = dot(t.xyz, v), z = dot(t.xyz, p), H1 = j == 0 ? t3.x : j == 1 ? t3.y : t3.z; if (abs(w) < 1e-7) { if (z < t.w || z > H1) ok = false; continue; } float s0 = (t.w - z) / w, s1 = (H1 - z) / w; a = max(a, min(s0, s1)); b = min(b, max(s0, s1)); } if (ok && b > a) { P0[m] = a; P1[m] = b; K[m] = i; m++; } continue; }
-    vec3 y = p - t0.xyz - t1.xyz * (t1.w * 0.5); float g = dot(y, v); if (dot(y, y) - g * g > t3.y) continue;   // messze megy el mellette
-    if (!cone(p - t0.xyz, v, t1.xyz, t1.w, t2.x, t2.y, a, b) || b < first || a > last) continue;
-    float c, d; if (t2.z + t2.w > 1e-5 && cone(p - t0.xyz, v, t1.xyz, t1.w, t2.z, t2.w, c, d)) { if (c > a + 1e-4) { P0[m] = a; P1[m] = c; K[m] = i + 100000; m++; } if (d < b - 1e-4) { P0[m] = d; P1[m] = b; K[m] = i; m++; } }
-    else { P0[m] = a; P1[m] = b; K[m] = i; m++; }
-  }
-  // az első pont, ahol még anyag van
-  int hit = -1; bool hole = false; float s = 0.0; bool found = false;
+  // az első pont, ahol még anyag van. Csak a képpont csempéjébe eső nyomokat nézi; ha egy sugáron sok nyom van, több menetben halad
+  ivec2 tl = texelFetch(T, ivec2(gl_FragCoord.xy) / TS, 0).xy; float P0[32], P1[32]; int K[32]; int hit = -1; bool hole = false, found = false, full = false; float s = 0.0;
   for (int i = 0; i < n && !found; i++) {
-    if (I[i] < 0) continue; int j = i + 1; for (; j < n; j++) if (I[j] < 0) break; if (j >= n) break; float end = S[j]; if (end - S[i] < 1e-4) { continue; }
+    if (I[i] < 0) continue; int j = i + 1; for (; j < n; j++) if (I[j] < 0) break; if (j >= n) break; float end = S[j]; if (end - S[i] < 1e-4) continue;
     s = S[i]; hit = I[i]; hole = false;
-    for (int r = 0; r < 40; r++) { bool go = false; for (int t = 0; t < m; t++) if (P0[t] <= s + 2e-3 && P1[t] > s + 2e-3) { s = P1[t]; hit = K[t]; hole = true; go = true; } if (!go || s >= end - 1e-3) break; }
+    for (int pass = 0; pass < 60 && s < end - 1e-3; pass++) {
+      float s0 = s; int m = 0; full = false;
+      for (int c = 0; c < tl.y; c++) {
+        int li = tl.x + c, h0 = texelFetch(L, ivec2(li & 1023, li >> 10), 0).x; vec4 t3 = h(h0, 3), t0 = h(h0, 0), t1 = h(h0, 1), t2 = h(h0, 2); float a, b, a2 = 0.0, b2 = 0.0; int k = h0;
+        if (t3.w > 1.5) { if (!wedge(p - t0.xyz, v, t0, t1, t2, t3.xyz, a, b)) continue; }
+        else if (t3.w > 0.5) { a = -1e9; b = 1e9; bool ok = true; for (int g = 0; g < 3; g++) { vec4 t = g == 0 ? t0 : g == 1 ? t1 : t2; float w = dot(t.xyz, v), z = dot(t.xyz, p), H1 = g == 0 ? t3.x : g == 1 ? t3.y : t3.z; if (abs(w) < 1e-7) { if (z < t.w || z > H1) ok = false; continue; } float x0 = (t.w - z) / w, x1 = (H1 - z) / w; a = max(a, min(x0, x1)); b = min(b, max(x0, x1)); } if (!ok || b <= a) continue; }
+        else {
+          vec3 y = p - t0.xyz - t1.xyz * (t1.w * 0.5); float g = dot(y, v); if (dot(y, y) - g * g > t3.y) continue;   // messze megy el mellette
+          if (!cone(p - t0.xyz, v, t1.xyz, t1.w, t2.x, t2.y, a, b)) continue;
+          float e0, e1; if (t2.z + t2.w > 1e-5 && cone(p - t0.xyz, v, t1.xyz, t1.w, t2.z, t2.w, e0, e1)) { if (e1 < b - 1e-4) { a2 = e1; b2 = b; } if (e0 > a + 1e-4) { b = e0; k += 100000; } else { a = a2; b = b2; b2 = 0.0; a2 = 0.0; if (b <= a) continue; } }
+        }
+        for (int g = 0; g < 2; g++) {
+          if (g == 1) { if (b2 <= a2) break; a = a2; b = b2; k = h0; }
+          if (b <= s + 2e-3 || a >= end) continue; if (a <= s + 2e-3) { s = b; hit = k; hole = true; } else if (m < 32) { P0[m] = a; P1[m] = b; K[m] = k; m++; } else full = true;
+        }
+      }
+      for (int r = 0; r < 34; r++) { bool go = false; for (int t = 0; t < m; t++) if (P0[t] <= s + 2e-3 && P1[t] > s + 2e-3) { s = P1[t]; hit = K[t]; hole = true; go = true; } if (!go || s >= end - 1e-3) break; }
+      if (!full || s == s0) break;
+    }
     if (s < end - 1e-3) found = true; else i = j;
   }
   if (!found) discard;
   vec3 X = p + v * s, f; float raw = 0.0;
-  if (!hole) { if (isBox) { f = hit == 0 ? vec3(-sign(v.x), 0, 0) : hit == 1 ? vec3(0, -sign(v.y), 0) : vec3(0, 0, -sign(v.z)); raw = 1.0; } else { vec4 g = e(hit, 0), a = e(hit, 1); vec2 r = X.xy - c0; float l = max(length(r), 1e-6), dz = g.w - g.y, dr = g.z - g.x, u = clamp(abs(dz) > abs(dr) ? (X.z - g.y) / dz : (l - g.x) / dr, 0.0, 1.0); vec2 w = mix(a.xy, a.zw, u); f = vec3(r / l * w.x, w.y); raw = texelFetch(H, ivec2(hit & 1023, 255), 0).x; } }
+  if (!hole) { if (isBox) { f = hit == 0 ? vec3(-sign(v.x), 0, 0) : hit == 1 ? vec3(0, -sign(v.y), 0) : vec3(0, 0, -sign(v.z)); raw = 1.0; } else { vec4 g = e(hit, 0), a = e(hit, 1); vec2 r = X.xy - c0; float l = max(length(r), 1e-6), dz = g.w - g.y, dr = g.z - g.x, u = clamp(abs(dz) > abs(dr) ? (X.z - g.y) / dz : (l - g.x) / dr, 0.0, 1.0); vec2 w = mix(a.xy, a.zw, u); f = vec3(r / l * w.x, w.y); raw = e(hit, 2).x; } }
   else {
     bool inner = hit >= 100000; int i = inner ? hit - 100000 : hit; vec4 t3 = h(i, 3), t0 = h(i, 0), t1 = h(i, 1), t2 = h(i, 2);
-    if (t3.w > 0.5) { float b = 1e9; for (int j = 0; j < 3; j++) { vec4 t = j == 0 ? t0 : j == 1 ? t1 : t2; float H1 = j == 0 ? t3.x : j == 1 ? t3.y : t3.z, z = dot(t.xyz, X); if (abs(z - t.w) < b) { b = abs(z - t.w); f = t.xyz; } if (abs(z - H1) < b) { b = abs(z - H1); f = -t.xyz; } } }
+    if (t3.w > 1.5) { vec3 x = X - t0.xyz, n1 = cross(t1.xyz, t3.xyz); float k = (t2.y - t2.x) / t1.w, z = dot(x, t1.xyz), y = dot(x, n1), sd = abs(t2.x + k * z - abs(y)) / sqrt(1.0 + k * k); if (z < sd) f = t1.xyz; else if (t1.w - z < sd) f = -t1.xyz; else f = -(n1 * (y < 0.0 ? -1.0 : 1.0) - t1.xyz * k); }
+    else if (t3.w > 0.5) { float b = 1e9; for (int j = 0; j < 3; j++) { vec4 t = j == 0 ? t0 : j == 1 ? t1 : t2; float H1 = j == 0 ? t3.x : j == 1 ? t3.y : t3.z, z = dot(t.xyz, X); if (abs(z - t.w) < b) { b = abs(z - t.w); f = t.xyz; } if (abs(z - H1) < b) { b = abs(z - H1); f = -t.xyz; } } }
     else { raw = t3.x; vec3 x = X - t0.xyz; float z = dot(x, t1.xyz), r0 = inner ? t2.z : t2.x, r1 = inner ? t2.w : t2.y, k = (r1 - r0) / t1.w, l = length(x - t1.xyz * z); vec3 w = (x - t1.xyz * z) / max(l, 1e-6); float ds = abs(l - (r0 + k * z)) / sqrt(1.0 + k * k); if (!inner && min(z, t1.w - z) < ds) f = z < t1.w - z ? t1.xyz : -t1.xyz; else f = (inner ? 1.0 : -1.0) * (w - t1.xyz * k); }
   }
   f = normalize(f); vec3 c = raw > 0.5 ? colR : colM; vec3 M = vec3(dot(f, U), dot(f, W), dot(f, N)); if (M.z < 0.02) M = normalize(vec3(M.xy, 0.02));
@@ -71,10 +88,38 @@ function init() {
   const cv = document.createElement('canvas'), gl = cv.getContext('webgl2', { antialias: false, alpha: true, preserveDrawingBuffer: true }); if (!gl) return null;
   const sh = (t, s) => { const x = gl.createShader(t); gl.shaderSource(x, s); gl.compileShader(x); if (!gl.getShaderParameter(x, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(x)); return x; };
   const pr = gl.createProgram(); gl.attachShader(pr, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, FS)); gl.linkProgram(pr); if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(pr));
-  const u = {}; for (const k of ['E', 'H', 'nE', 'nH', 'O', 'U', 'W', 'N', 'colM', 'colR', 'V', 'c0', 'lo', 'hi', 'isBox']) u[k] = gl.getUniformLocation(pr, k);
+  const u = {}; for (const k of ['E', 'H', 'T', 'L', 'TS', 'nE', 'O', 'U', 'W', 'N', 'colM', 'colR', 'V', 'c0', 'lo', 'hi', 'isBox']) u[k] = gl.getUniformLocation(pr, k);
   const tex = () => { const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); for (const [a, b] of [[gl.TEXTURE_MIN_FILTER, gl.NEAREST], [gl.TEXTURE_MAG_FILTER, gl.NEAREST], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, a, b); return t; };
   cv.addEventListener('webglcontextlost', () => { G = null; });
-  return { cv, gl, pr, u, E: tex(), H: tex(), bE: null, vao: gl.createVertexArray() };
+  return { cv, gl, pr, u, E: tex(), H: tex(), T: tex(), L: tex(), bE: null, vao: gl.createVertexArray() };
+}
+// egy nyom 16 száma a kártyának
+function pack(p) {
+  if (p.box) return [...p.n[0], p.lo[0], ...p.n[1], p.lo[1], ...p.n[2], p.lo[2], ...p.hi, 1];
+  if (p.wedge) return [...p.a, p.l, ...p.d, p.h, p.r0, p.r1, 0, 0, ...p.w, 2];
+  return [...p.a, 0, ...p.d, p.h, p.r0, p.r1, p.i0, p.i1, p.raw ? 1 : 0, (p.h / 2) ** 2 + Math.max(p.r0, p.r1) ** 2 + 0.01, 0, 0];
+}
+// a nyomokat befogó pontok és sugár
+function bound(p) {
+  const at = (a, d, t) => [a[0] + d[0] * t, a[1] + d[1] * t, a[2] + d[2] * t];
+  if (p.box) return [[p.pq[0], p.pq[1], at(p.pq[0], p.d, p.h), at(p.pq[1], p.d, p.h)], p.r];
+  const c = [p.a, at(p.a, p.d, p.h)]; if (p.wedge) c.push(at(c[0], p.w, p.l), at(c[1], p.w, p.l)); return [c, Math.max(p.r0, p.r1)];
+}
+function bins(prims, o, w, h) {
+  const [R0, R1] = o.M, b = o.b, fx = w / o.w, fy = h / o.h, n = prims.length, box = new Float32Array(n * 4);
+  for (let i = 0; i < n; i++) {
+    const [P, r] = prims[i].bd ||= bound(prims[i]); let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
+    for (const p of P) { const x = (o.ox + o.k * (R0[0] * p[0] + R0[1] * p[1] + R0[2] * p[2] + b[0])) * fx, y = h - (o.oy - o.k * (R1[0] * p[0] + R1[1] * p[1] + R1[2] * p[2] + b[1])) * fy; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+    const m = r * o.k * Math.max(fx, fy) + 1.5; box[i * 4] = x0 - m; box[i * 4 + 1] = x1 + m; box[i * 4 + 2] = y0 - m; box[i * 4 + 3] = y1 + m;
+  }
+  for (let ts = 16; ; ts *= 2) {
+    const nx = Math.ceil(w / ts), ny = Math.ceil(h / ts), cnt = new Int32Array(nx * ny); let sum = 0; const lim = 3e6;
+    const each = f => { for (let i = 0; i < n; i++) { const x0 = box[i * 4], x1 = box[i * 4 + 1], y0 = box[i * 4 + 2], y1 = box[i * 4 + 3]; if (x1 < 0 || y1 < 0 || x0 > w || y0 > h) continue; const a = Math.max(0, Math.floor(x0 / ts)), c = Math.min(nx - 1, Math.floor(x1 / ts)), d = Math.max(0, Math.floor(y0 / ts)), g = Math.min(ny - 1, Math.floor(y1 / ts)); if (f(i, a, c, d, g) === false) return; } };
+    each((i, a, c, d, g) => { sum += (c - a + 1) * (g - d + 1); if (sum > lim && ts < 512) return false; for (let y = d; y <= g; y++) for (let x = a; x <= c; x++) cnt[y * nx + x]++; }); if (sum > lim && ts < 512) continue;
+    const tiles = new Int32Array(nx * ny * 2); let at = 0; for (let i = 0; i < nx * ny; i++) { tiles[i * 2] = at; at += cnt[i]; }
+    const list = new Int32Array(1024 * Math.max(1, Math.ceil(at / 1024))); each((i, a, c, d, g) => { for (let y = d; y <= g; y++) for (let x = a; x <= c; x++) { const t = (y * nx + x) * 2; list[tiles[t] + tiles[t + 1]++] = i; } });
+    return { ts, nx, ny, tiles, list };
+  }
 }
 // o: { M: 3×3 nézetmátrix sorai (jobbra, fel, a néző felé), b: eltolás, k, ox, oy, w, h, scale, colM, colR }
 export function solidImage(base, segs, prims, o) {
@@ -84,12 +129,14 @@ export function solidImage(base, segs, prims, o) {
     const { cv, gl, pr, u } = G, w = Math.max(1, Math.round(o.w * o.scale)), h = Math.max(1, Math.round(o.h * o.scale)); if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
     gl.viewport(0, 0, w, h); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); gl.useProgram(pr); gl.bindVertexArray(G.vao);
     const nE = segs ? segs.length / 9 : 0, nH = prims.length, put = (t, unit, d, rows) => { gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA32F, 1024, rows, 0, gl.RGBA, gl.FLOAT, d); };
-    const rows = Math.max(1, Math.ceil(nE * 2 / 1024)), e = new Float32Array(1024 * rows * 4); for (let i = 0; i < nE; i++) { const s = i * 9, q = i * 8; e.set([segs[s], segs[s + 1], segs[s + 2], segs[s + 3], segs[s + 4], segs[s + 5], segs[s + 6], segs[s + 7]], q); }
+    const rows = Math.max(1, Math.ceil(nE * 3 / 1024)), e = new Float32Array(1024 * rows * 4); for (let i = 0; i < nE; i++) { const s = i * 9, q = i * 12; for (let k = 0; k < 9; k++) e[q + k] = segs[s + k]; }
     put(G.E, 0, e, rows);
-    const H = new Float32Array(1024 * 256 * 4); prims.forEach((p, i) => { const q = i * 16; if (p.box) { for (let j = 0; j < 3; j++) H.set([...p.n[j], p.lo[j]], q + j * 4); H.set([...p.hi, 1], q + 12); } else { H.set([...p.a, 0, ...p.d, p.h, p.r0, p.r1, p.i0, p.i1, p.raw ? 1 : 0, (p.h / 2) ** 2 + Math.max(p.r0, p.r1) ** 2 + 0.01, 0, 0], q); } });
-    for (let i = 0; i < Math.min(nE, 1024); i++) H[(255 * 1024 + i) * 4] = segs[i * 9 + 8];
-    put(G.H, 1, H, 256);
-    gl.uniform1i(u.E, 0); gl.uniform1i(u.H, 1); gl.uniform1i(u.nE, nE); gl.uniform1i(u.nH, nH);
+    const hr = Math.max(1, Math.ceil(nH * 4 / 1024)), H = new Float32Array(1024 * hr * 4); for (let i = 0; i < nH; i++) H.set(prims[i].pk ||= pack(prims[i]), i * 16);
+    put(G.H, 1, H, hr);
+    // csempék: melyik nyom a kép melyik részére eshet
+    const B = bins(prims, o, w, h), ip = (t, unit, f, it, W, Hh, d) => { gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, f, W, Hh, 0, it, gl.INT, d); };
+    ip(G.T, 2, gl.RG32I, gl.RG_INTEGER, B.nx, B.ny, B.tiles); ip(G.L, 3, gl.R32I, gl.RED_INTEGER, 1024, B.list.length / 1024, B.list);
+    gl.uniform1i(u.E, 0); gl.uniform1i(u.H, 1); gl.uniform1i(u.T, 2); gl.uniform1i(u.L, 3); gl.uniform1i(u.TS, B.ts); gl.uniform1i(u.nE, nE);
     const [R0, R1, R2] = o.M, b = o.b;
     // képernyő -> munkadarab: P = Mᵀ·(nézet − b); a sugár a nézővel szemközti oldalról indul
     const P = v => [0, 1, 2].map(i => R0[i] * v[0] + R1[i] * v[1] + R2[i] * v[2]), D = o.depth, O = P([-b[0], -b[1], D - b[2]]);

@@ -638,3 +638,6 @@ body:not(.phone) #ttSw { order: 1; } body:not(.phone) #dockHead > .btn { order: 
 
 .be-rot { position: absolute; right: 8px; bottom: 8px; display: inline-flex; align-items: center; gap: 5px; opacity: .92; } .be-hint { right: 12px; } .be-leg { position: absolute; left: 12px; top: 34px; margin: 0; display: flex; flex-wrap: wrap; gap: 2px 14px; font-size: 13px; pointer-events: none; } .be-leg:empty { display: none; }
 @media (max-width: 760px) { .be-leg { top: 50px; } }
+.pal-foot { flex: none; display: flex; gap: 8px; padding: 8px 10px; background: var(--c-uiPanel); } .pal-foot .btn { flex: 1; min-height: 46px; } .phone dialog.palette[open] { display: flex; flex-direction: column; }
+.be-kind { display: flex; flex-wrap: wrap; gap: 4px; padding: 4px; border-radius: 10px; background: var(--c-uiBg); flex: none; } .be-kind button { flex: 1 0 auto; border: 0; background: none; } .be-kind button.on { background: var(--c-uiAccent); color: var(--c-uiPanel); }
+.be-form { display: flex; flex-direction: column; gap: 8px; } .be-form h4 { margin: 6px 0 0; } .bedlg:not([data-kind=drawn]) .be-draw, .bedlg[data-kind=drawn] .be-form, .bedlg[data-kind=none] .be-form .fields { display: none !important; } .be-r > .be-draw { display: flex; flex-direction: column; gap: 8px; flex: 1; min-height: 0; } .bedlg .be-draw[hidden] { display: none !important; }

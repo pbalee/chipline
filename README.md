@@ -54,7 +54,7 @@ A ChipLine az [Eszterga CNC Editor](https://github.com/pbalee/Eszterga) újragon
 - **Menüsor**, és ugyanaz **keresővel** (Ctrl+K): elég beírni, mit szeretnél. Telefonon a menü gomb a teljes listát nyitja.
 - **Kártyák**: a köztük lévő rés húzható, dupla kattintásra visszaáll az alapméret.
 - **Lejátszócsík**: a szerszámok időarányosan, két revolvernél két sávban, a várakozásokkal és a szinkronkódokkal.
-- **Nyersdarab alakja** (Program menü, készülő funkció): alakos előgyártmány metszete rajzolva vagy számokkal, sarokrádiusszal, letöréssel; `.alak` fájlba menthető, megfordítható. A nyersen maradt és a megmunkált felület más színű. A megmunkált darab elmenthető a következő felfogás nyersdarabjának.
+- **Nyersdarab** (Program menü, nem kötelező): esztergán rúd, cső vagy rajzolt alak, marón tégla, henger (furattal) vagy rajzolt forgástest, a méret a pályából is felvehető. A programhoz tartozik, de a gép alapértelmezettje is lehet. A rajzolt alak sarokrádiusszal, letöréssel, `.alak` fájlba menthető, megfordítható; átvehető egy másik megnyitott program kész darabja is. A nyersen maradt és a megmunkált felület más színű.
 - **Megmunkált darab marón** (készülő funkció): téglatest, henger vagy esztergált alak, amiből a szerszámtábla szerinti szerszámok döntött asztallal is anyagot vesznek le (fúrás, marás, letörés és furatmarás körinterpolációval, alakos maró). Gyorsjárat az anyagba: figyelmeztet.
 - **Alsó panel**: mondat adatai, szerszámok, makrók, szerszámtábla, alprogramok, jelzések. Az aktív fülre kattintva összecsukódik. A fülek alul maradnak, a panel fölöttük nyílik; a Bezárás gombbal, telefonon lefelé húzva is záródik.
 - **Metszet**: a nyersdarab térben egészben, félnézet–félmetszetben vagy teljes metszetben, hogy a belsejében is látszódjon a pálya.
@@ -74,7 +74,7 @@ A ChipLine az [Eszterga CNC Editor](https://github.com/pbalee/Eszterga) újragon
 - **Kész kontúr** esztergán (Nézet menü): mutatja, milyen kontúrt ad a programozott út a beállított lapka alakjával. Nem anyagleválasztás: minden fogás a sajátját mutatja. Alapból ki van kapcsolva; ahhoz a szerszámhoz látszik, amelyiknek a lapkája meg van adva a Szerszámtáblában.
 - **Betűméret** a szerkesztőben: Ctrl + görgő.
 - **Mérés célkereszttel**: egérrel vékony szálkereszt jelenik meg a kéz helyett, és kattintás előtt látszik, melyik pontra ugrik (végpont, nullpont, ívközép vagy a pálya egy pontja), a koordinátájával és az első ponttól mért távolsággal. Shifttel nem ugrik pontra, görgővel nagyítható, Esc: vége. Ugyanez a célkereszt jelenik meg a kontúr eltolásánál is, ott a kijelölendő elem emelkedik ki a sorával együtt. Sima nézetben az egér alatti pályaszakasz halványan kiemelkedik.
-- **Nyersdarab**: a gép beállításaiban, vagy a program fejlécében egy megjegyzéssel: `(NYERS D60 X 105)`, furattal és homlok Z-vel: `(NYERS D304 X 62 FURAT D100 Z62)`.
+- **Nyersdarab a program fejlécében**, megjegyzéssel: `(NYERS D60 X 105)`, furattal és homlok Z-vel: `(NYERS D304 X 62 FURAT D100 Z62)`.
 
 ### Mozdulatok
 

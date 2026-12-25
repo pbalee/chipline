@@ -753,5 +753,11 @@ M30
   s = run('T4M6\nM3S1000\nG0X120.Y60.Z5.\nG0Z-4.\nG1X-120.F200\nG0Z50.'); assert.ok(!solidAt(s, [0, 60, -3]) && !solidAt(s, [0, 64, -3.9]) && solidAt(s, [0, 66, -3.9]) && !solidAt(s, [0, 69, -1.9]));
   assert.deepEqual(run('T9M6\nM3S1000\nG0X60.Y0Z5.\nG1Z-5.F100').missing.map(m => m.tool), ['T9']); assert.equal(run('T1M6\nM3S1000\nG0X60.Y0Z5.\nZ-10.\nZ5.').hits.length > 0, true);
   const bx = millBase(null, { shape: 'box', x0: 0, x1: 100, y0: 0, y1: 60, z: 0, h: 20 }); s = run('T3M6\nM3S1000\nG0X-10.Y30.Z5.\nZ-5.\nG1X110.F200\nG0Z50.', bx); assert.ok(!solidAt(s, [50, 30, -2]) && !solidAt(s, [50, 35.9, -4.9]) && solidAt(s, [50, 36.1, -2]) && solidAt(s, [50, 30, -5.1])); assert.equal(s.hits.length, 0);
+  {   // sok ezer nyom (gravírozás): a program vége is levesz anyagot, és a fokos maró menete pontos V árok
+    let nc = 'T6M6\nM3S9000\nG0X2.Y5.Z5.\nG1Z-0.4F200\n'; for (let i = 1; i <= 2400; i++) nc += `X${(2 + i * 0.04).toFixed(3)}Y${i & 1 ? 5.02 : 5}\n`; nc += 'G0Z50.';
+    T[6] = { dia: 1, len: 50, shape: 'chamfer', param: 90 }; const q = run(nc, bx);
+    assert.ok(primsAt(q, Infinity).cut === 0 && !solidAt(q, [97.5, 5, -0.2]) && !solidAt(q, [50, 5.15, -0.2]) && solidAt(q, [50, 5.3, -0.2]) && solidAt(q, [50, 5, -0.45]), 'gravírozás vége');
+    const { latheDef, millDef } = await import('../src/cnc/blank.js'); assert.equal(latheDef({ kind: 'tube', d: 80, di: 20, l: 50, z: 1 }).di, 20); assert.equal(latheDef({ kind: 'box' }), null); assert.equal(millDef({ kind: 'rod', d: 80, l: 50 }).shape, 'cyl'); assert.equal(millDef({ kind: 'none' }), null);
+  }
   console.log('OK marós anyagleválasztás');
 }
