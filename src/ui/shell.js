@@ -272,7 +272,7 @@ export class Shell {
   palette(q = '', focus = true) {
     this.closePopups(); if (this.keypad && this.keypad.open) this.keypad.hide();
     document.querySelector('.palette')?.remove();
-    const A = this.app, cmds = this.commands(), R = document.createElement('dialog'); R.className = 'palette';
+    const A = this.app, cmds = this.commands().filter(c => c.n !== 'Művelet keresése'), R = document.createElement('dialog'); R.className = 'palette';
     R.innerHTML = `<div class="pal-in">${icon('search')}<input aria-label="Művelet keresése" placeholder="Például: újraszámozás, színek, N200" autocomplete="off" spellcheck="false"><button type="button" class="btn">Mégse</button></div><div class="pal-list"></div>`;
     document.body.append(R); R.showModal();
     const inp = R.querySelector('input'), list = R.querySelector('.pal-list'); let sel = 0, shown = [];
