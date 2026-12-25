@@ -39,7 +39,10 @@ export class AndroidPlatform {
     localStorage.setItem(LS_SETTINGS, txt);
     if (this.tree) await this.fs.writePath({ tree: this.tree, path: APP_DIR + '/' + SETTINGS_FILE, text: txt, enc: 'utf8' });
   }
-  async openProgram() {
+  // saját tallózó (ui/filebrowser.js), ha be van kötve; a kiválasztott hely -> megnyitott fájl
+  async readPos(p) { return { name: p.name, text: (await this.fs.readPath({ tree: p.tree, path: p.path })).text, ref: { type: 'tree', ...p } }; }
+  async openProgram(side) {
+    if (this.browse) { const p = await this.browse({ side }); if (p !== 'system') return p ? this.readPos(p) : null; }
     const r = await this.fs.pickFile();
     if (!r || !r.uri) return null;
     return { name: r.name, text: r.text, ref: { type: 'uri', uri: r.uri, name: r.name } };
@@ -49,7 +52,8 @@ export class AndroidPlatform {
     else if (ref.type === 'tree') await this.fs.writePath({ tree: ref.tree, path: ref.path, text });
     return ref;
   }
-  async saveProgramAs(name, text) {
+  async saveProgramAs(name, text, side) {
+    if (this.browse) { const p = await this.browse({ save: name, side }); if (p !== 'system') { if (!p) return null; await this.fs.writePath({ tree: p.tree, path: p.path, text }); return { name: p.name, ref: { type: 'tree', ...p } }; } }
     const r = await this.fs.createFile({ name, text });
     if (!r || !r.uri) return null;
     return { name: r.name || name, ref: { type: 'uri', uri: r.uri, name: r.name || name } };
@@ -134,6 +138,7 @@ export class AndroidPlatform {
   // tárhely-engedély egy felsőbb mappára: utána a tallózott programok mappája is elérhető
   async grantTree(initial) { return this.pickSubFolder(initial); }
   async openPrograms() {
+    if (this.browse) { const L = await this.browse({ multi: true }); if (L !== 'system') { const o = []; for (const p of L || []) try { o.push(await this.readPos(p)); } catch { /* */ } return o; } }
     const r = await this.fs.pickFiles();
     return ((r && r.files) || []).map(f => ({ name: f.name, text: f.text, ref: { type: 'uri', uri: f.uri, name: f.name } }));
   }
