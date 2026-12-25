@@ -682,3 +682,20 @@ M30
     for (const s of S) if (s.type === 'rapid') for (let t = 0; t <= 1; t += 0.02) { const [r, z] = at(s, t); if (r < 45.9 && z < 2.9) assert.ok(r > h(z) - 1e-6, `gyorsjárat a kontúrban: ${r} ${z}`); }
   console.log('OK esztergamaró G71 zsebekkel');
 }
+
+// a megmaradt anyag körvonala: a rács lépcsői helyett a lapka pontos felülete, mindig csak a már elkészült
+{
+  const { simulateStock, stockFromText } = await import('../src/cnc/stock.js'), { buildSurface } = await import('../src/cnc/surface.js'), { toolShape } = await import('../src/cnc/lathetool.js'), { ringSegs } = await import('../src/ui/revolve.js');
+  const st = stockFromText('(NYERS D60 X 50)'), r = interpret('T0101\nG97S800M3\nG0X64.Z2.\nX50.\nG1Z-30.F0.2\nX62.\nG0Z2.\nX40.\nG1Z-10.\nX48.Z-20.\nZ-30.\nX62.\nM30', { ref: { x: 200, z: 100 } });
+  for (const def of [{ shape: 'D55', re: 0.4 }, null]) {
+    const shape = () => (def ? toolShape(def).insert : null), chs = [{ side: 'L', trace: r.trace }], sim = simulateStock(chs, st, { shape }), sf = buildSurface(sim, chs, shape), full = r.trace.reduce((a, e) => a + (e.dur || 0), 0);
+    assert.deepEqual(sf.outline(-1).map(o => o.length), [4]);
+    const at = (T, z) => { let m = 0; for (const o of sf.outline(T)) o.forEach((a, i) => { const b = o[(i + 1) % o.length]; if ((a[1] - z) * (b[1] - z) < 0) m = Math.max(m, a[0] + (b[0] - a[0]) * (z - a[1]) / (b[1] - a[1])); }); return m; };
+    const t2 = r.trace.findIndex(e => e.line === 6), mid = r.trace.slice(0, t2 + 1).reduce((a, e) => a + (e.dur || 0), 0);
+    for (const z of [-3, -12, -17, -25]) assert.ok(Math.abs(at(mid, z) - 25) < 0.01, `első fogás ${z}: ${at(mid, z)}`);
+    for (const [z, R] of [[-3, 20], [-7, 20], [-25, 24]]) assert.ok(Math.abs(at(full + 1, z) - R) < 0.01, `kész ${z}: ${at(full + 1, z)}`);
+    const s1 = at(full + 1, -13), s2 = at(full + 1, -17); assert.ok(Math.abs((s2 - s1) / 4 - 0.4) < 0.005, `kúp ${s1} ${s2}`);
+    const S = ringSegs(sf.outline(full + 1)); assert.ok(S.length > 40 && S.every(Number.isFinite));
+  }
+  console.log('OK a darab sima körvonala');
+}

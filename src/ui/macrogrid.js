@@ -237,7 +237,7 @@ export class MacroGrid {
       s.dataset.line = line;
     });
     const tm = this.root.querySelector('#mgTime');
-    if (tm) tm.textContent = `${this.isMill() ? '' : SIDE_HU[this.side] + ' · '}${this.app.time.toFixed(1)} s`;
+    if (tm) tm.textContent = `${this.app.sidePre(this.side)}${this.app.time.toFixed(1)} s`;
   }
 
   // ---- szerszámtábla (maró) ----
@@ -360,7 +360,7 @@ export class MacroGrid {
       [...ns].sort((x, y) => x - y).forEach(n => rows.push([n, names[n] || info.get(n)?.name || '', pre[n] ?? '']));
       if (this.isMill()) { rows.push([]); rows.push(['T', 'nev', 'hossz', 'atmero', 'csucs', 'R_szog', 'kinyulas']); (this.machine.tools || []).forEach(t => rows.push(['T' + t.t, t.name || '', t.len ?? '', t.dia ?? '', t.shape || 'flat', t.param ?? '', t.vis ?? ''])); }
       const csv = '﻿' + rows.map(r => r.map(c => /[;"\n]/.test(String(c)) ? `"${String(c).replace(/"/g, '""')}"` : c).join(';')).join('\r\n');
-      const name = `makro_${this.machine.id}${this.isMill() ? '' : '_' + (this.side === 'L' ? 'bal' : 'jobb')}.csv`;
+      const name = `makro_${this.machine.id}${this.app.lone() ? '' : '_' + (this.side === 'L' ? 'bal' : 'jobb')}.csv`;
       try { const r = await app.platform.saveProgramAs(name, csv); if (r) app.status('Makró táblázat mentve: ' + r.name); } catch (e) { app.alert('CSV mentés', esc(e.message)); }
       return;
     }
