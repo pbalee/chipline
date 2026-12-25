@@ -62,8 +62,9 @@ export class Shell {
     $('#btnFit').onclick = () => A.visibleViews().forEach(v => v.fit());
     $('#btnSplit').onclick = e => this.popup(e.currentTarget, this.sideItems());
     $('#btnCut').onclick = e => this.popup(e.currentTarget, this.cutItems());
-    $('#btnLabels').onclick = e => this.popup(e.currentTarget, this.tipItems());
-    $('#btnSync').onclick = () => this.flip('showSync');
+    $('#btnLabels').onclick = e => { if (this.v.hidePath) this.hidePath(false); this.popup(e.currentTarget, this.tipItems()); };
+    $('#btnPath').onclick = () => this.hidePath(false);
+    $('#btnSync').onclick = () => { if (this.v.hidePath) { this.v.showSync = true; return this.hidePath(false); } this.flip('showSync'); };
     $('#btnRotL').onclick = () => this.roll(-90);
     $('#btnRotR').onclick = () => this.roll(90);
     // a fülek sávja a lejátszócsík tetejéhez igazodik, akkor is, ha az később nő meg (szerszámnév, elforgatás)
@@ -170,7 +171,7 @@ export class Shell {
     if (!mill && A.stock()) this.cutItems().forEach((q, i) => add('Nézet', q.n, q.run, { on: q.on, sep: i ? 0 : 1 }));
     this.tipItems().forEach((q, i) => add('Nézet', q.long, q.run, { on: q.on, sep: i ? 0 : 1 }));
     add('Nézet', 'Szinkronkódok', () => this.flip('showSync'), { on: v.showSync !== false });
-    add('Nézet', 'Szerszámpálya elrejtése', () => { v.hidePath = !v.hidePath; A.visibleViews().forEach(w => w.clearOverlays()); this.save(); }, { on: !!v.hidePath, d: 'csak a darab látszik' });
+    add('Nézet', 'Szerszámpálya elrejtése', () => this.hidePath(!v.hidePath), { on: !!v.hidePath, d: 'csak a darab látszik, buborék és szinkronjelölők nélkül' });
     add('Nézet', 'Hátralévő pálya halványan', () => this.flip('showFuture'), { on: !!v.showFuture });
     add('Nézet', 'Korrekciós pálya (G41/G42)', () => this.flip('showComp'), { on: v.showComp !== false, d: 'a szerszám tényleges, sugárral eltolt útja' });
     if (mill && !A.isMT()) add('Nézet', 'Megmunkált darab testként', () => { A.settings.view.solid = A.settings.view.solid === false; this.save(); A.renderViews(); }, { on: A.settings.view.solid !== false, d: 'ha van megadva nyersdarab' });
@@ -385,6 +386,8 @@ export class Shell {
     if (flat) return A.views[0] && A.views[0].oneSided ? [{ n: 'Metszet mindkét felén', on: cur !== 'half', run: set(cur === 'half' ? 'none' : cur) }, { n: 'Félnézet, félmetszet', on: cur === 'half', run: set('half') }] : [];
     return [{ n: 'Egész darab', on: cur === 'none', run: set('none') }, { n: 'Félnézet, félmetszet', on: cur === 'half', run: set('half') }, { n: 'Teljes metszet', on: cur === 'full', run: set('full') }];
   }
+  // elrejtett pálya: a rajz fölötti gomb jelzi, és azzal vissza is hozható; a buborék vagy a szinkron gombja is visszahozza
+  hidePath(on) { this.v.hidePath = !!on; this.app.visibleViews().forEach(w => w.clearOverlays()); this.layout(); this.save(); }
   isFlat() { const A = this.app; return A.isMill() ? !/^(iso|free)/.test(A.mview.preset) : !A.machine().viewTilt; }
   setMillView(k) { const A = this.app; A.mview.setPreset(k); A.machine().viewPreset = k; this.updateCube(); this.save(); }
   setView(k) {
@@ -492,7 +495,7 @@ export class Shell {
     document.querySelectorAll('.tabsw button').forEach(b => b.classList.toggle('on', b.dataset.tab === tab));
     document.querySelectorAll('.side-tag').forEach(t => t.classList.toggle('off', !dual || kind === 'one'));
     B.classList.toggle('no-path', v.showPath === false || ph && kp);
-    $('#btnSplit').classList.toggle('off', !dual); $('#btnSplit').textContent = { common: 'Két oldalon', fold: 'Egy oldalon', split: 'Külön' }[v.layout] || 'Két oldalon';
+    $('#btnPath').classList.toggle('off', !v.hidePath); $('#btnSplit').classList.toggle('off', !dual); $('#btnSplit').textContent = { common: 'Két oldalon', fold: 'Egy oldalon', split: 'Külön' }[v.layout] || 'Két oldalon';
     $('#btnLabels').classList.toggle('on', !!(v.showLabels || v.tipDock)); $('#btnLabels').textContent = v.tipDock && !v.showLabels && !this.phone ? 'Buborék lent' : 'Buborék'; B.classList.toggle('dock-block', (v.dock || 'block') === 'block'); $('#btnSync').classList.toggle('on', v.showSync !== false); $('#btnSync').classList.toggle('off', !dual && !A.isMT() && A.machine().turrets !== 2);
     for (const [k, id] of [['showSync', '#btnSync']]) $(id).setAttribute('aria-pressed', String(v[k] !== false && !!(v[k] ?? true)));
     $('#dockTabs').querySelectorAll('[data-k]').forEach(b => b.classList.toggle('on', this.dockOpen && b.dataset.k === (v.dock || 'block')));
