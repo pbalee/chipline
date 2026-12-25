@@ -83,7 +83,7 @@ Ha van nyersdarab, a rajz fölött megjelenik a **Metszet** gomb. Térben válas
 
 ![Teljes metszet](utmutato/metszet.webp)
 
-Rajzolt alaknál és marón a narancs felület nyersen maradt, a kékesszürkét már megmunkálta a szerszám. Ha csak a kész darabot néznéd: jobb klikk a rajzon, **Szerszámpálya elrejtése**, aztán ugorj a program végére.
+Rajzolt alaknál és marón a narancs felület nyersen maradt, a kékesszürkét már megmunkálta a szerszám. Ha csak a kész darabot néznéd: jobb klikk a rajzon, **Szerszámpálya elrejtése**, aztán ugorj a program végére. Ilyenkor a buborék és a szinkronjelölők sem látszanak; a rajz fölötti **Pálya rejtve** gombbal minden visszajön.
 
 ## 8. Két revolver
 
