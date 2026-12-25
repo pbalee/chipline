@@ -23,8 +23,8 @@ export function openBlankEditor(app, side) {
         ${rests.length ? `<label class="row">Átvétel előző megmunkálásból<select data-a2="rest"><option value="">Válassz programot</option>${rests.map((q, i) => `<option value="${i}">${esc(q.name)}</option>`).join('')}</select></label>` : ''}
         <div class="be-loops"></div><div class="be-tab"></div>
         <div class="be-bar"><button type="button" data-a="add">Új pont</button><button type="button" data-a="del">Pont törlése</button></div>
-        <label class="row">Az egész alak vastagítása (mm)<input type="text" inputmode="text" data-g="off"></label>
-        <label class="row">Eltolás Z-ben (mm)<input type="text" inputmode="text" data-g="dz"></label>
+        <label class="row">Az egész alak vastagítása (mm)<input type="text" inputmode="decimal" data-g="off"></label>
+        <label class="row">Eltolás Z-ben (mm)<input type="text" inputmode="decimal" data-g="dz"></label>
         <p class="hint">Vékonyításhoz írj mínusz számot. A „?” azt jelöli, amit nem tudtál pontosan megmérni.</p><p class="be-err" role="alert"></p></div></div></div>`,
     onClose: v => { ro.disconnect(); if (v === 'ok') apply(); },
   });
@@ -42,7 +42,7 @@ export function openBlankEditor(app, side) {
     S.v[k] = v;
   };
   const form = () => {
-    const F = FIELDS[S.kind], v = S.v[S.kind] || {}; $('.fields').innerHTML = F ? F.map(([k, n, ph]) => `<label class="row">${n}<input type="text" inputmode="text" enterkeyhint="next" data-v="${k}" value="${v[k] ?? ''}" placeholder="${ph || '0'}"></label>`).join('') : ''; $('.fields2').classList.toggle('hidden', !F || !flat.length);
+    const F = FIELDS[S.kind], v = S.v[S.kind] || {}; $('.fields').innerHTML = F ? F.map(([k, n, ph]) => `<label class="row">${n}<input type="text" inputmode="decimal" enterkeyhint="next" data-v="${k}" value="${v[k] ?? ''}" placeholder="${ph || '0'}"></label>`).join('') : ''; $('.fields2').classList.toggle('hidden', !F || !flat.length);
     $('.fields').querySelectorAll('input').forEach(i => { i.oninput = () => { const t = i.value.trim(), q = val(t); i.classList.toggle('bad', Number.isNaN(q)); if (Number.isNaN(q)) return; changed = true; const o = S.v[S.kind] ||= {}; if (t === '') delete o[i.dataset.v]; else o[i.dataset.v] = rnd(q); info(); draw(); }; i.onfocus = () => i.select(); });
   };
   const setKind = (k, first) => {
@@ -135,7 +135,7 @@ export function openBlankEditor(app, side) {
     const n = S.b.loops.length, P = L();
     $('.be-loops').innerHTML = n > 1 ? `<label class="row">Kontúr<select>${S.b.loops.map((l, i) => `<option value="${i}" ${i === S.l ? 'selected' : ''}>${i + 1}. (${l.length} pont)</option>`).join('')}</select></label>` : '';
     const ls = $('.be-loops select'); if (ls) ls.onchange = () => { S.l = +ls.value; S.i = -1; all(); };
-    tab.innerHTML = `<table><thead><tr><th>#</th><th>Ø</th><th>Z</th><th colspan="2">Sarok</th><th title="Nem pontosan mért">?</th></tr></thead><tbody>${P.map((p, i) => `<tr data-i="${i}" class="${i === S.i ? 'on' : ''}"><td>${i + 1}</td><td><input type="text" inputmode="decimal" enterkeyhint="next" data-f="d" value="${p.d}"></td><td><input type="text" inputmode="text" enterkeyhint="next" data-f="z" value="${p.z}"></td><td><select data-f="t" aria-label="Sarok fajtája"><option value="r">R</option><option value="c" ${p.c ? 'selected' : ''}>C</option></select></td><td><input type="text" inputmode="decimal" enterkeyhint="next" data-f="s" value="${p.r || p.c || ''}" placeholder="éles"></td><td><input type="checkbox" data-f="q" aria-label="Nem pontosan mért" ${p.q ? 'checked' : ''}></td></tr>`).join('')}</tbody></table>${P.length ? '' : '<p class="hint">Itt jelennek meg a pontok, a méreteket számmal is átírhatod.</p>'}`;
+    tab.innerHTML = `<table><thead><tr><th>#</th><th>Ø</th><th>Z</th><th colspan="2">Sarok</th><th title="Nem pontosan mért">?</th></tr></thead><tbody>${P.map((p, i) => `<tr data-i="${i}" class="${i === S.i ? 'on' : ''}"><td>${i + 1}</td><td><input type="text" inputmode="decimal" enterkeyhint="next" data-f="d" value="${p.d}"></td><td><input type="text" inputmode="decimal" enterkeyhint="next" data-f="z" value="${p.z}"></td><td><select data-f="t" aria-label="Sarok fajtája"><option value="r">R</option><option value="c" ${p.c ? 'selected' : ''}>C</option></select></td><td><input type="text" inputmode="decimal" enterkeyhint="next" data-f="s" value="${p.r || p.c || ''}" placeholder="éles"></td><td><input type="checkbox" data-f="q" aria-label="Nem pontosan mért" ${p.q ? 'checked' : ''}></td></tr>`).join('')}</tbody></table>${P.length ? '' : '<p class="hint">Itt jelennek meg a pontok, a méreteket számmal is átírhatod.</p>'}`;
   }
   function info() {
     if (S.kind !== 'drawn') { const e = FIELDS[S.kind] ? fieldErr() : null; $('.be-err').textContent = ''; $('.be-src').textContent = e || SRC[changed ? '' : def.src] || ''; okB.disabled = !!e; $('.be-hint').textContent = S.kind === 'none' ? 'Nincs nyersdarab: csak a szerszámpálya látszik. Megadni nem kötelező.' : top() ? 'Felülnézet, a G54 nullponthoz képest.' : ''; return; }

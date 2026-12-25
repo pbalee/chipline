@@ -349,6 +349,7 @@ class App {
     const horiz = dual ? rot === this.dualHorizRot() : (m.orient === 'h' && rot === 0);
     const vert = dual ? rot === 0 : (m.orient !== 'h' && rot === 0);
     if (!t) return horiz ? 'h' : vert ? 'v' : null;
+    if (vert && t[0] === ISO_UP[0] && t[1] === ISO_UP[1]) return 'iso';
     if (!horiz) return null;
     for (const k in LATHE_TILT) if (t[0] === LATHE_TILT[k][0] && t[1] === LATHE_TILT[k][1]) return k;
     return null;
@@ -368,9 +369,10 @@ class App {
     if (!auto && (k === 'h' || k === 'v')) m.homeView = k; else if (!m.homeView) m.homeView = this.homeView();
     delete m.viewTilt; m.viewRot = 0;
     if (dual) m.orient = 'v';
-    if (k === 'v') { if (!dual) m.orient = 'v'; }
+    const up = k === 'iso' && this.homeView() === 'v';   // függőleges eszterga térben is állva
+    if (k === 'v' || up) { if (!dual) m.orient = 'v'; }
     else { if (dual) m.viewRot = this.dualHorizRot(); else m.orient = 'h'; }
-    if (LATHE_TILT[k]) m.viewTilt = [...LATHE_TILT[k]];
+    if (LATHE_TILT[k]) m.viewTilt = [...(up ? ISO_UP : LATHE_TILT[k])];
     this.views.forEach(v => { v.fitted = false; });
     this.afterMachineChange();
     this.views.forEach(v => v.fit());
@@ -2066,7 +2068,7 @@ class App {
         <label class="row">Gép típusa <select name="mType">${opt('lathe', this.modeOf(m), 'Eszterga (1 vagy 2 revolver)')}${opt('mill', this.modeOf(m), 'Marógép / megmunkálóközpont (5 tengely, A/C)')}${opt('mt', this.modeOf(m), 'Esztergamaró (X Y Z, B fej, C orsó)')}</select></label>
         ${m.type === 'mill' ? this.millSettingsHtml(m, opt) : `
         <label class="row">Revolverek <select name="mSides">${(() => { const cur = m.sides === 'dual' ? 'dual' : m.turrets === 2 ? 'd' + m.sides : 'S' + m.sides; return opt('S' + (m.sides === 'R' && m.turrets !== 2 ? 'R' : 'L'), cur, 'Egy revolver (sima eszterga)') + opt('dual', cur, 'Két revolver (bal + jobb)') + opt('dL', cur, 'Két revolverből csak a bal') + opt('dR', cur, 'Két revolverből csak a jobb'); })()}</select></label>
-        <label class="row">Nézet <select name="mOrient">${opt('h', m.orient || 'v', 'Vízszintes: Z jobbra, X felfelé (egy revolvernél)')}${opt('v', m.orient || 'v', 'Függőleges: X oldalra, Z felfelé')}</select></label>
+        <label class="row">Nézet <select name="mOrient">${opt('h', this.homeView(), 'Vízszintes: Z jobbra, X felfelé')}${opt('v', this.homeView(), 'Függőleges: X oldalra, Z felfelé')}</select></label>
         <h4>Referenciapontok (G28) – munkadarab koordinátában</h4>
         <div class="xz"><span>Bal X Ø</span><input type="number" step="0.001" name="refLx" value="${m.refL ? m.refL.x : ''}"><span>Z</span><input type="number" step="0.001" name="refLz" value="${m.refL ? m.refL.z : ''}"></div>
         <div class="xz" style="margin-top:4px"><span>Jobb X Ø</span><input type="number" step="0.001" name="refRx" value="${m.refR ? m.refR.x : ''}"><span>Z</span><input type="number" step="0.001" name="refRz" value="${m.refR ? m.refR.z : ''}"></div>
@@ -2259,7 +2261,7 @@ class App {
       return;
     }
     { const v = E.mSides.value; m.sides = v === 'dual' ? 'dual' : v.slice(1); m.turrets = v[0] === 'S' ? 1 : 2; }
-    if (E.mOrient) m.orient = m.homeView = E.mOrient.value;
+    if (E.mOrient && E.mOrient.value !== this.homeView()) { m.homeView = E.mOrient.value; delete m.viewTilt; m.viewRot = 0; if (m.sides === 'dual') { m.orient = 'v'; if (m.homeView === 'h') m.viewRot = this.dualHorizRot(); } else m.orient = m.homeView; }
     const ref = (x, z) => { const a = parseFloat(E[x].value), b = parseFloat(E[z].value); return isFinite(a) && isFinite(b) ? { x: a, z: b } : null; };
     m.refL = ref('refLx', 'refLz'); m.refR = ref('refRx', 'refRz');
     m.rapid = parseFloat(E.rapid.value) || 20000; m.toolChange = parseFloat(E.toolChange.value) || 0;
@@ -2335,6 +2337,7 @@ function toHex(c) {
 }
 // revolverek + nézet választó: sima (vízszintes) eszterga vagy két revolveres (függőleges) gép
 // térbeli billentés: [függőleges, vízszintes tengely körül], a vízszintes (Z jobbra, X fel) képhez képest
+const ISO_UP = [-20, -28];   // függőleges eszterga térbeli nézete
 export const LATHE_TILT = { top: [0, -90], bottom: [0, 90], face: [-90, 0], chuck: [90, 0], back: [180, 0], iso: [-38, -26] };
 // a darab rajzának részletessége: a számolás rácsa
 const stockDetail = S => [{ div: 300, max: 150000 }, {}, { div: 1200, max: 2400000 }][S.sim.detail ?? 1] || {};
@@ -2376,6 +2379,8 @@ function mergeSettings(def, s) {
     if (out.machine === Object.keys(RENAME).find(k => RENAME[k] === nn)) out.machine = nn;
     for (const k in (out.lastMachine || {})) if (RENAME[out.lastMachine[k]] === nn) out.lastMachine[k] = nn;
   }
+  // korábbi hiba: a beállítások mentése a két revolveres gépet fekvőre állíthatta; egyszer visszaáll függőlegesre
+  if (!s.dualUp) { for (const m of out.machines) if (m.type !== 'mill' && (m.sides === 'dual' || m.turrets === 2)) { delete m.homeView; delete m.viewTilt; m.viewRot = 0; m.orient = 'v'; } out.dualUp = true; }
   // régebbi beállításfájl: a vízszintes (egyrevolveres) eszterga a lista elejére; a kiválasztott gép nem változik
   if (!s.hLatheAdded) { const h = def.machines.find(m => m.type === 'lathe' && m.orient === 'h'); if (h && !out.machines.some(x => x.id === h.id)) out.machines.unshift(h); out.hLatheAdded = true; }
   // sima eszterga mindig legyen: ha közben átalakult két revolveressé vagy törlődött, egyszer visszakerül a lista elejére

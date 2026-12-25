@@ -11,6 +11,7 @@ import { toolSummary, fmtTime } from './toollist.js';
 import { mountCutCalc } from './calc.js';
 import { mountCalculator } from './calculator.js';
 import { Keypad } from './keypad.js';
+import { NumPad } from './numpad.js';
 import { openSearchPanel } from '@codemirror/search';
 
 const $ = s => document.querySelector(s);
@@ -40,7 +41,8 @@ export class Shell {
   // ---------- Események ----------
   bind() {
     const A = this.app;
-    this.keypad = new Keypad(A, $('#keypad'));
+    this.keypad = new Keypad(A, $('#keypad')); if (this.touch) this.numpad = new NumPad();
+    $('#btnLay').onclick = e => this.popup(e.currentTarget, this.layItems());
     this.buildMenubar();
     $('#btnBurger').onclick = () => this.palette('', false, true);
     $('#btnSearch').onclick = () => this.palette();
@@ -161,7 +163,7 @@ export class Shell {
     }
     if (dual) {
       this.sideItems().forEach((q, i) => add('Nézet', q.long, q.run, { on: q.on, sep: i ? 0 : 1, d: q.d }));
-      if (this.phone) add('Nézet', 'Fektetve a két program a rajz két oldalán', () => { v.landCode = v.landCode === 'one' ? 'side' : 'one'; A.applyLayout(); this.save(); }, { on: v.landCode !== 'one', sep: 1, d: 'kikapcsolva egy kártya, Bal / Jobb váltóval' });
+      if (this.phone) this.layItems().forEach((q, i) => add('Nézet', q.n, q.run, { on: q.on, sep: i ? 0 : 1 }));
       else [['below', 'Kódok a rajz alatt, egymás mellett'], ['side', 'Kódok a rajz két oldalán'], ['one', 'Egy kódkártya, Bal / Jobb váltóval']].forEach(([k, n], i) => add('Nézet', n, () => { v.dualCode = k; A.applyLayout(); this.save(); }, { on: (v.dualCode || 'below') === k, sep: !i, d: k === 'one' ? 'a leghelytakarékosabb' : '' }));
     }
     if (!mill && A.stock()) this.cutItems().forEach((q, i) => add('Nézet', q.n, q.run, { on: q.on, sep: i ? 0 : 1 }));
@@ -174,8 +176,8 @@ export class Shell {
     add('Nézet', 'Kész kontúr', () => A.toggleFinish(), { on: !!v.showFinish, d: 'a programozott út a beállított lapka alakjával (eszterga)' });
     add('Nézet', 'Segédrács', () => A.setGrid(!v.grid), { on: !!v.grid });
     if (v.grid) add('Nézet', 'Segédrács osztása', () => setTimeout(() => this.popup($('#btnFit'), [['auto', 'Automatikus'], ...[1, 5, 10, 25, 50, 100].map(x => [String(x), x + ' mm'])].map(([k, n]) => ({ n, on: String(v.gridStep || 'auto') === k, run: () => A.setGrid(true, k) })))), { d: v.gridStep && v.gridStep !== 'auto' ? v.gridStep + ' mm' : 'automatikus' });
-    add('Nézet', 'Csak a rajz', () => { v.hideCode = !v.hideCode; v.hideSim = false; A.applyLayout(); this.save(); }, { on: !!v.hideCode, sep: 1 });
-    add('Nézet', 'Csak a kód', () => { v.hideSim = !v.hideSim; v.hideCode = false; A.applyLayout(); this.save(); }, { on: !!v.hideSim });
+    if (!(this.phone && dual)) add('Nézet', 'Csak a rajz', () => { v.hideCode = !v.hideCode; v.hideSim = false; A.applyLayout(); this.save(); }, { on: !!v.hideCode, sep: 1 });
+    if (!(this.phone && dual)) add('Nézet', 'Csak a kód', () => { v.hideSim = !v.hideSim; v.hideCode = false; A.applyLayout(); this.save(); }, { on: !!v.hideSim });
     if (!this.phone) add('Nézet', 'A fájl helye a kód fölött', () => { v.showPath = v.showPath === false; this.layout(); this.save(); }, { on: v.showPath !== false });
     if (!this.phone) add('Nézet', 'Menüsor', () => { v.menubar = !this.menubarOn; this.layout(); this.save(); }, { on: this.menubarOn });
     add('Nézet', 'Stílus és színek', () => this.openColors(), { sep: 1, d: 'GNOME-os, KDE-s, Windows 11-es forma, színvilágok, saját színek' });
@@ -363,6 +365,13 @@ export class Shell {
   setOrient(o) { const A = this.app, m = A.machine(); m.mt = { ...(m.mt || {}), orient: o }; A.mview.setPreset(m.viewPreset || (o === 'v' ? 'iso' : 'lathe')); A.afterMachineChange(); }
 
   // ---------- Nézet, nézetkocka ----------
+  // telefon: mi látszódjon; álló és fekvő helyzetben külön jegyzi meg, hogy egy vagy két program
+  layItems() {
+    const A = this.app, v = this.v, dual = A.activeSides().length === 2, key = document.body.classList.contains('land') ? 'landCode' : 'portCode', two = key === 'landCode' ? v.landCode !== 'one' : v.portCode === 'two', tab = v.codeTab === 'R' ? 'R' : 'L';
+    const set = (sim, code, side) => () => { v.hideSim = !sim; v.hideCode = !code; if (dual && code) { v[key] = side === 2 ? (key === 'landCode' ? 'side' : 'two') : 'one'; if (side !== 2) v.codeTab = A.lastEdSide = side; } A.applyLayout(); this.save(); }, both = !v.hideSim && !v.hideCode;
+    if (!dual) return [{ n: 'Rajz és program', on: both, run: set(1, 1) }, { n: 'Csak a rajz', on: !!v.hideCode, run: set(1, 0) }, { n: 'Csak a program', on: !!v.hideSim, run: set(0, 1) }];
+    return [{ n: 'Rajz és mindkét program', on: both && two, run: set(1, 1, 2) }, { n: 'Rajz és a bal program', on: both && !two && tab === 'L', run: set(1, 1, 'L') }, { n: 'Rajz és a jobb program', on: both && !two && tab === 'R', run: set(1, 1, 'R') }, { n: 'Csak a rajz', sep: 1, on: !!v.hideCode, run: set(1, 0) }, { n: 'Két program rajz nélkül', on: !!v.hideSim && two, run: set(0, 1, 2) }, { n: 'Egy program rajz nélkül', on: !!v.hideSim && !two, run: set(0, 1, tab) }];
+  }
   // két revolver rajza: két oldalt, egy oldalra tükrözve, vagy külön rajzon
   sideItems() {
     const A = this.app, v = this.v, cur = v.layout === 'split' || v.layout === 'fold' ? v.layout : 'common';
@@ -422,7 +431,7 @@ export class Shell {
       }
       items.push({ n: 'Mérés innen', run: () => { A.setMode('measure'); view.tap(px, py, tol); } });
     } else items.push({ n: 'Két pont távolsága', run: () => A.setMode('measure') }, { n: 'Mérés a nullponttól', run: () => A.setMode('zero') });
-    const skip = /^(A két oldal|Kódok|Egy kódk|Csak|A fájl|Menüsor|Stílus|Koordin|Vízszintes k|Függőleges k)/;
+    const skip = /^(A két oldal|Rajz és|Két program|Kódok|Egy kódk|Csak|A fájl|Menüsor|Stílus|Koordin|Vízszintes k|Függőleges k)/;
     this.commands().filter(c => c.m === 'Nézet' && !skip.test(c.n)).forEach((c, i) => items.push({ ...c, d: '', sep: !i || c.sep }));
     items.push({ n: 'Illesztés', on: undefined, sep: 1, run: () => A.visibleViews().forEach(v => v.fit()) });
     this.popup({ x: r.left + px, y: r.top + py }, items);
@@ -456,7 +465,7 @@ export class Shell {
     for (const [k, n, r] of [['tools', 'Szerszámok', 'Szersz.'], ['macro', 'Makrók', 'Makrók'], ['ttab', 'Szerszámtábla', 'Sz.tábla'], ['sub', 'Alprogramok', 'Alprog.']]) { const b = $(`#dockTabs [data-k=${k}]`); b.textContent = short ? r : n; b.setAttribute('aria-label', n); }
     const dual = A.activeSides().length === 2, tab = (ph && kp ? A.lastEdSide : v.codeTab) === 'R' ? 'R' : 'L', single = A.activeSides()[0];
     if (kp) $('#lineBar').classList.add('hidden');
-    const kind = !dual ? 'single' : ph ? (land && !kp && !v.hideSim && !v.hideCode && v.landCode !== 'one' ? 'side' : 'one') : v.dualCode || 'below';
+    const kind = !dual ? 'single' : ph ? (kp || v.hideCode || (land ? v.landCode === 'one' : v.portCode !== 'two') ? 'one' : land ? 'side' : 'below') : v.dualCode || 'below';
     const noSim = !!v.hideSim, noCode = !!v.hideCode, one = kind === 'single' || kind === 'one', cs = one ? (dual ? tab : single) : tab;
     B.classList.toggle('no-menubar', !this.menubarOn);
     B.classList.toggle('lb', !$('#lineBar').classList.contains('hidden'));
@@ -468,7 +477,8 @@ export class Shell {
     let cols, rows, areas; const dh = this.dockOpen ? `${S.dock || (v.dock === 'macro' || (v.dock === 'ttab' && mill && !this.turnTab()) ? 368 : v.dock === 'ttab' ? 290 : kind === 'side' ? 274 : dual ? 206 : 216)}px` : 'auto';
     if (ph) {
       cols = land && !noSim && !noCode ? '1.2fr 1fr' : '1fr';
-      if (kind === 'side') { cols = 'minmax(0,1fr) minmax(0,1.25fr) minmax(0,1fr)'; rows = 'minmax(0,1fr)'; areas = '"L S R"'; }
+      if (kind === 'below' || kind === 'side' && noSim) { cols = 'minmax(0,1fr) minmax(0,1fr)'; rows = noSim ? 'minmax(0,1fr)' : 'minmax(0,1fr) minmax(0,1fr)'; areas = noSim ? '"L R"' : '"S S" "L R"'; }
+      else if (kind === 'side') { cols = 'minmax(0,1fr) minmax(0,1.25fr) minmax(0,1fr)'; rows = 'minmax(0,1fr)'; areas = '"L S R"'; }
       else if (land) { rows = 'minmax(0,1fr)'; areas = noSim ? '"C"' : noCode ? '"S"' : '"S C"'; }
       else { rows = noSim || noCode ? 'minmax(0,1fr)' : kp ? 'minmax(0,.7fr) minmax(0,1fr)' : 'minmax(0,1fr) minmax(0,1fr)'; areas = noSim ? '"C"' : noCode ? '"S"' : '"S" "C"'; }
     } else if (noSim) { cols = one ? '1fr' : `${S.half ? S.half + 'fr ' + (1 - S.half) + 'fr' : '1fr 1fr'}`; rows = `minmax(0,1fr) ${dh}`; areas = one ? '"C" "D"' : '"L R" "D D"'; }
