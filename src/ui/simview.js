@@ -1,4 +1,5 @@
 // Szerszámpálya rajzoló vászon: zoom, mozgatás, mérés, technológia-info
+import { InfoBoxes } from './infobox.js';
 import { Crosshair, kindOf } from './crosshair.js';
 import { toolShape, toolNum } from '../cnc/lathetool.js';
 import { stateAt, motionNow } from '../cnc/timeline.js';
@@ -19,7 +20,7 @@ export class SimView {
     this.sides = sides; this.k = 1; this.ox = 0; this.oy = 0; this.fitted = false;
     this.pointers = new Map(); this.measure = []; this.pick = null; this.lastTap = 0;
     this.needs = false;
-    this.bind(); this.cross = new Crosshair(this);
+    this.info = new InfoBoxes(this); this.bind(); this.cross = new Crosshair(this);
     const ro = new ResizeObserver(() => this.resize());
     ro.observe(canvas.parentElement);
     this.resize();
@@ -349,7 +350,7 @@ export class SimView {
   render() {
     if (this.needs) return;
     this.needs = true;
-    requestAnimationFrame(() => { this.needs = false; this.draw(); if (this.cross && this.cross.p) this.cross.update(); });
+    requestAnimationFrame(() => { this.needs = false; this.info.list = []; this.draw(); this.info.flush(this.app.theme.colors); if (this.cross && this.cross.p) this.cross.update(); });
   }
   draw() {
     if (this.app.isMill()) return;
@@ -672,7 +673,10 @@ export class SimView {
     // fektetett telefonon, a két kód között nincs hely a buboréknak: az adatok a rajz alatt vannak
     if (view.showLabels && !(this.sides.length === 2 && this.h < 230 && this.w < 520)) this.drawBox(this.techLines(side, st.e, st.pos, st), x, y, side, C, false);
   }
-  drawBox(lines, x, y, side, C, alt) {
+  // a rögzített dobozok alaphelye és a szabad terület
+  boxArea() { return { top: this.w < 520 ? 42 : 52, padBelow: 160, round: true, right: k => k === 'R' || this.sides.length === 1, y: (k, h) => this.h - h - (this.sides.length === 2 && this.w < 700 ? 44 : k === 'L' && this.sides.length === 2 ? 44 : 28) }; }
+  drawBox(lines, x, y, side, C, alt, near) {
+    if (!near && this.info.fixed) return this.info.add(lines, side, alt);
     const ctx = this.ctx;
     ctx.save();
     const small = this.w < 520;
@@ -849,6 +853,6 @@ export class SimView {
     ctx.restore();
     const lines = this.app.measureLines(this.measure, this.app.mode);
     const last = pts[pts.length - 1];
-    if (lines.length) this.drawBox(lines, last.x, last.y, last.side, C, true);
+    if (lines.length) this.drawBox(lines, last.x, last.y, last.side, C, true, true);
   }
 }
