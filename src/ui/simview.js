@@ -547,7 +547,7 @@ export class SimView {
     // kész kontúr: amit a lapka a darabon hagy
     const fin = view.showFinish && this.app.finish();
     if (fin && fin[side].length) {
-      ctx.save(); ctx.strokeStyle = C.finish || '#ffc400'; ctx.lineWidth = 1.8; ctx.globalAlpha = 0.9; ctx.lineJoin = 'round'; ctx.setLineDash([9, 4, 2, 4]); ctx.beginPath();
+      ctx.save(); ctx.strokeStyle = C.finish || '#ffc400'; ctx.lineWidth = 1.5; ctx.globalAlpha = 0.85; ctx.lineJoin = 'round'; ctx.setLineDash([]); ctx.beginPath();
       for (const l of fin[side]) l.forEach(([r, z], i) => { const a = this.P(side, r, z); if (i) ctx.lineTo(...a); else ctx.moveTo(...a); });
       ctx.stroke(); ctx.restore();
     }
