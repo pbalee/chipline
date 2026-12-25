@@ -544,6 +544,13 @@ export class SimView {
       ctx.stroke();
     }
     ctx.setLineDash([]);
+    // kész kontúr: amit a lapka a darabon hagy
+    const fin = view.showFinish && this.app.finish();
+    if (fin && fin[side].length) {
+      ctx.save(); ctx.strokeStyle = C.finish || '#ffc400'; ctx.lineWidth = 1.8; ctx.globalAlpha = 0.9; ctx.lineJoin = 'round'; ctx.setLineDash([9, 4, 2, 4]); ctx.beginPath();
+      for (const l of fin[side]) l.forEach(([r, z], i) => { const a = this.P(side, r, z); if (i) ctx.lineTo(...a); else ctx.moveTo(...a); });
+      ctx.stroke(); ctx.restore();
+    }
     // G41/G42: a csúcs tényleges útja (megtett rész erősen, hátralévő halványan)
     if (view.showComp !== false) {
       const line = q => q.forEach(([r, z], i) => { const a = this.P(side, r, z); if (i) ctx.lineTo(...a); else ctx.moveTo(...a); });

@@ -18,6 +18,7 @@ import { CompareView } from './ui/cmpview.js';
 import { dragWindow, closeTop } from './ui/windows.js';
 import { toolShape, toolNum, noseOf } from './cnc/lathetool.js';
 import { compLathe, compMill } from './cnc/comp.js';
+import { finishContour } from './cnc/finish.js';
 import { evalExpr, exprToString, subExprs } from './cnc/expr.js';
 import { stockOf, stockFromText, simulateStock, rapidWarnings } from './cnc/stock.js';
 import { openToolList } from './ui/toollist.js';
@@ -36,7 +37,7 @@ const SIDE_HU = { L: 'Bal', R: 'Jobb' };
 // program címke: szám → O0012, név → <O77>
 const progLabel = n => (typeof n === 'string' ? `<${n}>` : 'O' + String(n).padStart(4, '0'));
 const refKeyOf = r => (r && (r.path || r.uri || (r.tree && r.tree + '|' + r.path))) || null;
-const VERSION = '0.14.0';
+const VERSION = '0.15.0';
 
 class App {
   constructor() {
@@ -434,6 +435,7 @@ class App {
     $('#scrub').oninput = e => { this.pause(); this.setTime((this.timeline?.total || 0) * e.target.value / 10000); };
     this.bindMacroPanel();
     this.cof = new ContourPanel(this);
+    window.addEventListener('wheel', e => this.fontWheel(e), { passive: false, capture: true });
     window.cncBack = () => closeTop(this);   // Android Vissza gomb (MainActivity)
     $('#evClose').onclick = () => $('#evalPanel').classList.add('hidden');
     { // húzható kiértékelő ablak
@@ -589,6 +591,12 @@ class App {
     this.loadDoc(side, r.name, r.text, r.ref);
   }
   // szerkesztő betűmérete: menü, Ctrl +/−, két ujjas csippentés
+  // Ctrl + görgő bármelyik szerkesztő fölött: betűméret (tapipadon is, a kis lépéseket összegyűjti)
+  fontWheel(e) {
+    if (!(e.ctrlKey || e.metaKey) || !(e.target instanceof Element) || !e.target.closest('.cm-editor')) return;
+    e.preventDefault(); e.stopPropagation(); this._fw = (this._fw || 0) + (e.deltaMode ? e.deltaY * 30 : e.deltaY);
+    if (Math.abs(this._fw) >= 30) { this.setFontSize(this._fw < 0 ? 1 : -1); this._fw = 0; }
+  }
   setFontSize(d, abs) {
     const S = this.settings; const cur = S.fontSize || 14;
     const v = Math.min(32, Math.max(7, abs != null ? abs : cur + d));
@@ -907,6 +915,22 @@ class App {
     this.rebuildTimeline();
   }
   // a szerszámtáblában megadott lapka körvonala az anyagleválasztáshoz: (oldal, mondat) -> sokszög | null
+  // kész kontúr a lapkák szerint; csak bekapcsolva számol, és az eredményt a következő újraszámolásig megőrzi
+  finish() {
+    if (!this.settings.view.showFinish || this.isMill() || !this.timeline) return null;
+    if (!this._fin) {
+      const st = this.stock();
+      this._fin = finishContour(this.activeSides().filter(s => this.timeline.ch[s]).map(s => ({ side: s, trace: this.timeline.ch[s].res.trace })), this.insertOf(), st && { z0: st.z0, z1: st.z1, Ri: st.Ri || 0, R: st.R });
+    }
+    return this._fin;
+  }
+  toggleFinish() {
+    const v = this.settings.view; v.showFinish = !v.showFinish; this.saveSettings(); this.renderViews();
+    if (!v.showFinish) return this.status('Kész kontúr elrejtve');
+    if (this.isMill()) return this.status('A kész kontúr csak esztergán látszik.');
+    const f = this.finish(), m = f ? f.missing : [], any = f && (f.L.length || f.R.length);
+    this.status(m.length ? `Kész kontúr${any ? '' : ' nem rajzolható'}: nincs lapkája a Szerszámtáblában: ${m.join(', ')}` : 'Kész kontúr a lapkák szerint');
+  }
   insertOf() {
     const all = this.machine().latheTools || {}, memo = new Map();
     return (side, e) => { const n = toolNum(e.tool), k = side + n; if (!memo.has(k)) { const q = all[side] && all[side][n] && toolShape(all[side][n]); memo.set(k, q ? q.insert : null); } return memo.get(k); };
@@ -938,7 +962,7 @@ class App {
       const d = this.docs[s]; d.stockWarn = [];
       if (d.res) for (const e of d.res.trace) for (const sg of e.segs) if (sg.crash) delete sg.crash;
     }
-    this.applyComp(sides);
+    this.applyComp(sides); this._fin = null;
     this.stockSim = null;
     if (stk && this.timeline) {
       const chs = sides.filter(s => this.docs[s].res && this.timeline.ch[s]).map(s => ({ side: s, trace: this.timeline.ch[s].res.trace, t0: this.timeline.ch[s].t0 }));
