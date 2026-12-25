@@ -135,6 +135,7 @@ A *Nézet* menüben választhatsz, hogy a koordináták a munkadarabhoz, a progr
 
 - **☰** nyitja a teljes menüt, alul ott a Beállítások és a Kilépés.
 - A felső sáv **osztott téglalap** gombjával választod ki, mi látszódjon: rajz, egy vagy két program.
+- **Megnyitás:** a program saját tallózója nyílik. Egyszer add meg a mappát, amelyikben a programjaid vannak, utána mindig ott folytatod, ahol legutóbb jártál (a bal és a jobb oldal külön jegyzi meg). A *Mégse* vagy a telefon Vissza gombja azonnal bezárja. Ha máshonnan nyitnál meg valamit, ott a *A telefon tallózója* gomb.
 - A kódban egy sorra koppintva a sor műveletei jönnek elő. Ugyanoda még egyszer koppintva, vagy az **Írás** gombbal írni kezdesz, a saját CNC-billentyűzettel.
 - Számmezőknél a saját **számbillentyűzet** jön fel. A nyilak a következő mezőre visznek, a *Telefoné* gomb előhozza a telefon billentyűzetét.
 - Fektetve a két program a rajz két oldalára kerül.

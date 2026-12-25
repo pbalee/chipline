@@ -2,7 +2,7 @@
 <h1 align="center">ChipLine</h1>
 <p align="center">CNC-programszerkesztő és szerszámpálya-szimulátor esztergához, marógéphez és esztergamaróhoz.<br>Androidra, Linuxra és Windowsra, internet nélkül is működik.</p>
 <p align="center"><a href="https://github.com/pbalee/chipline/releases/download/legujabb/ChipLine-Android.apk"><img src="docs/letoltes-android.svg" width="360" alt="Letöltés Androidra (APK)"></a></p>
-<p align="center">Verzió: <b>0.19.0</b>, készítő: <b>pbalee</b>, licenc: <a href="LICENSE">MIT</a></p>
+<p align="center">Verzió: <b>0.19.1</b>, készítő: <b>pbalee</b>, licenc: <a href="LICENSE">MIT</a></p>
 
 ![Eszterga térbeli nézetben, mellette a program, alatta a mondat adatai és a lejátszócsík](docs/kepek/eszterga.png)
 
@@ -68,6 +68,7 @@ A ChipLine az [Eszterga CNC Editor](https://github.com/pbalee/Eszterga) újragon
 - **Stílus és színek** (Nézet menü): ChipLine, GNOME-os, KDE-s vagy Windows 11-es forma, sötét és világos változatban; ettől függetlenül kész színvilágok, minden szín külön is átírható, és saját színvilágként elmenthető.
 - **Számológép** és vágósebesség-számoló egy ablakban (Eszközök menü).
 - **Telefonon nézetválasztó** a felső sávban: rajz, egy vagy két program, bármilyen párosításban. Állóban a két program a rajz alatt, fektetve a két oldalán van.
+- **Telefonon saját fájltallózó**: a megadott mappákban lapoz, oldalanként megjegyzi, hol jártál, és egy érintéssel bezárható. A telefon tallózója is elérhető belőle.
 - **Telefonon saját billentyűzet**: a kódhoz CNC-billentyűzet (egy sorra koppintva a műveletei jönnek elő, másodszorra az írás), a számmezőkhöz számbillentyűzet, ami nem takarja ki az ablakot.
 - **Szerszámpálya elrejtése** (Nézet menü, jobb klikk): csak a darab látszik.
 - **Szerszámtábla esztergán** (alsó fül vagy Program menü): szerszámonként megadható a rajzolt lapka alakja (rombusz, háromszög, négyzet, kör, beszúró, fúró), mérete, csúcssugara, állásszöge és a szár. A programozott pont az elméleti csúcs. A beszúró dönthető is. Ha van nyersdarab, az anyagleválasztás is a megadott lapkát követi. A szár ütközését a program nem figyeli.

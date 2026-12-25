@@ -179,7 +179,7 @@ export class Shell {
     if (v.grid) add('Nézet', 'Segédrács osztása', () => setTimeout(() => this.popup($('#btnFit'), [['auto', 'Automatikus'], ...[1, 5, 10, 25, 50, 100].map(x => [String(x), x + ' mm'])].map(([k, n]) => ({ n, on: String(v.gridStep || 'auto') === k, run: () => A.setGrid(true, k) })))), { d: v.gridStep && v.gridStep !== 'auto' ? v.gridStep + ' mm' : 'automatikus' });
     if (!(this.phone && dual)) add('Nézet', 'Csak a rajz', () => { v.hideCode = !v.hideCode; v.hideSim = false; A.applyLayout(); this.save(); }, { on: !!v.hideCode, sep: 1 });
     if (!(this.phone && dual)) add('Nézet', 'Csak a kód', () => { v.hideSim = !v.hideSim; v.hideCode = false; A.applyLayout(); this.save(); }, { on: !!v.hideSim });
-    if (!this.phone) add('Nézet', 'A fájl helye a kód fölött', () => { v.showPath = v.showPath === false; this.layout(); this.save(); }, { on: v.showPath !== false });
+    add('Nézet', 'A fájl helye a kód fölött', () => { v.showPath = v.showPath === false; this.layout(); this.save(); }, { on: v.showPath !== false });
     if (!this.phone) add('Nézet', 'Menüsor', () => { v.menubar = !this.menubarOn; this.layout(); this.save(); }, { on: this.menubarOn });
     add('Nézet', 'Stílus és színek', () => this.openColors(), { sep: 1, d: 'GNOME-os, KDE-s, Windows 11-es forma, színvilágok, saját színek' });
 
@@ -491,7 +491,7 @@ export class Shell {
     document.querySelectorAll('.tabsw').forEach(t => t.classList.toggle('off', kind !== 'one'));
     document.querySelectorAll('.tabsw button').forEach(b => b.classList.toggle('on', b.dataset.tab === tab));
     document.querySelectorAll('.side-tag').forEach(t => t.classList.toggle('off', !dual || kind === 'one'));
-    B.classList.toggle('no-path', v.showPath === false || ph);
+    B.classList.toggle('no-path', v.showPath === false || ph && kp);
     $('#btnSplit').classList.toggle('off', !dual); $('#btnSplit').textContent = { common: 'Két oldalon', fold: 'Egy oldalon', split: 'Külön' }[v.layout] || 'Két oldalon';
     $('#btnLabels').classList.toggle('on', !!(v.showLabels || v.tipDock)); $('#btnLabels').textContent = v.tipDock && !v.showLabels && !this.phone ? 'Buborék lent' : 'Buborék'; B.classList.toggle('dock-block', (v.dock || 'block') === 'block'); $('#btnSync').classList.toggle('on', v.showSync !== false); $('#btnSync').classList.toggle('off', !dual && !A.isMT() && A.machine().turrets !== 2);
     for (const [k, id] of [['showSync', '#btnSync']]) $(id).setAttribute('aria-pressed', String(v[k] !== false && !!(v[k] ?? true)));

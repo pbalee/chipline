@@ -24,6 +24,7 @@ import { buildSurface } from './cnc/surface.js';
 import { blankStock, parseBlank, blankText, blankFromOutline, latheDef, millDef, isDrawn } from './cnc/blank.js';
 import { millBase, millRemoval, guessMillTool, parseProfile } from './cnc/millstock.js';
 import { openBlankEditor } from './ui/blankedit.js';
+import { useBrowser } from './ui/filebrowser.js';
 import { stockOf, stockFromText, simulateStock, rapidWarnings } from './cnc/stock.js';
 import { openToolList } from './ui/toollist.js';
 import { renumber } from './cnc/renumber.js';
@@ -40,12 +41,12 @@ const SIDE_HU = { L: 'Bal', R: 'Jobb' };
 // fájlhivatkozás azonosítója (ugyanaz a fájl, akárhonnan nyitották)
 // program címke: szám → O0012, név → <O77>
 const progLabel = n => (typeof n === 'string' ? `<${n}>` : 'O' + String(n).padStart(4, '0'));
-const refKeyOf = r => (r && (r.path || r.uri || (r.tree && r.tree + '|' + r.path))) || null;
-const VERSION = '0.19.0';
+const refKeyOf = r => (r && ((r.tree && r.tree + '|' + r.path) || r.path || r.uri)) || null;
+const VERSION = '0.19.1';
 
 class App {
   constructor() {
-    this.platform = createPlatform();
+    this.platform = createPlatform(); useBrowser(this);
     this.settings = defaultSettings();
     // fülek oldalanként; this.docs.L / this.docs.R mindig az aktív fül
     this.editors = {}; this.subEd = {}; this.subView = {};
@@ -613,7 +614,7 @@ class App {
   // ---------- Fájlok ----------
   async openProgram(side) {
     if (!this.activeSides().includes(side)) side = this.activeSides()[0];
-    const r = await this.platform.openProgram();
+    const r = await this.platform.openProgram(side);
     if (!r) return;
     this.loadDoc(side, r.name, r.text, r.ref);
   }
@@ -733,7 +734,7 @@ class App {
         d = this.newDoc(side); this.tabs[side].push(d); this.active[side] = this.tabs[side].length - 1;
       }
     }
-    d.name = name; d.ref = ref; d.blank = (this.settings.blanks || {})[this.blankKey(ref)] || null; d.loaded = true; d.dirty = false; d.subs = null; d.manualSubs = new Map(); d.manualInfo = new Map(); d.res = null; d.dynCalls = new Set(); d.dynTried = new Set();
+    d.name = name; d.ref = ref; d.blank = (this.settings.blanks || {})[this.blankKey(ref)] || (ref && ref.tree && (this.settings.blanks || {})[ref.path]) || null; d.loaded = true; d.dirty = false; d.subs = null; d.manualSubs = new Map(); d.manualInfo = new Map(); d.res = null; d.dynCalls = new Set(); d.dynTried = new Set();
     const nRest = await this.restoreSubs(d, side);
     if (nRest) setTimeout(() => this.status(`${name}: ${nRest} megjegyzett alprogram újra betöltve.`), 600);
     d.machineId = this.settings.machine;
@@ -883,7 +884,7 @@ class App {
   }
   async saveProgramAs(side) {
     const d = this.docs[side]; if (!d.loaded) return;
-    const r = await this.platform.saveProgramAs(d.name || 'O0001', d.editor.getText());
+    const r = await this.platform.saveProgramAs(d.name || 'O0001', d.editor.getText(), side);
     if (!r) return;
     d.name = r.name; d.ref = r.ref; d.dirty = false; this.updateName(side);
     this.syncSubText(d, d.editor.getText());
@@ -1074,7 +1075,7 @@ class App {
     return sim;
   }
   // ---- alakos nyersdarab: a programhoz tartozik, és a fájljához is megjegyzi ----
-  blankKey(ref) { return ref && (ref.path || ref.uri || (ref.tree && ref.tree + '|' + ref.path)) || null; }
+  blankKey(ref) { return refKeyOf(ref); }
   blankOf(side) { if (this.docs[side].blank) return this.docs[side].blank; for (const s of this.activeSides()) if (this.docs[s].blank) return this.docs[s].blank; return null; }
   // az érvényes nyersdarab és honnan jön: 'prog' (ehhez a programhoz adva), 'gep' (a gép alapértelmezettje), 'cmt' (a program megjegyzése)
   blankDef(side = this.activeSides()[0]) {

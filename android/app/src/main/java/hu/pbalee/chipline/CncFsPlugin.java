@@ -5,6 +5,7 @@ import android.content.ContentResolver;
 import android.content.Intent;
 import android.database.Cursor;
 import android.net.Uri;
+import android.provider.DocumentsContract;
 import android.provider.OpenableColumns;
 
 import androidx.activity.result.ActivityResult;
@@ -265,11 +266,33 @@ public class CncFsPlugin extends Plugin {
         } catch (Exception e) { call.reject(e.getMessage()); }
     }
 
+    /** A mappa tartalma egyetlen lekérdezéssel (több száz fájlnál is gyors); null, ha a tárhely ezt nem tudja. */
+    private JSArray listFast(Uri dir) {
+        Uri kids;
+        try { kids = DocumentsContract.buildChildDocumentsUriUsingTree(dir, DocumentsContract.getDocumentId(dir)); } catch (Exception e) { return null; }
+        String[] cols = { DocumentsContract.Document.COLUMN_DOCUMENT_ID, DocumentsContract.Document.COLUMN_DISPLAY_NAME, DocumentsContract.Document.COLUMN_MIME_TYPE, DocumentsContract.Document.COLUMN_SIZE, DocumentsContract.Document.COLUMN_LAST_MODIFIED };
+        try (Cursor c = getContext().getContentResolver().query(kids, cols, null, null, null)) {
+            if (c == null) return null;
+            JSArray items = new JSArray();
+            while (c.moveToNext()) {
+                JSObject o = new JSObject();
+                o.put("name", c.getString(1));
+                o.put("dir", DocumentsContract.Document.MIME_TYPE_DIR.equals(c.getString(2)));
+                o.put("uri", DocumentsContract.buildDocumentUriUsingTree(dir, c.getString(0)).toString());
+                if (!c.isNull(3)) o.put("size", c.getLong(3));
+                if (!c.isNull(4)) o.put("time", c.getLong(4));
+                items.put(o);
+            }
+            return items;
+        } catch (Exception e) { return null; }
+    }
+
     @PluginMethod
     public void listDir(PluginCall call) {
         try {
             DocumentFile d = walk(call.getString("tree"), call.getString("path", ""), false, false);
-            JSArray items = new JSArray();
+            JSArray items = listFast(d.getUri());
+            if (items == null) items = new JSArray(); else { JSObject q = new JSObject(); q.put("items", items); call.resolve(q); return; }
             for (DocumentFile f : d.listFiles()) {
                 JSObject o = new JSObject();
                 o.put("name", f.getName());
