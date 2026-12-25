@@ -201,17 +201,19 @@ export class Shell {
       { n: 'A rajz ugorjon a kurzorhoz', run: a('jump'), sep: 1 }, { n: 'Sor kiértékelése', run: a('eval') }, { n: 'Makrók', run: a('macro') }, { n: 'Alprogramok', run: a('sub') },
       { n: 'Mondatszámok', run: a('renum'), sep: 1 }, { n: 'Összehasonlítás', run: a('cmp') }, { n: 'Újraszámolás', run: a('refresh') }, { n: 'Bezárás', run: a('close'), sep: 1 }];
   }
-  // a program fülének menüje: kattintás az aktív fülre, jobb klikk vagy hosszú nyomás bármelyikre
+  // a program fülének menüje: kattintás az aktív fülre, jobb klikk vagy hosszú nyomás bármelyikre, illetve a kártya fejlécében bárhol
   tabMenu(side) { const t = document.querySelector(`#tabs${side} .tab.on .tn`); if (t) this.popup(t, this.progItems(side)); }
   bindTabs() {
     for (const s of ['L', 'R']) {
-      const bar = $('#tabs' + s); let hold = 0, held = 0, x0 = 0, y0 = 0;
+      const bar = $('#tabs' + s), head = bar.closest('.pane-head'); let hold = 0, held = 0, x0 = 0, y0 = 0;
       const open = async i => { const A = this.app; if (i !== A.active[s]) { this.closePopups(); await A.switchTab(s, i); } else if (this.pop && this.popBtn && bar.contains(this.popBtn)) return; this.tabMenu(s); };
+      // fülön: annak a programnak a menüje; a kártya fejlécének többi részén: az éppen aktívé, a mutatónál
+      const at = (el, x, y) => { const t = el.closest('.tab'); if (t) open(+t.querySelector('.tn').dataset.i); else this.popup({ x, y }, this.progItems(s)); };
       const stop = () => { clearTimeout(hold); hold = 0; };
-      bar.addEventListener('contextmenu', e => { e.preventDefault(); stop(); const t = e.target.closest('.tab'); if (!t || Date.now() - held < 900) return; if (e.pointerType === 'touch') held = Date.now(); open(+t.querySelector('.tn').dataset.i); });
-      bar.addEventListener('pointerdown', e => { stop(); if (e.pointerType !== 'touch') return; const t = e.target.closest('.tn'); if (!t) return; x0 = e.clientX; y0 = e.clientY; hold = setTimeout(() => { held = Date.now(); if (navigator.vibrate) try { navigator.vibrate(12); } catch { /* */ } open(+t.dataset.i); }, 480); });
-      bar.addEventListener('pointermove', e => { if (hold && Math.hypot(e.clientX - x0, e.clientY - y0) > 9) stop(); });
-      for (const k of ['pointerup', 'pointercancel', 'pointerleave']) bar.addEventListener(k, stop);
+      head.addEventListener('contextmenu', e => { e.preventDefault(); stop(); if (Date.now() - held < 900) return; if (e.pointerType === 'touch') held = Date.now(); at(e.target, e.clientX, e.clientY); });
+      head.addEventListener('pointerdown', e => { stop(); if (e.pointerType !== 'touch') return; const t = e.target; x0 = e.clientX; y0 = e.clientY; hold = setTimeout(() => { held = Date.now(); if (navigator.vibrate) try { navigator.vibrate(12); } catch { /* */ } at(t, x0, y0); }, 480); });
+      head.addEventListener('pointermove', e => { if (hold && Math.hypot(e.clientX - x0, e.clientY - y0) > 9) stop(); });
+      for (const k of ['pointerup', 'pointercancel', 'pointerleave']) head.addEventListener(k, stop);
       // a hosszú nyomás utáni felengedés nem kattintás, akkor sem, ha a menü épp az ujj alá nyílt
       window.addEventListener('click', e => { if (held) { held = 0; e.stopPropagation(); e.preventDefault(); } }, true);
       window.addEventListener('pointerdown', () => { held = 0; }, true);

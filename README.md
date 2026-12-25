@@ -2,7 +2,7 @@
 <h1 align="center">ChipLine</h1>
 <p align="center">CNC-programszerkesztő és szerszámpálya-szimulátor esztergához, marógéphez és esztergamaróhoz.<br>Androidra, Linuxra és Windowsra, internet nélkül is működik.</p>
 <p align="center"><a href="https://github.com/pbalee/chipline/releases/download/legujabb/ChipLine-Android.apk"><img src="docs/letoltes-android.svg" width="360" alt="Letöltés Androidra (APK)"></a></p>
-<p align="center">Verzió: <b>0.16.0</b>, készítő: <b>pbalee</b>, licenc: <a href="LICENSE">MIT</a></p>
+<p align="center">Verzió: <b>0.16.1</b>, készítő: <b>pbalee</b>, licenc: <a href="LICENSE">MIT</a></p>
 
 ![Eszterga térbeli nézetben, mellette a program, alatta a mondat adatai és a lejátszócsík](docs/kepek/eszterga.png)
 
@@ -84,7 +84,7 @@ A ChipLine az [Eszterga CNC Editor](https://github.com/pbalee/Eszterga) újragon
 | Kattintás a pályán | kijelöli a sort a kódban |
 | Dupla kattintás a pályán | a szimuláció és a kód is odaugrik |
 | Dupla kattintás máshol a rajzon | illesztés |
-| Jobb klikk, hosszú nyomás | menü (a program fülén is; ott az aktív fülre kattintva is megnyílik) |
+| Jobb klikk, hosszú nyomás | menü (a programkártya felső sávjában bárhol; az aktív fülre kattintva is megnyílik) |
 | Dupla kattintás a kódban | a szimuláció odaugrik |
 
 Billentyűk: F5 vagy szóköz lejátszás és megállítás (a szóköz akkor, ha nem a kódban áll a kurzor), Shift+F5 vissza a program elejére, F10 / Shift+F10 következő / előző mondat, F9 sor kiértékelése, Ctrl+K kereső, Ctrl+G ugrás sorra vagy N számra. A teljes lista a Súgó menüben.
