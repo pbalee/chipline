@@ -1,10 +1,12 @@
 // Webes rész fordítása: src -> www (Electron és Android is ezt használja)
 import * as esbuild from 'esbuild';
 import { writeNotices } from './scripts/notices.mjs';
+import { buildGuide } from './scripts/guide.mjs';
 import { readFileSync, writeFileSync, mkdirSync, copyFileSync, existsSync } from 'fs';
 
 const watch = process.argv.includes('--watch');
 mkdirSync('www', { recursive: true });
+buildGuide();
 writeFileSync('src/samples.gen.js',
   '// automatikusan generált (build.mjs)\nexport const SAMPLES = ' + JSON.stringify({
     L: readFileSync('samples/pelda/bal.nc', 'utf8'),

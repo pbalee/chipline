@@ -12,6 +12,7 @@ import { mountCutCalc } from './calc.js';
 import { mountCalculator } from './calculator.js';
 import { Keypad } from './keypad.js';
 import { NumPad } from './numpad.js';
+import { openGuide } from './guide.js';
 import { openSearchPanel } from '@codemirror/search';
 
 const $ = s => document.querySelector(s);
@@ -198,8 +199,8 @@ export class Shell {
 
     add('Eszközök', 'Számológép', () => this.openCalc('calc')); add('Eszközök', 'Vágósebesség, fordulat, előtolás', () => this.openCalc('cut'), { d: 'forgácsolási számoló' });
     add('Eszközök', 'Mérés: két pont távolsága', () => A.setMode('measure'), { sep: 1 }); add('Eszközök', 'Mérés a nullponttól', () => A.setMode('zero'));
-    add('Eszközök', 'Beállítások', () => A.action('settings'), { sep: 1, d: 'gép, nyersdarab, betűtípus, adatmappa' });
-    add('Súgó', 'Művelet keresése', () => this.palette(), { k: 'Ctrl K' }); add('Súgó', 'Billentyűk és mozdulatok', () => this.keysHelp()); add('Súgó', 'Biztonsági figyelmeztetés', () => A.safetyNotice()); add('Súgó', 'Névjegy', () => A.action('about'));
+    add('Eszközök', 'Beállítások', () => A.action('settings'), { sep: 1, d: 'gép, betűtípus, színek, adatmappa' });
+    add('Súgó', 'Használati útmutató', () => openGuide(A), { d: 'képekkel: mit hogyan lehet megcsinálni' }); add('Súgó', 'Művelet keresése', () => this.palette(), { k: 'Ctrl K' }); add('Súgó', 'Billentyűk és mozdulatok', () => this.keysHelp()); add('Súgó', 'Biztonsági figyelmeztetés', () => A.safetyNotice()); add('Súgó', 'Névjegy', () => A.action('about'));
     return L;
   }
   progItems(side) {
@@ -230,7 +231,7 @@ export class Shell {
   logoMenu(btn) {
     const m = btn.querySelector('.mark'); m.classList.remove('run'); void m.getBoundingClientRect(); m.classList.add('run');
     const C = this.commands(), pick = (n, o) => { const c = C.find(q => q.n === n); return c && { ...c, d: '', sep: 0, ...o }; };
-    this.popup(btn, [pick('Stílus és színek'), pick('Beállítások'), pick('Billentyűk és mozdulatok', { sep: 1 }), pick('Biztonsági figyelmeztetés'), pick('Névjegy'), pick('Kilépés', { sep: 1 })].filter(Boolean));
+    this.popup(btn, [pick('Stílus és színek'), pick('Beállítások'), pick('Használati útmutató', { sep: 1 }), pick('Billentyűk és mozdulatok'), pick('Biztonsági figyelmeztetés'), pick('Névjegy'), pick('Kilépés', { sep: 1 })].filter(Boolean));
   }
   buildMenubar() {
     const names = ['Fájl', 'Szerkesztés', 'Nézet', 'Program', 'Eszközök', 'Súgó'], bar = $('#menubar');
