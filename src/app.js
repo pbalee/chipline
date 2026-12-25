@@ -37,7 +37,7 @@ const SIDE_HU = { L: 'Bal', R: 'Jobb' };
 // program címke: szám → O0012, név → <O77>
 const progLabel = n => (typeof n === 'string' ? `<${n}>` : 'O' + String(n).padStart(4, '0'));
 const refKeyOf = r => (r && (r.path || r.uri || (r.tree && r.tree + '|' + r.path))) || null;
-const VERSION = '0.15.1';
+const VERSION = '0.15.2';
 
 class App {
   constructor() {
@@ -432,6 +432,7 @@ class App {
     $('#btnNext').onclick = () => this.step(1);
     $('#btnPrev').onclick = () => this.step(-1);
     $('#btnStart').onclick = () => this.toStart();
+    $('#btnEnd').onclick = () => this.toEnd();
     $('#scrub').oninput = e => { this.pause(); this.setTime((this.timeline?.total || 0) * e.target.value / 10000); };
     this.bindMacroPanel();
     this.cof = new ContourPanel(this);
@@ -1579,6 +1580,7 @@ class App {
     this.pause(); this.setTime(0);
     for (const s of this.activeSides()) { const v = this.docs[s].editor.view; requestAnimationFrame(() => requestAnimationFrame(() => { v.scrollDOM.scrollTop = 0; })); }
   }
+  toEnd() { this.pause(); this.setTime(this.timeline ? this.timeline.total : 0); }
   setTime(t) { this.focusLine = null; this.time = Math.max(0, Math.min(t, this.timeline ? this.timeline.total : 0)); this.refreshPlayback(true); }
   jumpToLine(side, line) {
     const d = this.docs[side];
