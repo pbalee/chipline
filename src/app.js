@@ -2018,9 +2018,10 @@ class App {
         await this.platform.ensureLibrary(this.libMachines());
         // ha ott már van beállítás, azt töltjük be
         const s = await this.platform.loadSettings().catch(() => null);
-        if (s) { this.settings = mergeSettings(defaultSettings(), s); this.theme = applyThemeCss(this.settings); this.fillMachineSel(); this.applyLayout(); }
+        if (s) { this.settings = mergeSettings(defaultSettings(), s); this.theme = applyThemeCss(this.settings); this.fillMachineSel(); this.applyLayout(); this.docs.L.editor.refresh(); this.docs.R.editor.refresh(); await this.platform.ensureLibrary(this.libMachines()); }
         else await this.saveSettings();
-        this.status('Adatmappa: ' + l);
+        this.status(s ? 'Beállítások betöltve innen: ' + l : 'Adatmappa: ' + l);
+        return !!s;
       }
     } catch (e) { this.alert('Adatmappa', esc(e.message)); }
   }
@@ -2082,7 +2083,7 @@ class App {
       </div>
       <div class="tabpage" data-page="mappa">
         <p>Jelenlegi adatmappa:<br><b id="folderLbl">${esc(this.platform.dataFolderLabel())}</b></p>
-        <p class="hint">A kiválasztott mappában létrejön a <b>CNC-Editor</b> mappa: benne a <b>settings.json</b> (beállítások, referenciapontok, színek) és gépenként a programok: <b>&lt;gép&gt;/bal</b>, <b>&lt;gép&gt;/jobb</b>, marógépnél <b>&lt;gép&gt;/programok</b>… Androidon válaszd a memóriakártyát.</p>
+        <p class="hint">A kiválasztott mappában létrejön a <b>CNC-Editor</b> mappa: benne a <b>chipline.json</b> (beállítások, referenciapontok, színek) és gépenként a programok: <b>&lt;gép&gt;/bal</b>, <b>&lt;gép&gt;/jobb</b>, marógépnél <b>&lt;gép&gt;/programok</b>… Androidon válaszd a memóriakártyát.</p>
         <button type="button" id="folderBtn">Mappa kiválasztása…</button>
       </div>`;
     const before = JSON.stringify(S);
@@ -2116,7 +2117,8 @@ class App {
       this.theme = applyThemeCss(S); this.renderViews();
     }));
     dlg.querySelector('#colReset').onclick = () => { S.colors = {}; dlg.querySelectorAll('.colors label').forEach(l => l.classList.remove('custom')); liveLook(); };
-    dlg.querySelector('#folderBtn').onclick = async () => { await this.chooseFolder(); dlg.querySelector('#folderLbl').textContent = this.platform.dataFolderLabel(); };
+    dlg.querySelector('#folderBtn').onclick = async () => { if (await this.chooseFolder()) return dlg.close('reopen');   // a mappából betöltött beállításokat ez az ablak már nem írhatja felül
+      dlg.querySelector('#folderLbl').textContent = this.platform.dataFolderLabel(); };
     form.elements.mType.onchange = () => {
       this.readMachineForm(form, true);
       const nt = form.elements.mType.value;
