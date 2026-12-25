@@ -1886,7 +1886,7 @@ class App {
   }
   setCursorCoords(side, wx, wy) {
     const r = side === 'L' ? -wx : wx;
-    $('#stCursor').textContent = `${this.isSingle() ? '' : side === 'L' ? 'B ' : 'J '}X${(2 * r).toFixed(2)} Z${wy.toFixed(2)}`;
+    $('#stCursor').textContent = `${this.isSingle() ? '' : !side ? '' : side === 'L' ? 'B ' : 'J '}X${(2 * r).toFixed(2)} Z${wy.toFixed(2)}`;
   }
   // ---------- Maró segédek ----------
   wcsLabel(w) { return typeof w === 'number' ? 'G' + w : 'G54.1P' + w.p; }
@@ -2073,7 +2073,7 @@ class App {
         <label class="row">Felület mérete (%) <input type="number" name="uiScale" min="60" max="150" step="5" value="${S.uiScale || 100}"></label>
         <p class="hint">A szerkesztő betűmérete gyorsan is állítható: Szerkesztés menü, Ctrl + / Ctrl −, vagy érintőképernyőn két ujjal csippentve a kódban.</p>
         <p class="hint">A szerkesztő és a szimuláció közti szélesség az elválasztó csík húzásával állítható, dupla kattintás visszaállítja.</p>
-        <label class="row">Két revolver nézete <select name="layout">${opt('split', S.view.layout, 'Osztott (bal | jobb külön ablak)')}${opt('common', S.view.layout, 'Közös (tengely középen)')}</select></label>
+        <label class="row">Két revolver nézete <select name="layout">${opt('split', S.view.layout, 'Osztott (bal | jobb külön ablak)')}${opt('common', S.view.layout, 'Közös (tengely középen)')}${opt('fold', S.view.layout, 'Egy oldalra tükrözve (külön színnel)')}</select></label>
       </div>
       <div class="tabpage" data-page="szin">
         <p class="hint">A félkövér nevűek egyedileg beállított színek. A téma váltása megtartja az egyedi színeket.</p>

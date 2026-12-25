@@ -57,7 +57,8 @@ export class Shell {
       this.popup(e.currentTarget, [{ n: 'Két pont távolsága', run: () => A.setMode('measure') }, { n: 'Egy pont a nullponttól (G54)', run: () => A.setMode('zero') }]);
     };
     $('#btnFit').onclick = () => A.visibleViews().forEach(v => v.fit());
-    $('#btnSplit').onclick = () => { this.v.layout = this.v.layout === 'split' ? 'common' : 'split'; A.applyLayout(); this.save(); };
+    $('#btnSplit').onclick = e => this.popup(e.currentTarget, this.sideItems());
+    $('#btnCut').onclick = e => this.popup(e.currentTarget, this.cutItems());
     $('#btnLabels').onclick = e => this.popup(e.currentTarget, this.tipItems());
     $('#btnSync').onclick = () => this.flip('showSync');
     $('#btnRotL').onclick = () => this.roll(-90);
@@ -159,11 +160,11 @@ export class Shell {
       [['part', 'Koordináták: munkadarab'], ['prog', 'Koordináták: program (G54…)'], ['mach', 'Koordináták: gép']].forEach(([k, n], i) => add('Nézet', n, () => { v.millFrame = k; A.mview.clearOverlays(); A.mview.fit(); this.save(); }, { on: fr === k, sep: !i }));
     }
     if (dual) {
-      add('Nézet', 'A két oldal egy rajzon, összevonva', () => { v.layout = 'common'; A.applyLayout(); this.save(); }, { on: v.layout !== 'split', sep: 1 });
-      add('Nézet', 'A két oldal külön, külön mozgathatóan', () => { v.layout = 'split'; A.applyLayout(); this.save(); }, { on: v.layout === 'split' });
+      this.sideItems().forEach((q, i) => add('Nézet', q.long, q.run, { on: q.on, sep: i ? 0 : 1, d: q.d }));
       if (this.phone) add('Nézet', 'Fektetve a két program a rajz két oldalán', () => { v.landCode = v.landCode === 'one' ? 'side' : 'one'; A.applyLayout(); this.save(); }, { on: v.landCode !== 'one', sep: 1, d: 'kikapcsolva egy kártya, Bal / Jobb váltóval' });
       else [['below', 'Kódok a rajz alatt, egymás mellett'], ['side', 'Kódok a rajz két oldalán'], ['one', 'Egy kódkártya, Bal / Jobb váltóval']].forEach(([k, n], i) => add('Nézet', n, () => { v.dualCode = k; A.applyLayout(); this.save(); }, { on: (v.dualCode || 'below') === k, sep: !i, d: k === 'one' ? 'a leghelytakarékosabb' : '' }));
     }
+    if (!mill && A.stock()) this.cutItems().forEach((q, i) => add('Nézet', q.n, q.run, { on: q.on, sep: i ? 0 : 1 }));
     this.tipItems().forEach((q, i) => add('Nézet', q.long, q.run, { on: q.on, sep: i ? 0 : 1 }));
     add('Nézet', 'Szinkronkódok', () => this.flip('showSync'), { on: v.showSync !== false });
     add('Nézet', 'Hátralévő pálya halványan', () => this.flip('showFuture'), { on: !!v.showFuture });
@@ -356,6 +357,18 @@ export class Shell {
   setOrient(o) { const A = this.app, m = A.machine(); m.mt = { ...(m.mt || {}), orient: o }; A.mview.setPreset(m.viewPreset || (o === 'v' ? 'iso' : 'lathe')); A.afterMachineChange(); }
 
   // ---------- Nézet, nézetkocka ----------
+  // két revolver rajza: két oldalt, egy oldalra tükrözve, vagy külön rajzon
+  sideItems() {
+    const A = this.app, v = this.v, cur = v.layout === 'split' || v.layout === 'fold' ? v.layout : 'common';
+    return [['common', 'Két oldalon', 'A két oldal egy rajzon, összevonva'], ['fold', 'Egy oldalra tükrözve', 'A két oldal egy oldalra tükrözve', 'a két pálya külön színnel, ugyanazon a félen'], ['split', 'Külön rajzon', 'A két oldal külön, külön mozgathatóan']]
+      .map(([k, n, long, d]) => ({ n, long, d, on: cur === k, run: () => { v.layout = k; A.applyLayout(); this.save(); } }));
+  }
+  // metszet: síkban csak a túlsó fél választható (metszet vagy kívülről), térben a negyed vagy a fél vehető el
+  cutItems() {
+    const A = this.app, v = this.v, flat = this.isFlat(), cur = v.cut === 'half' || v.cut === 'full' ? v.cut : 'none', set = k => () => { v.cut = k; A.renderViews(); this.updateCube(); this.save(); };
+    if (flat) return A.views[0] && A.views[0].oneSided ? [{ n: 'Metszet mindkét felén', on: cur !== 'half', run: set(cur === 'half' ? 'none' : cur) }, { n: 'Félnézet, félmetszet', on: cur === 'half', run: set('half') }] : [];
+    return [{ n: 'Egész darab', on: cur === 'none', run: set('none') }, { n: 'Félnézet, félmetszet', on: cur === 'half', run: set('half') }, { n: 'Teljes metszet', on: cur === 'full', run: set('full') }];
+  }
   isFlat() { const A = this.app; return A.isMill() ? !/^(iso|free)/.test(A.mview.preset) : !A.machine().viewTilt; }
   setMillView(k) { const A = this.app; A.mview.setPreset(k); A.machine().viewPreset = k; this.updateCube(); this.save(); }
   setView(k) {
@@ -373,6 +386,7 @@ export class Shell {
   updateCube() {
     const A = this.app, el = $('#cube'); if (!el || !A.views.length) return;
     const mill = A.isMill(), view = mill ? A.mview : A.views[0]; if (!view) return;
+    const cuts = !mill && A.stock() ? this.cutItems() : []; $('#btnCut').classList.toggle('off', !cuts.length); $('#btnCut').classList.toggle('on', cuts.some((q, i) => i && q.on));
     let { x, y, z } = view.axes(); const neg = v => v.map(c => -c);
     // két oldalnál a rajz tükrözött: a kocka mindig jobbsodrású rendszert mutasson
     if (!mill && (z[1] * x[2] - z[2] * x[1]) * y[0] + (z[2] * x[0] - z[0] * x[2]) * y[1] + (z[0] * x[1] - z[1] * x[0]) * y[2] > 0) x = neg(x);
@@ -461,7 +475,7 @@ export class Shell {
     document.querySelectorAll('.tabsw button').forEach(b => b.classList.toggle('on', b.dataset.tab === tab));
     document.querySelectorAll('.side-tag').forEach(t => t.classList.toggle('off', !dual || kind === 'one'));
     B.classList.toggle('no-path', v.showPath === false || ph);
-    $('#btnSplit').classList.toggle('off', !dual); $('#btnSplit').textContent = v.layout === 'split' ? 'Összevonás' : 'Külön';
+    $('#btnSplit').classList.toggle('off', !dual); $('#btnSplit').textContent = { common: 'Két oldalon', fold: 'Egy oldalon', split: 'Külön' }[v.layout] || 'Két oldalon';
     $('#btnLabels').classList.toggle('on', !!(v.showLabels || v.tipDock)); $('#btnLabels').textContent = v.tipDock && !v.showLabels && !this.phone ? 'Buborék lent' : 'Buborék'; B.classList.toggle('dock-block', (v.dock || 'block') === 'block'); $('#btnSync').classList.toggle('on', v.showSync !== false); $('#btnSync').classList.toggle('off', !dual && !A.isMT() && A.machine().turrets !== 2);
     for (const [k, id] of [['showSync', '#btnSync']]) $(id).setAttribute('aria-pressed', String(v[k] !== false && !!(v[k] ?? true)));
     $('#dockTabs').querySelectorAll('[data-k]').forEach(b => b.classList.toggle('on', this.dockOpen && b.dataset.k === (v.dock || 'block')));
