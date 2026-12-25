@@ -16,6 +16,7 @@ export class AndroidPlatform {
     this.treeName = localStorage.getItem(LS_TREE + '-name') || null;
   }
   label() { return 'Android'; }
+  quit() { return this.fs.exitApp(); }
   dataFolderLabel() { return this.tree ? (this.treeName || 'kiválasztott mappa') + '/' + APP_DIR : 'nincs kiválasztva – válassz mappát (pl. a memóriakártyán)'; }
   async chooseDataFolder() {
     const r = await this.fs.pickFolder();

@@ -44,6 +44,8 @@ export class Shell {
     this.buildMenubar();
     $('#btnBurger').onclick = () => this.palette('', false);
     $('#btnSearch').onclick = () => this.palette();
+    $('#btnLogo').onclick = e => this.logoMenu(e.currentTarget);
+    this.bindTabs();
     $('#btnMachine').onclick = e => this.machineMenu(e.currentTarget);
     $('#btnSave').onclick = () => A.action('save' + A.focusSide());
     $('#btnUndo').onclick = () => A.editors[A.focusSide()].undo();
@@ -139,6 +141,7 @@ export class Shell {
     add('Fájl', 'Beállítólap, szerszámlista nyomtatása', () => A.action('tools'));
     add('Fájl', 'Példaprogram megnyitása', () => A.action('sample'));
     add('Fájl', 'Program bezárása', a('close'), { k: 'Ctrl W', sep: 1 }); add('Fájl', 'Minden program bezárása', () => A.closeAllPrograms(), { k: 'Ctrl Q' });
+    if (A.platform.quit) add('Fájl', 'Kilépés', () => A.quit(), { sep: 1, ...(A.platform.kind === 'android' ? {} : { k: 'Alt F4' }) });
 
     add('Szerkesztés', 'Visszavonás', () => A.editors[side].undo(), { k: 'Ctrl Z' }); add('Szerkesztés', 'Újra', () => A.editors[side].redo(), { k: 'Ctrl Y' });
     add('Szerkesztés', 'Keresés és csere a kódban', () => { const ed = A.editors[side]; if (this.touch) ed.setInputMode('none'); openSearchPanel(ed.view); }, { k: 'Ctrl F', sep: 1 });
@@ -197,6 +200,28 @@ export class Shell {
     return [{ n: 'Megnyitás', run: a('open') }, { n: 'Mentés', run: a('save') }, { n: 'Mentés másként', run: a('saveAs') }, { n: 'Új program', run: a('new') },
       { n: 'A rajz ugorjon a kurzorhoz', run: a('jump'), sep: 1 }, { n: 'Sor kiértékelése', run: a('eval') }, { n: 'Makrók', run: a('macro') }, { n: 'Alprogramok', run: a('sub') },
       { n: 'Mondatszámok', run: a('renum'), sep: 1 }, { n: 'Összehasonlítás', run: a('cmp') }, { n: 'Újraszámolás', run: a('refresh') }, { n: 'Bezárás', run: a('close'), sep: 1 }];
+  }
+  // a program fülének menüje: kattintás az aktív fülre, jobb klikk vagy hosszú nyomás bármelyikre
+  tabMenu(side) { const t = document.querySelector(`#tabs${side} .tab.on .tn`); if (t) this.popup(t, this.progItems(side)); }
+  bindTabs() {
+    for (const s of ['L', 'R']) {
+      const bar = $('#tabs' + s); let hold = 0, held = 0, x0 = 0, y0 = 0;
+      const open = async i => { const A = this.app; if (i !== A.active[s]) { this.closePopups(); await A.switchTab(s, i); } else if (this.pop && this.popBtn && bar.contains(this.popBtn)) return; this.tabMenu(s); };
+      const stop = () => { clearTimeout(hold); hold = 0; };
+      bar.addEventListener('contextmenu', e => { e.preventDefault(); stop(); const t = e.target.closest('.tab'); if (!t || Date.now() - held < 900) return; if (e.pointerType === 'touch') held = Date.now(); open(+t.querySelector('.tn').dataset.i); });
+      bar.addEventListener('pointerdown', e => { stop(); if (e.pointerType !== 'touch') return; const t = e.target.closest('.tn'); if (!t) return; x0 = e.clientX; y0 = e.clientY; hold = setTimeout(() => { held = Date.now(); if (navigator.vibrate) try { navigator.vibrate(12); } catch { /* */ } open(+t.dataset.i); }, 480); });
+      bar.addEventListener('pointermove', e => { if (hold && Math.hypot(e.clientX - x0, e.clientY - y0) > 9) stop(); });
+      for (const k of ['pointerup', 'pointercancel', 'pointerleave']) bar.addEventListener(k, stop);
+      // a hosszú nyomás utáni felengedés nem kattintás, akkor sem, ha a menü épp az ujj alá nyílt
+      window.addEventListener('click', e => { if (held) { held = 0; e.stopPropagation(); e.preventDefault(); } }, true);
+      window.addEventListener('pointerdown', () => { held = 0; }, true);
+    }
+  }
+  // ChipLine felirat: a jelben a kés végigmegy a darabon, alatta a program saját menüje
+  logoMenu(btn) {
+    const m = btn.querySelector('.mark'); m.classList.remove('run'); void m.getBoundingClientRect(); m.classList.add('run');
+    const C = this.commands(), pick = (n, o) => { const c = C.find(q => q.n === n); return c && { ...c, d: '', sep: 0, ...o }; };
+    this.popup(btn, [pick('Stílus és színek'), pick('Beállítások'), pick('Billentyűk és mozdulatok', { sep: 1 }), pick('Biztonsági figyelmeztetés'), pick('Névjegy'), pick('Kilépés', { sep: 1 })].filter(Boolean));
   }
   buildMenubar() {
     const names = ['Fájl', 'Szerkesztés', 'Nézet', 'Program', 'Eszközök', 'Súgó'], bar = $('#menubar');

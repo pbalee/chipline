@@ -9,6 +9,7 @@ export class ElectronPlatform {
   }
   appDir() { return this.n.join(this.base, APP_DIR); }
   label() { return 'Asztali'; }
+  quit() { return this.n.quit(); }
   dataFolderLabel() { return this.appDir(); }
   async chooseDataFolder() {
     const p = await this.n.pickFolder();
