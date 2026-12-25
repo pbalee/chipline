@@ -2,7 +2,7 @@
 <h1 align="center">ChipLine</h1>
 <p align="center">CNC-programszerkesztő és szerszámpálya-szimulátor esztergához, marógéphez és esztergamaróhoz.<br>Androidra, Linuxra és Windowsra, internet nélkül is működik.</p>
 <p align="center"><a href="https://github.com/pbalee/chipline/releases/download/legujabb/ChipLine-Android.apk"><img src="docs/letoltes-android.svg" width="360" alt="Letöltés Androidra (APK)"></a></p>
-<p align="center">Verzió: <b>0.12.0</b>, készítő: <b>pbalee</b>, licenc: <a href="LICENSE">MIT</a></p>
+<p align="center">Verzió: <b>0.12.1</b>, készítő: <b>pbalee</b>, licenc: <a href="LICENSE">MIT</a></p>
 
 ![Eszterga térbeli nézetben, mellette a program, alatta a mondat adatai és a lejátszócsík](docs/kepek/eszterga.png)
 
@@ -56,7 +56,7 @@ A ChipLine az [Eszterga CNC Editor](https://github.com/pbalee/Eszterga) újragon
 - **Lejátszócsík**: a szerszámok időarányosan, két revolvernél két sávban, a várakozásokkal és a szinkronkódokkal.
 - **Alsó panel**: mondat adatai, szerszámok, makrók, szerszámtábla, alprogramok, jelzések. Az aktív fülre kattintva összecsukódik. A fülek alul maradnak, a panel fölöttük nyílik; a Bezárás gombbal, telefonon lefelé húzva is záródik.
 - **Két revolver**: a rajz összevonva vagy külön, külön mozgathatóan (*Külön / Összevonás* gomb). A kódok a rajz alatt, a két oldalán vagy egyetlen kártyán, Bal / Jobb váltóval (Nézet menü).
-- **Kontúr eltolása** (Szerkesztés menü): a kontúr elejét és végét be is írhatod sorszámmal vagy N számmal, vagy kijelölheted a rajzon, illetve a kódban. **Másolással** az eredeti is megmarad: egy vagy több eltolt példány kerül elé vagy utána, köztük kiállással. Simító kontúrból nagyoló fogások is készíthetők: *Másolás*, *Helye: Elé (nagyolás)*; a legjobban eltolt fogással kezd, a végén jön az eredeti.
+- **Kontúr eltolása** (Szerkesztés menü): a kontúr elejét és végét be is írhatod sorszámmal vagy N számmal, vagy kijelölheted a rajzon, illetve a kódban. **Másolással** az eredeti is megmarad: egy vagy több eltolt példány kerül elé vagy utána, köztük kiállással. Simító kontúrból nagyoló fogások is készíthetők: *Másolás*, *Helye: Elé (nagyolás)*; a legjobban eltolt fogással kezd, a végén jön az eredeti. Esztergán az X eltolás átmérőben (Ø) vagy sugárban (R) is megadható.
 - **Buborék**: a futó mondat adatai a szerszám mellett vagy lent, a Mondat fülön látszanak, vagy kikapcsolhatók.
 - **Megállás-próba** (Program menü): végigpróbálja a makró számlálókhoz (például lapkacsere) kötött `#3000` riasztásokat, és megmutatja, hogy ha az egyik oldal kiáll, a másik vár vagy tovább dolgozik. A makrótáblázat nem változik.
 - **Összehasonlítás**: egymás mellett szerkeszthetően, vagy egy oszlopban, csak az eltérésekkel.
