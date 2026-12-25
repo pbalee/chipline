@@ -2,6 +2,8 @@
 // így a felület többi része (ElectronPlatform) változatlanul működik.
 const T = () => window.__TAURI__;
 
+let askClose = null;   // bezárás kérdéssel (az ablak X gombja és a Kilépés is ezt hívja)
+
 export function isTauri() { return !!(window.__TAURI__ && window.__TAURI__.core); }
 
 export function makeTauriNative() {
@@ -37,6 +39,7 @@ export function makeTauriNative() {
   }
   return {
     kind: 'tauri',
+    quit: () => askClose && askClose(),
     getConfig: () => invoke('get_config'),
     setConfig: (c) => invoke('set_config', { c }),
     defaultFolder: () => invoke('default_folder'),
@@ -69,13 +72,14 @@ export function bindTauriWindow(app) {
     const uris = paths.map(f => 'file:///' + String(f).replace(/\\/g, '/').replace(/^\/+/, '').split('/').map(encodeURIComponent).join('/').replace(/^([A-Za-z])%3A/, '$1:')).join('\n');
     app.openDropped(side, [], uris);
   });
-  ev.listen('chipline-close', async () => {
+  askClose = async () => {
     const dirty = ['L', 'R'].some(s => (app.tabs[s] || []).some(d => d.dirty));
     if (!dirty || await app.confirm('Nem mentett változás', 'Van nem mentett program. A munkamenet (a nem mentett módosításokkal együtt) megmarad, következő indításkor folytathatod. Kilépsz?')) {
       if (app.saveSessionNow) { try { app.saveSessionNow(); } catch { /* */ } }
       invoke('close_confirmed');
     }
-  });
+  };
+  ev.listen('chipline-close', () => askClose());
   // fejlesztői önteszt (CHIPLINE_SELFTEST=1)
   invoke('selftest_enabled').then(on => { if (on) import('./tauri-selftest.js').then(m => m.run(app)).catch(e => invoke('selftest_report', { text: 'ÖNTESZT HIBA: ' + e })); });
 }

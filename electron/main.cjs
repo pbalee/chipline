@@ -132,6 +132,7 @@ function createWindow() {
   });
 }
 
+ipcMain.handle('quit', e => { const w = BrowserWindow.fromWebContents(e.sender); if (w) w.close(); });   // Fájl → Kilépés: ugyanaz, mint az ablak bezárása
 ipcMain.handle('getConfig', () => readCfg());
 ipcMain.handle('setConfig', async (_e, c) => { await fs.mkdir(path.dirname(cfgPath()), { recursive: true }); await fs.writeFile(cfgPath(), JSON.stringify(c, null, 2)); });
 ipcMain.handle('defaultFolder', () => defaultFolder());

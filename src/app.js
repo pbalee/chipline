@@ -37,7 +37,7 @@ const SIDE_HU = { L: 'Bal', R: 'Jobb' };
 // program címke: szám → O0012, név → <O77>
 const progLabel = n => (typeof n === 'string' ? `<${n}>` : 'O' + String(n).padStart(4, '0'));
 const refKeyOf = r => (r && (r.path || r.uri || (r.tree && r.tree + '|' + r.path))) || null;
-const VERSION = '0.15.2';
+const VERSION = '0.16.0';
 
 class App {
   constructor() {
@@ -177,7 +177,7 @@ class App {
     const md = d => { const m = (d.loaded || d.dirty) && this.settings.machines.find(x => x.id === d.machineId); return m ? this.modeOf(m) : null; }, mix = new Set(tabs.map(md).filter(Boolean)).size > 1, TAG = { lathe: 'eszt.', mill: 'maró', mt: 'eszt.-maró' };
     bar.innerHTML = tabs.map((d, i) => `<span class="tab ${i === this.active[side] ? 'on' : ''}"><button type="button" class="tn" data-i="${i}" title="${esc(this.refDir(d.ref) ? this.refDir(d.ref) + '/' + (d.name || '') : d.name || '')}">${esc(d.name || 'Üres')}${mix && md(d) ? `<small class="tm">${TAG[md(d)]}</small>` : ''}${d.dirty ? '<i class="dot" title="Nem mentett változás"></i>' : ''}</button>${d.loaded || d.dirty ? `<button type="button" class="tx" data-x="${i}" aria-label="${esc(d.name || '')} bezárása" title="Bezárás">×</button>` : ''}</span>`).join('')
       + `<button type="button" class="tab-add" aria-label="Program megnyitása új fülön" title="Program megnyitása új fülön">+</button>`;
-    bar.querySelectorAll('.tn').forEach(b => b.onclick = () => this.switchTab(side, +b.dataset.i));
+    bar.querySelectorAll('.tn').forEach(b => b.onclick = () => (+b.dataset.i === this.active[side] ? this.shell.tabMenu(side) : this.switchTab(side, +b.dataset.i)));   // az aktív fülre kattintva a menüje
     bar.querySelectorAll('.tx').forEach(b => b.onclick = async () => { const i = +b.dataset.x; if (i !== this.active[side]) await this.switchTab(side, i); this.closeProgram(side); });
     bar.querySelector('.tab-add').onclick = () => this.openProgram(side);
     const on = bar.querySelector('.tab.on'); if (on && on.scrollIntoView) on.scrollIntoView({ block: 'nearest', inline: 'nearest' });
@@ -571,6 +571,7 @@ class App {
       if (a === 'tools') return openToolList(this);
       if (a === 'cof') return this.cof.open();
       if (a === 'moveMode') return this.moveDialog();
+      if (a === 'quit') return this.quit();
       if (a === 'ocr') return openPhotoImport(this);
       if (a === 'renumL' || a === 'renumR') return this.renumberDialog(side);
       if (a === 'renum') return this.renumberDialog(this.focusSide());
@@ -789,16 +790,30 @@ class App {
     if (!this.activeSides().includes(side)) side = this.activeSides()[0];
     const used = new Set(SIDES.flatMap(s => this.tabs[s].map(d => d.name)).filter(Boolean));
     let num = 1; while (used.has('O' + String(num).padStart(4, '0'))) num++;
-    const body = `<label class="row">Programszám / név <input type="text" name="nm" value="O${String(num).padStart(4, '0')}" autocomplete="off"></label>
+    const S = this.settings, now = this.machine(), mode0 = this.modeOf(now), of = m => S.machines.filter(x => this.modeOf(x) === m), names = { lathe: 'Eszterga', mill: 'Maró', mt: 'Esztergamaró' };
+    const body = `<div class="row np-row np-mode">${['lathe', 'mill', 'mt'].filter(m => of(m).length).map(m => `<label><input type="radio" name="mode" value="${m}" ${m === mode0 ? 'checked' : ''}> ${names[m]}</label>`).join('')}</div>
+      <label class="row">Gép <select name="mach"></select></label>
+      <div class="row np-row np-side"><label><input type="radio" name="side" value="L" ${side === 'L' ? 'checked' : ''}> Bal revolver</label><label><input type="radio" name="side" value="R" ${side === 'R' ? 'checked' : ''}> Jobb revolver</label></div>
+      <label class="row">Programszám / név <input type="text" name="nm" value="O${String(num).padStart(4, '0')}" autocomplete="off"></label>
       <label class="row">Megjegyzés (a fejlécbe) <input type="text" name="cm" value="" placeholder="pl. KULSO NAGYOLAS" autocomplete="off"></label>
-      <div class="row"><label><input type="radio" name="kind" value="main" checked> Főprogram (M30)</label> &nbsp; <label><input type="radio" name="kind" value="sub"> Alprogram (M99)</label></div>
+      <div class="row np-row"><label><input type="radio" name="kind" value="main" checked> Főprogram (M30)</label><label><input type="radio" name="kind" value="sub"> Alprogram (M99)</label></div>
       <p class="hint">Új fülön nyílik meg. Az első mentéskor választod ki a helyét – alprogramot a főprogram mappájába (vagy a gép alprogram-mappájába) mentve a főprogram a Program menü Újraszámolás pontja után megtalálja.</p>`;
     const r = await new Promise(res => {
-      const d = this.dialog({ title: `Új program – ${SIDE_HU[side].toLowerCase()} oldal`, body, buttons: [['Mégse', null], ['Létrehozás', 'ok', true]],
-        onClose: (v, f) => res(v === 'ok' ? { nm: f.elements.nm.value.trim(), cm: f.elements.cm.value.trim(), kind: f.elements.kind.value } : null) });
+      const d = this.dialog({ title: 'Új program', body, buttons: [['Mégse', null], ['Létrehozás', 'ok', true]],
+        onClose: (v, f) => res(v === 'ok' ? { nm: f.elements.nm.value.trim(), cm: f.elements.cm.value.trim(), kind: f.elements.kind.value, mach: f.elements.mach.value, side: f.elements.side.value } : null) });
+      const E = d.querySelector('form').elements, mach = () => S.machines.find(x => x.id === E.mach.value);
+      const sides = () => d.querySelector('.np-side').classList.toggle('hidden', this.activeSides(mach()).length < 2);
+      const fill = () => { const L = of(E.mode.value), last = (S.lastMachine || {})[E.mode.value], on = L.find(x => x.id === now.id) || L.find(x => x.id === last) || L[0]; E.mach.innerHTML = L.map(x => `<option value="${esc(x.id)}" ${x === on ? 'selected' : ''}>${esc(x.name)}</option>`).join(''); sides(); };
+      d.querySelectorAll('input[name=mode]').forEach(b => b.onchange = fill); E.mach.onchange = sides; fill();
       setTimeout(() => { const i = d.querySelector('input[name=nm]'); i.focus(); i.select(); }, 50);
     });
     if (!r) return;
+    const M = S.machines.find(x => x.id === r.mach) || now, ok = this.activeSides(M); side = ok.includes(r.side) ? r.side : ok[0];
+    const swap = M.id !== S.machine;
+    if (swap) {   // a többi nyitott program a saját gépén marad; a másik oldalon se maradjon más üzemmód programja
+      this.enterMachine(M);
+      for (const s of ok) if (s !== side) this.showFitting(s);
+    }
     let name = r.nm || ('O' + String(num).padStart(4, '0'));
     const m = /^O?(\d{1,5})$/i.exec(name);
     if (m) name = 'O' + m[1].padStart(4, '0');
@@ -806,12 +821,28 @@ class App {
     const cm = r.cm ? ` (${r.cm.toUpperCase().replace(/[()]/g, '')})` : '';
     const text = `%\n${oLine}${cm}\n\n${r.kind === 'sub' ? 'M99' : 'M30'}\n%\n`;
     await this.loadDoc(side, name, text, null);
+    if (swap) { await this.afterMachineChange(); this.visibleViews().forEach(v => v.fit()); }
     const d = this.docs[side]; d.dirty = true; this.updateName(side);
     // a kurzor az üres sorba kerül
     const v = d.editor.view, pos = v.state.doc.line(3).from;
     v.dispatch({ selection: { anchor: pos }, scrollIntoView: true });
     setTimeout(() => v.focus(), 60);   // a párbeszédablak bezárása után kapja meg a fókuszt
     this.status(`Új ${r.kind === 'sub' ? 'alprogram' : 'program'}: ${name} – az első mentéskor kér helyet és nevet.`);
+  }
+  // olyan fül kerül előre az oldalon, ami a mostani üzemmódhoz való (ha nincs, egy üres)
+  showFitting(s) {
+    const T = this.tabs[s], mode = this.modeOf(this.machine()), fits = d => { const m = d.machineId && this.settings.machines.find(x => x.id === d.machineId); return !d.loaded && !d.dirty || !m || this.modeOf(m) === mode; };
+    const cur = this.docs[s]; if (fits(cur)) return;
+    let i = T.findIndex(fits); if (i < 0) { T.push(this.newDoc(s)); i = T.length - 1; }
+    cur.state = cur.editor.view.state; this.active[s] = i;
+    const d = this.docs[s]; d.editor.setState(d.state || d.editor.makeState('')); this.selection[s] = null; this.updateName(s);
+  }
+  // Fájl → Kilépés. Nem mentett programnál az asztali változat az ablak bezárásakor kérdez, Androidon itt.
+  async quit() {
+    if (!this.platform.quit) return;
+    if (this.platform.kind === 'android' && SIDES.some(x => this.tabs[x].some(d => d.dirty)) && !(await this.confirm('Nem mentett változás', 'Van nem mentett program. A munkamenet (a nem mentett módosításokkal együtt) megmarad, következő indításkor folytathatod. Kilépsz?'))) return;
+    this.pause(); this.saveSessionNow();
+    return this.platform.quit();
   }
   async saveProgram(side) {
     const d = this.docs[side];

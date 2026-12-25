@@ -82,6 +82,14 @@ public class CncFsPlugin extends Plugin {
         return i >= 0 ? s.substring(i + 1) : s;
     }
 
+    // kilépés a programból (Fájl → Kilépés)
+    @PluginMethod
+    public void exitApp(PluginCall call) {
+        call.resolve();
+        Activity a = getActivity();
+        if (a != null) a.runOnUiThread(a::finishAndRemoveTask);
+    }
+
     // ---------- egyedi fájl ----------
 
     @PluginMethod
