@@ -1,0 +1,55 @@
+Performing Streamed Install
+Success
+Status: ok
+TotalTime: 4360
+fut: pid=3151 elol=1
+Performing Streamed Install
+Success
+-- uj 1
+Status: ok
+TotalTime: 1187
+fut: pid= elol=0
+-- uj 2
+Status: ok
+TotalTime: 561
+fut: pid=5764 elol=1
+-- uj 3
+Status: ok
+TotalTime: 548
+fut: pid=6247 elol=1
+-- uj 4
+Status: ok
+TotalTime: 391
+fut: pid=6418 elol=1
+devtools: 
+run-as: run-as: package not debuggable: hu.pbalee.chipline
+Performing Streamed Install
+Success
+Status: ok
+TotalTime: 388
+fut: pid=6583 elol=1
+webview_devtools_remote_6583
+9222
+Chrome/113.0.5672.136 https://localhost/
+platform android i bovitmenyek:SystemBars,CncFs,CapacitorCookies,WebView,CapacitorHttp
+beolvasás: G0 X60. Z2. | G1 X40. F0.25 | Z-35.5 | M30
+második olvasat: felismerve: GO X60. Z2. · 91%
+figyelmeztetés: nincs
+tiltott betöltés: nincs
+beallitas mentes ok
+pelda 105.18823274752813
+== naplo
+12-26 15:07:07.655   528   556 I ActivityManager: Killing 3151:hu.pbalee.chipline/u0a192 (adj 0): stop hu.pbalee.chipline due to installPackageLI
+12-26 15:07:28.808   528   922 I ActivityManager: Process com.google.android.gms (pid 1431) has died: fg  BTOP
+12-26 15:07:28.827   528   922 I ActivityManager: Process com.google.android.gms.persistent (pid 1387) has died: fg  BTOP
+12-26 15:07:28.836   528   922 I ActivityManager: Killing 5105:hu.pbalee.chipline/u0a192 (adj 0): depends on provider com.google.android.gms/.fonts.provider.FontsProvider in dying proc com.google.android.gms.persistent (adj -10000)
+12-26 15:07:30.120   528  2006 I ActivityManager: Process com.google.android.gms.ui (pid 4426) has died: fg  SVC 
+12-26 15:07:52.833   528  3016 I ActivityManager: Process com.google.android.cellbroadcastreceiver (pid 1279) has died: cch+99 CEM 
+12-26 15:07:52.854   528   830 I ActivityManager: Process com.android.traceur (pid 3182) has died: cch+99 CEM 
+12-26 15:07:52.857   528   830 I ActivityManager: Process com.google.android.gms.ui (pid 5600) has died: cch+65 CEM 
+12-26 15:07:52.862   528   830 I ActivityManager: Process com.android.emergency (pid 4418) has died: cch+95 CEM 
+12-26 15:07:52.866   528  2009 I ActivityManager: Process com.google.android.healthconnect.controller (pid 4463) has died: cch+95 CEM 
+12-26 15:08:02.592   528  1199 I ActivityManager: Killing 5764:hu.pbalee.chipline/u0a192 (adj 0): stop hu.pbalee.chipline due to from pid 6218
+12-26 15:08:05.944   528  2019 I ActivityManager: Process com.android.settings (pid 1053) has died: cch+35 TRNB
+12-26 15:08:26.299   528  2004 I ActivityManager: Killing 6247:hu.pbalee.chipline/u0a192 (adj 0): stop hu.pbalee.chipline due to from pid 6404
+12-26 15:08:49.871   528  2004 I ActivityManager: Killing 6418:hu.pbalee.chipline/u0a192 (adj 0): stop hu.pbalee.chipline due to from pid 6518
