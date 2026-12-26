@@ -2,7 +2,7 @@
 <h1 align="center">ChipLine</h1>
 <p align="center">CNC-programszerkesztő és szerszámpálya-szimulátor esztergához, marógéphez és esztergamaróhoz.<br>Androidra, Linuxra és Windowsra, internet nélkül is működik.</p>
 <p align="center"><a href="https://github.com/pbalee/chipline/releases/download/legujabb/ChipLine-Android.apk"><img src="docs/letoltes-android.svg" width="360" alt="Letöltés Androidra (APK)"></a></p>
-<p align="center">Verzió: <b>0.26.1</b>, készítő: <b>pbalee</b>, licenc: <a href="LICENSE">MIT</a></p>
+<p align="center">Verzió: <b>0.26.2</b>, készítő: <b>pbalee</b>, licenc: <a href="LICENSE">MIT</a></p>
 
 ![Eszterga térbeli nézetben, mellette a program, alatta a mondat adatai és a lejátszócsík](docs/kepek/eszterga.png)
 
@@ -123,6 +123,7 @@ npm run dist:win   # Windows (Tauri)
 Minden feltöltés után a GitHub Actions újrafordít minden változatot, és frissíti a letöltéseket.
 
 - **Aláírás:** hogy az új APK frissítésként települjön, az `ANDROID_SIGNING` titkot ebben a repóban is fel kell venni (Settings → Secrets and variables → Actions).
+- **APK:** release típusú, tehát nem hibakereshető, kódtömörítés nélkül.
 - **Webes változat:** a `gh-pages` ágon készül el. Bekapcsolása: Settings → Pages → Branch: `gh-pages`, utána a [pbalee.github.io/chipline](https://pbalee.github.io/chipline/) címen érhető el.
 
 ```
