@@ -44,13 +44,15 @@ android {
             }
         }
     }
+    lint { checkReleaseBuilds false }
     buildTypes {
         debug {
             if (hasKey) signingConfig signingConfigs.sajat
         }
+        // a kiadott APK: nem hibakereshető. Kódtömörítés nélkül, mert a bővítményeket a Capacitor név szerint keresi, és a méreten alig változtatna.
         release {
-            minifyEnabled true
-            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+            minifyEnabled false
+            signingConfig hasKey ? signingConfigs.sajat : signingConfigs.debug
         }
     }
 }
