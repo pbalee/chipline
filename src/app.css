@@ -649,7 +649,7 @@ body:not(.phone) #ttSw { order: 1; } body:not(.phone) #dockHead > .btn { order: 
 .np-open dialog[open]:not(.palette) { inset: calc(var(--sat, 0px) + 6px) 0 calc(var(--np) + 6px) !important; margin: auto !important; height: auto; max-height: none !important; }
 .np-open :is(.eval-panel, .side-panel):not(.hidden) { top: auto !important; bottom: calc(var(--np) + 6px) !important; max-height: calc(100dvh - var(--np) - var(--sat, 0px) - 12px) !important; }
 .np-open dialog.wide[open]:not(.palette) { height: calc(100dvh - var(--np) - var(--sat, 0px) - 12px) !important; } .phone.np-open #dock { bottom: calc(var(--np) + 6px); height: auto; max-height: calc(100dvh - var(--np) - var(--sat, 0px) - 60px); } .phone.np-open .be-l { flex-basis: 34%; } .phone.np-open :is(.be-hint, .be-kind) { display: none; }
-#btnLay { display: none; } .phone #btnLay { display: inline-flex; } .phone .top .ib { flex: none; } .phone #btnMachine { min-width: 0; overflow: hidden; } .phone #machineLbl { min-width: 0; } .phone .top .flex { flex: 1 1 0; }
+#btnLay { display: inline-flex; margin-right: 8px; } .phone #btnLay { margin-right: 0; } .phone .top .ib { flex: none; } .phone #btnMachine { min-width: 0; overflow: hidden; } .phone #machineLbl { min-width: 0; } .phone .top .flex { flex: 1 1 0; }
 .phone[data-kind=below] .pane-head { padding: 0 0 0 2px; } .phone[data-kind=below] .pane-head .side-tag { padding: 0 4px 0 6px; font-size: 15px; } .phone[data-kind=below] :is(.tab-add, .tab .tx) { display: none; } .phone[data-kind=below] .pane-head .ib { width: 34px; }
 .phone.land[data-kind=side] :is(#btnMeasure, #btnSync) { display: none; }
 @media (max-width: 380px) { .phone .top .ib, .phone #btnSearch, .phone #btnSave { width: 40px; } }

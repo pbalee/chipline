@@ -89,6 +89,7 @@ Rajzolt alaknál és marón a narancs felület nyersen maradt, a kékesszürkét
 
 - A két program egyszerre fut, és a szinkronkódoknál bevárják egymást. A lejátszócsíkon látod, melyik mennyit vár.
 - A rajz fölötti gombbal (**Két oldalon**) választod ki, hogy a két pálya két oldalon, **egy oldalra tükrözve** vagy külön rajzon legyen.
+- A felső sáv **osztott téglalap** gombjával a két program a rajz **két oldalára** vagy alá kerül. A kártyák közötti rést húzva állítod a szélességüket, dupla kattintásra visszaáll.
 - *Program → Megállás-próba* megmutatja, mi történik, ha az egyik oldal lapkacsere miatt kiáll.
 
 ![Egy oldalra tükrözve, félmetszetben](utmutato/tukrozve.webp)

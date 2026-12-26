@@ -43,7 +43,7 @@ export class Shell {
   bind() {
     const A = this.app;
     this.keypad = new Keypad(A, $('#keypad')); if (this.touch) this.numpad = new NumPad();
-    $('#btnLay').onclick = e => this.popup(e.currentTarget, this.layItems());
+    $('#btnLay').onclick = e => this.popup(e.currentTarget, this.phone ? this.layItems() : this.deskItems());
     this.buildMenubar();
     $('#btnBurger').onclick = () => this.palette('', false, true);
     $('#btnSearch').onclick = () => this.palette();
@@ -367,6 +367,12 @@ export class Shell {
   setOrient(o) { const A = this.app, m = A.machine(); m.mt = { ...(m.mt || {}), orient: o }; A.mview.setPreset(m.viewPreset || (o === 'v' ? 'iso' : 'lathe')); A.afterMachineChange(); }
 
   // ---------- Nézet, nézetkocka ----------
+  // asztali gép: hol legyenek a programok a rajzhoz képest
+  deskItems() {
+    const A = this.app, v = this.v, both = !v.hideSim && !v.hideCode, k0 = v.dualCode || 'below', set = (sim, code, k) => () => { v.hideSim = !sim; v.hideCode = !code; if (k) v.dualCode = k; A.applyLayout(); this.save(); };
+    if (A.activeSides().length < 2) return [{ n: 'Rajz és program', on: both, run: set(1, 1) }, { n: 'Csak a rajz', on: !!v.hideCode, run: set(1, 0) }, { n: 'Csak a program', on: !!v.hideSim, run: set(0, 1) }];
+    return [...[['side', 'Programok a rajz két oldalán'], ['below', 'Programok a rajz alatt'], ['one', 'Egy program, Bal / Jobb váltóval']].map(([k, n]) => ({ n, on: both && k0 === k, run: set(1, 1, k) })), { n: 'Csak a rajz', sep: 1, on: !!v.hideCode, run: set(1, 0) }, { n: 'Csak a programok', on: !!v.hideSim, run: set(0, 1) }];
+  }
   // telefon: mi látszódjon; álló és fekvő helyzetben külön jegyzi meg, hogy egy vagy két program
   layItems() {
     const A = this.app, v = this.v, dual = A.activeSides().length === 2, key = document.body.classList.contains('land') ? 'landCode' : 'portCode', two = key === 'landCode' ? v.landCode !== 'one' : v.portCode === 'two', tab = v.codeTab === 'R' ? 'R' : 'L';
@@ -487,7 +493,9 @@ export class Shell {
       else { rows = noSim || noCode ? 'minmax(0,1fr)' : kp ? 'minmax(0,.7fr) minmax(0,1fr)' : 'minmax(0,1fr) minmax(0,1fr)'; areas = noSim ? '"C"' : noCode ? '"S"' : '"S" "C"'; }
     } else if (noSim) { cols = one ? '1fr' : `${S.half ? S.half + 'fr ' + (1 - S.half) + 'fr' : '1fr 1fr'}`; rows = `minmax(0,1fr) ${dh}`; areas = one ? '"C" "D"' : '"L R" "D D"'; }
     else if (noCode) { cols = '1fr'; rows = `minmax(0,1fr) ${dh}`; areas = '"S" "D"'; }
-    else if (kind === 'side') { cols = `${S.sideL || 330}px minmax(200px,1fr) ${S.sideR || 330}px`; rows = `minmax(0,1fr) ${dh}`; areas = '"L S R" "L D R"'; }
+    else if (kind === 'side') {   // kisebb ablakban a két kódkártya arányosan szűkül, hogy a rajznak is maradjon hely
+      const l = S.sideL || 330, r = S.sideR || 330, f = Math.max(0.4, Math.min(1, (ws.clientWidth - 400) / (l + r)));
+      cols = `${Math.round(l * f)}px minmax(200px,1fr) ${Math.round(r * f)}px`; rows = `minmax(0,1fr) ${dh}`; areas = '"L S R" "L D R"'; }
     else if (kind === 'below') { const h = S.half || 0.5; cols = `minmax(0,${h}fr) minmax(0,${1 - h}fr)`; rows = `${Math.round((S.sim || 0.52) * 100)}fr ${Math.round((1 - (S.sim || 0.52)) * 100)}fr ${dh}`; areas = '"S S" "L R" "D D"'; }
     else { cols = `${S.code || 390}px minmax(200px,1fr)`; rows = `minmax(0,1fr) ${dh}`; areas = '"C S" "C D"'; }
     ws.style.gridTemplateColumns = cols; ws.style.gridTemplateRows = rows; ws.style.gridTemplateAreas = areas;
