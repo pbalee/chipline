@@ -16,9 +16,6 @@ export const POSES = {
   bo: { name: 'Furat, a tokmány felé dolgozik', sr: -1, sz: 1 }, bt: { name: 'Furat, a tokmánytól el', sr: -1, sz: -1 }, bn: { name: 'Furat, középen álló', sr: -1, sz: 0 },
   hn: { name: 'Homlokfelőli, középen álló', sr: 0, sz: 1 },
 };
-// középen álló lapkánál hol van a programozott pont a másik irányban: 'a' = érintő a tokmány (homlokfelőlinél a tengely) felől, 'c' = a csúcssugár közepe, 'b' = érintő a másik oldalon
-export const hasZp = f => !!(f && SHAPES[f.shape].eps && f.re > 0 && !(POSES[f.pose].sr && POSES[f.pose].sz));
-const shiftOf = f => { if (!hasZp(f) || f.zp === 'c') return [0, 0]; const v = f.zp === 'b' ? -f.re : f.re; return POSES[f.pose].sr ? [0, v] : [v, 0]; };
 export const toolNum = t => { const m = /T(\d+)/i.exec(t || ''); if (!m) return null; return m[1].length > 2 ? +m[1].slice(0, -2) : +m[1]; };
 const D = Math.PI / 180, dir = g => [Math.cos(g * D), Math.sin(g * D)];
 const val = (x, d) => { const v = parseFloat(String(x ?? '').replace(',', '.')); return isFinite(v) && v >= 0 ? v : d; };
@@ -29,7 +26,7 @@ export function fullTool(t) {
   const size = val(t.size, S.size) || S.size, pose = t.shape === 'F' ? 'hn' : POSES[t.pose] ? t.pose : 'ko';
   let re = t.shape === 'R' ? size / 2 : t.shape === 'F' ? 0 : val(t.re, S.re);
   if (S.eps) re = Math.min(re, size * Math.tan(S.eps / 2 * D) * 0.9); if (t.shape === 'G') re = Math.min(re, size / 2);
-  return { shape: t.shape, size, re, pose, zp: ['a', 'b', 'c'].includes(t.zp) ? t.zp : pose === 'hn' ? 'c' : 'a', k: t.shape === 'G' ? Math.max(-90, Math.min(90, parseFloat(String(t.k ?? '').replace(',', '.')) || 0)) : val(t.k, S.k), shank: ['X', 'Z', 'n'].includes(t.shank) ? t.shank : pose[0] === 'k' ? 'X' : 'Z', sw: val(t.sw, t.shape === 'F' ? size : 25), st: parseFloat(String(t.st ?? '').replace(',', '.')) || 0 };
+  return { shape: t.shape, size, re, pose, k: t.shape === 'G' ? Math.max(-90, Math.min(90, parseFloat(String(t.k ?? '').replace(',', '.')) || 0)) : val(t.k, S.k), shank: ['X', 'Z', 'n'].includes(t.shank) ? t.shank : pose[0] === 'k' ? 'X' : 'Z', sw: val(t.sw, t.shape === 'F' ? size : 25), st: parseFloat(String(t.st ?? '').replace(',', '.')) || 0 };
 }
 
 // -> { insert: [[dr, dz], …], shank: [[dr, dz], …] | null }
@@ -38,7 +35,7 @@ export function noseOf(t) {
   const f = fullTool(t); if (!f || f.shape === 'F') return null;
   const P = POSES[f.pose];
   if (f.shape === 'G' && !(P.sr && P.sz) && f.re < f.size / 2 - 1e-6) return null;      // középen mért beszúró: két sarka van
-  const v = shiftOf(f); return { re: f.re, c: [f.re * P.sr + v[0], f.re * P.sz + v[1]] };
+  return { re: f.re, c: [f.re * P.sr, f.re * P.sz] };
 }
 export function toolShape(t) {
   const f = fullTool(t); if (!f) return null;
@@ -67,10 +64,10 @@ export function toolShape(t) {
     const r = [[along, c0], [along + len, c0], [along + len, c0 + f.sw], [along, c0 + f.sw]], o = [along, c0 + f.sw / 2], [c, s] = dir(f.st);
     shank = r.map(([u, w]) => [o[0] + (u - o[0]) * c - (w - o[1]) * s, o[1] + (u - o[0]) * s + (w - o[1]) * c]).map(([u, w]) => (isX ? [u, w] : [w, u]));
   }
-  const mv = shiftOf(f), turn = q => q.map(([a, b]) => [a * (P.sr || 1), b * (P.sz || 1)]), out = q => turn(q).map(([a, b]) => [a + mv[0], b + mv[1]]);
+  const out = q => q.map(([a, b]) => [a * (P.sr || 1), b * (P.sz || 1)]);
   // a kész kontúrhoz: a lapka testének iránya a csúcssugártól nézve, és az élek (a beszúró hátsó vége nélkül)
   const ins = out(pts), ax = f.shape === 'G' ? (P.sr ? dir(f.k || 0) : [...dir(f.k || 0)].reverse()) : f.shape === 'R' ? [P.sr ? 1 : 0, P.sz ? 1 : 0] : [0, 1].map(i => pts.reduce((m, p) => m + p[i] / pts.length, 0) - C[i]);
-  ins.axis = turn([ax])[0]; if (f.shape === 'G') {
+  ins.axis = out([ax])[0]; if (f.shape === 'G') {
     ins.front = ins.slice(1, -1);
     // teljes sugarú orr: a teljes kör, így a kontúr mindenhol a sugárral van eltolva
     if (Math.abs(2 * re - size) < 0.01) { const a = ins.front[0], b = ins.front[ins.front.length - 1]; ins.front = ins.front.concat(ins.front.map(p => [a[0] + b[0] - p[0], a[1] + b[1] - p[1]])); }

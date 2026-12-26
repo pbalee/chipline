@@ -1,6 +1,6 @@
 // Szerszámtábla esztergán: szerszámonként a lapka alakja, mérete, állása és a szár – a rajzhoz.
 import { toolingBar, bindToolingBar, refreshToolingBar } from './tooling.js';
-import { SHAPES, POSES, hasZp, fullTool, toolShape, suggestTool, toolNum } from '../cnc/lathetool.js';
+import { SHAPES, POSES, fullTool, toolShape, suggestTool, toolNum } from '../cnc/lathetool.js';
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const T2 = n => 'T' + String(n).padStart(2, '0');
@@ -56,7 +56,6 @@ export class LatheTools {
         ${f ? `${fld('size', sizeName[f.shape] || 'Élhossz', SHAPES[f.shape].size, 'mm')}
         ${'RF'.includes(f.shape) ? '' : fld('re', 'Csúcssugár', SHAPES[f.shape].re, 'mm')}
         ${f.shape === 'F' ? fld('k', 'Csúcsszög', 140, 'fok') : `<label><span>Helyzet</span><select data-k="pose">${poses.map(([k, q]) => `<option value="${k}" ${f.pose === k ? 'selected' : ''}>${q.name}</option>`).join('')}</select></label>`}
-        ${hasZp(f) ? `<label><span>Programozott pont ${f.pose === 'hn' ? 'X' : 'Z'}-ben</span><select data-k="zp">${(f.pose === 'hn' ? [['c', 'A csúcssugár közepe'], ['a', 'Elméleti csúcs, a tengely felől'], ['b', 'Elméleti csúcs, kívülről']] : [['a', 'Elméleti csúcs, a tokmány felől'], ['b', 'Elméleti csúcs, a szabad oldalról'], ['c', 'A csúcssugár közepe']]).map(([k, n]) => `<option value="${k}" ${f.zp === k ? 'selected' : ''}>${n}</option>`).join('')}</select></label>` : ''}
         ${(SHAPES[f.shape].eps && quad) || f.shape === 'G' ? `<label><span>${f.shape === 'G' ? 'Penge döntése (0 = X irányban áll)' : 'Állásszög'}</span><span class="lt-f"><button type="button" class="btn" data-rot="-5" aria-label="Forgatás 5 fokkal vissza">−5°</button><input type="text" inputmode="decimal" enterkeyhint="go" data-k="k" value="${esc(def.k ?? '')}" placeholder="${SHAPES[f.shape].k}"><button type="button" class="btn" data-rot="5" aria-label="Forgatás 5 fokkal előre">+5°</button></span></label>` : ''}
         <label><span>Szár iránya</span><select data-k="shank"><option value="X" ${f.shank === 'X' ? 'selected' : ''}>X irányban áll</option><option value="Z" ${f.shank === 'Z' ? 'selected' : ''}>Z irányban áll</option><option value="n" ${f.shank === 'n' ? 'selected' : ''}>Nem kell szár</option></select></label>
         ${f.shank === 'n' ? '' : fld('sw', 'Szár szélessége', f.shape === 'F' ? f.size : 25, 'mm') + fld('st', 'Szár döntése', 0, 'fok')}
