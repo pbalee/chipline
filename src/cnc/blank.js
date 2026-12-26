@@ -115,7 +115,7 @@ export function blankFromOutline(loops, name = '') {
 }
 export const ringBlank = (D, d, z0, z1, name = '') => ({ name, off: 0, dz: 0, loops: [[{ d, z: z0 }, { d: D, z: z0 }, { d: D, z: z1 }, { d, z: z1 }].map(cleanPt)] });
 
-// ---- egyszerű nyersdarabok: { kind: 'rod' | 'tube', d, l, z, di }, { kind: 'box' | 'cyl', x0, x1, y0, y1, d, cx, cy, z, h, hd, hx, hy }, { kind: 'none' }; a rajzolt alaknak nincs kind mezője
+// ---- egyszerű nyersdarabok: { kind: 'rod' | 'tube', d, l, z, di }, { kind: 'box' | 'cyl', x0, x1, y0, y1, d, cx, cy, z, h, hd, hx, hy }, { kind: 'xrod', d, di, x0, x1, cy, cz } (X irányban fekvő rúd, osztófejhez), { kind: 'none' }; a rajzolt alaknak nincs kind mezője
 export const isDrawn = b => !!b && !b.kind;
 // esztergán: a stock.js darabja (stockOf bemenete), vagy null
 export function latheDef(b) {
@@ -123,7 +123,9 @@ export function latheDef(b) {
   return b.kind === 'cyl' && Math.abs(num(b.cx)) + Math.abs(num(b.cy)) < 1e-6 ? { on: true, d: num(b.d), l: num(b.h), di: num(b.hx) || num(b.hy) ? 0 : num(b.hd), z: num(b.z) } : null;
 }
 // marón: a millBase darabja, vagy null
-export function millDef(b) {
+// kin: a gép A forgáspontja; a fekvő rúd tengelye alapból ezen megy át
+export function millDef(b, kin) {
   if (!b || !b.kind || b.kind === 'none') return null; if (b.kind === 'rod' || b.kind === 'tube') return { shape: 'cyl', d: num(b.d), cx: 0, cy: 0, z: num(b.z), h: num(b.l), hd: b.kind === 'tube' ? num(b.di) : 0, hx: 0, hy: 0 };
+  if (b.kind === 'xrod') { const x0 = Math.min(num(b.x0), num(b.x1)), x1 = Math.max(num(b.x0), num(b.x1)); return { shape: 'xrod', d: num(b.d), hd: num(b.di), cy: num(b.cy ?? (kin && kin.pivotY)), cz: num(b.cz ?? (kin && kin.pivotZ)), x0, x1, h: x1 - x0 }; }
   return { ...b, shape: b.kind };
 }

@@ -4,12 +4,13 @@ const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '
 const val = s => { const t = String(s).trim().replace(',', '.'); if (t === '') return 0; return /^-?(\d+\.?\d*|\.\d+)$/.test(t) ? parseFloat(t) : NaN; };
 const STEPS = [0, 0.1, 0.5, 1, 5, 10];
 
-const KINDS = { none: 'Nincs', rod: 'Rúd', tube: 'Cső', box: 'Tégla', cyl: 'Henger', drawn: 'Rajzolt alak' };
-const FIELDS = { rod: [['d', 'Átmérő'], ['l', 'Hossz'], ['z', 'Homlok Z']], tube: [['d', 'Külső átmérő'], ['di', 'Furat átmérő'], ['l', 'Hossz'], ['z', 'Homlok Z']], box: [['x0', 'X-től'], ['x1', 'X-ig'], ['y0', 'Y-tól'], ['y1', 'Y-ig'], ['z', 'Felső Z'], ['h', 'Magasság'], ['hd', 'Furat átmérő', '0 = nincs'], ['hx', 'Furat közepe X', 'a darab közepe'], ['hy', 'Furat közepe Y', 'a darab közepe']], cyl: [['d', 'Átmérő'], ['z', 'Felső Z'], ['h', 'Magasság'], ['cx', 'Közepe X'], ['cy', 'Közepe Y'], ['hd', 'Furat átmérő', '0 = nincs'], ['hx', 'Furat közepe X', 'a darab közepe'], ['hy', 'Furat közepe Y', 'a darab közepe']] };
+const KINDS = { none: 'Nincs', rod: 'Rúd', tube: 'Cső', box: 'Tégla', cyl: 'Henger', xrod: 'Fekvő rúd', drawn: 'Rajzolt alak' };
+const FIELDS = { xrod: [['d', 'Átmérő'], ['di', 'Furat átmérő', '0 = tömör'], ['x0', 'X-től'], ['x1', 'X-ig'], ['cy', 'Tengely Y'], ['cz', 'Tengely Z']], rod: [['d', 'Átmérő'], ['l', 'Hossz'], ['z', 'Homlok Z']], tube: [['d', 'Külső átmérő'], ['di', 'Furat átmérő'], ['l', 'Hossz'], ['z', 'Homlok Z']], box: [['x0', 'X-től'], ['x1', 'X-ig'], ['y0', 'Y-tól'], ['y1', 'Y-ig'], ['z', 'Felső Z'], ['h', 'Magasság'], ['hd', 'Furat átmérő', '0 = nincs'], ['hx', 'Furat közepe X', 'a darab közepe'], ['hy', 'Furat közepe Y', 'a darab közepe']], cyl: [['d', 'Átmérő'], ['z', 'Felső Z'], ['h', 'Magasság'], ['cx', 'Közepe X'], ['cy', 'Közepe Y'], ['hd', 'Furat átmérő', '0 = nincs'], ['hx', 'Furat közepe X', 'a darab közepe'], ['hy', 'Furat közepe Y', 'a darab közepe']] };
 export function openBlankEditor(app, side) {
-  const def = app.blankDef(side), cur0 = def.b, mt = app.isMT(), mill = app.isMill() && !mt, kinds = mill ? ['none', 'box', 'cyl', 'drawn'] : mt ? ['none', 'rod', 'tube'] : ['none', 'rod', 'tube', 'drawn'];
+  const def = app.blankDef(side), cur0 = def.b, mt = app.isMT(), mill = app.isMill() && !mt, kinds = mill ? ['none', 'box', 'cyl', 'xrod', 'drawn'] : mt ? ['none', 'rod', 'tube'] : ['none', 'rod', 'tube', 'drawn'];
   const doc = app.docs[side], start = isDrawn(cur0) ? cur0 : null, C = () => app.theme.colors;
   const S = { b: structuredClone(start || emptyBlank()), l: 0, i: -1, draw: !start, step: 1, kind: startKind(cur0, kinds), v: {}, undo: [], redo: [], k: 4, ox: 0, oy: 0, cur: null, up: app.settings.view.blankUp?.[app.machine().id] ?? standing(app) };
+  const piv = [+(app.machine().kin?.pivotY) || 0, +(app.machine().kin?.pivotZ) || 0];   // a fekvő rúd tengelye alapból a gép A forgáspontja
   const path = pathOf(app), flat = path.flatMap(q => q.p), sides = [...new Set(path.map(q => q.s))];
   const rests = app.restList(doc);
   const dlg = app.dialog({
@@ -34,15 +35,16 @@ export function openBlankEditor(app, side) {
   const SRC = { prog: '', gep: 'Most a gép alapértelmezett nyersdarabja érvényes. Ha itt mást adsz meg, az csak erre a programra szól.', cmt: 'A program elején lévő megjegyzésből. Ha itt mást adsz meg, az lesz az érvényes.' };
   $('.be-src').textContent = SRC[def.src] || '';
   if (cur0 && cur0.kind && cur0.kind !== 'none' && S.kind !== 'drawn') S.v[S.kind] = conv(cur0, S.kind);
-  const fieldErr = () => { if (!FIELDS[S.kind]) return 'nincs'; const v = S.v[S.kind] || {}, n = k => +v[k] || 0; if (S.kind === 'rod' || S.kind === 'tube') { if (!(n('d') > 0 && n('l') > 0)) return 'Adj meg átmérőt és hosszt.'; if (S.kind === 'tube' && !(n('di') > 0 && n('di') < n('d'))) return 'A furat átmérője 0 és a külső átmérő közé essen.'; } if (S.kind === 'box' && !(n('x1') !== n('x0') && n('y1') !== n('y0') && n('h') > 0)) return 'Adj meg X és Y méretet és magasságot.'; if (S.kind === 'cyl' && !(n('d') > 0 && n('h') > 0)) return 'Adj meg átmérőt és magasságot.'; return null; };
+  const fieldErr = () => { if (!FIELDS[S.kind]) return 'nincs'; const v = S.v[S.kind] || {}, n = k => +v[k] || 0; if (S.kind === 'rod' || S.kind === 'tube') { if (!(n('d') > 0 && n('l') > 0)) return 'Adj meg átmérőt és hosszt.'; if (S.kind === 'tube' && !(n('di') > 0 && n('di') < n('d'))) return 'A furat átmérője 0 és a külső átmérő közé essen.'; } if (S.kind === 'xrod') return !(n('d') > 0) ? 'Adj meg átmérőt.' : n('x0') === n('x1') ? 'Az X-től és az X-ig nem lehet azonos.' : n('di') < 0 || n('di') >= n('d') ? 'A furat legyen kisebb a külső átmérőnél.' : null; if (S.kind === 'box' && !(n('x1') !== n('x0') && n('y1') !== n('y0') && n('h') > 0)) return 'Adj meg X és Y méretet és magasságot.'; if (S.kind === 'cyl' && !(n('d') > 0 && n('h') > 0)) return 'Adj meg átmérőt és magasságot.'; return null; };
   const auto = () => {
     const A = flat, up = v => rnd(Math.ceil(v - 1e-6)), dn = v => rnd(Math.floor(v + 1e-6)), k = S.kind, v = { ...(S.v[k] || {}) }, R = A.length ? Math.max(...A.map(p => p[0])) : 30, z0 = A.length ? Math.min(...A.map(p => p[1])) : -50, top = +v.z || 0;
     if (k === 'rod' || k === 'tube') { v.d = up(2 * R); v.z = top; v.l = Math.max(1, up(top - z0)); if (k === 'tube' && !(v.di > 0 && v.di < v.d)) v.di = dn(v.d / 2); }
+    else if (k === 'xrod') { const P = path.flatMap(q => q.xy || []), cy = +(v.cy ?? piv[0]), cz = +(v.cz ?? piv[1]), m = P.length ? Math.max(...P.map(p => Math.hypot(p[1] - cy, p[2] - cz))) : 25; Object.assign(v, { d: up(2 * m), x0: P.length ? dn(Math.min(...P.map(p => p[0]))) - 5 : 0, x1: P.length ? up(Math.max(...P.map(p => p[0]))) + 5 : 100 }); }
     else { const P = path.flatMap(q => q.xy || []), x0 = P.length ? dn(Math.min(...P.map(p => p[0]))) : 0, x1 = P.length ? up(Math.max(...P.map(p => p[0]))) : 100, y0 = P.length ? dn(Math.min(...P.map(p => p[1]))) : 0, y1 = P.length ? up(Math.max(...P.map(p => p[1]))) : 60; v.z = top; v.h = Math.max(5, up(top - z0) + (k === 'box' ? 5 : 0)); if (k === 'box') Object.assign(v, { x0, x1, y0, y1 }); else { v.cx = rnd((x0 + x1) / 2); v.cy = rnd((y0 + y1) / 2); if (Math.abs(v.cx) < 2 && Math.abs(v.cy) < 2) v.cx = v.cy = 0; v.d = up(2 * Math.max(0, ...P.map(p => Math.hypot(p[0] - v.cx, p[1] - v.cy)))) || 80; } }
     S.v[k] = v;
   };
   const form = () => {
-    const F = FIELDS[S.kind], v = S.v[S.kind] || {}; $('.fields').innerHTML = F ? F.map(([k, n, ph]) => `<label class="row">${n}<input type="text" inputmode="decimal" enterkeyhint="next" data-v="${k}" value="${v[k] ?? ''}" placeholder="${ph || '0'}"></label>`).join('') : ''; $('.fields2').classList.toggle('hidden', !F || !flat.length);
+    const F = FIELDS[S.kind], v = S.v[S.kind] || {}; $('.fields').innerHTML = F ? F.map(([k, n, ph]) => `<label class="row">${n}<input type="text" inputmode="decimal" enterkeyhint="next" data-v="${k}" value="${v[k] ?? ''}" placeholder="${S.kind === 'xrod' && k === 'cy' ? piv[0] : S.kind === 'xrod' && k === 'cz' ? piv[1] : ph || '0'}"></label>`).join('') : ''; $('.fields2').classList.toggle('hidden', !F || !flat.length);
     $('.fields').querySelectorAll('input').forEach(i => { i.oninput = () => { const t = i.value.trim(), q = val(t); i.classList.toggle('bad', Number.isNaN(q)); if (Number.isNaN(q)) return; changed = true; const o = S.v[S.kind] ||= {}; if (t === '') delete o[i.dataset.v]; else o[i.dataset.v] = rnd(q); info(); draw(); }; i.onfocus = () => i.select(); });
   };
   const setKind = (k, first) => {
@@ -68,9 +70,11 @@ export function openBlankEditor(app, side) {
   const keep = () => { S.undo.push(JSON.stringify([S.b, S.l, S.i, S.draw])); if (S.undo.length > 200) S.undo.shift(); S.redo = []; changed = true; };
   const step = (from, to) => { if (!from.length) return; to.push(JSON.stringify([S.b, S.l, S.i, S.draw])); [S.b, S.l, S.i, S.draw] = JSON.parse(from.pop()); changed = true; all(); };
   const px = (d, z) => (S.up ? [S.ox + d / 2 * S.k, S.oy - z * S.k] : [S.ox + z * S.k, S.oy - d / 2 * S.k]), back = (x, y) => (S.up ? { d: 2 * (x - S.ox) / S.k, z: (S.oy - y) / S.k } : { d: 2 * (S.oy - y) / S.k, z: (x - S.ox) / S.k });
+  // felülnézethez: a fekvő rúd téglalapnak látszik
+  const plan = () => { const v = S.v[S.kind] || {}; return S.kind === 'xrod' ? { ...v, y0: +(v.cy ?? piv[0]) - v.d / 2, y1: +(v.cy ?? piv[0]) + v.d / 2, hd: 0 } : v; };
   const fit = () => {
     if (top()) {
-      const v = S.v[S.kind] || {}, B = S.kind === 'box' ? [[+v.x0 || 0, +v.y0 || 0], [+v.x1 || 0, +v.y1 || 0]] : S.kind === 'none' ? path.flatMap(q => q.xy || []) : [[(+v.cx || 0) - v.d / 2, (+v.cy || 0) - v.d / 2], [(+v.cx || 0) + v.d / 2, (+v.cy || 0) + v.d / 2]], P = [...B.filter(q => q.every(Number.isFinite)), [0, 0]]; if (P.length < 3) P.push([100, 60]);
+      const v = plan(), B = S.kind === 'box' || S.kind === 'xrod' ? [[+v.x0 || 0, +v.y0 || 0], [+v.x1 || 0, +v.y1 || 0]] : S.kind === 'none' ? path.flatMap(q => q.xy || []) : [[(+v.cx || 0) - v.d / 2, (+v.cy || 0) - v.d / 2], [(+v.cx || 0) + v.d / 2, (+v.cy || 0) + v.d / 2]], P = [...B.filter(q => q.every(Number.isFinite)), [0, 0]]; if (P.length < 3) P.push([100, 60]);
       const x0 = Math.min(...P.map(p => p[0])), x1 = Math.max(...P.map(p => p[0]), x0 + 5), y0 = Math.min(...P.map(p => p[1])), y1 = Math.max(...P.map(p => p[1]), y0 + 5); S.k = Math.max(0.02, Math.min(200, (W - 90) / (x1 - x0), (H - 80) / (y1 - y0))); S.ox = W / 2 - (x0 + x1) / 2 * S.k; S.oy = H / 2 + (y0 + y1) / 2 * S.k; return draw();
     }
     const sb = shape(), P = [...blankLoops(sb).flat().map(p => [p[0], p[1]]), ...sb.loops.flat().map(p => [p.d / 2, p.z])]; if (P.length < 3) P.push(...flat.map(p => [p[0], p[1]])); if (!P.length) P.push([0, -60], [40, 5]);
@@ -91,11 +95,11 @@ export function openBlankEditor(app, side) {
 
   // marós tégla vagy henger felülnézetben, a program pályájával
   function drawTop(c) {
-    const at = (x, y) => [S.ox + x * S.k, S.oy - y * S.k], v = S.v[S.kind] || {}, n = k => +v[k] || 0, g = [0.1, 0.5, 1, 5, 10, 50, 100, 500].find(q => q * S.k > 9) || 1000, X0 = -S.ox / S.k, X1 = (W - S.ox) / S.k, Y0 = (S.oy - H) / S.k, Y1 = S.oy / S.k, h = q => Math.round(q) + .5;
+    const at = (x, y) => [S.ox + x * S.k, S.oy - y * S.k], v = plan(), box = S.kind === 'box' || S.kind === 'xrod', n = k => +v[k] || 0, g = [0.1, 0.5, 1, 5, 10, 50, 100, 500].find(q => q * S.k > 9) || 1000, X0 = -S.ox / S.k, X1 = (W - S.ox) / S.k, Y0 = (S.oy - H) / S.k, Y1 = S.oy / S.k, h = q => Math.round(q) + .5;
     ctx.strokeStyle = c.simText; ctx.lineWidth = 1; for (const big of [0, 1]) { const w = big ? g * 5 : g; ctx.globalAlpha = big ? 0.16 : 0.06; ctx.beginPath(); for (let x = Math.ceil(X0 / w) * w; x <= X1; x += w) { const q = h(at(x, 0)[0]); ctx.moveTo(q, 0); ctx.lineTo(q, H); } for (let y = Math.ceil(Y0 / w) * w; y <= Y1; y += w) { const q = h(at(0, y)[1]); ctx.moveTo(0, q); ctx.lineTo(W, q); } ctx.stroke(); }
     ctx.fillStyle = c.simText; ctx.font = '11px sans-serif'; ctx.globalAlpha = .55; let w = g * 5; while (w * S.k < 48) w *= 2; for (let x = Math.ceil(X0 / w) * w; x <= X1; x += w) ctx.fillText('X' + rnd(x), at(x, 0)[0] + 3, H - 6); for (let y = Math.ceil(Y0 / w) * w; y <= Y1; y += w) { const q = at(0, y)[1]; if (q > 40 && q < H - 20) ctx.fillText('Y' + rnd(y), 4, q - 3); }
     if (!fieldErr()) {
-      ctx.beginPath(); let mx, my; if (S.kind === 'box') { const a = at(Math.min(n('x0'), n('x1')), Math.max(n('y0'), n('y1'))); ctx.rect(a[0], a[1], Math.abs(n('x1') - n('x0')) * S.k, Math.abs(n('y1') - n('y0')) * S.k); mx = (n('x0') + n('x1')) / 2; my = (n('y0') + n('y1')) / 2; } else { mx = n('cx'); my = n('cy'); const a = at(mx, my); ctx.arc(a[0], a[1], n('d') / 2 * S.k, 0, 7); }
+      ctx.beginPath(); let mx, my; if (box) { const a = at(Math.min(n('x0'), n('x1')), Math.max(n('y0'), n('y1'))); ctx.rect(a[0], a[1], Math.abs(n('x1') - n('x0')) * S.k, Math.abs(n('y1') - n('y0')) * S.k); mx = (n('x0') + n('x1')) / 2; my = (n('y0') + n('y1')) / 2; } else { mx = n('cx'); my = n('cy'); const a = at(mx, my); ctx.arc(a[0], a[1], n('d') / 2 * S.k, 0, 7); }
       if (n('hd') > 0) { const a = at(v.hx ?? mx, v.hy ?? my), r = n('hd') / 2 * S.k; ctx.moveTo(a[0] + r, a[1]); ctx.arc(a[0], a[1], r, 0, 7); }
       ctx.globalAlpha = .5; ctx.fillStyle = c.simStock; ctx.fill('evenodd'); ctx.globalAlpha = 1; ctx.lineWidth = 2; ctx.strokeStyle = c.simRaw || '#c08a5a'; ctx.stroke();
     }
@@ -138,7 +142,7 @@ export function openBlankEditor(app, side) {
     tab.innerHTML = `<table><thead><tr><th>#</th><th>Ø</th><th>Z</th><th colspan="2">Sarok</th><th title="Nem pontosan mért">?</th></tr></thead><tbody>${P.map((p, i) => `<tr data-i="${i}" class="${i === S.i ? 'on' : ''}"><td>${i + 1}</td><td><input type="text" inputmode="decimal" enterkeyhint="next" data-f="d" value="${p.d}"></td><td><input type="text" inputmode="decimal" enterkeyhint="next" data-f="z" value="${p.z}"></td><td><select data-f="t" aria-label="Sarok fajtája"><option value="r">R</option><option value="c" ${p.c ? 'selected' : ''}>C</option></select></td><td><input type="text" inputmode="decimal" enterkeyhint="next" data-f="s" value="${p.r || p.c || ''}" placeholder="éles"></td><td><input type="checkbox" data-f="q" aria-label="Nem pontosan mért" ${p.q ? 'checked' : ''}></td></tr>`).join('')}</tbody></table>${P.length ? '' : '<p class="hint">Itt jelennek meg a pontok, a méreteket számmal is átírhatod.</p>'}`;
   }
   function info() {
-    if (S.kind !== 'drawn') { const e = FIELDS[S.kind] ? fieldErr() : null; $('.be-err').textContent = ''; $('.be-src').textContent = e || SRC[changed ? '' : def.src] || ''; okB.disabled = !!e; $('.be-hint').textContent = S.kind === 'none' ? 'Nincs nyersdarab: csak a szerszámpálya látszik. Megadni nem kötelező.' : top() ? 'Felülnézet, a G54 nullponthoz képest.' : ''; return; }
+    if (S.kind !== 'drawn') { const e = FIELDS[S.kind] ? fieldErr() : null; $('.be-err').textContent = ''; $('.be-src').textContent = e || SRC[changed ? '' : def.src] || (S.kind === 'xrod' ? 'A pályából számolt átmérőben a ráállás is benne lehet: írd át a valódira.' : ''); okB.disabled = !!e; $('.be-hint').textContent = S.kind === 'none' ? 'Nincs nyersdarab: csak a szerszámpálya látszik. Megadni nem kötelező.' : S.kind === 'xrod' ? 'Osztófejhez: a rúd az X tengely mentén fekszik, az A forgatja. Felülnézet.' : top() ? 'Felülnézet, a G54 nullponthoz képest.' : ''; return; }
     const e = !S.draw && S.b.loops.some(l => l.length) ? blankError(S.b) : null; $('.be-err').textContent = e || ''; okB.disabled = !!e || S.draw && L().length > 0; $('[data-a=draw]').classList.toggle('on', S.draw);
     $('[data-a=undo]').disabled = !S.undo.length; $('[data-a=redo]').disabled = !S.redo.length; $('[data-a=del]').disabled = S.i < 0; $('[data-a=add]').disabled = S.draw || L().length < 2;
     for (const k of ['save', 'flip']) $(`[data-a=${k}]`).disabled = S.draw || !!blankError(S.b);
@@ -232,7 +236,7 @@ export function openBlankEditor(app, side) {
   setKind(S.kind, true); return dlg;
 }
 // melyik fajtával nyíljon; esztergán adott rúd marón henger és fordítva
-function startKind(b, kinds) { if (!b) return 'none'; if (!b.kind) return kinds.includes('drawn') ? 'drawn' : 'none'; if (kinds.includes(b.kind)) return b.kind; return b.kind === 'rod' || b.kind === 'tube' ? 'cyl' : b.kind === 'cyl' ? (+b.hd > 0 ? 'tube' : 'rod') : 'none'; }
+function startKind(b, kinds) { if (!b) return 'none'; if (!b.kind) return kinds.includes('drawn') ? 'drawn' : 'none'; if (kinds.includes(b.kind)) return b.kind; if (b.kind === 'xrod') return 'none'; return b.kind === 'rod' || b.kind === 'tube' ? 'cyl' : b.kind === 'cyl' ? (+b.hd > 0 ? 'tube' : 'rod') : 'none'; }
 function conv(b, k) { const { kind, ...v } = b; if (kind === k) return v; if (k === 'cyl') return { d: v.d, h: v.l, z: v.z, cx: 0, cy: 0, hd: v.di || 0 }; return { d: v.d, l: v.h, z: v.z, di: v.hd || 0 }; }
 // a gép állása: függőleges esztergánál állva rajzol
 const standing = app => !app.isMill() && app.homeView() === 'v';

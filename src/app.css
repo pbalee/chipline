@@ -670,3 +670,5 @@ body:not(.phone) #ttSw { order: 1; } body:not(.phone) #dockHead > .btn { order: 
 .phone .pathbar { font-size: 12px; line-height: 16px; padding: 0 10px 3px; }
 .fb .fb-find { border: 1px solid var(--c-uiBorder); border-radius: 8px; background: var(--c-codeBg); color: var(--c-codeText); -webkit-appearance: none; appearance: none; } .fb button.primary { background: var(--c-uiAccent); color: var(--on-accent, #fff); } .fb button.primary:disabled { opacity: .45; } .fb-row.on { box-shadow: inset 0 0 0 2px var(--c-uiAccent); }
 .fb button.primary { background: var(--c-uiAccent) !important; color: var(--on-accent, #fff); } .fb-row.on small { color: inherit; }
+
+.askclose .dlg-foot button[value=as] { margin-right: auto; } @media (max-width: 600px) { .askclose .dlg-foot { display: grid; grid-template-columns: 1fr 1fr; } .askclose .dlg-foot button[value=as] { margin-right: 0; } }

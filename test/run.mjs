@@ -730,7 +730,7 @@ M30
 
 // marós anyagleválasztás: fúrás döntött asztallal, letörés és furatmarás körinterpolációval
 {
-  const { millBase, millRemoval, solidAt, toolProfile, guessMillTool, parseProfile, primsAt } = await import('../src/cnc/millstock.js'), { blankStock, ringBlank } = await import('../src/cnc/blank.js');
+  const { millBase, millRemoval, solidAt, toolProfile, guessMillTool, parseProfile, primsAt } = await import('../src/cnc/millstock.js'), { blankStock, ringBlank, millDef } = await import('../src/cnc/blank.js');
   assert.deepEqual(guessMillTool('FÚRÓ D8,5'), { dia: 8.5, shape: 'drill', param: 118 }); assert.equal(guessMillTool('MENETFURO M8X1.25').dia, 8); assert.deepEqual(guessMillTool('LETORO D16 90'), { dia: 16, shape: 'chamfer', param: 90 }); assert.equal(guessMillTool('PROGRAM VEGE'), null);
   assert.deepEqual(parseProfile('4x0 4x2 10,5x5'), [[0, 2], [2, 2], [5, 5.25]]); assert.equal(parseProfile('4x5 6x1'), null); assert.equal(toolProfile({ dia: 10, shape: 'form', param: '2x0 10x4' }).length, 2);
   const base = millBase(blankStock(ringBlank(200, 40, -30, 0)), null), T = { 1: { dia: 10, len: 60, shape: 'drill', param: 118 }, 2: { dia: 16, len: 40, shape: 'chamfer', param: 90 }, 3: { dia: 12, len: 50, shape: 'flat' }, 4: { dia: 20, len: 40, shape: 'form', param: '10x0 10x2 20x2 20x10' } };
@@ -751,6 +751,19 @@ M30
   s = run('T3M6\nM3S1000\nG0X80.Y0Z5.\nG1Z-31.F100\nG3I-20.\nG0Z50.'); assert.ok(!solidAt(s, [60, 0, -5]) && solidAt(s, [60, 26.1, -5]));
   // alakos maró, egyenes horony, hiányzó szerszám, gyorsjárat az anyagba, téglatest
   s = run('T4M6\nM3S1000\nG0X120.Y60.Z5.\nG0Z-4.\nG1X-120.F200\nG0Z50.'); assert.ok(!solidAt(s, [0, 60, -3]) && !solidAt(s, [0, 64, -3.9]) && solidAt(s, [0, 66, -3.9]) && !solidAt(s, [0, 69, -1.9]));
+  {   // osztófej: X irányban fekvő rúd, A tengellyel forgatva, G56-ban, kitöltött nullponttal
+    const rod = millBase(null, millDef({ kind: 'xrod', d: 60, di: 20, x0: 0, x1: 100 })), T2 = { 1: { dia: 8, len: 60, shape: 'flat' } }, V = { 5261: 100, 5262: 20, 5263: -300, 5264: 15 };
+    const go = nc => { const q = interpretMill('G90G56\n' + nc + '\nM30', { control: 'fanuc', vars: V }); let u = 0; const st = q.trace.map(e => { const k = u; u += e.dur || 0; return k; }); return millRemoval(q, st, rod, () => T2[1]); };
+    let k = go('T1M6\nM3S1000\nG0X30.Y0Z50.A0\nG1Z20.F100\nG0Z50.\nX60.A90.\nG1Z20.F100\nG0Z50.');
+    assert.equal(k.hits.length, 0); assert.ok(!solidAt(k, [30, 0, 25]) && solidAt(k, [30, 0, -25]) && solidAt(k, [60, 0, 25]) && (solidAt(k, [60, 25, 0]) !== solidAt(k, [60, -25, 0])) && !solidAt(k, [50, 0, 0]) && !solidAt(k, [50, 0, 31]) && !solidAt(k, [101, 0, 25]));
+    k = go('T1M6\nM3S1000\nG0X50.Y0Z50.A0\nG1Z25.F100\nA360.F2000\nG0Z50.'); for (let g = 0; g < 48; g++) { const at = (x, R) => [x, R * Math.cos(g / 24 * Math.PI), R * Math.sin(g / 24 * Math.PI)]; assert.ok(!solidAt(k, at(50, 28)) && !solidAt(k, at(53.7, 28)) && solidAt(k, at(54.3, 28)) && solidAt(k, at(50, 24)), 'palást ' + g); }
+    {   // a forgástengely a nullpont fölött
+      const kin = { pivotY: 0, pivotZ: 175, aSign: 1, cSign: 1 }, R2 = millBase(null, millDef({ kind: 'xrod', d: 60, x0: 0, x1: 100 }, kin)), q = interpretMill('G90G56\nT1M6\nM3S1000\nG0X30.Y0Z230.A0\nG1Z195.F100\nG0Z230.\nX60.A180.\nG1Z195.\nG0Z230.\nM30', { control: 'fanuc', vars: V, kin }); let u = 0;
+      const k2 = millRemoval(q, q.trace.map(e => { const z = u; u += e.dur || 0; return z; }), R2, () => T2[1]); assert.equal(k2.hits.length, 0); assert.ok(!solidAt(k2, [30, 0, 200]) && solidAt(k2, [30, 0, 150]) && !solidAt(k2, [60, 0, 150]) && solidAt(k2, [60, 0, 200]) && !solidAt(k2, [30, 0, 100]));
+    }
+    assert.equal(go('T1M6\nM3S1000\nG0X30.Y0A0\nZ50.\nX60.').hits.length, 0); assert.ok(go('T1M6\nM3S1000\nG0X30.Y0A0\nZ10.').hits.length > 0);
+    assert.ok(go('T1M6\nM3S1000\nG0X30.Y0Z50.A0\nZ10.\nZ50.').hits.length > 0); assert.equal(guessMillTool('FURO D=1.8').dia, 1.8);
+  }
   assert.deepEqual(run('T9M6\nM3S1000\nG0X60.Y0Z5.\nG1Z-5.F100').missing.map(m => m.tool), ['T9']); assert.equal(run('T1M6\nM3S1000\nG0X60.Y0Z5.\nZ-10.\nZ5.').hits.length > 0, true);
   const bx = millBase(null, { shape: 'box', x0: 0, x1: 100, y0: 0, y1: 60, z: 0, h: 20 }); s = run('T3M6\nM3S1000\nG0X-10.Y30.Z5.\nZ-5.\nG1X110.F200\nG0Z50.', bx); assert.ok(!solidAt(s, [50, 30, -2]) && !solidAt(s, [50, 35.9, -4.9]) && solidAt(s, [50, 36.1, -2]) && solidAt(s, [50, 30, -5.1])); assert.equal(s.hits.length, 0);
   {   // sok ezer nyom (gravírozás): a program vége is levesz anyagot, és a fokos maró menete pontos V árok

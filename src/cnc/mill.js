@@ -760,7 +760,11 @@ export function interpretMill(text, opts = {}) {
   // ----- megjelenítési pontok (gép / munkadarab / program) -----
   const kin = o.kin;
   // a munkadarab nézet a G54-hez rögzített: az A forgáspont a G54 nullpont + (pivotY, pivotZ)
-  const off54 = offOf(54);
+  // osztófejes és egyéb programoknál, amelyek a G54-et nem használják (és nincs is megadva), az első használt nullpont a munkadarabé
+  const refWcs = (() => {
+    if (MT || Object.values(offOf(54)).some(v => Math.abs(v) > 1e-9)) return 54;
+    const W = trace.filter(e => e.segs.some(s => s.type !== 'ref')).map(e => e.wcs); return !W.length || W.some(w => wcsName(w) === 'G54') ? 54 : W[0];
+  })(), off54 = offOf(refWcs);
   const pivot = { x: off54.x, y: off54.y + (kin.pivotY || 0), z: off54.z + (kin.pivotZ || 0) };
   const toPartMill = (m) => {
     const a = (m.a - off54.a) * RAD * (kin.aSign || 1), c = (m.c - off54.c) * RAD * (kin.cSign || 1);
@@ -833,7 +837,7 @@ export function interpretMill(text, opts = {}) {
     kind: 'mill', trace, warnings, totalTime: total, bounds, lineFirst, alarm, zero,
     initialVars, usedVars: [...usedVars].sort((a, b) => a - b), subsCalled, subsMissing: [...subsMissing], syncLines: [],
     readsEmpty: [...readsEmpty.entries()].map(([n, r]) => ({ n, ...r })).filter(r => !(r.n >= 1 && r.n <= 33)),
-    externals: [...externals.keys()], segPoint: millSegPoint, parsed, toPart, toProg, offOf, toolAxis,
+    externals: [...externals.keys()], segPoint: millSegPoint, parsed, toPart, toProg, offOf, toolAxis, partZero: wcsName(refWcs),
     kinType: MT ? 'millturn' : 'mill', xScale: xs, axes: AX, partLen,
   };
 }

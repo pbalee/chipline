@@ -7,7 +7,7 @@ import { drawGrid, gridStep, gridLabel } from './grid.js';
 import { millSegPoint } from '../cnc/mill.js';
 import { toolShape } from '../cnc/lathetool.js';
 import { turnToolNum } from './lathetools.js';
-import { toolProfile, primsAt } from '../cnc/millstock.js';
+import { toolProfile, primsAt, toWorld } from '../cnc/millstock.js';
 import { latheDef, millDef } from '../cnc/blank.js';
 import { ringSegs } from './revolve.js';
 import { solidImage, solidDead } from './solid.js';
@@ -108,7 +108,7 @@ export class MillView {
     let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
     const corners = b ? [[b.x0, b.y0, b.z0], [b.x1, b.y0, b.z0], [b.x0, b.y1, b.z0], [b.x1, b.y1, b.z0], [b.x0, b.y0, b.z1], [b.x1, b.y0, b.z1], [b.x0, b.y1, b.z1], [b.x1, b.y1, b.z1]] : [[-100, -100, -50], [100, 100, 50]];
     if (this.frame !== 'mach') corners.push([0, 0, 0]);
-    const sb = this.frame === 'part' && this.app.millSim && this.app.settings.view.solid !== false && this.app.millSim.base.box; if (sb) { if (!b) corners.length = 0; for (let i = 0; i < 8; i++) corners.push([sb[i & 1], sb[2 + (i >> 1 & 1)], sb[4 + (i >> 2)]]); }
+    const sb = this.frame === 'part' && this.app.millSim && this.app.settings.view.solid !== false && (this.app.millSim.base.wbox || this.app.millSim.base.box); if (sb) { if (!b) corners.length = 0; for (let i = 0; i < 8; i++) corners.push([sb[i & 1], sb[2 + (i >> 1 & 1)], sb[4 + (i >> 2)]]); }
     for (const c of corners) { const q = this.rot(c); x0 = Math.min(x0, q[0]); x1 = Math.max(x1, q[0]); y0 = Math.min(y0, q[1]); y1 = Math.max(y1, q[1]); }
     const bw = Math.max(x1 - x0, 10), bh = Math.max(y1 - y0, 10), pad = 0.1, rp = (this.app.shell && this.app.shell.cubeWidth()) || 8, top = 50;
     const W = Math.max(20, this.w - rp), H = Math.max(20, this.h - top - 30);
@@ -268,7 +268,7 @@ export class MillView {
       if (drawGrid(ctx, { w: this.w, h: this.h, toScreen: P3, range, step, color: C.simText })) gridLabel(ctx, this.h, step, C.simText);
     }
     // tengelykereszt a nullpontban
-    if (this.frame !== 'mach') this.drawTriad([0, 0, 0], C, 'G54');
+    if (this.frame !== 'mach') this.drawTriad([0, 0, 0], C, (r && r.partZero) || 'G54');
     else if (r) for (const [k, z] of Object.entries(r.zero || {})) this.drawTriad([z.off.x, z.off.y, z.off.z], C, k);
     if (!r) {
       ctx.fillStyle = C.simText; ctx.globalAlpha = .6; ctx.font = '14px sans-serif'; ctx.fillText('Nyiss meg egy programot, vagy húzd ide a fájlt.', 10, this.h - (view.grid ? 46 : 20)); ctx.globalAlpha = 1;
@@ -476,7 +476,7 @@ export class MillView {
       if (!r || !m) return false; const at = (x, y, z) => r.toPart({ ...m, x, y, z }), o = at(0, 0, 0), ax = [at(1, 0, 0), at(0, 1, 0), at(0, 0, 1)].map(q => q.map((v, i) => v - o[i])), f = this.frame === 'prog' ? r.offOf(st.e.wcs) : { x: 0, y: 0, z: 0 };
       F = p => { const d = p.map((v, i) => v - o[i]); return ax.map((a, i) => a[0] * d[0] + a[1] * d[1] + a[2] * d[2] - f['xyz'[i]]); };
     }
-    const V = p => this.rot(F(p)), b0 = V([0, 0, 0]), c = [V([1, 0, 0]), V([0, 1, 0]), V([0, 0, 1])].map(q => q.map((v, i) => v - b0[i])), M = [0, 1, 2].map(i => [c[0][i], c[1][i], c[2][i]]), B = b.box;
+    const V = p => this.rot(F(toWorld(b, p))), b0 = V([0, 0, 0]), c = [V([1, 0, 0]), V([0, 1, 0]), V([0, 0, 1])].map(q => q.map((v, i) => v - b0[i])), M = [0, 1, 2].map(i => [c[0][i], c[1][i], c[2][i]]), B = b.box;
     const depth = Math.max(...[0, 1, 2, 3, 4, 5, 6, 7].map(i => V([B[i & 1], B[2 + (i >> 1 & 1)], B[4 + (i >> 2)]])[2])) + 10;
     if (b.type === 'rev' && !b.segs) b.segs = ringSegs(b.loops.map(P => P.map(p => [p[0], p[1], p[2] ? 0 : 1])));
     const P = primsAt(sim, T), key = [M.flat().map(v => v.toFixed(5)), this.k, this.ox, this.oy, this.w, this.h, P.list.length, T].join();
@@ -487,14 +487,22 @@ export class MillView {
     if (!calm) { const ms = this.solidMs = performance.now() - t0; this.solidAt = scale; if (ms > 45) this.solidFast = Math.max(0.25, fast * Math.max(0.6, Math.sqrt(30 / ms))); else if (ms < 14 && fast < Math.min(1.5, this.dpr) * lim) this.solidFast = Math.min(Math.min(1.5, this.dpr) * lim, fast * 1.15); }
     return true;
   }
+  drawRodX(C, s, P) {
+    if (!(s.d > 0 && s.x1 > s.x0)) return; const ctx = this.ctx, ring = (x, R) => Array.from({ length: 49 }, (_, k) => P(x, s.cy + R * Math.cos(k / 24 * Math.PI), s.cz + R * Math.sin(k / 24 * Math.PI))), path = L => { ctx.beginPath(); L.forEach((p, i) => (i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1]))); };
+    const E = [ring(s.x0, s.d / 2), ring(s.x1, s.d / 2)], hull = convexHull(E.flat()); ctx.save(); ctx.strokeStyle = ctx.fillStyle = C.simText; ctx.lineWidth = 1;
+    ctx.globalAlpha = .08; path(hull); ctx.closePath(); ctx.fill(); ctx.globalAlpha = .4; ctx.setLineDash([4, 4]); path(hull); ctx.closePath(); ctx.stroke(); for (const L of E) { path(L); ctx.stroke(); }
+    if (s.hd > 0) for (const x of [s.x0, s.x1]) { path(ring(x, s.hd / 2)); ctx.stroke(); }
+    const e = (s.x1 - s.x0) * .1; ctx.setLineDash([12, 4, 2, 4]); path([P(s.x0 - e, s.cy, s.cz), P(s.x1 + e, s.cy, s.cz)]); ctx.stroke(); ctx.restore();
+  }
   // maró nyersdarab: téglatest vagy függőleges henger, furattal (G54-hez képest; gépi nézetben a G54 eltolásával)
   drawMillStock(C, r) {
-    const s = millDef(this.app.blankDef().b); if (!s) return;
+    const s = millDef(this.app.blankDef().b, this.app.machine().kin); if (!s) return;
     const H = +s.h, zt = +s.z || 0; if (!(H > 0)) return;
     let off = [0, 0, 0];
     if (this.frame === 'mach') { const z = r && r.zero && (r.zero.G54 || Object.values(r.zero)[0]); if (z && z.off) off = [z.off.x || 0, z.off.y || 0, z.off.z || 0]; }
     const P = (x, y, z) => this.proj([x + off[0], y + off[1], z + off[2]]);
     const N = 48; let outer, cx, cy;
+    if (s.shape === 'xrod') return this.drawRodX(C, s, P);
     if (s.shape === 'box') {
       const x0 = Math.min(+s.x0, +s.x1), x1 = Math.max(+s.x0, +s.x1), y0 = Math.min(+s.y0, +s.y1), y1 = Math.max(+s.y0, +s.y1);
       if (!(x1 > x0 && y1 > y0)) return;
