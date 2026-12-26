@@ -2,6 +2,7 @@
 
 A legfrissebb van felül. A letöltés mindig a legújabb változatot adja.
 
+- **0.26.2** (2026-12-26): biztonsági szigorítás: a felület csak a program saját fájljait futtathatja és töltheti be (Content Security Policy); az APK kiadási (nem hibakereshető) változat, ugyanazzal a kulccsal; a GitHub-fordítás kevesebb jogosultsággal, rögzített verziójú műveletekkel fut.
 - **0.26.1** (2026-12-26): a leírások, a licencjegyzék és az útmutató átnézve; új rész a rádiuszok és letörések rajzolásáról.
 - **0.26.0** (2026-12-26): háttérkép a nyersdarab rajzolójában: fotó vagy rajz betöltése, forgatása, méretre állítása két ismert pontból, majd körberajzolása.
 - **0.25.0** (2026-12-26): projektfájl: a teljes beállítás egy fájlban menthető és átadható; az alsó panel kipattintható külön ablakba, teljes képernyőre tehető; a kész kontúr elrejtett szerszámpályánál is látszik.
