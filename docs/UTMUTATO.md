@@ -60,8 +60,6 @@ Alul, a **Szerszámtábla** fülön adod meg, milyen szerszám van a programban.
 
 ![Szerszámtábla esztergán](utmutato/szerszamtabla.webp)
 
-**Középen álló késnél** (rombusz, háromszög, négyzet) a *Programozott pont Z-ben* mezővel választod ki, mihez van bemérve: az elméleti csúcshoz a tokmány felől (ez az alap), a szabad oldalról, vagy a csúcssugár közepéhez. A rajzon a kereszt mutatja.
-
 **A szerszámozás a programhoz tartozik.** Amit beállítasz, azt a program megjegyzi, gépenként külön, így ugyanazon a T számon másik programnál más szerszám lehet. Új program a *gép alapjából* indul, az első módosítástól lesz sajátja. A táblázat fölött látod, melyik érvényes. Az **Átvétel, mentés…** gombbal:
 
 - átveheted egy másik program szerszámozását,
