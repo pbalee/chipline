@@ -7,7 +7,7 @@ Rövid bemutató arról, mit hogyan lehet megcsinálni a ChipLine-ban. A képeke
 ## 1. Az első öt perc
 
 1. Fent, a **gépválasztóban** válaszd ki a gépet: sima eszterga, két revolveres eszterga, maró vagy esztergamaró. Ebből tudja a program, hogyan olvassa a kódot, és milyen állásban rajzoljon.
-2. Nyiss meg egy programot: **Fájl → Megnyitás**, vagy húzd a fájlt az ablakba. Ha csak nézelődnél: **Fájl → Példaprogram megnyitása**.
+2. Nyiss meg egy programot: **Fájl → Megnyitás**, vagy húzd a fájlt az ablakba. Ha csak nézelődnél: **Fájl → Példaprogram megnyitása**. Amit egyszer már megnyitottál, a **Fájl → Legutóbbi fájlok** alatt névvel és mappával megtalálod.
 3. Nyomd meg a **lejátszás** gombot (F5 vagy szóköz).
 4. Kattints a rajzon egy vonalra: a kódban a hozzá tartozó sor lesz kijelölve. Dupla kattintásra a szimuláció is odaugrik.
 
@@ -27,7 +27,12 @@ Balra a program, mellette a rajz, alatta a futó mondat adatai, legalul a leját
 | Mindent látni | dupla kattintás az üres részen | dupla koppintás |
 | Menüt nyitni | jobb klikk | hosszú nyomás |
 
-A **3D** gomb térbeli nézetre vált és vissza. A **kocka** lapjaira kattintva a nevezetes nézetek jönnek elő.
+A **3D** gomb térbeli nézetre vált és vissza. A **kocka** lapjaira kattintva a nevezetes nézetek jönnek elő, a **sarkaira** kattintva térbeli nézet, abból a sarokból nézve.
+
+A felső sáv **osztott téglalap** gombja:
+
+- **kattintás:** a program a rajz mellett vagy alatt legyen, csak a rajz, vagy csak a program
+- **jobb klikk** (telefonon hosszú nyomás): nézetek. A *Vízszintes eszterga*, a *Függőleges eszterga* és a *Maró felülnézet* minden gépnél választható. Ez csak a rajz irányát változtatja, a program értelmezését nem.
 
 A pálya színei: a gyorsjárat szaggatott, az előtolás folytonos. A **vastag piros** vonal azt jelenti, hogy a gyorsjárat a még meglévő anyagba menne.
 

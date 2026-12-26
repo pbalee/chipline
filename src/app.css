@@ -672,3 +672,8 @@ body:not(.phone) #ttSw { order: 1; } body:not(.phone) #dockHead > .btn { order: 
 .fb button.primary { background: var(--c-uiAccent) !important; color: var(--on-accent, #fff); } .fb-row.on small { color: inherit; }
 
 .askclose .dlg-foot button[value=as] { margin-right: auto; } @media (max-width: 600px) { .askclose .dlg-foot { display: grid; grid-template-columns: 1fr 1fr; } .askclose .dlg-foot button[value=as] { margin-right: 0; } }
+
+.pop .arr { width: 8px; height: 8px; margin: 0 4px 4px 8px; flex: none; border: solid currentColor; border-width: 0 2px 2px 0; transform: rotate(45deg); opacity: .7; } .pop [aria-expanded=true] > .arr { transform: rotate(-135deg); margin-bottom: -4px; }
+.pop-sub { margin: 2px 0 4px 12px; padding-left: 6px; border-left: 2px solid var(--c-uiAccent); } .pop-sub.off { display: none; } .pop-sub span { min-width: 0; overflow-wrap: anywhere; } .pop-sub small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; direction: ltr; } .pop-sub p { margin: 6px 10px; max-width: 280px; color: var(--c-uiMuted); }
+#cube .cc { fill: transparent; cursor: pointer; pointer-events: auto; } #cube .cc:hover { fill: var(--c-uiAccent); fill-opacity: .85; }
+.pop span { min-width: 0; } .pop small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

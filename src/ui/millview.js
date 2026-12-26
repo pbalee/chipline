@@ -25,6 +25,12 @@ const PRESETS = {
   isoBR: { yaw: -145, pitch: -62, name: '3D – jobbról hátulról' },
   isoBL: { yaw: 145, pitch: -62, name: '3D – balról hátulról' },
   lathe: { yaw: 180, pitch: -90, roll: -90, name: 'Esztergarajz (Z vízszintes, X felfelé)' },
+  // a kocka alsó sarkai
+  isoDR: { yaw: -35, pitch: -118, name: '3D – alulról, jobbról elölről' }, isoDL: { yaw: 35, pitch: -118, name: '3D – alulról, balról elölről' },
+  isoDBR: { yaw: -145, pitch: -118, name: '3D – alulról, jobbról hátulról' }, isoDBL: { yaw: 145, pitch: -118, name: '3D – alulról, balról hátulról' },
+  // vízszintes esztergamarón külön irány (h), máshol az elöl- és a felülnézet
+  vert: { yaw: 0, pitch: -90, h: { yaw: 180, pitch: -90, roll: -90 }, name: 'Függőleges eszterga (Z felfelé, X jobbra)' },
+  plan: { yaw: 0, pitch: 0, h: { yaw: -90, pitch: -90, roll: -90 }, name: 'Maró felülnézet (X jobbra, Y felfelé)' },
 };
 const D2R = Math.PI / 180;
 // esztergamarón a nézetek neve (Z vízszintes)
@@ -61,7 +67,7 @@ export class MillView {
   vmap(p) { return this.mtH ? [p[2], -p[1], p[0]] : p; }
   vunmap(q) { return this.mtH ? [q[2], -q[1], q[0]] : q; }
   setPreset(p) {
-    const q = PRESETS[p]; if (!q) return;
+    let q = PRESETS[p]; if (!q) return; if (q.h && this.mtH) q = q.h;
     this.preset = p; this.yaw = q.yaw; this.pitch = q.pitch; this.roll = q.roll || 0;
     // vízszintes esztergamarón a Z már vízszintes: az esztergarajz az elölnézet
     if (p === 'lathe' && this.mtH) { this.yaw = 0; this.pitch = -90; this.roll = 0; }

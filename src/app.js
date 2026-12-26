@@ -25,6 +25,7 @@ import { blankStock, parseBlank, blankText, blankFromOutline, latheDef, millDef,
 import { millBase, millRemoval, guessMillTool, parseProfile } from './cnc/millstock.js';
 import { openBlankEditor } from './ui/blankedit.js';
 import { useBrowser } from './ui/filebrowser.js';
+import { addRecent } from './ui/recent.js';
 import { stockOf, stockFromText, simulateStock, rapidWarnings } from './cnc/stock.js';
 import { openToolList } from './ui/toollist.js';
 import { renumber } from './cnc/renumber.js';
@@ -42,7 +43,7 @@ const SIDE_HU = { L: 'Bal', R: 'Jobb' };
 // program címke: szám → O0012, név → <O77>
 const progLabel = n => (typeof n === 'string' ? `<${n}>` : 'O' + String(n).padStart(4, '0'));
 const refKeyOf = r => (r && ((r.tree && r.tree + '|' + r.path) || r.path || r.uri)) || null;
-const VERSION = '0.20.0';
+const VERSION = '0.21.0';
 
 class App {
   constructor() {
@@ -709,8 +710,8 @@ class App {
   // Megnyitás új fülön (az üres fület újrahasznosítja; ugyanaz a fájl már nyitva: oda vált)
   async loadDoc(side, name, text, ref) {
     if (/\.alak$/i.test(name || '')) return this.loadBlank(side, text, name);   // nyersdarab-alak: a nyitott programhoz
-    const key = r => r && (r.path || r.uri || (r.tree && r.tree + '|' + r.path)) || null;
-    const k = key(ref);
+    addRecent(name, ref, side);
+    const key = refKeyOf, k = key(ref);
     const same = k ? this.tabs[side].findIndex(t => key(t.ref) === k) : -1;
     let d;
     if (same >= 0 && this.tabs[side][same].dirty) {
@@ -896,7 +897,7 @@ class App {
     const d = this.docs[side]; if (!d.loaded) return;
     const r = await this.platform.saveProgramAs(d.name || 'O0001', d.editor.getText(), side);
     if (!r) return;
-    d.name = r.name; d.ref = r.ref; d.dirty = false; this.updateName(side);
+    d.name = r.name; d.ref = r.ref; d.dirty = false; this.updateName(side); addRecent(d.name, d.ref, side);
     this.syncSubText(d, d.editor.getText());
     this.status(`${this.sideProg(side)} mentve: ${d.name}`);
   }
