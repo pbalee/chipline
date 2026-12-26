@@ -18,8 +18,8 @@ const VC = `#version 300 es
 layout(location=0) in vec3 p; uniform vec3 X, Z, Y; uniform vec4 V; uniform float dz, bias; uniform vec2 cs; out vec2 q; flat out float kind;
 void main() { q = p.xy; kind = p.z; vec3 w = X * (p.x * cs.x) + Z * p.y + Y * (p.x * cs.y); gl_Position = vec4((w.x * V.z + V.x), (w.y * V.w + V.y), -w.z * dz - bias, 1.0); }`;
 const FC = `#version 300 es
-precision highp float; in vec2 q; flat in float kind; uniform vec3 colM, colR; uniform float hs; out vec4 o;
-void main() { if (kind > 1.5) { float t = (q.x + q.y) / hs, d = abs(fract(t) - 0.5), a = fwidth(t); o = vec4(colM * mix(0.60, 0.82, (1.0 - smoothstep(0.05, 0.05 + a, d)) * clamp(1.4 - 2.0 * a, 0.0, 1.0)), 1.0); }
+precision highp float; in vec2 q; flat in float kind; uniform vec3 colM, colR; uniform float hs; uniform vec2 hd; out vec4 o;
+void main() { if (kind > 1.5) { float t = dot(q, hd) / hs + 0.5, d = abs(fract(t) - 0.5), a = fwidth(t); o = vec4(colM * mix(0.60, 0.82, (1.0 - smoothstep(0.05, 0.05 + a, d)) * clamp(1.4 - 2.0 * a, 0.0, 1.0)), 1.0); }
   else o = vec4(kind > 0.5 ? colR : min(colM * 1.25, vec3(1.0)), 1.0); }`;
 // mi marad meg körben: [kezdőszög, szög]. cut: 'full' = a néző felőli fél elvéve, 'half' = csak a negyede, a side oldalon (+1 / -1). fy: a néző felé eső Y irány
 export function cutRange(cut, side, fy) {
@@ -32,7 +32,7 @@ function init() {
   const cv = document.createElement('canvas'), gl = cv.getContext('webgl2', { antialias: true, alpha: true, stencil: true, preserveDrawingBuffer: true }); if (!gl) return null;
   const sh = (t, s) => { const x = gl.createShader(t); gl.shaderSource(x, s); gl.compileShader(x); if (!gl.getShaderParameter(x, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(x)); return x; };
   const link = (vs, fs, names) => { const pr = gl.createProgram(); gl.attachShader(pr, sh(gl.VERTEX_SHADER, vs)); gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, fs)); gl.linkProgram(pr); if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(pr)); const u = {}; for (const k of names) u[k] = gl.getUniformLocation(pr, k); return [pr, u]; };
-  const base = ['X', 'Z', 'Y', 'V', 'dz', 'colM', 'colR'], [pr, u] = link(VS, FS, [...base, 'A']), [prC, uC] = link(VC, FC, [...base, 'cs', 'bias', 'hs']);
+  const base = ['X', 'Z', 'Y', 'V', 'dz', 'colM', 'colR'], [pr, u] = link(VS, FS, [...base, 'A']), [prC, uC] = link(VC, FC, [...base, 'cs', 'bias', 'hs', 'hd']);
   cv.addEventListener('webglcontextlost', () => { G = null; });
   return { cv, gl, pr, u, prC, uC, cap: gl.createBuffer(), ring: gl.createBuffer(), inst: gl.createBuffer(), N: 0 };
 }
@@ -84,7 +84,10 @@ function caps(loops, o, A, use) {
   use(prC, uC); gl.uniform1f(uC.hs, 11 / o.k);
   gl.bindBuffer(gl.ARRAY_BUFFER, G.cap); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(V), gl.DYNAMIC_DRAW);
   for (const l of [1, 2, 3]) gl.disableVertexAttribArray(l); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 0, 0);
+  // a sraffozás a képernyőn mindig ugyanarra dől, mint a síkbeli metszeten, mindkét félen; csak ott vált, ahol a lap épp élben áll
+  const [a, b, e, c, d, f] = o.M, [a0, b0, c0, d0] = o.M0 || [a, b, c, d], sg = v => (v < 0 ? -1 : 1), hz = sg(b0 + d0) * sg(b * b0 + d * d0);
   for (const t of [A[0], A[0] + A[1]]) {
+    const x = Math.cos(t), y = Math.sin(t); gl.uniform2f(uC.hd, sg(a0 + c0) * sg((a * x + e * y) * a0 + (c * x + f * y) * c0), hz);
     gl.uniform2f(uC.cs, Math.cos(t), Math.sin(t)); gl.uniform1f(uC.bias, 0);
     gl.enable(gl.STENCIL_TEST); gl.disable(gl.DEPTH_TEST); gl.colorMask(false, false, false, false); gl.stencilFunc(gl.ALWAYS, 0, 1); gl.stencilOp(gl.INVERT, gl.INVERT, gl.INVERT);
     for (const [i, n] of fans) gl.drawArrays(gl.TRIANGLE_FAN, i, n);
