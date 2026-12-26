@@ -248,7 +248,7 @@ export class MillView {
   clearOverlays() { this.measure = []; this.pick = null; this.render(); if (this.cross) this.cross.update(); }
 
   // ----- rajz -----
-  render() { if (this.needs) return; this.needs = true; requestAnimationFrame(() => { this.needs = false; this.info.list = []; this.draw(); this.info.flush(this.app.theme.colors); if (this.cross && this.cross.p) this.cross.update(); }); }
+  render() { if (this.needs) return; this.needs = true; requestAnimationFrame(() => { this.needs = false; this.info.list = []; this.draw(); if (this.app.pe) this.app.pe.draw(this); this.info.flush(this.app.theme.colors); if (this.cross && this.cross.p) this.cross.update(); }); }
   draw() {
     if (!this.w || !this.app.isMill()) return;
     const ctx = this.ctx, C = this.app.theme.colors, dpr = this.dpr;

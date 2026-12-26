@@ -805,6 +805,22 @@ M30
   const bad = cleanSheet({ items: [{ t: 'd', a: ['x"', 1], at: 2 }, { t: 'q', a: [1, 1], at: 2 }, null, { t: 'z', a: [1, 1], at: 1 }, { t: 'n', a: [1, 1], at: [2, 2], txt: 'jó', on: 1 }], size: 'x', note: 5 }); assert.deepEqual(bad.items, [{ t: 'n', a: [1, 1], at: [2, 2], txt: 'jó' }]); assert.equal(bad.size, 'n');
   console.log('OK beállítólap skicce');
 }
+{   // a pálya szerkesztése a rajzon: a kód pontosan a kívánt pályát adja
+  const { editPath, model, editable } = await import('../src/cnc/pathedit.js'), { interpretMill } = await import('../src/cnc/mill.js');
+  const lat = t => interpret(t, {}), mil = t => interpretMill(t, { ref1: { x: 0, y: 0, z: 300, a: 0, c: 0 }, kin: {}, tools: [], mt: {}, rapid: 20000, rapidRot: 5000, toolChange: 1 });
+  const A = 'O1\nT0101\nG96 S200 M4\nG0 X62. Z2.\nX40.\nG1 Z-30. F0.2\nG2 X50. Z-35. R5.\nG1 X60. F0.3\nZ-50.\nU4. W-2.\nX70.\nG0 X100. Z50.\nM30';
+  const B = 'O2\nT1 M6\nG90 G54 G17\nG0 X0 Y0 S2000 M3\nG43 H1 Z50.\nZ2.\nG1 Z-5. F200\nX50.\nY30.\nG3 X40. Y40. I-10. J0.\nG1 X0\nY0\nG0 Z50.\nM30';
+  const at = (t, run, mill, ls) => model(run(t), mill).Q.filter(q => ls.includes(q.line + 1) && editable(q)).map(q => q.i), go = (t, run, mill, ls, op) => { const i = at(t, run, mill, ls), r = editPath(t, run(t), mill, { ...op, sel: i, nodes: i, corners: i }, run); return r.error || r.text.split('\n').filter(l => !t.split('\n').includes(l)); };
+  assert.deepEqual(go(A, lat, false, [6], { kind: 'move', d: { x: 1 } }), ['X42.']);
+  assert.deepEqual(go(A, lat, false, [6, 7, 8], { kind: 'move', d: { x: 1, z: -1 } }), ['G0 X62. Z1.', 'X42.', 'G1 Z-31. F0.2', 'G2 X52. Z-36. R5.', 'G1 X62. F0.3', 'X60. Z-50.']);
+  assert.deepEqual(go(A, lat, false, [8], { kind: 'node', d: { x: 1 } }), ['G1 X62. F0.3', 'X60. Z-50.']);
+  assert.deepEqual(go(A, lat, false, [8], { kind: 'fillet', r: 3 }), ['G1 X54. F0.3', 'G3 X60. Z-38. R3.', 'G1 Z-50.']);
+  assert.deepEqual(go(A, lat, false, [6, 7], { kind: 'delete' }), ['G1 X60. Z-35. F0.3']); assert.match(go(A, lat, false, [6], { kind: 'delete' }), /íve nem éri át/); assert.match(go(A, lat, false, [8], { kind: 'fillet', r: 30 }), /Nem fér el/);
+  assert.deepEqual(go(B, mil, true, [8, 9, 10, 11, 12], { kind: 'move', d: { x: 3, y: 4 } }), ['G0 X3. Y4. S2000 M3', 'X53.', 'Y34.', 'G3 X43. Y44. I-10. J0.', 'G1 X3.', 'Y4.']);
+  assert.deepEqual(go(B, mil, true, [8, 9, 10, 11, 12], { kind: 'move', d: { z: -2 } }), ['G1 Z-7. F200']); assert.deepEqual(go(B, mil, true, [8], { kind: 'chamfer', r: 5 }), ['X45.', 'G1 X50. Y5.']);
+  const C = 'O3\n#1=0\nG0 X50. Z2.\nWHILE[#1LT3]DO1\nG1 X[40-#1] F0.2\nZ-20.\nX52.\nG0 Z2.\n#1=#1+1\nEND1\nM30'; assert.deepEqual(go(C, lat, false, [6], { kind: 'move', d: { x: 1 } }), ['G1 X[40-#1+2] F0.2']); assert.match(go(C, lat, false, [6], { kind: 'chamfer', r: 1 }), /többször is lefut/);
+  console.log('OK pálya szerkesztése');
+}
 {   // projektfájl: ékezetek, hibás és idegen tartalom
   const { isProject, projectText, parseProject, scrub } = await import('../src/ui/project.js');
   const P = { format: 'cnc-projekt', v: 1, name: 'Őrült', machine: { type: 'lathe', name: 'G' }, programs: [{ side: 'L', name: 'a', text: 'O1(ŐŰ)', subs: [{ n: '2000', name: 'b', text: 'M99' }, { n: '<x>', text: 'M99' }] }] }, t = projectText(P);

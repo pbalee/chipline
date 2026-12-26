@@ -357,7 +357,7 @@ export class SimView {
   render() {
     if (this.needs) return;
     this.needs = true;
-    requestAnimationFrame(() => { this.needs = false; this.info.list = []; this.draw(); this.info.flush(this.app.theme.colors); if (this.cross && this.cross.p) this.cross.update(); });
+    requestAnimationFrame(() => { this.needs = false; this.info.list = []; this.draw(); if (this.app.pe) this.app.pe.draw(this); this.info.flush(this.app.theme.colors); if (this.cross && this.cross.p) this.cross.update(); });
   }
   draw() {
     if (this.app.isMill()) return;

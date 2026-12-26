@@ -51,7 +51,35 @@ A rajz fölött a **Mérés** gombbal két pont távolságát vagy egy pont null
 - **Két változat összevetése:** *Program → Összehasonlítás másik programmal*. Egymás mellett látod az eltéréseket.
 - **Program papírról vagy képernyőről:** *Fájl → Program beolvasása fényképről*. A sárga sorokat mindig nézd át.
 
-## 5. Szerszámok
+## 5. A pálya szerkesztése a rajzon
+
+Kapcsold be a rajz fölött a **Szerkesztés** gombbal, vagy **Ctrl+E**. Amit a rajzon elmozdítasz vagy törölsz, az a programban is átíródik.
+
+![Egy vonal húzása: kékkel az új pálya](utmutato/palyaszerkesztes.webp)
+
+**Kijelölés**
+
+- Kattints egy vonalra vagy egy sarokra. **Ctrl** vagy **Shift** mellett több elemet is kijelölhetsz.
+- Húzz keretet üres helyről. **Balról jobbra** (kék) azt jelöli ki, ami teljesen benne van, **jobbról balra** (zöld, szaggatott) azt is, amit csak érint.
+- A gyorsjárat alapból kimarad a keretből, a sávban lévő pipával bekapcsolható.
+
+**Mozgatás**
+
+- **Húzással:** a kék vonal előre mutatja az eredményt. Más pontok közelében rájuk ugrik (zöld kör), Shift mellett csak egy tengelyen mozdul.
+- **Számmal:** nyomd meg az **X**, **Y** vagy **Z** billentyűt, és írd be, mennyivel kerüljön arrébb. Több tengelyt is megadhatsz egymás után, akár húzás közben. Az **Enter** hajtja végre. Esztergán az X átmérőben értendő.
+
+**További műveletek**
+
+- **Delete:** törli a kijelölt sorokat. Ha a sorban más is van (például S vagy M kód), az megmarad.
+- **Lekerekítés, Letörés:** kattints egy sarokra, és add meg a méretet. Több sarok egyszerre is mehet: jelöld ki a vonalakat, amelyek közé kell.
+- **Forgatás, Méretezés:** a megadott középpont körül.
+- **Ctrl+Z:** visszavonás. **Esc:** mégse, majd kilépés.
+
+A kijelölt rész szomszédai a helyükön maradnak, és a mozgatott véghez igazodnak. A ráállás és a kiállás együtt megy a kontúrral. A program minden lépés után újraszámolja a pályát, és ha nem pontosan a kívánt mozgás jönne ki, **nem nyúl a kódhoz**, hanem kiírja, miért.
+
+Nem húzható a ciklusok pályája (G71, G81 és társai), a külön fájlban lévő alprogram és a G68-cal elforgatott rész. Ezeket a kódban kell átírni. Ha egy sor ciklusban többször lefut, a módosítás minden futására érvényes.
+
+## 6. Szerszámok
 
 Alul, a **Szerszámtábla** fülön adod meg, milyen szerszám van a programban.
 
@@ -70,7 +98,7 @@ Alul, a **Szerszámtábla** fülön adod meg, milyen szerszám van a programban.
 
 Ezekből számol az anyagleválasztás, a G41/G42 pálya és a *Nézet → Kész kontúr*. Ha marón nincs átmérő a táblázatban, a program a megjegyzésből próbálja kitalálni, például `(FURO D8.5)`.
 
-## 6. Nyersdarab
+## 7. Nyersdarab
 
 *Program → Nyersdarab*. Nem kötelező, de ha megadod, látod, hogyan fogy az anyag, és a program szól, ha gyorsjárat menne bele.
 
@@ -112,7 +140,7 @@ A ferdén készült fotó torzít, ezért szemből és távolabbról fényképez
 
 **Második felfogás:** a *Rajzolt alak* alatt az *Átvétel előző megmunkálásból* listában válaszd ki az első oldal programját (legyen nyitva egy másik fülön), majd nyomd meg a **Megfordítás** gombot.
 
-## 7. Nézd meg belülről
+## 8. Nézd meg belülről
 
 Ha van nyersdarab, a rajz fölött megjelenik a **Metszet** gomb. Térben választhatsz egész darabot, félnézet-félmetszetet vagy teljes metszetet.
 
@@ -120,7 +148,7 @@ Ha van nyersdarab, a rajz fölött megjelenik a **Metszet** gomb. Térben válas
 
 Rajzolt alaknál és marón a narancs felület nyersen maradt, a kékesszürkét már megmunkálta a szerszám. Ha csak a kész darabot néznéd: jobb klikk a rajzon, **Szerszámpálya elrejtése**, aztán ugorj a program végére. Ugyanitt a **Nyersdarab elrejtése** fordítva: csak a pálya marad. Ilyenkor a buborék és a szinkronjelölők sem látszanak, a *Kész kontúr* viszont igen, ha be van kapcsolva; a rajz fölötti **Pálya rejtve** gombbal minden visszajön.
 
-## 8. Két revolver
+## 9. Két revolver
 
 - A két program egyszerre fut, és a szinkronkódoknál bevárják egymást. A lejátszócsíkon látod, melyik mennyit vár.
 - A rajz fölötti gombbal (**Két oldalon**) választod ki, hogy a két pálya két oldalon, **egy oldalra tükrözve** vagy külön rajzon legyen.
@@ -131,7 +159,7 @@ Rajzolt alaknál és marón a narancs felület nyersen maradt, a kékesszürkét
 
 Tükrözve a bal és a jobb pálya külön színű, és egy metszeten látod, hol dolgozik a két kés.
 
-## 9. Kontúr eltolása, nagyolás simítóból
+## 10. Kontúr eltolása, nagyolás simítóból
 
 *Szerkesztés → Kontúr eltolása*. Ráhagyáshoz vagy ahhoz, hogy a simító kontúrból nagyoló fogásokat készíts.
 
@@ -142,7 +170,7 @@ Tükrözve a bal és a jobb pálya külön színű, és egy metszeten látod, ho
 
 ![Két nagyoló fogás a simító kontúrból](utmutato/kontur.webp)
 
-## 10. Makrók
+## 11. Makrók
 
 Alul, a **Makrók** fülön minden változót látsz, amit a program használ.
 
@@ -156,7 +184,7 @@ Ha lent kevés a hely, a panel fejlécén a **Kipattintás** gombbal külön abl
 
 ![Makrótáblázat](utmutato/makro.webp)
 
-## 11. Marás
+## 12. Marás
 
 1. Válassz marógépet, és nyisd meg a programot.
 2. A **Szerszámtábla** fülön ellenőrizd az átmérőket és a csúcs alakját.
@@ -175,7 +203,7 @@ A radiális furatok, a hengerpaláston körbemart és a spirális hornyok is a r
 
 A *Nézet* menüben választhatsz, hogy a koordináták a munkadarabhoz, a programhoz (G54…) vagy a géphez tartozzanak.
 
-## 12. Telefonon
+## 13. Telefonon
 
 ![Telefonon: két program, nézetválasztó, számbillentyűzet](utmutato/telefon.webp)
 
@@ -186,7 +214,7 @@ A *Nézet* menüben választhatsz, hogy a koordináták a munkadarabhoz, a progr
 - Számmezőknél a saját **számbillentyűzet** jön fel. A nyilak a következő mezőre visznek, a *Telefoné* gomb előhozza a telefon billentyűzetét.
 - Fektetve a két program a rajz két oldalára kerül.
 
-## 13. Beállítólap méretezett skiccel
+## 14. Beállítólap méretezett skiccel
 
 **Fájl → Beállítólap, szerszámlista nyomtatása**. Felül a darab skicce van, mellette a programban használt lapkák beállított állása a programozott ponttal (a piros vagy fehér kereszt), a szerszám számával és a program zárójeles megjegyzésével. Alul a szerszámlista. Két revolvernél a bal revolver lapkái és táblázata bal oldalon, a jobbé jobb oldalon vannak.
 
@@ -208,7 +236,7 @@ A **Megjegyzés a lapra** mezőbe írt szöveg bekeretezve kerül a lapra. Ha ü
 
 A méretek a programhoz tartoznak: újraindítás után is megvannak, és a projektfájlba is bekerülnek. Ha a programban módosítod a kontúrt, nézd át őket, mert ott maradnak, ahova tetted. Marásnál skicc helyett a szerszámpálya képe van a lapon.
 
-## 14. Teljes beállítás átadása egy fájlban
+## 15. Teljes beállítás átadása egy fájlban
 
 *Fájl → Projekt mentése*: egyetlen `.cncproj` fájlba kerül a program (két revolvernél mindkettő), az alprogramok, a makrók, a szerszámozás, a nyersdarab és a gép beállítása a referenciaponttal együtt. Mentés előtt látod, mi kerül bele, és szól, ha hiányzik egy alprogram.
 
@@ -221,7 +249,7 @@ A kolléga *Fájl → Projekt megnyitása* menüponttal nyitja meg, vagy behúzz
 
 A fájlban a teljes program benne van, ezért csak annak küldd el, akire tartozik.
 
-## 15. Beállítások átvitele másik gépre
+## 16. Beállítások átvitele másik gépre
 
 Minden a **CNC-Editor** mappában van. A helyét a *Beállítások → Adatmappa* fülön látod. A `chipline.json` fájlban vannak a gépek, a szerszámtáblák, a makrók és a színek.
 
@@ -230,7 +258,7 @@ Minden a **CNC-Editor** mappában van. A helyét a *Beállítások → Adatmappa
 
 A külön kiválasztott alprogram-mappákat az új gépen újra meg kell adni. A rajzolt nyersdarabokat `.alak` fájlban vidd át.
 
-## 16. Tiszta lap: minden visszaállítása
+## 17. Tiszta lap: minden visszaállítása
 
 *Beállítások → Adatmappa → Minden visszaállítása*: a program olyan lesz, mint az első indításkor. Alaphelyzetbe kerülnek a gépek, a referenciapontok, a makrók, a szerszámtáblák, a nyersdarabok, a színek és az elrendezés, és bezárulnak a megnyitott programok.
 
@@ -239,7 +267,7 @@ A külön kiválasztott alprogram-mappákat az új gépen újra meg kell adni. A
 
 A gépenkénti könyvtár a *CNC-Editor* mappában csak akkor jön létre, amikor először mentesz bele. A korábbi változatokból maradt üres mappákat nyugodtan törölheted.
 
-## 17. Ha valami nem jó
+## 18. Ha valami nem jó
 
 | Mit látsz? | Mit tegyél? |
 |---|---|
@@ -260,6 +288,7 @@ A gépenkénti könyvtár a *CNC-Editor* mappában csak akkor jön létre, amiko
 | F9 | a sor kiértékelése |
 | Ctrl+K | művelet keresése |
 | Ctrl+G | ugrás sorra vagy N számra |
+| Ctrl+E | a pálya szerkesztése a rajzon |
 | Ctrl+S, Ctrl+O, Ctrl+N | mentés, megnyitás, új program |
 | Ctrl+F | keresés és csere |
 | Ctrl + görgő | betűméret a kódban |

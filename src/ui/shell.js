@@ -57,8 +57,9 @@ export class Shell {
     $('#btnRedo').onclick = () => A.editors[A.focusSide()].redo();
     document.querySelectorAll('.tabsw button').forEach(b => b.onclick = () => { this.v.codeTab = b.dataset.tab; A.lastEdSide = b.dataset.tab; this.layout(); this.save(); });
     document.querySelectorAll('[data-more]').forEach(b => b.onclick = () => this.popup(b, this.progItems(b.dataset.more)));
+    $('#btnEdit').onclick = () => A.setMode(A.mode === 'edit' ? 'info' : 'edit');
     $('#btnMeasure').onclick = e => {
-      if (A.mode !== 'info') return A.setMode('info');
+      if (A.mode === 'measure' || A.mode === 'zero') return A.setMode('info');
       this.popup(e.currentTarget, [{ n: 'Két pont távolsága', run: () => A.setMode('measure') }, { n: 'Egy pont a nullponttól (G54)', run: () => A.setMode('zero') }]);
     };
     $('#btnFit').onclick = () => A.visibleViews().forEach(v => v.fit());
@@ -176,6 +177,7 @@ export class Shell {
     add('Szerkesztés', 'Keresés és csere a kódban', () => { const ed = A.editors[side]; if (this.touch) ed.setInputMode('none'); openSearchPanel(ed.view); }, { k: 'Ctrl F', sep: 1 });
     add('Szerkesztés', 'Ugrás sorra vagy N számra', () => this.palette('N'), { k: 'Ctrl G' });
     add('Szerkesztés', 'Mondatszámok újraszámozása vagy törlése', a('renum'), { sep: 1, d: 'a GOTO és P/Q hivatkozásokat követi' });
+    add('Szerkesztés', 'Pálya szerkesztése a rajzon', () => A.setMode(A.mode === 'edit' ? 'info' : 'edit'), { k: 'Ctrl E', d: 'vonalak húzása, törlése, letörés, lekerekítés' });
     add('Szerkesztés', 'Kontúr eltolása', () => A.action('cof'), { d: 'ráhagyás a kijelölt sorokon' });
     add('Szerkesztés', 'Nagyobb betű a kódban', () => A.setFontSize(1), { k: 'Ctrl + görgő', sep: 1 }); add('Szerkesztés', 'Kisebb betű a kódban', () => A.setFontSize(-1), { k: 'Ctrl −' });
 
@@ -775,7 +777,7 @@ export class Shell {
   }
 
   // ---------- Apróságok ----------
-  updateMode() { const A = this.app, b = $('#btnMeasure'); if (b) { b.classList.toggle('on', A.mode !== 'info'); b.textContent = A.mode === 'info' ? 'Mérés' : 'Mérés vége'; } }
+  updateMode() { const A = this.app, b = $('#btnMeasure'); const m = A.mode === 'measure' || A.mode === 'zero', d = $('#btnEdit'); if (b) { b.classList.toggle('on', m); b.textContent = m ? 'Mérés vége' : 'Mérés'; } if (d) { d.classList.toggle('on', A.mode === 'edit'); d.setAttribute('aria-pressed', A.mode === 'edit'); } }
   updateHist() { const A = this.app, ed = A.editors && A.editors[A.activeSides().includes(A.lastEdSide) ? A.lastEdSide : A.activeSides()[0]]; if (!ed || !$('#btnUndo')) return; $('#btnUndo').disabled = !ed.canUndo(); $('#btnRedo').disabled = !ed.canRedo(); }
   hideToast() { const T = $('#toast'); if (T) T.classList.remove('show', 'on'); }
   toast(t) {

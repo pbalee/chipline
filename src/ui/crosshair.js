@@ -14,7 +14,7 @@ export class Crosshair {
   get kind() { const a = this.v.app; return a.mode === 'measure' || a.mode === 'zero' ? 'point' : a.cof && a.cof.picking ? 'seg' : 'hover'; }
   update() {
     const k = this.kind, cl = this.v.cv.classList; cl.toggle('measuring', k !== 'hover'); if (k !== 'hover') cl.remove('onpath');
-    const show = !!this.p && !(k === 'hover' && (this.v.app.playing || this.v.pointers.size)); this.ov.classList.toggle('hidden', !show); if (!show) cl.remove('onpath');
+    const show = !!this.p && !(k === 'hover' && (this.v.app.playing || this.v.pointers.size || (this.v.app.pe && this.v.app.pe.drag))); this.ov.classList.toggle('hidden', !show); if (!show) cl.remove('onpath');
     if (!show || this.req) return;
     this.req = requestAnimationFrame(() => { this.req = 0; if (this.p) this.draw(); });
   }

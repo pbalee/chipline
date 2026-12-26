@@ -2,7 +2,7 @@
 <h1 align="center">ChipLine</h1>
 <p align="center">CNC-programszerkesztő és szerszámpálya-szimulátor esztergához, marógéphez és esztergamaróhoz.<br>Androidra, Linuxra és Windowsra, internet nélkül is működik.</p>
 <p align="center"><a href="https://github.com/pbalee/chipline/releases/download/legujabb/ChipLine-Android.apk"><img src="docs/letoltes-android.svg" width="360" alt="Letöltés Androidra (APK)"></a></p>
-<p align="center">Verzió: <b>0.28.0</b>, készítő: <b>pbalee</b>, licenc: <a href="LICENSE">MIT</a></p>
+<p align="center">Verzió: <b>0.29.0</b>, készítő: <b>pbalee</b>, licenc: <a href="LICENSE">MIT</a></p>
 
 ![Eszterga térbeli nézetben, mellette a program, alatta a mondat adatai és a lejátszócsík](docs/kepek/eszterga.png)
 
@@ -67,6 +67,7 @@ A ChipLine az [Eszterga CNC Editor](https://github.com/pbalee/Eszterga) újragon
 - **Alsó panel**: mondat adatai, szerszámok, makrók, szerszámtábla, alprogramok, jelzések. Az aktív fülre kattintva összecsukódik. A fülek alul maradnak, a panel fölöttük nyílik; a Bezárás gombbal, telefonon lefelé húzva is záródik.
 - **Metszet**: a nyersdarab térben egészben, félnézet–félmetszetben vagy teljes metszetben, hogy a belsejében is látszódjon a pálya.
 - **Két revolver**: a rajz két oldalon, **egy oldalra tükrözve** (a két pálya külön színnel, ugyanazon a félen) vagy külön rajzon. A kódok a rajz alatt, a két oldalán (húzással állítható szélességgel) vagy egyetlen kártyán, Bal / Jobb váltóval: a felső sáv elrendezés gombja vagy a Nézet menü.
+- **Pálya szerkesztése a rajzon** (Ctrl+E): vonalak és sarkok kijelölése kattintással vagy AutoCAD-szerű kerettel, húzás, eltolás számmal több tengelyen egyszerre, forgatás, méretezés, törlés, lekerekítés, letörés. A kód követi a rajzot, és csak akkor íródik át, ha az ellenőrzés szerint pontosan a kívánt pálya jön ki.
 - **Kontúr eltolása** (Szerkesztés menü): a kontúr elejét és végét be is írhatod sorszámmal vagy N számmal, vagy kijelölheted a rajzon, illetve a kódban. **Másolással** az eredeti is megmarad: egy vagy több eltolt példány kerül elé vagy utána, köztük kiállással. Simító kontúrból nagyoló fogások is készíthetők: *Másolás*, *Helye: Elé (nagyolás)*; a legjobban eltolt fogással kezd, a végén jön az eredeti. Esztergán az X eltolás átmérőben (Ø) vagy sugárban (R) is megadható.
 - **Buborék**: a futó mondat adatai a szerszám mellett vagy lent, a Mondat fülön látszanak, vagy kikapcsolhatók.
 - **Megállás-próba** (Program menü): végigpróbálja a makró számlálókhoz (például lapkacsere) kötött `#3000` riasztásokat, és megmutatja, hogy ha az egyik oldal kiáll, a másik vár vagy tovább dolgozik. A makrótáblázat nem változik.
@@ -135,6 +136,7 @@ src/ui/shell.js     a felület kerete: menü, kereső, elrendezés, lejátszócs
 src/ui/simview.js   eszterga rajza · src/ui/millview.js  maró és esztergamaró rajza
 src/ui/blankedit.js nyersdarab rajzolója · src/ui/blankimg.js  háttérkép a körberajzoláshoz
 src/ui/revolve.js   esztergált darab térben · src/ui/solid.js  mart darab (WebGL2)
+src/cnc/pathedit.js, src/ui/pathedit.js  a pálya szerkesztése a rajzon
 src/ui/toollist.js  beállítólap, szerszámlista · src/ui/sketch.js  a lap méretezett skicce
 src/ui/project.js   projektfájl · src/ui/tooling.js  szerszámozás programonként
 src/ui/keypad.js    CNC-billentyűzet · src/ui/calculator.js  számológép

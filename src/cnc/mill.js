@@ -598,6 +598,7 @@ export function interpretMill(text, opts = {}) {
     if (w.D != null && !g65 && !g10) st.Dt = st.toolActive;
     entry.dn = st.Dt === st.toolActive && !(w.D == null && st.Dt == null) && parsed.dialect !== 'sinumerik' ? st.D : null;
     entry.xs = st.xd ? 0.5 : 1;
+    { const w0 = toWork(st.m); entry.off = { x: st.m.x - w0.x, y: st.m.y - w0.y, z: st.m.z - w0.z }; entry.rot = !!st.rot; }   // a pálya szerkesztéséhez
     Object.assign(entry, { tool: st.toolActive ? 'T' + st.toolActive : null, toolName: st.toolName, F: st.F, S: st.S, feedMode: st.feedMode, motion: st.motion, wcs: st.wcs, abs: st.abs, plane: st.plane, H: st.H, D: st.D, css: st.css, millMode: st.millMode, maxS: st.maxS, polar: st.polar, sub: isSub(st.wcs) });
     if (p.comment && !m6) entry.note = p.comment;
 

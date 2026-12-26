@@ -2,7 +2,7 @@
 
 Ez a leírás azt mutatja be, mi történik a program belsejében: hogyan lesz egy NC programból kirajzolt pálya, idő és technológiai adat. A használatról a [README](README.md) szól.
 
-Érvényes a **0.28.0**-s verzióra.
+Érvényes a **0.29.0**-s verzióra.
 
 ---
 
@@ -218,6 +218,17 @@ A `test/run.mjs` önellenőrzés minden fordítás előtt lefut, és ismert ered
 ## Korlátok
 
 A szimuláció a **dokumentált** Fanuc / Mazak EIA szabályokat és a valós programokon szerzett tapasztalatot követi, nem a gyári vezérlőszoftvert. Gépi paraméterektől függő apróságokban (pl. egyes ciklusok pontos útja, alapértelmezett módok) eltérhet a valódi géptől. Az anyagleválasztás a szerszámtáblában megadott alakkal számol, enélkül becsül, ütközést csak a gyorsjárat és a nyersdarab között vizsgál. A nem szimulált funkciók listája a [README-ben](README.md#mit-tud-a-számoló-rész).
+
+## Pálya szerkesztése a rajzon
+
+`src/cnc/pathedit.js` (számolás) és `src/ui/pathedit.js` (kijelölés, húzás, kezelősáv). A lépések:
+
+1. `model`: a lefutott mondatok kezdő- és végpontja, íve, és hogy a sor szerkeszthető-e.
+2. `plan`: a művelet után hol legyenek a végpontok. A nem érintett pontok maradnak, a gyorsjárati ráállás és kiállás a mozdított tengelyen együtt megy. A megnyúló ív megtartja a sugarát.
+3. `rewrite`: soronként átírja a szavakat. Abszolút értéknél az eltérés adódik hozzá (makrókifejezésnél `[… + d]`), növekményesnél (U, W, G91) az új lépés kerül be. Ha egy mondat eddig örökölte a koordinátát, a G kódot vagy az előtolást, és ez megváltozna, bekerül a hiányzó szó.
+4. `verify`: az új programot lefuttatja, és mondatonként összeveti a tervvel (típus, végpont, ív, előtolás). Eltérésnél a szöveg nem változik.
+
+A kijelölés sorokra szól, így a többször lefutó sor minden futása együtt mozog; ha a futások más-más értéket kívánnának, a művelet hibaüzenettel leáll.
 
 ## Kontúr eltolás
 
