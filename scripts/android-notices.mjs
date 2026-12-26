@@ -1,6 +1,6 @@
 // Android licencjegyzék a TÉNYLEGESEN feloldott Gradle-függőségekből.
 // Használat (CI, a `cap sync android` után):
-//   (cd android && ./gradlew :app:dependencies --configuration debugRuntimeClasspath -q) > build/android-deps.txt
+//   (cd android && ./gradlew :app:dependencies --configuration releaseRuntimeClasspath -q) > build/android-deps.txt
 //   node scripts/android-notices.mjs build/android-deps.txt
 // Kimenet: THIRD-PARTY-ANDROID.md (repó) és android/app/src/main/assets/public/THIRD-PARTY-ANDROID.txt (az APK-ba).
 import { readFileSync, writeFileSync, existsSync, readdirSync, mkdirSync } from 'node:fs';
@@ -101,7 +101,7 @@ export function build(txt) {
 
 function write(rows, projects) {
   const other = rows.filter(r => !isApache(r.lic));
-  const head = `# Android – külső komponensek (THIRD-PARTY-ANDROID)\n\nAz Android APK-ba ténylegesen bekerülő Gradle-függőségek (debugRuntimeClasspath, a feloldott verziókkal, a tranzitív függőségekkel együtt). ` +
+  const head = `# Android – külső komponensek (THIRD-PARTY-ANDROID)\n\nAz Android APK-ba ténylegesen bekerülő Gradle-függőségek (releaseRuntimeClasspath, a feloldott verziókkal, a tranzitív függőségekkel együtt). ` +
     `Automatikusan generálva minden Android-fordításkor: scripts/android-notices.mjs. A licenc a csomag Maven POM-jából származik.\n\n` +
     `Saját projektmodulok: ${projects.join(', ') || '–'} (a Capacitor Android modulja MIT licencű, lásd THIRD-PARTY-NOTICES.md).\n\n` +
     `Összesen ${rows.length} csomag; ebből Apache License 2.0: ${rows.length - other.length}` + (other.length ? `, egyéb: ${other.length} (lent külön jelölve)` : '') + `.\n` +

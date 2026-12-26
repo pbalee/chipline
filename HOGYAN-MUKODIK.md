@@ -2,7 +2,7 @@
 
 Ez a leírás azt mutatja be, mi történik a program belsejében: hogyan lesz egy NC programból kirajzolt pálya, idő és technológiai adat. A használatról a [README](README.md) szól.
 
-Érvényes a **0.26.1**-s verzióra.
+Érvényes a **0.26.2**-s verzióra.
 
 ---
 
@@ -179,6 +179,7 @@ A lejátszás ezután csak annyi: egy adott időpontra kikeresi (bináris keres�
 - **Közös fülek** (`useMachine`, `enterMachine`, `moveTab` az `app.js`-ben): a nyitott programok minden üzemmódban ugyanazok, a fül a gépét (`machineId`) jegyzi meg. Más üzemmódú gép választásakor az a program kapja meg az új gépet, amin a felhasználó dolgozik; ha az új gépen nincs olyan oldal, a fül átkerül a meglévőre, és visszaváltáskor visszamegy (`homeSide`). Ha a gépváltás után egy másik programot nyit meg, és az előző tartalma egyértelműen a régi gépéhez illik, az visszakapja azt (`cameFrom`). A korábbi, üzemmódonként külön mentett munkamenet betöltéskor összeolvad.
 - **Projektfájl** (`src/ui/project.js`): a `.cncproj` egy szöveges JSON fájl a programokkal, alprogramokkal, makrókkal, szerszámozással, nyersdarabbal és a gép beállításával. A saját mappák útvonala nem kerül bele. Megnyitáskor külön gép lesz belőle, a meglévőkhöz nem nyúl; az idegen fájl szövegeiből a jelölőnyelvi jeleket kiszűri. A ChipLine és az Eszterga CNC Editor közös formátuma.
 - **Mondatszámok** (`src/cnc/renumber.js`): soronként cseréli az N-t, és egy régi→új táblázattal átírja a hivatkozásokat (GOTO, G70–G73 P/Q, M99 P) – a zárójeles megjegyzésekhez nem nyúl.
+- **Betöltési szabály** (CSP, az `src/index.html` elején): csak a program saját fájljai futhatnak, beágyazott parancs és külső webcím nem. Így egy idegen program- vagy projektfájl szövege akkor sem tud kódot futtatni, ha hibásan kerülne a felületre. A `blob:` és a WebAssembly a fényképes beolvasáshoz, az `ipc:` a Windows-változathoz kell. A `tauri.conf.json` `csp` mezője szándékosan üres: a szabály egy helyen van, és minden változatra érvényes.
 - **Fájlkezelés** (`src/platform/`): ugyanaz a program három „platform-réteggel” fut:
   - **Windows**: [Tauri](https://tauri.app) – egy kis Rust program, ami a Windows beépített böngészőmotorjában (WebView2) jeleníti meg a felületet, és a fájlokat közvetlenül olvassa és írja (bájthűen, ISO-8859-1 kódolással);
   - **Linux**: [Electron](https://www.electronjs.org) – a fájlokat közvetlenül olvassa és írja (bájthűen, ISO-8859-1 kódolással, hogy az ékezetes megjegyzések ne sérüljenek);
