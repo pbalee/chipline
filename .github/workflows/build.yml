@@ -9,6 +9,11 @@ on:
 permissions:
   contents: write
 
+# új feltöltésnél a régebbi, még futó fordítás leáll, így nem írhatja felül az újabb kiadást
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   desktop:
     name: Asztali (${{ matrix.os }})
