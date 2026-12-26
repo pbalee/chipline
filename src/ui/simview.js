@@ -721,8 +721,16 @@ export class SimView {
     ctx.restore();
   }
   // opcionális nyersdarab: a még meglévő anyag az aktuális időpontban (satírozott), a nyers körvonal szaggatottan
+  // metszetlap sraffozása síkban, ugyanolyan sűrűn, mint térben; az éppen megrajzolt alakon belül, a nullponthoz kötve, így mozgatáskor együtt megy a darabbal
+  hatch(C, outlines, s, sgn, al) {
+    let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity; for (const o of outlines) for (const [r, z] of o) { const p = this.P(s, sgn * r, z); x0 = Math.min(x0, p[0]); x1 = Math.max(x1, p[0]); y0 = Math.min(y0, p[1]); y1 = Math.max(y1, p[1]); }
+    x0 = Math.max(x0, 0); x1 = Math.min(x1, this.w); y0 = Math.max(y0, 0); y1 = Math.min(y1, this.h); if (!(x1 > x0 && y1 > y0)) return;
+    const ctx = this.ctx, d = 11, o = this.P(s, 0, 0), k0 = Math.ceil((x0 + y0 - o[0] - o[1]) / d), k1 = Math.floor((x1 + y1 - o[0] - o[1]) / d);
+    ctx.save(); ctx.clip(); ctx.beginPath(); for (let k = k0; k <= k1; k++) { const c = o[0] + o[1] + k * d; ctx.moveTo(c - y0, y0); ctx.lineTo(c - y1, y1); }
+    ctx.globalAlpha = al; ctx.strokeStyle = C.simText || '#fff'; ctx.lineWidth = 1; ctx.stroke(); ctx.restore();
+  }
   drawStock(C) {
-    const st = this.app.stock(); if (!st) return;
+    const st = this.app.stock(); if (!st || this.app.settings.view.hideStock) return;
     const sim = this.app.stockSim && this.app.stockSim.st.R === st.R && this.app.stockSim.st.z1 === st.z1 && this.app.stockSim.st.z0 === st.z0 && this.app.stockSim.st.loops === st.loops ? this.app.stockSim : null;
     const T = this.app.time;
     const ctx = this.ctx; ctx.save();
@@ -736,8 +744,8 @@ export class SimView {
       if (sim && !half) {
         ctx.fillStyle = C.simStock; ctx.globalAlpha = al;
         ctx.beginPath();
-        for (const o of sim.surface.outline(T)) { o.forEach(([r, z], i) => { const a = this.P(s, sgn * r, z); if (i) ctx.lineTo(a[0], a[1]); else ctx.moveTo(a[0], a[1]); }); ctx.closePath(); }
-        ctx.fill();
+        const cur = sim.surface.outline(T); for (const o of cur) { o.forEach(([r, z], i) => { const a = this.P(s, sgn * r, z); if (i) ctx.lineTo(a[0], a[1]); else ctx.moveTo(a[0], a[1]); }); ctx.closePath(); }
+        ctx.fill(); this.hatch(C, cur, s, sgn, al * 0.55);
         if (st.loops) {   // alakos nyersdarabnál a nyersen maradt felület külön színnel: látszik, hol visz és hol nem
           ctx.beginPath(); ctx.strokeStyle = C.simRaw || '#c08a5a'; ctx.lineWidth = 2.4; ctx.lineJoin = 'round'; ctx.globalAlpha = sgn > 0 ? 0.95 : 0.45;
           for (const o of sim.surface.outline(T)) o.forEach((a, i) => { const b = o[(i + 1) % o.length]; if (!a[2] || (a[0] < 1e-6 && b[0] < 1e-6)) return; const p = this.P(s, sgn * a[0], a[1]), q = this.P(s, sgn * b[0], b[1]); ctx.moveTo(p[0], p[1]); ctx.lineTo(q[0], q[1]); });

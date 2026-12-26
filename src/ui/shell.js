@@ -72,6 +72,7 @@ export class Shell {
     // a fülek sávja a lejátszócsík tetejéhez igazodik, akkor is, ha az később nő meg (szerszámnév, elforgatás)
     new ResizeObserver(() => this.dockPos()).observe($('.transport'));
     $('#btnIso').onclick = () => this.setView(this.isFlat() ? 'iso' : 'home');
+    $('#btnIso').oncontextmenu = e => { e.preventDefault(); this.closePopups(); this.popup($('#btnIso'), this.viewMenu()); };
     $('#btnSpeed').onclick = e => this.popup(e.currentTarget, this.speedItems(), { up: true });
     // alsó panel
     const T = [['block', 'Mondat'], ['tools', 'Szerszámok'], ['macro', 'Makrók'], ['ttab', 'Szerszámtábla'], ['sub', 'Alprogramok'], ['warn', 'Jelzések']];
@@ -173,6 +174,7 @@ export class Shell {
     this.tipItems().forEach((q, i) => add('Nézet', q.long, q.run, { on: q.on, sep: i ? 0 : 1 }));
     add('Nézet', 'Szinkronkódok', () => this.flip('showSync'), { on: v.showSync !== false });
     add('Nézet', 'Szerszámpálya elrejtése', () => this.hidePath(!v.hidePath), { on: !!v.hidePath, d: 'csak a darab látszik, buborék és szinkronjelölők nélkül' });
+    if (this.hasStock()) add('Nézet', 'Nyersdarab elrejtése', () => this.hideStock(), { on: !!v.hideStock });
     add('Nézet', 'Hátralévő pálya halványan', () => this.flip('showFuture'), { on: !!v.showFuture });
     add('Nézet', 'Korrekciós pálya (G41/G42)', () => this.flip('showComp'), { on: v.showComp !== false, d: 'a szerszám tényleges, sugárral eltolt útja' });
     if (mill && !A.isMT()) add('Nézet', 'Megmunkált darab testként', () => { A.settings.view.solid = A.settings.view.solid === false; this.save(); A.renderViews(); }, { on: A.settings.view.solid !== false, d: 'ha van megadva nyersdarab' });
@@ -430,10 +432,13 @@ export class Shell {
     const h = A.mview.mtH, lb = VIEW_LABELS[h ? 'mt' : 'std'], vert = h ? 'vert' : 'front', plan = h ? 'plan' : 'top', skip = h ? ['front'] : ['top', 'front'];
     return [['lathe', 'Vízszintes eszterga: Z jobbra, X fel'], [vert, 'Függőleges eszterga: Z fel, X jobbra'], [plan, 'Maró felülnézet: X jobbra, Y fel'], ['iso', 'Térben (3D)', 1], ...['top', 'front', 'side', 'left', 'back'].filter(k => !skip.includes(k)).map(k => [k, lb[k]])].map(([k, n, sep]) => it(k, n, A.mview.preset === k, () => this.setMillView(k), sep));
   }
-  // jobb klikk az elrendezés gombján
+  hasStock() { const A = this.app; return A.isMill() ? !!A.blankDef().b : !!A.stock(); }
+  hideStock() { const v = this.v; v.hideStock = !v.hideStock; this.app.renderViews(); this.updateCube(); this.save(); }
+  // jobb klikk az elrendezés és a 3D gombon
   viewMenu() {
-    const A = this.app, dual = A.activeSides().length === 2, cut = !A.isMill() && A.stock() ? this.cutItems() : [];
-    return [...this.viewItems(), ...(dual ? this.sideItems().map((q, i) => ({ n: q.long, on: q.on, run: q.run, sep: !i })) : []), ...cut.map((q, i) => ({ n: q.n, on: q.on, run: q.run, sep: !i }))];
+    const A = this.app, v = this.v, dual = A.activeSides().length === 2, cut = !A.isMill() && A.stock() && !v.hideStock ? this.cutItems() : [];
+    return [...this.viewItems(), ...(dual ? this.sideItems().map((q, i) => ({ n: q.long, on: q.on, run: q.run, sep: !i })) : []), ...cut.map((q, i) => ({ n: q.n, on: q.on, run: q.run, sep: !i })),
+      ...(this.hasStock() ? [{ n: 'Nyersdarab elrejtése', sep: 1, on: !!v.hideStock, run: () => this.hideStock() }] : []), { n: 'Szerszámpálya elrejtése', sep: !this.hasStock(), on: !!v.hidePath, run: () => this.hidePath(!v.hidePath) }];
   }
   // a kocka tengelyei [jobbra, lefelé, a néző felé]; két oldalnál a rajz tükrözött: a kocka mindig jobbsodrású rendszert mutasson
   cubeAxes() {
@@ -463,7 +468,7 @@ export class Shell {
   updateCube() {
     const A = this.app, el = $('#cube'); if (!el || !A.views.length) return;
     const mill = A.isMill(), view = mill ? A.mview : A.views[0]; if (!view) return;
-    const cuts = !mill && A.stock() ? this.cutItems() : []; $('#btnCut').classList.toggle('off', !cuts.length); $('#btnCut').classList.toggle('on', cuts.some((q, i) => i && q.on));
+    const cuts = !mill && A.stock() && !this.v.hideStock ? this.cutItems() : []; $('#btnCut').classList.toggle('off', !cuts.length); $('#btnCut').classList.toggle('on', cuts.some((q, i) => i && q.on));
     const { x, y, z } = this.cubeAxes(), neg = v => v.map(c => -c);
     const lb = VIEW_LABELS[mill && A.mview.mtH ? 'mt' : 'std'];
     // lap: felirat, kifelé mutató irány, a felirat jobbra és felfelé iránya, a kattintás nézete
