@@ -794,3 +794,12 @@ M30
   A.putTooling('L', null); assert.equal(A.latheTools().L[5].shape, 'C80');
   console.log('OK szerszámozás programonként');
 }
+
+{   // projektfájl: ékezetek, hibás és idegen tartalom
+  const { isProject, projectText, parseProject, scrub } = await import('../src/ui/project.js');
+  const P = { format: 'cnc-projekt', v: 1, name: 'Őrült', machine: { type: 'lathe', name: 'G' }, programs: [{ side: 'L', name: 'a', text: 'O1(ŐŰ)', subs: [{ n: '2000', name: 'b', text: 'M99' }, { n: '<x>', text: 'M99' }] }] }, t = projectText(P);
+  assert.ok(isProject(t) && !isProject('O1\nG0X1.') && /^[\x00-\x7e]*$/.test(t)); const q = parseProject(t); assert.equal(q.name, 'Őrült'); assert.equal(q.programs[0].text, 'O1(ŐŰ)'); assert.equal(q.programs[0].subs.length, 1);
+  assert.throws(() => parseProject(t.slice(0, 80))); assert.throws(() => parseProject(t.replace('"v": 1', '"v": 2')), /újabb/); assert.throws(() => parseProject('{"format":"cnc-projekt","machine":{"type":"x"},"programs":[]}'));
+  const z = scrub(JSON.parse('{"a":"<img onerror=1>","__proto__":{"b":1},"c":[1,null,"\\"x"]}')); assert.deepEqual(z, { a: 'img onerror=1', c: [1, null, 'x'] });
+  console.log('OK projektfájl');
+}

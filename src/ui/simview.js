@@ -426,7 +426,7 @@ export class SimView {
 
     // elrejtett pályánál csak a darab és a szerszám látszik, a program végén már a szerszám sem
     const hide = tl && view.hidePath;
-    if (hide) { if (T < tl.total - 1e-6) for (const s of this.sides) { const ch = tl.ch[s], st = ch && stateAt(ch, T); if (st && st.pos) this.drawTool(s, st, C, view, ch); } }
+    if (hide) { for (const s of this.sides) this.drawFinish(s, C); if (T < tl.total - 1e-6) for (const s of this.sides) { const ch = tl.ch[s], st = ch && stateAt(ch, T); if (st && st.pos) this.drawTool(s, st, C, view, ch); } }
     else if (tl) {
       for (const s of this.sides) {
         const ch = tl.ch[s]; if (!ch) continue;
@@ -556,13 +556,7 @@ export class SimView {
       ctx.stroke();
     }
     ctx.setLineDash([]);
-    // kész kontúr: amit a lapka a darabon hagy
-    const fin = view.showFinish && this.app.finish();
-    if (fin && fin[side].length) {
-      ctx.save(); ctx.strokeStyle = C.finish || '#ffc400'; ctx.lineWidth = 1.5; ctx.globalAlpha = 0.85; ctx.lineJoin = 'round'; ctx.setLineDash([]); ctx.beginPath();
-      for (const l of fin[side]) l.forEach(([r, z], i) => { const a = this.P(side, r, z); if (i) ctx.lineTo(...a); else ctx.moveTo(...a); });
-      ctx.stroke(); ctx.restore();
-    }
+    this.drawFinish(side, C);
     // G41/G42: a csúcs tényleges útja (megtett rész erősen, hátralévő halványan)
     if (view.showComp !== false) {
       const line = q => q.forEach(([r, z], i) => { const a = this.P(side, r, z); if (i) ctx.lineTo(...a); else ctx.moveTo(...a); });
@@ -581,6 +575,15 @@ export class SimView {
     ctx.save(); ctx.beginPath(); ctx.strokeStyle = '#ff1744'; ctx.lineWidth = 3.5;
     for (const e of tr) for (const sg of e.segs) if (sg.crash) this.strokeSeg(side, sg, 0, 1);
     ctx.stroke(); ctx.restore();
+  }
+  // kész kontúr: amit a lapka a darabon hagy; saját kapcsolója van, elrejtett pályánál is látszik
+  drawFinish(side, C) {
+    const ctx = this.ctx, fin = this.app.settings.view.showFinish && this.app.finish();
+    if (fin && fin[side] && fin[side].length) {
+      ctx.save(); ctx.strokeStyle = C.finish || '#ffc400'; ctx.lineWidth = 1.5; ctx.globalAlpha = 0.85; ctx.lineJoin = 'round'; ctx.setLineDash([]); ctx.beginPath();
+      for (const l of fin[side]) l.forEach(([r, z], i) => { const a = this.P(side, r, z); if (i) ctx.lineTo(...a); else ctx.moveTo(...a); });
+      ctx.stroke(); ctx.restore();
+    }
   }
   // szinkronpontok: a szerszámok fölé rajzolva, hogy a kód mindig olvasható legyen
   drawSyncs(side, C) {
