@@ -1,4 +1,5 @@
 // Szerszámpálya rajzoló vászon: zoom, mozgatás, mérés, technológia-info
+import { ctx2d, COARSE, onScreen } from './ctx2d.js';
 import { InfoBoxes } from './infobox.js';
 import { Crosshair, kindOf } from './crosshair.js';
 import { toolShape, toolNum } from '../cnc/lathetool.js';
@@ -15,10 +16,9 @@ export function fmt(v, d = 3) { return (Math.round(v * 10 ** d) / 10 ** d).toFix
 const hexRgb = h => { const m = /^#?([0-9a-f]{6})$/i.exec(h || ''); return m ? [0, 2, 4].map(i => parseInt(m[1].slice(i, i + 2), 16)) : [130, 150, 165]; };
 function f3(v) { return v.toFixed(3); }
 
-const COARSE = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;   // telefon, táblagép: kevesebb pontból rajzolt térbeli kép
 export class SimView {
   constructor(canvas, app, sides) {
-    this.cv = canvas; this.ctx = canvas.getContext('2d'); this.app = app;
+    this.cv = canvas; this.ctx = ctx2d(canvas); this.app = app;
     canvas.addEventListener('contextrestored', () => this.render());   // a telefon elvette, majd visszaadta a rajzfelületet
     this.sides = sides; this.k = 1; this.ox = 0; this.oy = 0; this.fitted = false;
     this.pointers = new Map(); this.measure = []; this.pick = null; this.lastTap = 0;
@@ -511,7 +511,7 @@ export class SimView {
       ctx.arc(cx, cy, R, t0, t1, dTh < 0);
     } else {
       const p0 = u0 === 0 ? sg.from : segPoint(sg, u0), p1 = u1 === 1 ? sg.to : segPoint(sg, u1);
-      ctx.moveTo(...this.P(side, p0.r, p0.z)); ctx.lineTo(...this.P(side, p1.r, p1.z));
+      const v = onScreen(this.P(side, p0.r, p0.z), this.P(side, p1.r, p1.z), this.w, this.h); if (v) { ctx.moveTo(...v[0]); ctx.lineTo(...v[1]); }
     }
   }
   drawSide(side, ch, T, C, view) {
@@ -749,11 +749,11 @@ export class SimView {
       if (sim && !half) {
         ctx.fillStyle = C.simStock; ctx.globalAlpha = al;
         ctx.beginPath();
-        const cur = sim.surface.outline(T); for (const o of cur) { o.forEach(([r, z], i) => { const a = this.P(s, sgn * r, z); if (i) ctx.lineTo(a[0], a[1]); else ctx.moveTo(a[0], a[1]); }); ctx.closePath(); }
+        const cur = light(sim.surface.outline(T), 0.2 / (this.k * this.dpr), 1200); for (const o of cur) { o.forEach(([r, z], i) => { const a = this.P(s, sgn * r, z); if (i) ctx.lineTo(a[0], a[1]); else ctx.moveTo(a[0], a[1]); }); ctx.closePath(); }
         ctx.fill(); this.hatch(C, cur, s, sgn, al * 0.55);
         if (st.loops) {   // alakos nyersdarabnál a nyersen maradt felület külön színnel: látszik, hol visz és hol nem
           ctx.beginPath(); ctx.strokeStyle = C.simRaw || '#c08a5a'; ctx.lineWidth = 2.4; ctx.lineJoin = 'round'; ctx.globalAlpha = sgn > 0 ? 0.95 : 0.45;
-          for (const o of sim.surface.outline(T)) o.forEach((a, i) => { const b = o[(i + 1) % o.length]; if (!a[2] || (a[0] < 1e-6 && b[0] < 1e-6)) return; const p = this.P(s, sgn * a[0], a[1]), q = this.P(s, sgn * b[0], b[1]); ctx.moveTo(p[0], p[1]); ctx.lineTo(q[0], q[1]); });
+          for (const o of cur) o.forEach((a, i) => { const b = o[(i + 1) % o.length]; if (!a[2] || (a[0] < 1e-6 && b[0] < 1e-6)) return; const v = onScreen(this.P(s, sgn * a[0], a[1]), this.P(s, sgn * b[0], b[1]), this.w, this.h); if (v) { ctx.moveTo(...v[0]); ctx.lineTo(...v[1]); } });
           ctx.stroke();
         }
       }
@@ -761,7 +761,9 @@ export class SimView {
       const q = st.loops ? [] : [this.P(s, sgn * st.Ri, st.z0), this.P(s, sgn * st.R, st.z0), this.P(s, sgn * st.R, st.z1), this.P(s, sgn * st.Ri, st.z1)];
       if (!st.loops) { ctx.beginPath(); q.forEach((p, i) => i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])); ctx.closePath(); }
       if (!sim && !half) { ctx.globalAlpha = 0.07; ctx.fillStyle = col; ctx.fill(); }
-      ctx.globalAlpha = 0.4; ctx.strokeStyle = col; ctx.lineWidth = 1; ctx.setLineDash([4, 4]); ctx.stroke(); ctx.setLineDash([]);
+      ctx.globalAlpha = 0.4; ctx.strokeStyle = col; ctx.lineWidth = 1; ctx.setLineDash([4, 4]);
+      if (st.loops) { ctx.beginPath(); for (const o of st.loops) { let e = null; o.forEach((a, i) => { const b = o[(i + 1) % o.length], v = onScreen(this.P(s, sgn * a[0], a[1]), this.P(s, sgn * b[0], b[1]), this.w, this.h); if (!v) { e = null; return; } if (!e || e[0] !== v[0][0] || e[1] !== v[0][1]) ctx.moveTo(...v[0]); ctx.lineTo(...v[1]); e = v[1]; }); } }
+      ctx.stroke(); ctx.setLineDash([]);
     }
     ctx.restore();
   }

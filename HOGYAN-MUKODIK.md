@@ -2,7 +2,7 @@
 
 Ez a leírás azt mutatja be, mi történik a program belsejében: hogyan lesz egy NC programból kirajzolt pálya, idő és technológiai adat. A használatról a [README](README.md) szól.
 
-Érvényes a **0.29.1**-s verzióra.
+Érvényes a **0.29.2**-s verzióra.
 
 ---
 
@@ -222,6 +222,10 @@ A szimuláció a **dokumentált** Fanuc / Mazak EIA szabályokat és a valós pr
 ## A térbeli esztergált darab rajza
 
 `src/ui/revolve.js`. A körvonal pontjait a képernyőn látható pontosságig ritkítja (`light`), telefonon legfeljebb 260 szakaszra, és körben is csak annyi pontot rajzol, amennyi a nagyításhoz kell. Ha semmi nem változott, a kész képet használja újra. Ha a grafikus egység kiesik (`webglcontextlost`), rövid várakozás után újraindul, ismétlődésnél könnyebb rajzzal; addig egyszerűbb, kevés lapból álló kép látszik.
+
+## A rajzvászon telefonon
+
+`src/ui/ctx2d.js`. Érintőképernyős eszközön a vászon `willReadFrequently` jelzéssel készül, így a processzor rajzol rá. Egyes telefonok megjelenítője a gyorsított vásznon a friss kép helyett régit vagy fehéret mutatott. Az `onScreen` a vonalak képernyőre eső részét adja: nagyításnál a kilógó szaggatott vonalak több ezer vonalkára esnének szét.
 
 ## Pálya szerkesztése a rajzon
 

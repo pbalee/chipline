@@ -1,5 +1,6 @@
 // Célkereszt méréshez és a kontúr kijelöléséhez (egér, toll): a kéz kurzor helyett vékony, teljes szélességű szálkereszt, külön rétegen,
 // hogy mozgatáskor ne kelljen az egész pályát újrarajzolni. Kattintás előtt mutatja, melyik pontra ugrik.
+import { ctx2d } from './ctx2d.js';
 export class Crosshair {
   constructor(view) {
     this.v = view; this.p = null; this.free = false;
@@ -21,7 +22,7 @@ export class Crosshair {
   draw() {
     const v = this.v, ov = this.ov, dpr = v.dpr || 1, W = v.w, H = v.h, C = v.app.theme.colors, [x, y] = this.p;
     if (ov.width !== Math.round(W * dpr) || ov.height !== Math.round(H * dpr)) { ov.width = Math.round(W * dpr); ov.height = Math.round(H * dpr); ov.style.width = W + 'px'; ov.style.height = H + 'px'; }
-    const c = ov.getContext('2d'); c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, W, H);
+    const c = ctx2d(ov); c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, W, H);
     const kind = this.kind, s = kind === 'point' ? v.hoverInfo(x, y, this.free) : { lines: [] };
     if (kind !== 'point') {
       const h = v.hitEntry(x, y, 12), q = kind === 'seg' ? v.app.cof.pickInfo(h) : { ok: true };

@@ -1,4 +1,5 @@
 // Maró szerszámpálya: 3D ortografikus nézet (felül / elöl / oldal / 3D), forgatás, zoom, mérés
+import { ctx2d } from './ctx2d.js';
 import { InfoBoxes } from './infobox.js';
 import { Crosshair, kindOf } from './crosshair.js';
 import { stateAt } from '../cnc/timeline.js';
@@ -45,7 +46,7 @@ const f3 = v => (Math.abs(v) < 5e-4 ? 0 : v).toFixed(3);
 
 export class MillView {
   constructor(canvas, app) {
-    this.cv = canvas; this.ctx = canvas.getContext('2d'); this.app = app;
+    this.cv = canvas; this.ctx = ctx2d(canvas); this.app = app;
     canvas.addEventListener('contextrestored', () => this.render());   // a telefon elvette, majd visszaadta a rajzfelületet
     this.yaw = PRESETS.iso.yaw; this.pitch = PRESETS.iso.pitch; this.preset = 'iso'; this.roll = 0;
     this.k = 1; this.ox = 0; this.oy = 0; this.userMoved = false; this.fitted = false;
