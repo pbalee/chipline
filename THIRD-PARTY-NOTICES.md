@@ -1,6 +1,6 @@
 # Külső komponensek és licencek (THIRD-PARTY-NOTICES)
 
-ChipLine 0.19.3 · automatikusan generálva (`scripts/notices.mjs`, minden fordításkor).
+ChipLine 0.19.4 · automatikusan generálva (`scripts/notices.mjs`, minden fordításkor).
 
 A program saját kódja MIT licencű (lásd [LICENSE](LICENSE)). Az alábbi külső komponensek a saját licencük szerint használhatók; a licencszövegek lent, teljes terjedelmükben.
 
@@ -58,6 +58,10 @@ Ezek a közvetlen függőségek. A ténylegesen az APK-ba kerülő teljes, tranz
 | @fontsource/barlow | 5.3.1 | OFL-1.1 | Betűtípus (www/fonts), SIL Open Font License 1.1. |
 | @fontsource/inter | 5.3.2 | OFL-1.1 | Betűtípus (www/fonts), SIL Open Font License 1.1. |
 | @fontsource/jetbrains-mono | 5.3.1 | OFL-1.1 | Betűtípus (www/fonts), SIL Open Font License 1.1. |
+
+## Színvilágok palettái
+
+Csak színértékek, forráskód nem került át. MIT-licencű paletták: Dracula (Zeno Rocha), Nord (Arctic Ice Studio, Sven Greb), Solarized (Ethan Schoonover), Gruvbox (Pavel Pertsev), Catppuccin (Catppuccin Org), Tokyo Night (enkia), One Dark (GitHub / Atom), VS Code Dark+ (Microsoft). Részletek: README.md.
 
 ## Csak a fordításhoz (nem kerülnek a programba)
 

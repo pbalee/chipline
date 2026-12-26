@@ -1,0 +1,42 @@
+# Változások
+
+A legfrissebb van felül. A letöltés mindig a legújabb változatot adja.
+
+- **0.19.4** (2026-12-26): leírások és licencjegyzék rendbetétele, változásnapló.
+- **0.19.3** (2026-12-26): Elrendezés gomb asztali gépen, programok a rajz két oldalán, kis ablakban arányosan szűkülnek.
+- **0.19.2** (2026-12-26): Elrejtett pálya jelzése és egyszerű visszahozása, induláskor mindig látszik.
+- **0.19.1** (2026-12-26): Saját fájltallózó Androidon, telefonon is látszik a program útvonala.
+- **0.19.0** (2026-12-25): Képes használati útmutató (Súgó menü, PDF), leírások frissítése.
+- **0.18.1** (2026-12-25): A kereső nem kínálja fel önmagát.
+- **0.18.0** (2026-12-25): Sima, árnyékolt darab a lapka pontos felületével, állítható részletesség; egy revolvernél nincs bal / jobb felirat.
+- **0.17.0** (2026-12-25): Sima vízszintes eszterga az alap, esztergakések és zsebes nagyolás az esztergamarón.
+- **0.16.1** (2026-12-25): A program menüje a kártya egész felső sávjában.
+- **0.16.0** (2026-12-25): Program menüje a fülön, saját jel és menü a fejlécben, új program géptípus szerint, Kilépés.
+- **0.15.2** (2026-12-25): Ugrás a program végére gomb a lejátszónál, telefonon egy sorban.
+- **0.15.1** (2026-12-25): Kész kontúr: a programozott út a lapka alakjával, fogásonként.
+- **0.15.0** (2026-12-25): Kész kontúr a lapka szerint, betűméret Ctrl + görgővel.
+- **0.14.0** (2026-12-25): Rögzített, húzható adatdobozok a rajzon, nyíl kurzor.
+- **0.13.0** (2026-12-25): Ablakok: telefonon nem csúsznak az állapotsor alá, Vissza gomb kezelése, gépen minden ablak húzható.
+- **0.12.1** (2026-12-25): Kontúr eltolása: X átmérőben vagy sugárban.
+- **0.12.0** (2026-12-25): Célkereszt a kontúr kijelöléséhez, az egér alatti pályaszakasz kiemelése.
+- **0.11.1** (2026-12-25): Kontúr másolása: érthetőbb nagyolás az eredeti elé, a fogások sorrendjével.
+- **0.11.0** (2026-12-25): Mérés célkereszttel, a befogott pont előnézetével.
+- **0.10.2** (2026-12-24): G41/G42: a sugár a D szám szerint; fényképről: G28Z0.0 javítása.
+- **0.10.1** (2026-12-24): Rajz bal alsó sarka: a feliratok nem fedik egymást.
+- **0.10.0** (2026-12-24): G41/G42 sugárkorrekció: eltolt pálya marón és esztergán.
+- **0.9.1** (2026-12-24): G71/G72 zsebes kontúr a Fanuc szerinti sorrendben, G72 visszatérés javítása, szóköz: lejátszás/megállítás.
+- **0.9.0** (2026-12-24): Közös programfülek minden üzemmódban: gépváltáskor a program megy a géppel.
+- **0.8.0** (2026-12-24): Anyagleválasztás a megadott lapka alakjával, dönthető beszúró.
+- **0.7.0** (2026-12-24): Szerszámtábla esztergán, valódi méretű lapka és szár a rajzon.
+- **0.6.5** (2026-12-24): Szinkronkódok a buboréktól függetlenül, képen kívül is jelezve; Szinkron gomb telefonon.
+- **0.6.4** (2026-12-24): A buborék adatai lent, a Mondat fülön is megjeleníthetők.
+- **0.6.3** (2026-12-24): Makró- és szerszámtáblában Enterre lejjebb lép, beírás közben nem vész el a kurzor.
+- **0.6.2** (2026-12-24): A szerszámtábla önálló fül a Makrók után.
+- **0.6.1** (2026-12-24): Megjegyzett alapnézet, előjel az eltolás értékében, nagyobb másolás-jelölő, telefonos fülsáv igazítása.
+- **0.6.0** (2026-12-23): Kontúr másolása, gépen is alsó fülek és Bezárás gomb.
+- **0.5.0** (2026-12-23): Kontúr eltolásánál beírható sorszám vagy N szám.
+- **0.4.1** (2026-12-23): Vissza a program legelejére gomb (Shift+F5).
+- **0.4.0** (2026-12-23): #3000 riasztás megállítja a szimulációt, Megállás-próba a makró számlálókhoz.
+- **0.3.0** (2026-12-23): Telefonon alul maradó fülek és Bezárás gomb, dolgozó szerszám kijelzése, fektetve két oldalt a programok.
+- **0.2.0** (2026-12-23): Választható stílus (GNOME-os, KDE-s, Windows 11-es), hat új színvilág, kikapcsolható menüsor.
+- **0.1.0** (2026-12-23): Az első működő változat.

@@ -2,13 +2,13 @@
 <h1 align="center">ChipLine</h1>
 <p align="center">CNC-programszerkesztő és szerszámpálya-szimulátor esztergához, marógéphez és esztergamaróhoz.<br>Androidra, Linuxra és Windowsra, internet nélkül is működik.</p>
 <p align="center"><a href="https://github.com/pbalee/chipline/releases/download/legujabb/ChipLine-Android.apk"><img src="docs/letoltes-android.svg" width="360" alt="Letöltés Androidra (APK)"></a></p>
-<p align="center">Verzió: <b>0.19.3</b>, készítő: <b>pbalee</b>, licenc: <a href="LICENSE">MIT</a></p>
+<p align="center">Verzió: <b>0.19.4</b>, készítő: <b>pbalee</b>, licenc: <a href="LICENSE">MIT</a></p>
 
 ![Eszterga térbeli nézetben, mellette a program, alatta a mondat adatai és a lejátszócsík](docs/kepek/eszterga.png)
 
 > **FIGYELMEZTETÉS: a szimuláció kizárólag tájékoztató jellegű.** Nem garantálja a program tényleges gépi végrehajtásának helyességét vagy biztonságosságát, és nem helyettesíti a gépgyártói dokumentációt, az ütközésvizsgálatot és a szakmai ellenőrzést.
 
-**[Használati útmutató képekkel](docs/UTMUTATO.md)** ([PDF](docs/ChipLine-utmutato.pdf)). A programban is megvan: *Súgó → Használati útmutató*.
+**[Használati útmutató képekkel](docs/UTMUTATO.md)** ([PDF](docs/ChipLine-utmutato.pdf)). A programban is megvan: *Súgó → Használati útmutató*. A változások listája: [VALTOZASOK.md](VALTOZASOK.md).
 
 ## Letöltés
 
@@ -130,4 +130,50 @@ src/ui/themes.js    színvilágok · src/app.css  megjelenés
 src/platform/       fájlkezelés: böngésző, Electron, Tauri, Android
 ```
 
-Külső komponensek és licencek: [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md). Független fejlesztésű termék, nem áll kapcsolatban a benne említett vezérlő- és gépgyártókkal.
+## Licenc
+
+A ChipLine saját kódja MIT-licencű (Copyright (c) 2026 pbalee), lásd a [LICENSE](LICENSE) fájlt. A program „ahogy van” (AS IS) kerül átadásra, mindennemű garancia nélkül.
+
+A külső komponensek teljes licencszövege:
+
+- [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md): minden, ami a programba kerül (szerkesztő, szövegfelismerő, betűtípusok, keretrendszerek)
+- [THIRD-PARTY-WINDOWS.md](THIRD-PARTY-WINDOWS.md): a Windows-változat Rust-csomagjai
+- [THIRD-PARTY-ANDROID.md](THIRD-PARTY-ANDROID.md): az APK könyvtárai
+
+| Komponens | Mire | Licenc |
+|---|---|---|
+| CodeMirror 6 és függőségei | kódszerkesztő | MIT |
+| Electron (Chromium, Node.js) | Linux és kompatibilis Windows-változat | MIT (Chromium: BSD és mások) |
+| Tauri és függőségei | Windows-változat | MIT / Apache 2.0 (néhány: MPL-2.0, Unicode-3.0, BSD, Zlib) |
+| Capacitor, AndroidX, Apache Cordova | Android-változat | MIT / Apache 2.0 |
+| Tesseract, PaddleOCR modellek, ONNX Runtime Web | program fényképről | Apache 2.0 / MIT |
+| Barlow, Inter, JetBrains Mono | betűtípusok | SIL OFL 1.1 |
+
+### A témák eredete
+
+A témák **csak színértékeket** tartalmaznak (háttér, betű, kiemelés), saját kódként újra megadva – más projektből forráskód nem került át. A szabad palettákon alapuló témák eredete:
+
+| Téma | Eredeti paletta | Licenc |
+|---|---|---|
+| Dracula | draculatheme.com (Zeno Rocha) | MIT |
+| Nord | nordtheme.com (Arctic Ice Studio / Sven Greb) | MIT |
+| Solarized világos / sötét | ethanschoonover.com/solarized (Ethan Schoonover) | MIT |
+| Gruvbox | github.com/morhetz/gruvbox (Pavel Pertsev) | MIT/X11 |
+| Catppuccin Latte / Mocha | catppuccin.com | MIT |
+| Tokyo Night | github.com/enkia/tokyo-night-vscode-theme | MIT |
+| One Dark | az Atom szerkesztő One Dark témája (GitHub) | MIT |
+| Monokai | Wimer Hazenberg színsémája | színséma – csak a színek |
+| VS Code | a Visual Studio Code „Dark+” témája (Microsoft) | MIT (a VS Code nyílt forrású része) |
+| Notepad++ | a Notepad++ alapértelmezett színezése | csak a színek |
+
+A vezérlők és programok nevét viselő témák (pl. Fanuc, Mazatrol, Siemens Sinumerik, Heidenhain, Okuma OSP, Haas, EdgeCAM, Notepad++, VS Code) **csak hangulatukban** idézik az adott kezelőfelületet: logót, képernyőképet, gyári grafikát nem tartalmaznak.
+
+A GNOME-os, KDE-s és Windows 11-es stílus, valamint a vezérlők és programok nevét viselő színvilágok csak hangulatukban idézik az eredetit: logót, képernyőképet, gyári grafikát nem tartalmaznak. Az ikon és az indítókép saját rajz, ugyanez az MIT-licenc vonatkozik rájuk.
+
+### Függetlenség
+
+A ChipLine független fejlesztésű termék. Nem áll kapcsolatban, partnerségben vagy jóváhagyási viszonyban a benne megnevezett vezérlő-, gép- és szoftvergyártókkal. A nevek és védjegyek a jogtulajdonosaikéi, itt csak a programformátumot vagy egy színvilág hangulatát jelölik. A mellékelt példaprogramok kitaláltak.
+
+### Adatkezelés
+
+A program nem küld adatot sehová: nincs benne statisztika, reklám vagy fiók. A programok és a beállítások a saját gépeden maradnak. Androidon csak a kiválasztott fájlokat és mappákat éri el, és a felhős mentés ki van kapcsolva. Az INTERNET engedélyt a Capacitor keret hozza magával, a program nem használja.
