@@ -2,10 +2,11 @@
 
 A legfrissebb van felül. A letöltés mindig a legújabb változatot adja.
 
+- **0.26.1** (2026-12-26): a leírások, a licencjegyzék és az útmutató átnézve; új rész a rádiuszok és letörések rajzolásáról.
 - **0.26.0** (2026-12-26): háttérkép a nyersdarab rajzolójában: fotó vagy rajz betöltése, forgatása, méretre állítása két ismert pontból, majd körberajzolása.
 - **0.25.0** (2026-12-26): projektfájl: a teljes beállítás egy fájlban menthető és átadható; az alsó panel kipattintható külön ablakba, teljes képernyőre tehető; a kész kontúr elrejtett szerszámpályánál is látszik.
 - **0.24.0** (2026-12-26): a középen álló rombusz, háromszög és négyzet lapkánál állítható a bemérési pont: a csúcssugár közepe (alap, mint eddig), vagy az elméleti csúcs az egyik vagy a másik oldalról.
-- **0.23.3** (2026-12-26): a(z) 0.23.2 módosítása visszavonva: középen álló lapkánál a programozott pont Z-ben ismét a csúcssugár közepe.
+- **0.23.3** (2026-12-26): a 0.23.2 módosítása visszavonva: középen álló lapkánál a programozott pont Z-ben ismét a csúcssugár közepe.
 - **0.23.2** (2026-12-26): középen álló rombusz, háromszög és négyzet lapkánál a programozott pont az elméleti csúcs (X és Z érintő), eddig Z-ben a csúcssugár közepe volt; a szerszámtáblában átállítható.
 - **0.23.1** (2026-12-26): a metszet sraffozása térben is ugyanarra dől, mint síkban, a darab mindkét felén.
 - **0.23.0** (2026-12-26): a szerszámozás a programhoz tartozik, gépenként külön; átvétel másik programból, mentés névvel, a gép alapja; Mentés másként után a nyersdarab is a programmal marad.

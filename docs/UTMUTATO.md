@@ -74,7 +74,7 @@ Ezekből számol az anyagleválasztás, a G41/G42 pálya és a *Nézet → Kész
 
 *Program → Nyersdarab*. Nem kötelező, de ha megadod, látod, hogyan fogy az anyag, és a program szól, ha gyorsjárat menne bele.
 
-1. Válaszd ki a fajtáját: esztergán **rúd**, **cső** vagy **rajzolt alak**, marón **tégla**, **henger** vagy **rajzolt alak**.
+1. Válaszd ki a fajtáját: esztergán **rúd**, **cső** vagy **rajzolt alak**, marón **tégla**, **henger**, **fekvő rúd** vagy **rajzolt alak**.
 2. A program a pályából kitölti a méreteket. Írd át, ami nem jó.
 3. **Kész**. A nyersdarab ehhez a programhoz tartozik. Ha a gép minden programjánál ezt szeretnéd, pipáld be: *Ez legyen a gép alapértelmezettje is*.
 
@@ -88,13 +88,21 @@ Ezekből számol az anyagleválasztás, a G41/G42 pálya és a *Nézet → Kész
 4. Amit nem tudtál pontosan megmérni, azt jelöld a **?** oszlopban.
 5. A **Mentés** gomb `.alak` fájlba teszi, amit később bármelyik programhoz megnyithatsz.
 
+**Rádiusz és letörés:** ne az ív két végét jelöld meg, hanem egyetlen pontot, az **éles sarkot**, ahol a két vonal lekerekítés nélkül találkozna. A sugarat ennek a pontnak a *Sarok* oszlopába írd, az ívet a program rajzolja meg. Három gyakori eset:
+
+| Mit szeretnél? | Hova tedd a pontot? | Sarok |
+|---|---|---|
+| Lekerekített él (Ø40, homlok Z0, R3) | Ø40 Z0 | R 3 |
+| Belső rádiusz vállnál (Ø40-ről Ø60-ra Z-25-nél, R5) | Ø40 Z-25 (a Ø60 Z-25 pont éles marad) | R 5 |
+| Félgömb a rúd végén (Ø20) | Ø20 Z0, előtte Ø0 Z0 | R 10, az átmérő fele |
+
 **Körberajzolás fotó vagy rajz alapján** (*Háttérkép* gomb): a kép halványan a rács mögé kerül, és arra rakhatod a pontokat.
 
 1. *Háttérkép*, majd válaszd ki a képet. A vágólapról **Ctrl+V**-vel is beillesztheted, vagy behúzhatod az ablakba.
 2. **Egyenesbe**: kattints egy vízszintes vagy függőleges él két végére, *Alkalmaz*. A ferde fotó beáll.
 3. **Méretre**: kattints két pontra, aminek ismered a távolságát, írd be mm-ben, *Alkalmaz*. Minél távolabb van a két pont, annál pontosabb.
 4. **Helyére**: kattints egy ismert pontra, például a homlok és a középvonal metszésére, és írd be az Ø-t és a Z-t.
-5. *Vissza a rajzoláshoz*, és rakd körbe a pontokat. A pontos méreteket utána a táblázatban írd át.
+5. *Vissza a rajzoláshoz*, és rakd körbe a pontokat. A pontos méreteket utána a táblázatban írd át. Ha a rajz nem méretarányos, a kép csak a pontok felrakásához jó, a méretekhez a rajz számait használd.
 
 ![Körberajzolás háttérkép alapján](utmutato/hatterkep.webp)
 
