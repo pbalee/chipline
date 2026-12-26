@@ -542,6 +542,14 @@ M30
     assert.ok(Math.abs(a) < 0.05 && Math.abs(b) < 0.05, `${shape} ${pose} ${a} ${b}`);
   }
   for (const pose of ['kn', 'bn']) for (const shape of ['V35', 'R', 'G']) { const q = toolShape({ shape, pose, re: 1 }).insert.map(p => p[0] * POSES[pose].sr); assert.ok(Math.abs(Math.min(...q)) < 0.02); }
+  {   // középen álló kés: a bemérési pont választható, alapból a csúcssugár közepe
+    const { noseOf } = await import('../src/cnc/lathetool.js');
+    for (const [zp, z] of [[undefined, 0], ['a', 3], ['b', -3], ['c', 0]]) for (const [pose, r] of [['kn', 3], ['bn', -3]]) {
+      const def = { shape: 'V35', re: 3, pose, zp }, n = noseOf(def), q = toolShape(def).insert; assert.deepEqual(n.c, [r, z]);
+      const near = q.filter(p => Math.hypot(p[0] - n.c[0], p[1] - n.c[1]) < 3.001); assert.ok(near.length > 20 && Math.min(...q.map(p => Math.hypot(p[0] - n.c[0], p[1] - n.c[1]))) > 2.99, 'az orr köre'); assert.ok(Math.abs(Math.min(...q.map(p => p[0] * Math.sign(r)))) < 0.02);
+    }
+    assert.deepEqual(noseOf({ shape: 'V35', re: 3, pose: 'hn' }).c, [0, 3]); assert.deepEqual(noseOf({ shape: 'V35', re: 3, pose: 'ko' }).c, [3, 3]); assert.deepEqual(noseOf({ shape: 'R', size: 6, pose: 'kn' }).c, [3, 0]);
+  }
   const r6 = toolShape({ shape: 'R', size: '12', pose: 'ko' }).insert; assert.ok(Math.abs(Math.max(...r6.map(p => p[0])) - 12) < 0.1);
   for (const shape of Object.keys(SHAPES)) for (const pose of Object.keys(POSES)) assert.ok([...toolShape({ shape, pose }).insert, ...toolShape({ shape, pose }).shank].flat().every(isFinite));
   assert.equal(toolShape({}), null); assert.equal(toolShape({ shape: 'C80', shank: 'n' }).shank, null);
