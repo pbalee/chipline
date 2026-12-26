@@ -1,6 +1,6 @@
 # Külső komponensek és licencek (THIRD-PARTY-NOTICES)
 
-ChipLine 0.20.0 · automatikusan generálva (`scripts/notices.mjs`, minden fordításkor).
+ChipLine 0.21.0 · automatikusan generálva (`scripts/notices.mjs`, minden fordításkor).
 
 A program saját kódja MIT licencű (lásd [LICENSE](LICENSE)). Az alábbi külső komponensek a saját licencük szerint használhatók; a licencszövegek lent, teljes terjedelmükben.
 
