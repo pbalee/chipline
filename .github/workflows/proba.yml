@@ -1,0 +1,64 @@
+name: Proba
+on: { push: { branches: ['proba/**'] } }
+permissions: { contents: write }
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm }
+      - uses: actions/cache/restore@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            src-tauri/target
+          key: tauri-${{ runner.os }}-${{ hashFiles('src-tauri/Cargo.lock') }}
+          restore-keys: tauri-${{ runner.os }}-
+      - run: npm ci
+      - run: npm run build
+      - run: node scripts/rust-notices.mjs
+      - run: npx tauri build --no-bundle
+      - shell: pwsh
+        run: |
+          $env:CHIPLINE_SELFTEST = '1'
+          $p = Start-Process "src-tauri/target/release/chipline.exe" -RedirectStandardOutput w.txt -RedirectStandardError e.txt -PassThru
+          if (-not $p.WaitForExit(240000)) { 'IDOTULLEPES' | Add-Content w.txt; $p.Kill() }
+          Get-Content w.txt, e.txt
+      - uses: actions/upload-artifact@v4
+        with: { name: win, path: "*.txt" }
+  android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21, cache: gradle }
+      - run: npm ci && npm run build && npx cap sync android
+      - env: { ANDROID_SIGNING: "${{ secrets.ANDROID_SIGNING }}" }
+        run: |
+          mkdir -p "$RUNNER_TEMP/ks" k; printf '%s' "${ANDROID_SIGNING#*|}" | base64 -d > "$RUNNER_TEMP/ks/k.p12"; echo "::add-mask::${ANDROID_SIGNING%%|*}"
+          export CHIPLINE_KS_FILE=$RUNNER_TEMP/ks/k.p12 CHIPLINE_KS_PASS="${ANDROID_SIGNING%%|*}"
+          cd android; chmod +x gradlew; for i in 1 2 3; do ./gradlew assembleRelease --no-daemon && break; sleep 30; done; cp app/build/outputs/apk/release/app-release.apk ../k/uj.apk
+          cd ..; node -e "const f='capacitor.config.json',j=require('./'+f);j.android.webContentsDebuggingEnabled=true;require('fs').writeFileSync(f,JSON.stringify(j))"; npx cap sync android
+          cd android; ./gradlew assembleRelease --no-daemon; cp app/build/outputs/apk/release/app-release.apk ../k/vizsgalo.apk; rm -rf "$RUNNER_TEMP/ks"
+          cd ..; cp apk/*.apk k/regi.apk; ls -la k
+      - run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules; sudo udevadm control --reload-rules; sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with: { api-level: 34, arch: x86_64, target: google_apis, script: bash proba.sh }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: android, path: ki }
+  eredmeny:
+    needs: [windows, android]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { path: eredmeny }
+      - run: |
+          git config user.name bot; git config user.email bot@users.noreply.github.com; git checkout -q --orphan er; git rm -rfq --cached .; git add -f eredmeny; git commit -qm eredmeny; git push -qf origin HEAD:refs/heads/eredmeny
