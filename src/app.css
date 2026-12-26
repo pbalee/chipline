@@ -679,3 +679,11 @@ body:not(.phone) #ttSw { order: 1; } body:not(.phone) #dockHead > .btn { order: 
 .pop span { min-width: 0; } .pop small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 .tset { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; padding: 4px 8px 8px; } .tset span { flex: 0 1 auto; } .tset button { flex: none; } .tsd { max-width: 520px; } .tsd h4 { margin: 14px 0 6px; } .ts-r { display: flex; gap: 8px; } .ts-r > :first-child { flex: 1; min-width: 0; width: auto; } .ts-r button { flex: none; } .ts-m { min-height: 1.3em; margin: 10px 0 0; } .tsd [data-t=del] { margin-top: 6px; } .tsd .hidden { display: none; }
+
+.pj { margin: 8px 0; padding-left: 20px; line-height: 1.6; } .pj-w { padding: 8px 10px; border-left: 3px solid var(--c-err, #c62828); }
+
+/* kipattintott és teljes képernyős lenti panel */
+#dockHead .btn { gap: 6px; } #dockHead .btn + .btn { margin-left: 6px; } #dockBig { width: 36px; padding: 0 !important; justify-content: center; } #dockBig[aria-pressed=true] { color: var(--c-uiAccent); } .phone #dockPop { display: none; }
+.dh { display: none; } body.dock-float:not(.phone) #dock { position: fixed; z-index: 45; box-shadow: 0 0 0 1px var(--c-uiBorder), 0 18px 50px rgba(0,0,0,.45); } body.dock-float:not(.phone, .dock-max) #dockHead { cursor: move; touch-action: none; }
+body.dock-float:not(.phone, .dock-max) .dh { display: block; position: absolute; touch-action: none; z-index: 2; } .dh-r { right: 0; top: 40px; bottom: 14px; width: 7px; cursor: ew-resize; } .dh-b { left: 0; right: 14px; bottom: 0; height: 7px; cursor: ns-resize; } .dh-rb { right: 0; bottom: 0; width: 16px; height: 16px; cursor: nwse-resize; background: linear-gradient(135deg, transparent 55%, var(--c-uiMuted) 55% 63%, transparent 63% 76%, var(--c-uiMuted) 76% 84%, transparent 84%); }
+body.dock-max.dock-open #dock { position: fixed; z-index: 60; left: max(8px, env(safe-area-inset-left)); right: max(8px, env(safe-area-inset-right)); top: calc(var(--sat, 0px) + 8px); bottom: calc(var(--sab, 0px) + 8px); width: auto; height: auto; max-height: none; box-shadow: 0 0 0 100vmax rgba(0,0,0,.45); }

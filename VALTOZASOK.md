@@ -2,6 +2,7 @@
 
 A legfrissebb van felül. A letöltés mindig a legújabb változatot adja.
 
+- **0.25.0** (2026-12-26): projektfájl: a teljes beállítás egy fájlban menthető és átadható; az alsó panel kipattintható külön ablakba, teljes képernyőre tehető; a kész kontúr elrejtett szerszámpályánál is látszik.
 - **0.24.0** (2026-12-26): a középen álló rombusz, háromszög és négyzet lapkánál állítható a bemérési pont: a csúcssugár közepe (alap, mint eddig), vagy az elméleti csúcs az egyik vagy a másik oldalról.
 - **0.23.3** (2026-12-26): a(z) 0.23.2 módosítása visszavonva: középen álló lapkánál a programozott pont Z-ben ismét a csúcssugár közepe.
 - **0.23.2** (2026-12-26): középen álló rombusz, háromszög és négyzet lapkánál a programozott pont az elméleti csúcs (X és Z érintő), eddig Z-ben a csúcssugár közepe volt; a szerszámtáblában átállítható.

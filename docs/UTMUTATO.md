@@ -96,7 +96,7 @@ Ha van nyersdarab, a rajz fölött megjelenik a **Metszet** gomb. Térben válas
 
 ![Teljes metszet](utmutato/metszet.webp)
 
-Rajzolt alaknál és marón a narancs felület nyersen maradt, a kékesszürkét már megmunkálta a szerszám. Ha csak a kész darabot néznéd: jobb klikk a rajzon, **Szerszámpálya elrejtése**, aztán ugorj a program végére. Ugyanitt a **Nyersdarab elrejtése** fordítva: csak a pálya marad. Ilyenkor a buborék és a szinkronjelölők sem látszanak; a rajz fölötti **Pálya rejtve** gombbal minden visszajön.
+Rajzolt alaknál és marón a narancs felület nyersen maradt, a kékesszürkét már megmunkálta a szerszám. Ha csak a kész darabot néznéd: jobb klikk a rajzon, **Szerszámpálya elrejtése**, aztán ugorj a program végére. Ugyanitt a **Nyersdarab elrejtése** fordítva: csak a pálya marad. Ilyenkor a buborék és a szinkronjelölők sem látszanak, a *Kész kontúr* viszont igen, ha be van kapcsolva; a rajz fölötti **Pálya rejtve** gombbal minden visszajön.
 
 ## 8. Két revolver
 
@@ -130,6 +130,8 @@ Alul, a **Makrók** fülön minden változót látsz, amit a program használ.
 - **Következő darab:** a számlálók léptetése, így kipróbálhatod, mi történik például a 20. darabnál.
 - Egy sor képleteit az **F9** számolja ki.
 
+Ha lent kevés a hely, a panel fejlécén a **Kipattintás** gombbal külön ablakba kerül: a fejlécénél húzható, a szélén és a sarkán méretezhető. A mellette lévő gomb **teljes képernyőre** teszi (telefonon is), a **Vissza alulra** visszarakja. Ez a szerszámtáblára és a többi fülre is igaz.
+
 ![Makrótáblázat](utmutato/makro.webp)
 
 ## 11. Marás
@@ -162,7 +164,20 @@ A *Nézet* menüben választhatsz, hogy a koordináták a munkadarabhoz, a progr
 - Számmezőknél a saját **számbillentyűzet** jön fel. A nyilak a következő mezőre visznek, a *Telefoné* gomb előhozza a telefon billentyűzetét.
 - Fektetve a két program a rajz két oldalára kerül.
 
-## 13. Beállítások átvitele másik gépre
+## 13. Teljes beállítás átadása egy fájlban
+
+*Fájl → Projekt mentése*: egyetlen `.cncproj` fájlba kerül a program (két revolvernél mindkettő), az alprogramok, a makrók, a szerszámozás, a nyersdarab és a gép beállítása a referenciaponttal együtt. Mentés előtt látod, mi kerül bele, és szól, ha hiányzik egy alprogram.
+
+A kolléga *Fájl → Projekt megnyitása* menüponttal nyitja meg, vagy behúzza az ablakba. Az Eszterga CNC Editorban készült projektet is megnyitja.
+
+- **Külön gépként** kerül be, például *Projekt O1000* néven. A saját gépei, makrói és szerszámai nem változnak.
+- A programok még nincsenek fájlba mentve: az első *Mentés* kérdezi meg, hova kerüljenek. Az alprogramok a projektben maradnak, ott szerkeszthetők és menthetők.
+- Frissebb projekt ugyanazzal a névvel a régi helyére kerül.
+- Ha már nem kell, a *Beállítások → Gép* fülön törölheted.
+
+A fájlban a teljes program benne van, ezért csak annak küldd el, akire tartozik.
+
+## 14. Beállítások átvitele másik gépre
 
 Minden a **CNC-Editor** mappában van. A helyét a *Beállítások → Adatmappa* fülön látod. A `chipline.json` fájlban vannak a gépek, a szerszámtáblák, a makrók és a színek.
 
@@ -171,7 +186,7 @@ Minden a **CNC-Editor** mappában van. A helyét a *Beállítások → Adatmappa
 
 A külön kiválasztott alprogram-mappákat az új gépen újra meg kell adni. A rajzolt nyersdarabokat `.alak` fájlban vidd át.
 
-## 14. Ha valami nem jó
+## 15. Ha valami nem jó
 
 | Mit látsz? | Mit tegyél? |
 |---|---|

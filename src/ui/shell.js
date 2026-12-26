@@ -80,10 +80,12 @@ export class Shell {
     $('#dockTabs').querySelectorAll('[data-k]').forEach(b => b.onclick = () => (this.v.dock === b.dataset.k && this.dockOpen ? this.foldDock() : this.openDock(b.dataset.k)));
     $('#dockFold').onclick = () => (this.dockOpen ? this.foldDock() : this.openDock(this.v.dock || 'block'));
     // telefonon a panel fejléce: név és bezárás, lefelé húzva is záródik
-    $('#dockClose').onclick = () => this.foldDock();
+    $('#dockClose').onclick = () => { this.dockMax = false; this.foldDock(); };
+    $('#dockPop').onclick = () => { this.dockMax = false; this.v.dockFloat = !this.v.dockFloat; this.layout(); this.save(); }; $('#dockBig').onclick = () => { this.dockMax = !this.dockMax; this.layout(); };
+    this.bindFloat();
     const H = $('#dockHead'), DK = $('#dock');
     H.addEventListener('pointerdown', e => {
-      if (e.target.closest('button')) return;
+      if (e.target.closest('button') || !this.phone || this.dockMax) return;
       const y0 = e.clientY; H.setPointerCapture(e.pointerId); let dy = 0;
       const mv = ev => { dy = Math.max(0, ev.clientY - y0); DK.style.transform = `translateY(${dy}px)`; };
       const up = () => { H.removeEventListener('pointermove', mv); DK.style.transform = ''; if (dy > 50) this.foldDock(); };
@@ -133,6 +135,23 @@ export class Shell {
       head.addEventListener('pointermove', mv); head.addEventListener('pointerup', up);
     });
   }
+  // kipattintott lenti panel: a fejlécénél húzható, a szélein méretezhető; a helyét megjegyzi
+  get dockFloating() { return !this.phone && this.dockOpen && !!this.v.dockFloat; }
+  bindFloat() {
+    const D = $('#dock'), z = () => parseFloat(document.documentElement.style.zoom) || 1;
+    const go = (e, f) => { e.preventDefault(); const t = e.currentTarget, r0 = { ...this.floatRect() }, x0 = e.clientX, y0 = e.clientY; t.setPointerCapture(e.pointerId); const mv = q => { this.v.dockRect = f(r0, (q.clientX - x0) / z(), (q.clientY - y0) / z()); this.placeDock(); }, up = () => { t.removeEventListener('pointermove', mv); this.save(); }; t.addEventListener('pointermove', mv); t.addEventListener('pointerup', up, { once: true }); t.addEventListener('pointercancel', up, { once: true }); };
+    $('#dockHead').addEventListener('pointerdown', e => { if (!this.dockFloating || this.dockMax || e.button || e.target.closest('button')) return; go(e, (r, x, y) => ({ ...r, x: r.x + x, y: r.y + y })); });
+    $('#dockHead').addEventListener('dblclick', e => { if (!this.phone && !e.target.closest('button')) $('#dockBig').click(); });
+    for (const k of ['r', 'b', 'rb']) { const h = document.createElement('div'); h.className = 'dh dh-' + k; h.addEventListener('pointerdown', e => go(e, (r, x, y) => ({ ...r, w: r.w + (k[0] === 'r' ? x : 0), h: r.h + (k.includes('b') ? y : 0) }))); D.append(h); }
+  }
+  // az ablakban tartva, kisebb ablaknál összébb húzva
+  floatRect() {
+    const z = parseFloat(document.documentElement.style.zoom) || 1, W = innerWidth / z, H = innerHeight / z, q = this.v.dockRect || { w: Math.min(900, W * .6), h: Math.min(520, H * .6), x: W * .3, y: H * .22 }, w = Math.max(360, Math.min(W - 16, q.w)), h = Math.max(220, Math.min(H - 16, q.h));
+    return { w, h, x: Math.max(8, Math.min(W - w - 8, q.x)), y: Math.max(8, Math.min(H - h - 8, q.y)) };
+  }
+  placeDock() {
+    const s = $('#dock').style, on = this.dockFloating && !this.dockMax, r = on && this.floatRect(); for (const [k, v] of [['left', 'x'], ['top', 'y'], ['width', 'w'], ['height', 'h']]) s[k] = on ? Math.round(r[v]) + 'px' : '';
+  }
   flip(k) { this.v[k] = this.v[k] === false || !this.v[k]; this.app.applyLayout(); this.renderLanes(); this.save(); }
 
   // ---------- Műveletek: a menüsor, a kereső és a helyi menük közös listája ----------
@@ -146,6 +165,7 @@ export class Shell {
     add('Fájl', 'Legutóbbi fájlok', () => this.popup({ x: 8, y: 56 }, this.recentItems()), { sub: () => this.recentItems() });
     add('Fájl', 'Könyvtár', () => A.action('lib'), { d: 'a gép programjai az adatmappában' });
     add('Fájl', 'Mentés', a('save'), { k: 'Ctrl S', sep: 1 }); add('Fájl', 'Mentés másként', a('saveAs')); add('Fájl', 'Mentés a gép könyvtárába', a('toLib'));
+    add('Fájl', 'Projekt mentése', () => A.saveProject(), { sep: 1, d: 'program, alprogramok, makrók, szerszámok, nyersdarab egyetlen fájlban' }); add('Fájl', 'Projekt megnyitása', () => A.openProjectFile(), { d: 'kollégától kapott projektfájl' });
     add('Fájl', 'Program beolvasása fényképről', () => A.action('ocr'), { sep: 1, d: 'képernyőről vagy papírról' });
     add('Fájl', 'Beállítólap, szerszámlista nyomtatása', () => A.action('tools'));
     add('Fájl', 'Példaprogram megnyitása', () => A.action('sample'));
@@ -537,12 +557,14 @@ export class Shell {
     const noSim = !!v.hideSim, noCode = !!v.hideCode, one = kind === 'single' || kind === 'one', cs = one ? (dual ? tab : single) : tab;
     B.classList.toggle('no-menubar', !this.menubarOn);
     B.classList.toggle('lb', !$('#lineBar').classList.contains('hidden'));
-    B.dataset.kind = kind; B.classList.toggle('dock-open', this.dockOpen);
+    B.dataset.kind = kind; B.classList.toggle('dock-open', this.dockOpen); if (!this.dockOpen) this.dockMax = false; const out = this.dockFloating || !ph && !!this.dockMax;
+    B.classList.toggle('dock-float', this.dockFloating); B.classList.toggle('dock-max', !!this.dockMax); this.placeDock();
+    $('#dockPop').title = this.v.dockFloat ? 'Vissza a helyére, alulra' : 'Kipattintás külön ablakba'; $('#dockPop span').textContent = this.v.dockFloat ? 'Vissza alulra' : 'Kipattintás'; $('#dockBig').title = this.dockMax ? 'Eredeti méret' : 'Teljes képernyő'; $('#dockBig').setAttribute('aria-pressed', String(!!this.dockMax));
     const show = (el, on) => el.classList.toggle('off', !on);
     show($('#paneL'), !noCode && (!one || cs === 'L')); show($('#paneR'), !noCode && (!one || cs === 'R'));
     show($('#paneSim'), !noSim); show($('#dock'), !(ph && kp));
     $('#paneL').style.gridArea = one ? 'C' : 'L'; $('#paneR').style.gridArea = one ? 'C' : 'R';
-    let cols, rows, areas; const dh = this.dockOpen ? `${S.dock || (v.dock === 'macro' || (v.dock === 'ttab' && mill && !this.turnTab()) ? 368 : v.dock === 'ttab' ? 290 : kind === 'side' ? 274 : dual ? 206 : 216)}px` : 'auto';
+    let cols, rows, areas; const dh = out ? '0px' : this.dockOpen ? `${S.dock || (v.dock === 'macro' || (v.dock === 'ttab' && mill && !this.turnTab()) ? 368 : v.dock === 'ttab' ? 290 : kind === 'side' ? 274 : dual ? 206 : 216)}px` : 'auto';
     if (ph) {
       cols = land && !noSim && !noCode ? '1.2fr 1fr' : '1fr';
       if (kind === 'below' || kind === 'side' && noSim) { cols = 'minmax(0,1fr) minmax(0,1fr)'; rows = noSim ? 'minmax(0,1fr)' : 'minmax(0,1fr) minmax(0,1fr)'; areas = noSim ? '"L R"' : '"S S" "L R"'; }
@@ -600,7 +622,7 @@ export class Shell {
     if (M && kind === 'side') { const a = box(L), b = box(R); mk('v', a.r, a.t, a.b - a.t, ['sideL'], x => { S.sideL = cl(x, 200, W - (S.sideR || 330) - 300); }); mk('v', b.l - 8, b.t, b.b - b.t, ['sideR'], x => { S.sideR = cl(W - x, 200, W - (S.sideL || 330) - 300); }); }
     if (L && R && kind !== 'side') { const a = box(L); mk('v', a.r, a.t, a.b - a.t, ['half'], x => { S.half = Math.max(0.2, Math.min(0.8, x / W)); }); }
     if (M && (L || R) && (kind === 'below' || this.v.oneBelow && kind !== 'side')) { const a = box(M), l = box(L || R); mk('h', a.l, a.b, a.r - a.l, ['sim'], (x, y) => { S.sim = Math.max(0.15, Math.min(0.8, y / l.b)); }); }
-    if (D && this.dockOpen) { const d = box(D); mk('h', d.l, d.t - 8, d.r - d.l, ['dock'], (x, y) => { S.dock = cl(H - y, 150, H - 220); }); }
+    if (D && this.dockOpen && !this.dockFloating && !this.dockMax) { const d = box(D); mk('h', d.l, d.t - 8, d.r - d.l, ['dock'], (x, y) => { S.dock = cl(H - y, 150, H - 220); }); }
   }
 
   // ---------- Lejátszó ----------

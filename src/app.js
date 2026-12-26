@@ -27,6 +27,7 @@ import { openBlankEditor } from './ui/blankedit.js';
 import { useBrowser } from './ui/filebrowser.js';
 import { addRecent } from './ui/recent.js';
 import { toolingMixin } from './ui/tooling.js';
+import { projectMixin, isProject } from './ui/project.js';
 import { stockOf, stockFromText, simulateStock, rapidWarnings } from './cnc/stock.js';
 import { openToolList } from './ui/toollist.js';
 import { renumber } from './cnc/renumber.js';
@@ -44,7 +45,7 @@ const SIDE_HU = { L: 'Bal', R: 'Jobb' };
 // program címke: szám → O0012, név → <O77>
 const progLabel = n => (typeof n === 'string' ? `<${n}>` : 'O' + String(n).padStart(4, '0'));
 const refKeyOf = r => (r && ((r.tree && r.tree + '|' + r.path) || r.path || r.uri)) || null;
-const VERSION = '0.24.0';
+const VERSION = '0.25.0';
 
 class App {
   constructor() {
@@ -710,6 +711,7 @@ class App {
   }
   // Megnyitás új fülön (az üres fület újrahasznosítja; ugyanaz a fájl már nyitva: oda vált)
   async loadDoc(side, name, text, ref) {
+    if (isProject(text)) { addRecent(name, ref, side); return this.openProject(text); }
     if (/\.alak$/i.test(name || '')) return this.loadBlank(side, text, name);   // nyersdarab-alak: a nyitott programhoz
     addRecent(name, ref, side);
     const key = refKeyOf, k = key(ref);
@@ -889,7 +891,7 @@ class App {
     if (!d.loaded) return;
     if (!d.ref || d.ref.type === 'blob' || d.ref.type === 'sample') return this.saveProgramAs(side);
     const txt = d.editor.getText();
-    d.ref = await this.platform.saveProgram(d.ref, txt);
+    if (d.ref.type === 'proj') { if (!this.saveProjSub(d.ref, txt)) return this.saveProgramAs(side); } else d.ref = await this.platform.saveProgram(d.ref, txt);
     d.dirty = false; this.updateName(side);
     this.syncSubText(d, txt);
     this.status(`${this.sideProg(side)} mentve: ${d.name}`);
@@ -1334,6 +1336,7 @@ class App {
     const seen = new Set();
     for (let depth = 0; depth < 6 && want.length; depth++) {
       want = want.filter(n => !seen.has(n)); want.forEach(n => seen.add(n));
+      for (const n of want) { const q = !local.has(n) && !(d.manualSubs && d.manualSubs.has(n)) && !d.subs.has(n) && this.projSubRef(m, side, n); if (q) d.subs.set(n, q); }
       const need = want.filter(n => !local.has(n) && !(d.manualSubs && d.manualSubs.has(n)) && !d.subs.has(n));
       if (need.length && this.platform.resolveSubs) {
         const got = await this.platform.resolveSubs(d.ref, need, { machine: m.id, side: this.libSide(side), dirs: this.subDirsOf(m, side), trees: this.settings.accessTrees || [] }).catch(() => new Map());
@@ -1778,6 +1781,7 @@ class App {
         return /externalstorage/.test(u) ? 'Belső tár' : '(a rendszer fájlválasztójából – mappa nem ismert)';
       }
       if (ref.type === 'sample') return 'beépített mintaprogram';
+      if (ref.type === 'proj') return 'a projektben';
       if (ref.type === 'dir' || ref.type === 'fsa' || ref.type === 'blob') return '(böngésző – a mappa nem látható)';
     } catch { /* */ }
     return '';
@@ -2407,7 +2411,7 @@ function mergeSettings(def, s) {
   return out;
 }
 
-Object.assign(App.prototype, toolingMixin);
+Object.assign(App.prototype, toolingMixin, projectMixin);
 const app = new App();
 window.cncApp = app;
 app.init();

@@ -45,7 +45,7 @@ export class ElectronPlatform {
   }
   async saveProgram(ref, text) { await this.withAccess(ref.path, () => this.n.writeFile(ref.path, text)); return ref; }
   async saveProgramAs(name, text, dir) {
-    const p = await this.n.saveFile(dir || this.appDir(), name);
+    const p = await this.n.saveFile(dir && dir.length > 1 ? dir : this.appDir(), name);
     if (!p) return null;
     await this.n.writeFile(p, text);
     return { name: this.n.basename(p), ref: { type: 'path', path: p } };
