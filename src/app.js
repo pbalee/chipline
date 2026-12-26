@@ -43,7 +43,7 @@ const SIDE_HU = { L: 'Bal', R: 'Jobb' };
 // program címke: szám → O0012, név → <O77>
 const progLabel = n => (typeof n === 'string' ? `<${n}>` : 'O' + String(n).padStart(4, '0'));
 const refKeyOf = r => (r && ((r.tree && r.tree + '|' + r.path) || r.path || r.uri)) || null;
-const VERSION = '0.21.0';
+const VERSION = '0.22.0';
 
 class App {
   constructor() {
@@ -66,7 +66,7 @@ class App {
     try { if (this.platform.init) await this.platform.init(); } catch (e) { console.warn(e); }
     const saved = await this.platform.loadSettings().catch(() => null);
     if (saved) this.settings = mergeSettings(defaultSettings(), saved);
-    this.settings.view.hidePath = false;   // induláskor a pálya mindig látszik
+    this.settings.view.hidePath = this.settings.view.hideStock = false;   // induláskor a pálya és a darab mindig látszik
     this.shell = new Shell(this);
     this.theme = applyThemeCss(this.settings);
 

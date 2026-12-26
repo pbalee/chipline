@@ -2,6 +2,7 @@
 
 A legfrissebb van felül. A letöltés mindig a legújabb változatot adja.
 
+- **0.22.0** (2026-12-26): a darab metszete síkbeli nézetben is sraffozott; Nyersdarab elrejtése a rajz helyi menüjében, a Nézet menüben és a 3D gomb jobb klikkes menüjében.
 - **0.21.0** (2026-12-26): Legutóbbi fájlok a Fájl menüben; a program minden üzemmódban a rajz mellé vagy alá tehető; jobb klikk az elrendezés gombján: nézetek (vízszintes és függőleges eszterga, maró); a nézetkocka sarkai térbeli nézetet adnak.
 - **0.20.0** (2026-12-26): fekvő rúd nyersdarab osztófejes (A tengelyes) maráshoz, radiális furatokkal és a paláston mart hornyokkal; program bezárásakor Mentés és Mentés másként gomb; ha a program nem használ G54-et, a munkadarab nézet az első használt nullponthoz igazodik; nincs téves ütközésjelzés a program legelső mozgásánál; a szerszám átmérője `D=1.8` alakban írt megjegyzésből is.
 - **0.19.4** (2026-12-26): leírások és licencjegyzék rendbetétele, változásnapló.

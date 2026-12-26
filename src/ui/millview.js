@@ -256,8 +256,9 @@ export class MillView {
     const g = ctx.createLinearGradient(0, 0, 0, this.h); g.addColorStop(0, C.simBg1); g.addColorStop(1, C.simBg2);
     ctx.fillStyle = g; ctx.fillRect(0, 0, this.w, this.h);
     const r = this.res; const tl = this.app.timeline; const T = this.app.time; const view = this.app.settings.view;
-    if (this.mt && this.frame === 'part') this.drawStock(C);
-    if (!this.mt && !this.drawSolid(C, r, tl, T)) this.drawMillStock(C, r);
+    const bare = this.app.settings.view.hideStock;
+    if (!bare && this.mt && this.frame === 'part') this.drawStock(C);
+    if (!bare && !this.mt && !this.drawSolid(C, r, tl, T)) this.drawMillStock(C, r);
     // segédrács (bekapcsolható): a munkadarab-nullpont XY síkjában (esztergamarón a ZX síkban), a pálya körül
     if (view.grid) {
       let o = [0, 0, 0];

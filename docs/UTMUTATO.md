@@ -32,7 +32,7 @@ A **3D** gomb térbeli nézetre vált és vissza. A **kocka** lapjaira kattintva
 A felső sáv **osztott téglalap** gombja:
 
 - **kattintás:** a program a rajz mellett vagy alatt legyen, csak a rajz, vagy csak a program
-- **jobb klikk** (telefonon hosszú nyomás): nézetek. A *Vízszintes eszterga*, a *Függőleges eszterga* és a *Maró felülnézet* minden gépnél választható. Ez csak a rajz irányát változtatja, a program értelmezését nem.
+- **jobb klikk** (telefonon hosszú nyomás), a **3D** gombon is: nézetek. A *Vízszintes eszterga*, a *Függőleges eszterga* és a *Maró felülnézet* minden gépnél választható. Ez csak a rajz irányát változtatja, a program értelmezését nem.
 
 A pálya színei: a gyorsjárat szaggatott, az előtolás folytonos. A **vastag piros** vonal azt jelenti, hogy a gyorsjárat a még meglévő anyagba menne.
 
@@ -88,7 +88,7 @@ Ha van nyersdarab, a rajz fölött megjelenik a **Metszet** gomb. Térben válas
 
 ![Teljes metszet](utmutato/metszet.webp)
 
-Rajzolt alaknál és marón a narancs felület nyersen maradt, a kékesszürkét már megmunkálta a szerszám. Ha csak a kész darabot néznéd: jobb klikk a rajzon, **Szerszámpálya elrejtése**, aztán ugorj a program végére. Ilyenkor a buborék és a szinkronjelölők sem látszanak; a rajz fölötti **Pálya rejtve** gombbal minden visszajön.
+Rajzolt alaknál és marón a narancs felület nyersen maradt, a kékesszürkét már megmunkálta a szerszám. Ha csak a kész darabot néznéd: jobb klikk a rajzon, **Szerszámpálya elrejtése**, aztán ugorj a program végére. Ugyanitt a **Nyersdarab elrejtése** fordítva: csak a pálya marad. Ilyenkor a buborék és a szinkronjelölők sem látszanak; a rajz fölötti **Pálya rejtve** gombbal minden visszajön.
 
 ## 8. Két revolver
 
