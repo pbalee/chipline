@@ -42,7 +42,7 @@ const SIDE_HU = { L: 'Bal', R: 'Jobb' };
 // program címke: szám → O0012, név → <O77>
 const progLabel = n => (typeof n === 'string' ? `<${n}>` : 'O' + String(n).padStart(4, '0'));
 const refKeyOf = r => (r && ((r.tree && r.tree + '|' + r.path) || r.path || r.uri)) || null;
-const VERSION = '0.19.4';
+const VERSION = '0.20.0';
 
 class App {
   constructor() {
@@ -790,10 +790,19 @@ class App {
       onClose: (v) => { if (v === 'side') this.swapSide(side); else if (v) this.moveToMode(side, v); },
     });
   }
+  askClose(d) {
+    return new Promise(r => {
+      const g = this.dialog({ title: 'Nem mentett változás', body: `<p>A(z) ${esc(d.name || 'program')} módosult.</p>`, buttons: [['Mentés', 'save'], ['Mentés másként…', 'as'], ['Mégse', null], ['Bezárás mentés nélkül', 'drop', true]], onClose: v => r(v) });
+      g.classList.add('askclose'); g.querySelector('button.primary').focus();
+    });
+  }
   async closeProgram(side) {
     const d = this.docs[side];
     if (!d.loaded && !d.dirty && this.tabs[side].length < 2) return;
-    if (d.dirty && !(await this.confirm('Nem mentett változás', `A(z) ${esc(d.name || 'program')} módosult. Bezárod mentés nélkül?`))) return;
+    if (d.dirty) {   // Enter: bezárás mentés nélkül; elvetett mentésnél nyitva marad
+      const v = await this.askClose(d); if (!v) return;
+      if (v !== 'drop') { try { await (v === 'as' ? this.saveProgramAs(side) : this.saveProgram(side)); } catch (e) { return this.alert('A mentés nem sikerült', esc(e.message || String(e)) + ' A program nyitva maradt.'); } if (d.dirty) return; }
+    }
     this.pause();
     clearTimeout(this.recalcTimers[side]);
     const i = this.active[side];
@@ -1068,7 +1077,7 @@ class App {
   // marós darab: a programhoz rajzolt (vagy esztergált) alak, ha nincs, a gépnél beállított téglatest vagy henger
   millStockSim() {
     const m = this.machine(); if (this.modeOf(m) !== 'mill') return null;
-    const d = this.docs.L, b = this.blankDef().b, base = isDrawn(b) ? millBase(blankStock(b)) : millBase(null, millDef(b)); if (!base) return null;
+    const d = this.docs.L, b = this.blankDef().b, base = isDrawn(b) ? millBase(blankStock(b)) : millBase(null, millDef(b, this.machine().kin)); if (!base) return null;
     const ch = this.timeline && this.timeline.ch.L; if (!ch) return { base, items: [], missing: [], hits: [] };
     const sim = millRemoval(ch.res, ch.t0, base, e => this.toolInfo(e)), line = e => (e.prog === 0 ? e.line : (e.callLine ?? e.line)), seen = new Set();
     for (const q of sim.missing) d.stockWarn.push({ line: q.line, kind: 'warn', msg: `${q.tool}: nincs átmérő a szerszámtáblában, ezért nem vesz le anyagot a rajzon` });
@@ -2177,7 +2186,7 @@ class App {
         <div class="xyz"><b>G28</b>${xyz('r1', r1)}</div>
         <div class="xyz"><b>G30 P2</b>${xyz('r2', r2)}</div>
         <h4>Munkadarab nézet (A/C visszaforgatás)</h4>
-        <p class="hint">A munkadarab nézet a G54 nullpontot veszi a C tengely közepének. Az A tengely forgáspontja a G54 nullponthoz képest (gép Y, Z eltolás) – ha a gép paramétereiből tudod, írd be, akkor a G55/G56 (döntött) furatok is a helyükre kerülnek.</p>
+        <p class="hint">A munkadarab nézet a G54 nullpontot veszi a C tengely közepének. Az A tengely forgáspontja a G54 nullponthoz (ha a program nem használ G54-et: az első használt nullponthoz) képest, gép Y, Z eltolás. Osztófejnél: ha a nullpont a rúd közepén van, 0; ha a forgástengely a Z0 fölött van, annyi, amennyivel feljebb – ha a gép paramétereiből tudod, írd be, akkor a G55/G56 (döntött) furatok is a helyükre kerülnek.</p>
         <div class="xz"><span>A forgáspont Y</span><input type="number" step="0.001" name="kPy" value="${k.pivotY ?? 0}"><span>Z</span><input type="number" step="0.001" name="kPz" value="${k.pivotZ ?? 0}"></div>
         <label class="row">A forgásirány megfordítása<input type="checkbox" name="kAs" ${k.aSign === -1 ? 'checked' : ''}></label>
         <label class="row">C forgásirány megfordítása<input type="checkbox" name="kCs" ${k.cSign === -1 ? 'checked' : ''}></label>

@@ -39,7 +39,7 @@ A rajz fölött a **Mérés** gombbal két pont távolságát vagy egy pont null
 
 ## 4. A program szerkesztése
 
-- **Mentés:** Ctrl+S. A nem mentett programot a fülön pont jelzi, és kilépés után is megmarad.
+- **Mentés:** Ctrl+S. Módosított program bezárásakor menteni is lehet, az Enter mentés nélkül zár be. A nem mentett programot a fülön pont jelzi, és kilépés után is megmarad.
 - **Visszavonás:** Ctrl+Z. A program műveleteinél is működik, például a kontúr eltolásánál.
 - **A program menüje:** jobb klikk a fülre, vagy kattintás az aktív fülre.
 - **Mondatszámok:** *Szerkesztés → Mondatszámok újraszámozása vagy törlése*. A GOTO és a P/Q hivatkozásokat is átírja.
@@ -127,6 +127,14 @@ Alul, a **Makrók** fülön minden változót látsz, amit a program használ.
 4. Lejátszás közben látszik a levett anyag, döntött asztallal is.
 
 ![Mart lap zsebbel, furatokkal, letöréssel](utmutato/maras.webp)
+
+**Osztófej az A tengelyen (3 tengelyes gép, C nélkül):** ehhez is a *Maró Fanuc* gép kell, a C egyszerűen nem mozog.
+
+1. *Program → Nyersdarab → Fekvő rúd*: átmérő, furat, és hogy X-ben mettől meddig tart.
+2. Ha a forgástengely nem a nullponton megy át, add meg a gépnél: *Beállítások → Gép → A forgáspont* Y és Z. Például ha a tengely 100 mm-rel a Z0 fölött van, a Z értéke 100. A fekvő rúd magától erre a tengelyre kerül.
+3. Ha a furatok a kerületen fordított sorrendben jönnek, a gép beállításaiban pipáld be: *A forgásirány megfordítása*.
+
+A radiális furatok, a hengerpaláston körbemart és a spirális hornyok is a rúdon látszanak. A palástinterpoláció (G7.1) nincs benne.
 
 A *Nézet* menüben választhatsz, hogy a koordináták a munkadarabhoz, a programhoz (G54…) vagy a géphez tartozzanak.
 
