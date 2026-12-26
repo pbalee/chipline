@@ -803,3 +803,11 @@ M30
   const z = scrub(JSON.parse('{"a":"<img onerror=1>","__proto__":{"b":1},"c":[1,null,"\\"x"]}')); assert.deepEqual(z, { a: 'img onerror=1', c: [1, null, 'x'] });
   console.log('OK projektfájl');
 }
+
+{   // minden leírásban és csomagban ugyanaz a verzió
+  const { readFileSync } = await import('node:fs'), R = f => readFileSync(new URL('../' + f, import.meta.url), 'utf8'), V = JSON.parse(R('package.json')).version, bad = [];
+  const has = (f, re) => { const m = re.exec(R(f)); if (!m || m[1] !== V) bad.push(`${f}: ${m ? m[1] : 'nincs'}`); };
+  has('src/app.js', /VERSION = '([\d.]+)'/); has('src-tauri/Cargo.toml', /^version = "([\d.]+)"/m); has('README.md', /[Vv]erzió: (?:<b>|\*\*)([\d.]+)/); has('HOGYAN-MUKODIK.md', /\*\*([\d.]+)\*\*-/); has('VALTOZASOK.md', /^- \*\*([\d.]+)\*\*/m); has('THIRD-PARTY-WINDOWS.md', / (\d+\.\d+\.\d+), Windows \(Tauri\)/);
+  if (R('package-lock.json').includes('"version"')) has('package-lock.json', /"version": "([\d.]+)"/);
+  assert.deepEqual(bad, [], 'eltérő verziószám'); console.log('OK verziószámok');
+}

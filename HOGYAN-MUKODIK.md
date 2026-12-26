@@ -2,7 +2,7 @@
 
 Ez a leírás azt mutatja be, mi történik a program belsejében: hogyan lesz egy NC programból kirajzolt pálya, idő és technológiai adat. A használatról a [README](README.md) szól.
 
-Érvényes a **0.26.0**-s verzióra.
+Érvényes a **0.26.1**-s verzióra.
 
 ---
 
@@ -10,7 +10,7 @@ Ez a leírás azt mutatja be, mi történik a program belsejében: hogyan lesz e
 
 A program lényege egy **„virtuális vezérlő”**: ugyanazt csinálja, mint a gép vezérlője – soronként olvassa a programot, számolja a makrókat, nyilvántartja a modális állapotot –, csak a motorok mozgatása helyett **vonalakat rajzol** és **időt számol**.
 
-A CNC-s rész (értelmező, makrószámolás, kinematika, ciklusok, rajzolás) teljesen saját kód, ebben a projektben készült – kb. 4800 sor JavaScript (a felülettel együtt kb. 13500). Kész CNC-értelmezőt vagy szimulációs könyvtárat nem használ.
+A CNC-s rész (értelmező, makrószámolás, kinematika, ciklusok, rajzolás) teljesen saját kód, ebben a projektben készült – kb. 4900 sor JavaScript (a felülettel együtt kb. 14000). Kész CNC-értelmezőt vagy szimulációs könyvtárat nem használ.
 
 ```
  NC program (szöveg)
@@ -158,11 +158,12 @@ A lejátszás ezután csak annyi: egy adott időpontra kikeresi (bináris keres�
 - **Eszterga nézet forgatása**: a pont képernyőre vetítése egy 2×2-es mátrix (`M`): az alap a függőleges vagy a vízszintes kép, erre jön a gépnél megjegyzett forgatás (tetszőleges szög, Shift + jobb egérgombos húzással). A jobb egérgombos húzás ezen felül térben billent (`m.viewTilt` = [függőleges, vízszintes tengely körüli szög]): a megmunkálás síkját és a rá merőleges Y irányt a képernyő terében elfordítja, és merőlegesen vetít. Ez a sík pontjaira továbbra is egy 2×2-es (most már nem ortogonális) leképezés, ezért a pálya, a mérés és a nyersdarab rajza változatlan kóddal megy, a visszaszámolás pedig a mátrix inverzével. A térbeli pontokhoz (a nyersdarab forgástestének gyűrűi és alkotói, a kontúr két alkotója) a 2×3-as `M3` mátrix tartozik. A mérés és a kijelölés ennek a megfordításával (a mátrix transzponáltjával) számol vissza, az illesztés pedig a pálya befoglaló téglalapjának elforgatott sarkaiból.
 - **Nézetek**: a rajz sarkában lévő kocka lapjai, a 3D gomb és a Nézet menü. Esztergán a nevezetes nézetek (`LATHE_VIEWS`) egyszerre állítják a kép irányát (`orient`, `viewRot`), és nullázzák a szabad forgatást; a térbeli nézetben az álló eszterga áll, a fekvő fekszik. Marón és esztergamarón a 3D nézet irányát gépenként megjegyzi (`viewPreset`). Egyrevolveres gépen (`isSingle()`) a feliratok nem mondanak bal / jobb oldalt.
 - **Nyersdarab** (`src/cnc/blank.js`, `src/ui/blankedit.js`): a programhoz tartozik, ha nincs neki saját, a gép alapértelmezettje, esztergán végül a program `(NYERS …)` megjegyzése érvényes. Egyszerű fajták (rúd, cső, tégla, henger) mérettel; a rajzolt alak egy forgástest fél metszete zárt hurkokkal, sarokrádiusszal és letöréssel, olvasható szövegként `.alak` fájlba menthető.
+- **Háttérkép a nyersdarab rajzolójában** (`src/ui/blankimg.js`): a kép helyét egy 2×3-as mátrix adja meg a rajz (Z, sugár) koordinátáiban, ezért nagyításkor és mozgatáskor a pontokkal együtt megy. Az *Egyenesbe* a két megjelölt pont irányát a legközelebbi tengelyhez forgatja, a *Méretre* a mért és a beírt távolság arányával nagyít, a *Helyére* eltol. A kép csak a memóriában él, fájlba nem kerül.
 - **Esztergált darab térben és metszetben** (`src/cnc/surface.js`, `src/ui/revolve.js`): a rács határvonalát a program a szerszámok pontos felületére igazítja, és ezt forgatja körbe a grafikus kártya. A metszet síkja a szerszámpálya síkja, ezért a pálya a metszetlapon fut.
 - **Mart darab** (`src/cnc/millstock.js`, `src/ui/solid.js`): a szerszám nyomai pontos alakok (csonkakúp, hasáb, ék) a munkadarab koordinátáiban, bármilyen döntésben. A képet képpontonként számolja: a látósugár hol éri el az első megmaradt anyagot. A kép csempékre van osztva, egy képpont csak a rá eső nyomokat nézi, ezért sok ezer nyomnál is gyors. Teljes körinterpolációnál a nyom forgástest a kör tengelye körül. Döntés közbeni forgácsolásnál és ferde (rámpás) menetnél fokos vagy alakos maróval egymást átfedő helyzetekből áll, ott közelítő.
 - **Marás, esztergamarás (3D)**: a pontokat néhány **forgatási képlet** (balra-jobbra fordítás, döntés, 90°-os elforgatás) a képernyő síkjára vetíti – ennyi az egész „3D-motor”. A nézetgombok csak ezeket a szögeket állítják be. A szerszám teste a szerszámtábla szerinti átmérővel, hosszal és csúcs alakkal rajzolódik: a test körgyűrűinek vetületét a program egy burkoló sokszöggel köti össze.
 - **Anyag (eszterga, ha be van kapcsolva a nyersdarab)**: a nyersdarab keresztmetszete egy finom rács; minden cellához feljegyzi, mikor választotta le a szerszám. Rajzoláskor csak összehasonlítja a cellák idejét a lejátszás idejével, és soronként összevont téglalapokkal festi meg, ami még megvan – ezért a lejátszás közben is gyors.
-- A böngészőmotor beépített 2D rajzolóját (canvas) használja: nincs grafikus kártyás 3D-motor – ezért gyors és ezért kicsi.
+- A pálya, a szerszám és a feliratok a böngészőmotor beépített 2D rajzolójával (canvas) készülnek. A megmunkált darab térbeli képét és metszetét saját WebGL2-kód rajzolja a grafikus kártyán (`revolve.js`, `solid.js`). Kész 3D-motort egyik sem használ, ezért gyors és kicsi a program.
 
 ## 7. A felület többi része
 
@@ -176,6 +177,7 @@ A lejátszás ezután csak annyi: egy adott időpontra kikeresi (bináris keres�
 - **A Tesseract** szövegfelismerő WebAssembly-változata, a készüléken fut. A program a képet elforgatja, szürkévé alakítja, és helyi (adaptív) küszöbbel fekete-fehérré teszi (egyenetlen megvilágítás, sötét képernyő ellen). A felismerő csak a G-kódban előforduló jeleket figyeli (nagybetűk, számjegyek, írásjelek). Utána a G-kód szabályai szerint javít (betű után álló O → 0, cím nélküli szám → betű stb.). Egy kép sorait együtt nézi: a sor eleji szám csak akkor szerkesztő-sorszám, ha a szomszédos sorokéval sorban következik; Sinumerik programnál a DEF-ben megadott nevekhez hasonlító szavakat (a jellegzetes tévesztéseket – 2↔Z, 0↔O, 5↔S – kisebb súllyal számoló szerkesztési távolság alapján, legfeljebb egy eltéréssel) a pontos névre javítja, és a bizonytalan sorokat (a felismerő saját magabiztossága, illetve a tippelt javítás) sárgán jelzi. A felismerő fájljai (motor, angol nyelvi modell) csak az első használatkor töltődnek be; a motor a háttérszál elejére kerül, így ez Windowson, Linuxon és Androidon is internet nélkül működik.
 - **Üzemmód-felismerés** (`src/cnc/guessmode.js`): megnyitáskor a program jellegzetes kódokat keres (marás: G43, M6, Y tengely, G54.1/G68, fúróciklus G17-ben; eszterga: G96, G50 S, G70–G76, T0101-féle hívás, U/W). Csak egyértelmű esetben szól – esztergamarón mindkét fajta előfordul, ott nem kérdez. Fényképről beolvasott programnál is szól.
 - **Közös fülek** (`useMachine`, `enterMachine`, `moveTab` az `app.js`-ben): a nyitott programok minden üzemmódban ugyanazok, a fül a gépét (`machineId`) jegyzi meg. Más üzemmódú gép választásakor az a program kapja meg az új gépet, amin a felhasználó dolgozik; ha az új gépen nincs olyan oldal, a fül átkerül a meglévőre, és visszaváltáskor visszamegy (`homeSide`). Ha a gépváltás után egy másik programot nyit meg, és az előző tartalma egyértelműen a régi gépéhez illik, az visszakapja azt (`cameFrom`). A korábbi, üzemmódonként külön mentett munkamenet betöltéskor összeolvad.
+- **Projektfájl** (`src/ui/project.js`): a `.cncproj` egy szöveges JSON fájl a programokkal, alprogramokkal, makrókkal, szerszámozással, nyersdarabbal és a gép beállításával. A saját mappák útvonala nem kerül bele. Megnyitáskor külön gép lesz belőle, a meglévőkhöz nem nyúl; az idegen fájl szövegeiből a jelölőnyelvi jeleket kiszűri. A ChipLine és az Eszterga CNC Editor közös formátuma.
 - **Mondatszámok** (`src/cnc/renumber.js`): soronként cseréli az N-t, és egy régi→új táblázattal átírja a hivatkozásokat (GOTO, G70–G73 P/Q, M99 P) – a zárójeles megjegyzésekhez nem nyúl.
 - **Fájlkezelés** (`src/platform/`): ugyanaz a program három „platform-réteggel” fut:
   - **Windows**: [Tauri](https://tauri.app) – egy kis Rust program, ami a Windows beépített böngészőmotorjában (WebView2) jeleníti meg a felületet, és a fájlokat közvetlenül olvassa és írja (bájthűen, ISO-8859-1 kódolással);
@@ -185,7 +187,7 @@ A lejátszás ezután csak annyi: egy adott időpontra kikeresi (bináris keres�
 
 ## Miért ilyen kicsi?
 
-A program maga szöveg és matematika: a lefordított kód kb. **700 KB**. A két szövegfelismerő (fényképes beolvasás: Tesseract kb. 8 MB, a neurális PaddleOCR a futtatókörnyezetével kb. 21 MB) ezen felül van, de csak akkor töltődik be, ha használod.
+A program maga szöveg és matematika: a lefordított kód kb. **1 MB**. A két szövegfelismerő (fényképes beolvasás: Tesseract kb. 8 MB, a neurális PaddleOCR a futtatókörnyezetével kb. 21 MB) ezen felül van, de csak akkor töltődik be, ha használod.
 
 | Csomag | Méret | Mi van benne a program mellett |
 |---|---|---|
