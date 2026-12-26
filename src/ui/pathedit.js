@@ -9,7 +9,7 @@ const cross = (a, b, c, d) => { const o = (p, q, r) => (q[0] - p[0]) * (r[1] - p
 
 export class PathEdit {
   constructor(app) {
-    this.app = app; this.clear(false); this.rapids = false;
+    this.app = app; this.multi = false; this.coarse = matchMedia('(pointer: coarse)').matches; this.clear(false); this.rapids = false;
     for (const v of app.allViews()) {
       const w = v.cv.parentElement, on = (t, f) => w.addEventListener(t, e => { if (e.target === v.cv && this.on) f(v, e); }, true);
       on('pointerdown', (q, e) => this.down(q, e)); on('pointermove', (q, e) => this.move(q, e)); on('pointerup', (q, e) => this.up(q, e)); on('pointercancel', (q, e) => this.up(q, e, true));
@@ -20,7 +20,7 @@ export class PathEdit {
   get mill() { return this.app.isMill(); }
   say(t) { this.app.status(t); }
   modeChanged() {
-    this.clear(false); this.drag = null; if (this.on) { if (this.app.playing && this.app.togglePlay) this.app.togglePlay(); if (this.app.settings.view.hidePath) this.app.settings.view.hidePath = false; this.app.cof.cancelPick(); }
+    this.clear(false); this.drag = null; this.multi = false; if (this.on) { if (this.app.playing && this.app.togglePlay) this.app.togglePlay(); if (this.app.settings.view.hidePath) this.app.settings.view.hidePath = false; this.app.cof.cancelPick(); }
     this.bar();
   }
   // ----- a pálya modellje -----
@@ -73,16 +73,19 @@ export class PathEdit {
     if (e.pointerType !== 'touch' && e.button !== 0) return;
     const [x, y] = this.xy(v, e), g = this.drag;
     if (g && g.touch && e.pointerType === 'touch') {   // második ujj: nagyítás / forgatás, a megkezdett mozdulat elmarad
-      this.drag = null; if (!this.typed) { this.val = {}; this.pv = null; } v.pointers.set(g.id, { x: g.x, y: g.y, sx: g.x0, sy: g.y0, moved: true, type: 'touch', btn: 0 }); this.render(); return;
+      if (!this.typed) { this.val = {}; this.pv = null; } return this.handOver(v, g);
     }
     if (v.pointers.size) return;
     e.stopPropagation(); e.preventDefault(); v.cv.setPointerCapture(e.pointerId);
-    const touch = e.pointerType === 'touch', h = this.hit(v, x, y, touch ? 20 : 8); this.drag = { v, id: e.pointerId, x0: x, y0: y, x, y, h, add: e.ctrlKey || e.metaKey || e.shiftKey, touch, kind: null };
+    const touch = e.pointerType === 'touch', h = this.hit(v, x, y, touch ? 20 : 8); this.drag = { v, id: e.pointerId, x0: x, y0: y, x, y, h, add: e.ctrlKey || e.metaKey || e.shiftKey || (touch && this.multi), touch, kind: null };
   }
+  // innentől a nézet kezeli ezt az ujjat
+  handOver(v, g) { this.drag = null; v.pointers.set(g.id, { x: g.x, y: g.y, sx: g.x0, sy: g.y0, moved: true, type: 'touch', btn: 0 }); this.render(); }
   move(v, e) {
     const g = this.drag; if (!g || g.id !== e.pointerId) return; e.stopPropagation(); [g.x, g.y] = this.xy(v, e);
     if (!g.kind) {
       if (Math.hypot(g.x - g.x0, g.y - g.y0) < (g.touch ? 10 : 5)) return; const { best, node } = g.h, H = node && !(best && this.sel.has(best.q.line) && this.sel.size > 1 && this.s === best.s) ? node : best;
+      if (g.touch && !(H && this.v === v && this.s === H.s && (this.sel.has(H.q.line) || this.nodes.has(H.q.line)))) return this.handOver(v, g);   // ujjal húzva a rajz mozog; csak a már kijelölt elem húzható
       if (H && H.q.rw && !g.add) {
         const isN = H === node, set = isN ? this.nodes : this.sel; if (this.v !== v || this.s !== H.s || !set.has(H.q.line)) { this.take(v, H.s); this.sel = new Set(isN ? [] : [H.q.line]); this.nodes = new Set(isN ? [H.q.line] : []); this.changed(); }
         else if (this.form) { this.form = null; this.val = {}; this.bar(); }
@@ -170,16 +173,18 @@ export class PathEdit {
     if (el.previousElementSibling !== host) host.after(el);
     const M = this.cur, n = this.sel.size, p = this.nodes.size, f = this.form, B = (a, t, c = '') => `<button type="button" data-a="${a}" class="${c}">${t}</button>`, I = (k, t, u = '') => `<label>${t}<input data-k="${k}" type="text" inputmode="decimal" autocomplete="off" size="6">${u}</label>`, dia = !this.mill, ax = M ? M.ax : [];
     let h;
-    if (!n && !p) h = `<span class="pe-t">Kattints vonalra, sarokra, vagy húzz keretet (jobbra: ami benne van, balra: amit érint)</span><label class="pe-ck"><input type="checkbox" data-o="rapids" ${this.rapids ? 'checked' : ''}> gyorsjárat is</label>`;
+    const MU = this.coarse ? B('multi', 'Több', this.multi ? 'pri' : '') : '';
+    if (!n && !p) h = this.coarse ? `<span class="pe-t">${this.multi ? 'Koppints sorban a vonalakra' : 'Koppints egy vonalra vagy sarokra'}</span>${MU}` : `<span class="pe-t">Kattints vonalra, sarokra, vagy húzz keretet (jobbra: ami benne van, balra: amit érint)</span><label class="pe-ck"><input type="checkbox" data-o="rapids" ${this.rapids ? 'checked' : ''}> gyorsjárat is</label>`;
     else if (f === 'rotate' || f === 'scale') h = `${f === 'rotate' ? I('a', 'Szög', '°') : I('f', 'Szorzó')}<span class="pe-t">Középpont</span>${ax.map(a => I('c' + a, a.toUpperCase())).join('')}${B('ok', f === 'rotate' ? 'Forgatás' : 'Méretezés', 'pri')}${B('back', 'Mégse')}`;
     else if (f) h = `${I('r', f === 'fillet' ? 'Rádiusz' : 'Letörés', ' mm')}${B('ok', f === 'fillet' ? 'Lekerekítés' : 'Letörés', 'pri')}${B('back', 'Mégse')}`;
     else { const c = this.corners().length; h = `<span class="pe-t">${p ? (p > 1 ? `${p} pont` : `Pont, ${[...this.nodes][0] + 1}. sor vége`) : n > 1 ? `${n} sor` : `${[...this.sel][0] + 1}. sor`}</span>${ax.map(a => I(a, a.toUpperCase() + (a === 'x' && dia ? ' (Ø)' : ''))).join('')}${B('ok', 'Eltolás', 'pri')}${c ? B('fillet', 'Lekerekítés') + B('chamfer', 'Letörés') : ''}${n ? B('rotate', 'Forgatás') + B('scale', 'Méretezés') + B('del', 'Törlés') : ''}`; }
-    el.innerHTML = `<div class="pe-r">${h}<span class="pe-gap"></span>${B('undo', 'Visszavonás')}${B('end', 'Kész')}</div><div class="pe-warn" role="status"></div>`; this.fill(); this.fitBar();
+    el.innerHTML = `<div class="pe-r">${h}${(n || p) && !f ? MU : ''}<span class="pe-gap"></span>${B('undo', 'Visszavonás')}${B('end', 'Kész')}</div><div class="pe-warn" role="status"></div>`; this.fill(); this.fitBar();
   }
   // a sáv a rajz alatt foglal helyet, nem takarja a pályát
   fitBar() { const h = this.el ? this.el.offsetHeight : 0; if (h === this.barH) return; this.barH = h; (this.app.visibleViews ? this.app.visibleViews() : this.app.allViews()).forEach(v => v.resize()); }
   fill() { if (this.el) this.el.querySelectorAll('input[data-k]').forEach(i => { const v = this.val[i.dataset.k] ?? ''; if (i !== document.activeElement || i.value !== v) i.value = v; }); }
   act(a) {
+    if (a === 'multi') { this.multi = !this.multi; return this.bar(); }
     if (a === 'ok') return this.apply(); if (a === 'del') return this.del(); if (a === 'undo') return this.undo(); if (a === 'end') return this.app.setMode('info');
     if (a === 'back') { this.form = null; this.val = {}; this.typed = false; this.pv = null; this.bar(); return this.render(); }
     this.form = a; this.val = {}; this.typed = true; this.pv = null;

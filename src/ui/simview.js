@@ -2,7 +2,7 @@
 import { InfoBoxes } from './infobox.js';
 import { Crosshair, kindOf } from './crosshair.js';
 import { toolShape, toolNum } from '../cnc/lathetool.js';
-import { revolveImage, ringSegs, cutRange } from './revolve.js';
+import { revolveImage, ringSegs, cutRange, light } from './revolve.js';
 import { stateAt, motionNow } from '../cnc/timeline.js';
 import { pointOn, partOf } from '../cnc/comp.js';
 import { drawGrid, gridStep, gridLabel } from './grid.js';
@@ -15,9 +15,11 @@ export function fmt(v, d = 3) { return (Math.round(v * 10 ** d) / 10 ** d).toFix
 const hexRgb = h => { const m = /^#?([0-9a-f]{6})$/i.exec(h || ''); return m ? [0, 2, 4].map(i => parseInt(m[1].slice(i, i + 2), 16)) : [130, 150, 165]; };
 function f3(v) { return v.toFixed(3); }
 
+const COARSE = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;   // telefon, táblagép: kevesebb pontból rajzolt térbeli kép
 export class SimView {
   constructor(canvas, app, sides) {
     this.cv = canvas; this.ctx = canvas.getContext('2d'); this.app = app;
+    canvas.addEventListener('contextrestored', () => this.render());   // a telefon elvette, majd visszaadta a rajzfelületet
     this.sides = sides; this.k = 1; this.ox = 0; this.oy = 0; this.fitted = false;
     this.pointers = new Map(); this.measure = []; this.pick = null; this.lastTap = 0;
     this.needs = false;
@@ -769,11 +771,11 @@ export class SimView {
     const loops = sim ? sim.surface.outline(this.app.time) : st.loops ? st.loops.map(P => P.map(p => [p[0], p[1], p[2] ? 0 : 1])) : [[[st.Ri, st.z0], [st.R, st.z0], [st.R, st.z1], [st.Ri, st.z1]]], [m0, m1, m2, m3, m4, m5] = this.M3;
     // metszet: a sík a szerszámpályák síkja, így a pálya a metszetlapon fut. Két oldalnál a negyed a néző felőli oldalon nyílik ki
     const cut = this.app.settings.view.cut, side = this.oneSided ? this.sg(this.sides[0]) : this._D3[0] < -0.02 ? -1 : 1;
-    const im = revolveImage(loops, { cut, side, M: [m0, m1, m2, m3, m4, m5], M0: this._M0, D: this._D3, k: this.k, ox: this.ox, oy: this.oy, w: this.w, h: this.h, dpr: this.cv.width / this.w, color: hexRgb(C.simStock), raw: st.loops ? hexRgb(C.simRaw || '#c08a5a') : null, detail: this.app.settings.sim.detail ?? 1 });
+    const im = revolveImage(loops, { cut, side, M: [m0, m1, m2, m3, m4, m5], M0: this._M0, D: this._D3, k: this.k, ox: this.ox, oy: this.oy, w: this.w, h: this.h, dpr: this.cv.width / this.w, color: hexRgb(C.simStock), raw: st.loops ? hexRgb(C.simRaw || '#c08a5a') : null, detail: this.app.settings.sim.detail ?? 1, small: COARSE });
     if (im) { this.ctx.drawImage(im, 0, 0, im.width, im.height, 0, 0, this.w, this.h); return; }
-    const ctx = this.ctx, [a, b, e, c, d, f] = this.M3, D = this._D3, N = 96, [A0, AL] = cutRange(cut, side, D[2]), an = i => A0 + i / N * AL, cs = [...Array(N + 1)].map((_, i) => [Math.cos(an(i)), Math.sin(an(i))]), mid = cs.slice(0, N).map((_, i) => [Math.cos(an(i + 0.5)), Math.sin(an(i + 0.5))]), fy = D[2] >= 0 ? 1 : -1;
+    const ctx = this.ctx, [a, b, e, c, d, f] = this.M3, D = this._D3, N = 40, thinL = light(loops, 0.5 / this.k, 90), [A0, AL] = cutRange(cut, side, D[2]), an = i => A0 + i / N * AL, cs = [...Array(N + 1)].map((_, i) => [Math.cos(an(i)), Math.sin(an(i))]), mid = cs.slice(0, N).map((_, i) => [Math.cos(an(i + 0.5)), Math.sin(an(i + 0.5))]), fy = D[2] >= 0 ? 1 : -1;
     const P = (r, z, i) => { const x = r * cs[i][0], y = r * cs[i][1]; return [this.ox + this.k * (a * x + b * z + e * y), this.oy + this.k * (c * x + d * z + f * y), D[0] * x + D[1] * z + D[2] * y]; };
-    const quads = [], S = ringSegs(loops), step = Math.max(st.R, st.z1 - st.z0) / 25;
+    const quads = [], S = ringSegs(thinL), step = Math.max(st.R, st.z1 - st.z0) / 10;
     for (let q = 0; q < S.length; q += 9) {
       const l = Math.hypot(S[q + 2] - S[q], S[q + 3] - S[q + 1]) || 1, gr = (S[q + 3] - S[q + 1]) / l, gz = (S[q] - S[q + 2]) / l, m = Math.max(1, Math.ceil(l / step)), at = (o, u) => S[q + o] + (S[q + o + 2] - S[q + o]) * u;   // a hosszú sávok darabolva: a takarás sorrendje így jó
       for (let k = 0; k < m; k++) {
@@ -789,7 +791,7 @@ export class SimView {
     const cols = [hexRgb(C.simStock), hexRgb(st.loops ? C.simRaw || '#c08a5a' : C.simStock)], sh = (v, w) => { const m = 0.35 + v * 0.85; return `rgb(${cols[w].map(x => Math.round(Math.min(255, m <= 1 ? x * m : x + (255 - x) * (m - 1) * 1.6))).join(',')})`; };
     ctx.save(); ctx.lineWidth = 0.7; ctx.lineJoin = 'round';
     // metszetlap: a hátsó rész után; az első negyed már eléje kerül
-    const cap = i => { ctx.beginPath(); for (const o of loops) { o.forEach(([r, z], k) => { const p = P(r, z, i); if (k) ctx.lineTo(p[0], p[1]); else ctx.moveTo(p[0], p[1]); }); ctx.closePath(); } ctx.fillStyle = `rgb(${cols[0].map(x => Math.round(x * 0.62)).join(',')})`; ctx.fill(); ctx.strokeStyle = `rgb(${cols[0].join(',')})`; ctx.stroke(); };
+    const cap = i => { ctx.beginPath(); for (const o of thinL) { o.forEach(([r, z], k) => { const p = P(r, z, i); if (k) ctx.lineTo(p[0], p[1]); else ctx.moveTo(p[0], p[1]); }); ctx.closePath(); } ctx.fillStyle = `rgb(${cols[0].map(x => Math.round(x * 0.62)).join(',')})`; ctx.fill(); ctx.strokeStyle = `rgb(${cols[0].join(',')})`; ctx.stroke(); };
     const flat = [0, N].filter(i => Math.abs(cs[i][1]) < 1e-6), wall = [0, N].filter(i => !flat.includes(i)); let done = cut !== 'full' && cut !== 'half';
     const faces = () => { flat.forEach(cap); done = true; };
     for (const [m, v, q, w] of quads) { if (!done && m > 5e5) faces(); ctx.fillStyle = ctx.strokeStyle = sh(v, w); ctx.beginPath(); ctx.moveTo(q[0][0], q[0][1]); for (let i = 1; i < 4; i++) ctx.lineTo(q[i][0], q[i][1]); ctx.closePath(); ctx.fill(); ctx.stroke(); }

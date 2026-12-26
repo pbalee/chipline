@@ -46,6 +46,7 @@ const f3 = v => (Math.abs(v) < 5e-4 ? 0 : v).toFixed(3);
 export class MillView {
   constructor(canvas, app) {
     this.cv = canvas; this.ctx = canvas.getContext('2d'); this.app = app;
+    canvas.addEventListener('contextrestored', () => this.render());   // a telefon elvette, majd visszaadta a rajzfelületet
     this.yaw = PRESETS.iso.yaw; this.pitch = PRESETS.iso.pitch; this.preset = 'iso'; this.roll = 0;
     this.k = 1; this.ox = 0; this.oy = 0; this.userMoved = false; this.fitted = false;
     this.pointers = new Map(); this.measure = []; this.pick = null; this.lastTap = 0; this.orbit = false;

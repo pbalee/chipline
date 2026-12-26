@@ -2,6 +2,7 @@
 
 A legfrissebb van felül. A letöltés mindig a legújabb változatot adja.
 
+- **0.29.1** (2026-12-27): javítás: a térbeli darab telefonon villoghatott vagy eltűnhetett összetett nyersdarabnál; sokkal könnyebb rajz, és a grafikus egység kiesése után magától helyreáll; a leeső apró szilánkok nem kerülnek a mentett darabba; szerkesztés telefonon: koppintással jelöl ki (Több gomb), az ujjal húzás a rajzot mozgatja; a számbillentyűzet elsőre feljön.
 - **0.29.0** (2026-12-26): a szerszámpálya szerkesztése a rajzon (Ctrl+E): kijelölés kattintással és kerettel, húzás, eltolás számmal, forgatás, méretezés, törlés, lekerekítés, letörés; a program sorai követik, ellenőrzéssel.
 - **0.28.0** (2026-12-26): beállítólap méretezett skiccel: a kész darab a nyersdarabon, kézzel felrakott és átírható méretekkel, feliratokkal; a lapkák beállított állása képpel; két revolvernél bal és jobb oldalra rendezve; a táblázat alul, kisebb; saját megjegyzés, fekvő vagy álló lap.
 - **0.27.0** (2026-12-26): Minden visszaállítása alaphelyzetbe (Beállítások, Adatmappa fül), visszatölthető előző állapottal; a CNC-Editor mappában nem jönnek létre előre üres könyvtárak.

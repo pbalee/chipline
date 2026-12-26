@@ -36,6 +36,8 @@ import { renumber } from './cnc/renumber.js';
 import { guessProgMode } from './cnc/guessmode.js';
 import { openPhotoImport } from './ui/ocr.js';
 import { PathEdit } from './ui/pathedit.js';
+import { onRedraw } from './ui/revolve.js';
+import { onSolidRedraw } from './ui/solid.js';
 import { ContourPanel } from './ui/contourpanel.js';
 
 const SESSION_KEY = 'chipline-session';
@@ -48,7 +50,7 @@ const SIDE_HU = { L: 'Bal', R: 'Jobb' };
 // program címke: szám → O0012, név → <O77>
 const progLabel = n => (typeof n === 'string' ? `<${n}>` : 'O' + String(n).padStart(4, '0'));
 const refKeyOf = r => (r && ((r.tree && r.tree + '|' + r.path) || r.path || r.uri)) || null;
-const VERSION = '0.29.0';
+const VERSION = '0.29.1';
 
 class App {
   constructor() {
@@ -466,7 +468,7 @@ class App {
     $('#btnEnd').onclick = () => this.toEnd();
     $('#scrub').oninput = e => { this.pause(); this.setTime((this.timeline?.total || 0) * e.target.value / 10000); };
     this.bindMacroPanel();
-    this.cof = new ContourPanel(this); this.pe = new PathEdit(this);
+    this.cof = new ContourPanel(this); this.pe = new PathEdit(this); for (const f of [onRedraw, onSolidRedraw]) f(() => this.allViews().forEach(v => v.w && v.render()));
     window.addEventListener('wheel', e => this.fontWheel(e), { passive: false, capture: true });
     window.cncBack = () => closeTop(this);   // Android Vissza gomb (MainActivity)
     $('#evClose').onclick = () => $('#evalPanel').classList.add('hidden');
@@ -559,7 +561,7 @@ class App {
     this.shell.updateMode();
     this.allViews().forEach(v => v.clearOverlays());
     if (this.pe) this.pe.modeChanged();
-    this.status({ edit: 'Pálya szerkesztése: jelölj ki vonalat vagy sarkot. Húzással vagy X, Y, Z billentyűvel és számmal mozdíthatod, Delete töröl, Esc kilép.', info: 'Kattints egy pályaszakaszra a technológiához.', measure: 'Mérés: jelölj ki két pontot. A jelölt pontra ugrik, Shifttel nem; görgővel nagyíthatsz, Esc: vége.', zero: 'Nullpont mérés: jelölj ki egy pontot – X/Z a G54 nullponttól.' }[m]);
+    this.status({ edit: this.pe && this.pe.coarse ? 'Pálya szerkesztése' : 'Pálya szerkesztése: jelölj ki vonalat vagy sarkot. Húzással vagy X, Y, Z billentyűvel és számmal mozdíthatod, Delete töröl, Esc kilép.', info: 'Kattints egy pályaszakaszra a technológiához.', measure: 'Mérés: jelölj ki két pontot. A jelölt pontra ugrik, Shifttel nem; görgővel nagyíthatsz, Esc: vége.', zero: 'Nullpont mérés: jelölj ki egy pontot – X/Z a G54 nullponttól.' }[m]);
   }
   async afterMachineChange() {
     const t = this.time;

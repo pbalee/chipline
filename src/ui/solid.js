@@ -1,5 +1,7 @@
 // Marós darab képe WebGL2-vel: minden képpontnál a látósugár és az alakok pontos metszete (forgástest vagy téglatest mínusz szerszámnyomok).
-let G = null, dead = false;
+let G = null, dead = false, losses = [], wait = 0, again = null;
+export const onSolidRedraw = f => { again = f; };
+function lost() { G = null; const t = performance.now(); losses = losses.filter(x => t - x < 60000); losses.push(t); wait = t + 250 * losses.length; if (losses.length > 4) dead = true; setTimeout(() => again && again(), 260 * losses.length); }
 const VS = `#version 300 es
 void main() { vec2 p = vec2((gl_VertexID << 1) & 2, gl_VertexID & 2); gl_Position = vec4(p * 2.0 - 1.0, 0.0, 1.0); }`;
 const FS = `#version 300 es
@@ -90,7 +92,7 @@ function init() {
   const pr = gl.createProgram(); gl.attachShader(pr, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, FS)); gl.linkProgram(pr); if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(pr));
   const u = {}; for (const k of ['E', 'H', 'T', 'L', 'TS', 'nE', 'O', 'U', 'W', 'N', 'colM', 'colR', 'V', 'c0', 'lo', 'hi', 'isBox']) u[k] = gl.getUniformLocation(pr, k);
   const tex = () => { const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); for (const [a, b] of [[gl.TEXTURE_MIN_FILTER, gl.NEAREST], [gl.TEXTURE_MAG_FILTER, gl.NEAREST], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, a, b); return t; };
-  cv.addEventListener('webglcontextlost', () => { G = null; });
+  cv.addEventListener('webglcontextlost', e => { e.preventDefault(); if (G && G.cv === cv) lost(); });
   return { cv, gl, pr, u, E: tex(), H: tex(), T: tex(), L: tex(), bE: null, vao: gl.createVertexArray() };
 }
 // egy nyom 16 száma a kártyának
@@ -123,7 +125,7 @@ function bins(prims, o, w, h) {
 }
 // o: { M: 3×3 nézetmátrix sorai (jobbra, fel, a néző felé), b: eltolás, k, ox, oy, w, h, scale, colM, colR }
 export function solidImage(base, segs, prims, o) {
-  if (dead) return null;
+  if (dead || performance.now() < wait) return null;
   try {
     if (!G) G = init(); if (!G) { dead = true; return null; }
     const { cv, gl, pr, u } = G, w = Math.max(1, Math.round(o.w * o.scale)), h = Math.max(1, Math.round(o.h * o.scale)); if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
@@ -144,8 +146,8 @@ export function solidImage(base, segs, prims, o) {
     gl.uniform4f(u.V, -o.ox / o.k, (o.oy - o.h) / o.k, o.w / w / o.k, o.h / h / o.k);
     gl.uniform1i(u.isBox, base.type === 'box' ? 1 : 0); gl.uniform2f(u.c0, base.c[0], base.c[1]); const x = base.box; gl.uniform3f(u.lo, x[0], x[2], x[4]); gl.uniform3f(u.hi, x[1], x[3], x[5]);
     gl.uniform3f(u.colM, ...o.colM.map(v => v / 255)); gl.uniform3f(u.colR, ...o.colR.map(v => v / 255));
-    gl.drawArrays(gl.TRIANGLES, 0, 3); const er = gl.getError(); if (er) throw new Error('GL ' + er); if (o.sync) gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4));   // megvárja a kártyát, hogy az idő mérhető legyen
-    return G ? cv : null;
-  } catch (x) { console.warn('WebGL:', x); dead = true; return null; }
+    gl.drawArrays(gl.TRIANGLES, 0, 3); const er = gl.getError(); if (er && !gl.isContextLost()) throw new Error('GL ' + er); if (o.sync) gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4));   // megvárja a kártyát, hogy az idő mérhető legyen
+    if (gl.isContextLost()) { if (G) lost(); return null; } return cv;
+  } catch (x) { console.warn('WebGL:', x); if (losses.length || (G && G.gl.isContextLost())) { if (G) lost(); } else dead = true; return null; }
 }
 export const solidDead = () => dead;

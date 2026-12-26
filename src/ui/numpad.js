@@ -11,7 +11,7 @@ export class NumPad {
     this.prep(document.body);
     // a később megjelenő mezőknél is még a fókusz előtt le kell tiltani a telefon billentyűzetét
     new MutationObserver(L => { for (const m of L) for (const n of m.addedNodes) if (n.nodeType === 1) this.prep(n); }).observe(document.body, { childList: true, subtree: true });
-    document.addEventListener('focusin', e => { const i = e.target; clearTimeout(this.hideT); if (i.matches && i.matches('input[data-np]') && !i.disabled && !i.readOnly) { if (i.inputMode === 'none') this.show(i); } else if (this.inp) this.hide(); });
+    document.addEventListener('focusin', e => { const i = e.target; clearTimeout(this.hideT); if (i.matches && i.matches(NUM)) this.prep(i); if (i.matches && i.matches('input[data-np]') && !i.disabled && !i.readOnly) { if (i.inputMode === 'none') this.show(i); } else if (this.inp) this.hide(); });
     document.addEventListener('focusout', e => { if (e.target !== this.inp) return; this.commit(); clearTimeout(this.hideT); this.hideT = setTimeout(() => { if (document.activeElement !== this.inp) this.hide(); }, 140); }, true);
     R.addEventListener('pointerdown', e => {
       e.preventDefault(); e.stopPropagation(); const b = e.target.closest('button'); if (!b) return; const k = b.dataset.k; this.stop();

@@ -71,7 +71,7 @@ const memo = new WeakMap();
 export function blankStock(b) {
   if (!b || b.none) return null; if (memo.has(b)) return memo.get(b);
   let st = null;
-  if (!blankError(b)) { const loops = blankLoops(b); let R = 0, Ri = Infinity, z0 = Infinity, z1 = -Infinity; for (const P of loops) for (const [r, z] of P) { R = Math.max(R, r); Ri = Math.min(Ri, r); z0 = Math.min(z0, z); z1 = Math.max(z1, z); } st = { R, Ri: Ri < 1e-6 ? 0 : Ri, z0, z1, loops }; }
+  if (!blankError(b)) { const loops = crumbs(blankLoops(b)); let R = 0, Ri = Infinity, z0 = Infinity, z1 = -Infinity; for (const P of loops) for (const [r, z] of P) { R = Math.max(R, r); Ri = Math.min(Ri, r); z0 = Math.min(z0, z); z1 = Math.max(z1, z); } st = { R, Ri: Ri < 1e-6 ? 0 : Ri, z0, z1, loops }; }
   memo.set(b, st); return st;
 }
 // Átfordítás a második felfogáshoz: a darab tükrözve, a legnagyobb Z-je a megadott helyre kerül
@@ -103,8 +103,10 @@ function roundCorners(Q) {
   return Q;
 }
 // a megmaradt darab körvonalából [r, z, nyers] szerkeszthető alak: a fölösleges pontok nélkül
+// a nagy darab mellett 1 mm²-nél kisebb külön hurok: leeső szilánk vagy a rács apró hézaga, nem az alkatrész része
+const crumbs = L => { const A = L.map(P => Math.abs(area(P))), m = Math.max(0, ...A); return m > 1000 ? L.filter((_, i) => A[i] >= 1) : L; };
 export function blankFromOutline(loops, name = '') {
-  const keep = loops.map(o => [o, Math.abs(area(o))]).filter(q => q[1] > 0.05).sort((a, b) => b[1] - a[1]).map(q => q[0]);
+  const keep = crumbs(loops).map(o => [o, Math.abs(area(o))]).filter(q => q[1] > 0.05).sort((a, b) => b[1] - a[1]).map(q => q[0]);
   return { name, off: 0, dz: 0, loops: keep.map(o => {
     const n = o.length; let s = 0; for (let i = 0; i < n; i++) if (!!o[i][2] !== !!o[(i + n - 1) % n][2]) { s = i; break; }
     const P = [...Array(n + 1)].map((_, i) => o[(s + i) % n]), out = [];
