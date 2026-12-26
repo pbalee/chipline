@@ -88,6 +88,20 @@ Ezekből számol az anyagleválasztás, a G41/G42 pálya és a *Nézet → Kész
 4. Amit nem tudtál pontosan megmérni, azt jelöld a **?** oszlopban.
 5. A **Mentés** gomb `.alak` fájlba teszi, amit később bármelyik programhoz megnyithatsz.
 
+**Körberajzolás fotó vagy rajz alapján** (*Háttérkép* gomb): a kép halványan a rács mögé kerül, és arra rakhatod a pontokat.
+
+1. *Háttérkép*, majd válaszd ki a képet. A vágólapról **Ctrl+V**-vel is beillesztheted, vagy behúzhatod az ablakba.
+2. **Egyenesbe**: kattints egy vízszintes vagy függőleges él két végére, *Alkalmaz*. A ferde fotó beáll.
+3. **Méretre**: kattints két pontra, aminek ismered a távolságát, írd be mm-ben, *Alkalmaz*. Minél távolabb van a két pont, annál pontosabb.
+4. **Helyére**: kattints egy ismert pontra, például a homlok és a középvonal metszésére, és írd be az Ø-t és a Z-t.
+5. *Vissza a rajzoláshoz*, és rakd körbe a pontokat. A pontos méreteket utána a táblázatban írd át.
+
+![Körberajzolás háttérkép alapján](utmutato/hatterkep.webp)
+
+A kép kézzel is húzható, a sarkainál méretezhető, a felső körnél forgatható; telefonon két ujjal. Az **Erősség** a halványságot állítja, a **Negatív** fehér lapra készült rajznál kíméli a szemet. A *Kép igazítása* gombbal bármikor visszaválthatsz.
+
+A ferdén készült fotó torzít, ezért szemből és távolabbról fényképezz. PDF rajzról készíts képernyőképet. A kép csak a program bezárásáig marad meg, az alakkal és a projekttel nem mentődik.
+
 **Második felfogás:** a *Rajzolt alak* alatt az *Átvétel előző megmunkálásból* listában válaszd ki az első oldal programját (legyen nyitva egy másik fülön), majd nyomd meg a **Megfordítás** gombot.
 
 ## 7. Nézd meg belülről
