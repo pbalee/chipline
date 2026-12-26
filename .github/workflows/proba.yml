@@ -2,32 +2,6 @@ name: Proba
 on: { push: { branches: ['proba/**'] } }
 permissions: { contents: write }
 jobs:
-  windows:
-    runs-on: windows-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with: { node-version: 24, cache: npm }
-      - uses: actions/cache/restore@v4
-        with:
-          path: |
-            ~/.cargo/registry
-            ~/.cargo/git
-            src-tauri/target
-          key: tauri-${{ runner.os }}-${{ hashFiles('src-tauri/Cargo.lock') }}
-          restore-keys: tauri-${{ runner.os }}-
-      - run: npm ci
-      - run: npm run build
-      - run: node scripts/rust-notices.mjs
-      - run: npx tauri build --no-bundle
-      - shell: pwsh
-        run: |
-          $env:CHIPLINE_SELFTEST = '1'
-          $p = Start-Process "src-tauri/target/release/chipline.exe" -RedirectStandardOutput w.txt -RedirectStandardError e.txt -PassThru
-          if (-not $p.WaitForExit(240000)) { 'IDOTULLEPES' | Add-Content w.txt; $p.Kill() }
-          Get-Content w.txt, e.txt
-      - uses: actions/upload-artifact@v4
-        with: { name: win, path: "*.txt" }
   android:
     runs-on: ubuntu-latest
     steps:
@@ -53,7 +27,7 @@ jobs:
         if: always()
         with: { name: android, path: ki }
   eredmeny:
-    needs: [windows, android]
+    needs: [android]
     if: always()
     runs-on: ubuntu-latest
     steps:
