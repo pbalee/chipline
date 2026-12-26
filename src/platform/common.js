@@ -66,5 +66,3 @@ export function safeName(s) {
   return t || '_';
 }
 export function sideDir(side) { return side === 'P' ? 'programok' : side === 'L' ? 'bal' : 'jobb'; }
-// gépek listája: ['Eszterga 1', …] vagy [{ id, dirs: ['L','R'] | ['P'] }]
-export function libDirs(machines) { return machines.map(m => typeof m === 'string' ? { id: m, dirs: ['L', 'R'] } : { id: m.id, dirs: m.dirs || ['L', 'R'] }); }

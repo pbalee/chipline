@@ -3,6 +3,7 @@ const KEY = 'chipline-recent', MAX = 12;
 const keyOf = r => (r && ((r.tree && r.tree + '|' + r.path) || r.path || r.uri)) || null;
 export function recentFiles() { try { const L = JSON.parse(localStorage.getItem(KEY) || '[]'); return Array.isArray(L) ? L.filter(q => q && q.name && keyOf(q.ref)) : []; } catch { return []; } }
 const put = L => { try { localStorage.setItem(KEY, JSON.stringify(L.slice(0, MAX))); } catch { /* */ } };
+export const putRecent = put;
 export const clearRecent = () => put([]);
 export function dropRecent(ref) { const k = keyOf(ref); put(recentFiles().filter(q => keyOf(q.ref) !== k)); }
 // csak az újra megnyitható helyek (a böngésző fájljai és a példák nem azok)
