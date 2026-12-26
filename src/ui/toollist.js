@@ -1,5 +1,7 @@
 // Szerszámlista, ciklusidő szerszámonként és nyomtatható beállítólap
-import { stockOf } from '../cnc/stock.js';
+import { sketchSvg, sketchModel, bindSketch, sheetOf } from './sketch.js';
+import { LatheTools, turnToolNum } from './lathetools.js';
+import { SHAPES, hasZp, fullTool } from '../cnc/lathetool.js';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 export const fmtTime = (t) => {
@@ -54,35 +56,55 @@ function chName(app, s) {
   return d && d.name ? d.name : '';
 }
 
+// tömör táblázat; két revolvernél egymás mellé kerülnek
 function tableHtml(app, c, clickable) {
   const lathe = !app.isMill();
-  const rows = c.groups.map((g, i) => `<tr${clickable ? ` data-s="${c.side}" data-t="${g.t0}"` : ''}>
-    <td>${i + 1}</td><td><b>${esc(g.tool)}</b></td><td>${esc(g.name)}</td><td>${g.line + 1}</td>
-    <td>${fmtTime(g.t0)}</td><td><b>${fmtTime(g.t1 - g.t0)}</b></td><td>${fmtTime(g.cut)}</td>
-    <td>${esc([...g.S].join(', '))}</td><td>${esc([...g.F].join(', '))}</td>
+  const rows = c.groups.map(g => `<tr${clickable ? ` data-s="${c.side}" data-t="${g.t0}"` : ''}><td><b>${esc(g.tool)}</b></td><td>${esc(g.name)}</td><td>${g.line + 1}</td>
+    <td><b>${fmtTime(g.t1 - g.t0)}</b></td><td>${fmtTime(g.cut)}</td><td>${esc([...g.S].join(', '))}</td><td>${esc([...g.F].join(', '))}</td>
     ${lathe ? `<td>${isFinite(g.rMin) ? `Ø${num(2 * g.rMin, 2)}…${num(2 * g.rMax, 2)}<br>Z${num(g.zMin, 2)}…${num(g.zMax, 2)}` : ''}</td>` : ''}</tr>`).join('');
-  return `<table class="tl-table"><thead><tr><th>#</th><th>Szerszám</th><th>Megnevezés</th><th>Sor</th><th>Kezdés</th><th>Idő</th><th>Forgácsolás</th><th>Fordulat</th><th>Előtolás</th>${lathe ? '<th>Tartomány</th>' : ''}</tr></thead><tbody>${rows || `<tr><td colspan="10">Nincs szerszám.</td></tr>`}</tbody></table>`;
+  return `<table class="tl-table"><thead><tr><th>Szerszám</th><th>Megnevezés</th><th>Sor</th><th>Idő</th><th>Forgácsol</th><th>Fordulat</th><th>Előtolás</th>${lathe ? '<th>Tartomány</th>' : ''}</tr></thead><tbody>${rows || '<tr><td colspan="8">Nincs szerszám.</td></tr>'}</tbody></table>`;
+}
+const tables = (app, sum, click) => `<div class="bs-tabs${sum.length > 1 ? ' two' : ''}">${sum.map(c => `<div><h2>${esc(c.label)}${c.name ? ' – ' + esc(c.name) : ''} (${fmtTime(c.total)})</h2>${tableHtml(app, c, click)}</div>`).join('')}</div>`;
+
+// a programban használt esztergakések: a lapka beállított állása a programozott ponttal, a szám és a program megjegyzése
+const NOINS = 'nincs lapka megadva', PT = { a: 'elméleti csúcs', b: 'elméleti csúcs', c: 'csúcssugár közepe' };
+function cards(app, side, sum) {
+  if (app.isMill() && !app.isMT()) return ''; const LT = new LatheTools(app), used = new Set((sum.find(c => c.side === side) || { groups: [] }).groups.map(g => turnToolNum(app, g.tool)));
+  return LT.list().filter(q => q.s === side && used.has(q.n)).map(q => {
+    const def = LT.store(side)[q.n], f = fullTool(def), nm = f && SHAPES[f.shape].name.replace(/\s*\(.*\)$/, '');
+    const dt = !f ? NOINS : [nm, 'RF'.includes(f.shape) ? 'Ø' + num(f.size) : f.shape === 'G' ? num(f.size) + ' mm' : '', !'RF'.includes(f.shape) && f.re ? 'R' + num(f.re) : '', hasZp(f) ? 'pont: ' + PT[f.zp] : ''].filter(Boolean).join(', ');
+    return `<div class="bs-card">${LT.svg(def, side, 64)}<div><b>T${String(q.n).padStart(2, '0')}</b> ${esc(q.name)}<small>${esc(dt)}</small></div></div>`;
+  }).join('');
+}
+// a lap felső része: középen a skicc, mellette a lapkák, két revolvernél bal és jobb oldalon
+function topPart(app, sum, middle, page) {
+  const two = sum.length > 1, C = sum.map(c => cards(app, c.side, sum)), hd = i => (two ? `<h3>${esc(sum[i].label)}</h3>` : ''); if (!middle && !C.some(Boolean)) return '';
+  const col = (i, k) => (C[i] ? `<div class="bs-col ${k}">${hd(i)}${C[i]}</div>` : two && middle ? `<div class="bs-col ${k}">${hd(i)}</div>` : '');
+  return `<div class="bs-top${two ? ' two' : ''}${middle ? '' : ' nosk'}${page === 'p' ? ' por' : ''}">${two ? col(0, 'l') : ''}${middle ? `<div class="bs-mid">${middle}</div>` : ''}${col(two ? 1 : 0, 'r')}</div>`;
 }
 
 export function openToolList(app) {
   const sum = toolSummary(app);
   if (!sum.length) { app.status('Nincs betöltött program.'); return; }
-  const total = app.timeline ? app.timeline.total : 0;
-  const body = `<p class="hint">Kattints egy sorra: a szimuláció a szerszám első mondatára ugrik. Az idők a szimuláció becslései (gyorsjárat, előtolás, szerszámcsere ideje a gép beállításai szerint) – a valós gépidő ettől eltérhet.</p>
-    ${sum.map(c => `<h4>${esc(c.label)}${c.name ? ' – ' + esc(c.name) : ''} <span class="hint">(${fmtTime(c.total)})</span></h4>${tableHtml(app, c, true)}`).join('')}
-    <p><b>Teljes ciklusidő: ${fmtTime(total)}</b></p>`;
+  const total = app.timeline ? app.timeline.total : 0, sk = sketchModel(app), sh = sheetOf(app);
+  const body = `${topPart(app, sum, sk ? '<div class="sk-ed"></div>' : '', '')}
+    <label class="bs-note"><span>Megjegyzés a lapra</span><textarea rows="2" maxlength="500" placeholder="Üresen hagyva kézzel írható sorok kerülnek a lap aljára">${esc(sh.note)}</textarea></label>
+    ${tables(app, sum, true)}
+    <p><b>Teljes ciklusidő: ${fmtTime(total)}</b> <span class="hint">A szimuláció becslése a gép beállításai szerint, a valós gépidő eltérhet. Egy sorra kattintva a szimuláció a szerszám első mondatára ugrik.</span></p>`;
   const dlg = app.dialog({
-    title: 'Szerszámlista és ciklusidő', body,
+    title: 'Beállítólap és szerszámlista', body,
     buttons: [['Beállítólap nyomtatása', 'print'], ['Beállítólap mentése (HTML)', 'save'], ['Bezár', null, true]],
   });
-  dlg.classList.add('wide');
+  dlg.classList.add('wide', 'bs');
+  const ed = sk ? bindSketch(app, dlg.querySelector('.sk-ed'), o => app.setSheet({ ...o, note: sheetOf(app).note }), body.includes(NOINS) ? 'Van szerszám lapka nélkül: ha a Szerszámtáblában megadod a lapkáját, pontosabb lesz a rajz és a mért méret.' : '') : null;
+  dlg.querySelector('.bs-note textarea').oninput = e => app.setSheet({ ...sheetOf(app), note: e.target.value });
+  dlg.addEventListener('keydown', e => { if (ed && ed.key(e)) { e.preventDefault(); e.stopPropagation(); } });
   dlg.querySelectorAll('tr[data-t]').forEach(tr => tr.onclick = () => {
     app.time = +tr.dataset.t + 1e-6; app.refreshPlayback(true); dlg.close();
   });
-  const bPrint = [...dlg.querySelectorAll('button')].find(b => b.value === 'print' || /nyomtatása/.test(b.textContent));
-  const bSave = [...dlg.querySelectorAll('button')].find(b => b.value === 'save' || /mentése \(HTML\)/.test(b.textContent));
-  if (bPrint) bPrint.onclick = (ev) => { ev.preventDefault(); printSheet(app); };
-  if (bSave) bSave.onclick = async (ev) => { ev.preventDefault(); await saveSheet(app); };
+  const B = v => [...dlg.querySelectorAll('.dlg-foot button')].find(b => b.value === v);
+  B('print').onclick = ev => { ev.preventDefault(); printSheet(app); };
+  B('save').onclick = async ev => { ev.preventDefault(); await saveSheet(app); };
 }
 
 function simImage(app) {
@@ -102,43 +124,44 @@ function simImage(app) {
 }
 
 export function sheetHtml(app, standalone) {
-  const sum = toolSummary(app);
-  const m = app.machine();
-  const st = !app.isMill() ? stockOf(m) : null;
-  const total = app.timeline ? app.timeline.total : 0;
-  const img = simImage(app);
-  const date = new Date();
+  const sum = toolSummary(app), m = app.machine(), st = app.stock(), o = sheetOf(app), total = app.timeline ? app.timeline.total : 0;
+  const sk = sketchSvg(app, o), img = o.pic || !sk ? simImage(app) : null, pre = c => (sum.length > 1 ? esc(c.label) + ' ' : '');
   const names = sum.map(c => c.name).filter((v, i, a) => v && a.indexOf(v) === i).join(' / ');
   const zeroRows = [];
   for (const c of sum) {
     const res = app.timeline.ch[c.side].res;
     for (const [k, z] of Object.entries(res.zero || {})) {
       if ((z.X || z.Z) && (z.X?.v == null && z.Z?.v == null)) continue;
-      if (z.X || z.Z) zeroRows.push(`<tr><td>${esc(c.label)}</td><td>G${esc(k)}</td><td>X ${z.X && z.X.v != null ? num(z.X.v) : '–'}</td><td>Z ${z.Z && z.Z.v != null ? num(z.Z.v) : '–'}</td></tr>`);
-      else if (z.off) zeroRows.push(`<tr><td>${esc(c.label)}</td><td>${esc(k)}</td><td colspan="2">${['x', 'y', 'z', 'a', 'c'].filter(a => z.off[a]).map(a => a.toUpperCase() + ' ' + num(z.off[a])).join('  ') || '0'}</td></tr>`);
+      if (z.X || z.Z) zeroRows.push(`${pre(c)}<b>G${esc(k)}</b> X${z.X && z.X.v != null ? num(z.X.v) : '–'} Z${z.Z && z.Z.v != null ? num(z.Z.v) : '–'}`);
+      else if (z.off) zeroRows.push(`${pre(c)}<b>${esc(k)}</b> ${['x', 'y', 'z', 'a', 'c'].filter(a => z.off[a]).map(a => a.toUpperCase() + num(z.off[a])).join(' ') || '0'}`);
     }
   }
   const css = `
-    .sheet { font: 12px/1.35 Arial, Helvetica, sans-serif; color: #000; background: #fff; padding: 8mm; }
-    .sheet h1 { font-size: 18px; margin: 0 0 4px; } .sheet h2 { font-size: 14px; margin: 12px 0 4px; border-bottom: 1px solid #000; }
-    .sheet table { border-collapse: collapse; width: 100%; margin: 4px 0; }
-    .sheet th, .sheet td { border: 1px solid #888; padding: 3px 5px; text-align: left; vertical-align: top; }
-    .sheet th { background: #eee; } .sheet .meta td { border: 0; padding: 1px 8px 1px 0; }
-    .sheet img { max-width: 100%; max-height: 90mm; border: 1px solid #888; margin-top: 4px; }
-    .sheet .notes div { border-bottom: 1px solid #aaa; height: 7mm; }`;
+    .sheet { font: 10.5px/1.3 Arial, Helvetica, sans-serif; color: #000; background: #fff; }
+    .sheet h1 { font-size: 17px; margin: 0 0 3px; } .sheet h2 { font-size: 12px; margin: 0 0 3px; } .sheet h3 { font-size: 11px; margin: 0 0 1.5mm; padding-bottom: .8mm; border-bottom: .4mm solid #000; }
+    .sheet .meta { display: flex; flex-wrap: wrap; gap: 0 7mm; margin-bottom: 2.5mm; padding-bottom: 1.5mm; border-bottom: .4mm solid #000; }
+    .sheet table { border-collapse: collapse; width: 100%; } .sheet th, .sheet td { border: .2mm solid #999; padding: 1px 4px; text-align: left; vertical-align: top; } .sheet th { background: #eee; } .sheet tr { break-inside: avoid; }
+    .sheet .bs-tabs { display: grid; gap: 5mm; margin-top: 3mm; align-items: start; } .sheet .bs-tabs.two { grid-template-columns: 1fr 1fr; } .sheet .bs-tabs.two table { font-size: 9px; } .sheet .bs-tabs.two th, .sheet .bs-tabs.two td { padding: 1px 2.5px; }
+    .sheet .bs-top { display: grid; gap: 3mm; grid-template-columns: 1fr 45mm; align-items: start; } .sheet .bs-top.two { grid-template-columns: 43mm 1fr 43mm; }
+    .sheet .bs-top.por { grid-template-columns: 1fr 1fr; } .sheet .bs-top.por .bs-mid { grid-column: 1 / -1; grid-row: 1; } .sheet .bs-top.por:not(.two) .bs-col { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr 1fr 1fr; } .sheet .bs-top.nosk { grid-template-columns: 1fr 1fr; }
+    .sheet .bs-card { display: flex; gap: 2mm; align-items: center; margin-bottom: 1.5mm; break-inside: avoid; } .sheet .bs-card > div { min-width: 0; overflow-wrap: anywhere; } .sheet .bs-card svg { width: 13mm; height: 13mm; flex: none; border: .2mm solid #999; } .sheet .bs-card small { display: block; font-size: 8.5px; color: #333; }
+    .sheet .bs-top.two .l .bs-card { flex-direction: row-reverse; text-align: right; } .sheet .bs-top.two .l h3 { text-align: right; } .sheet .bs-top.por.two .l .bs-card { flex-direction: row; text-align: left; } .sheet .bs-top.por.two .l h3 { text-align: left; }
+    .sheet .lt-i { fill: #e2a400; stroke: #000; stroke-width: .5; vector-effect: non-scaling-stroke; } .sheet .lt-s { fill: #ccd0d4; } .sheet .lt-c { stroke: #c00000; fill: none; }
+    .sheet svg.sk { display: block; width: 100%; height: auto; } .sheet img { max-width: 100%; max-height: 90mm; border: .2mm solid #999; margin-top: 3mm; }
+    .sheet .note { margin-top: 3mm; white-space: pre-wrap; border: .4mm solid #000; padding: 1.5mm 2mm; font-size: 12px; } .sheet .lines { margin-top: 3mm; } .sheet .lines div { border-bottom: .2mm solid #aaa; height: 6.5mm; }
+    @page { size: A4 ${o.page === 'p' ? 'portrait' : 'landscape'}; margin: 10mm; } @media print { .sheet * { -webkit-print-color-adjust: exact; print-color-adjust: exact; } }`;
+  const I = (k, v) => `<span>${k}: <b>${v}</b></span>`;
   const inner = `<div class="sheet">
     <h1>Beállítólap${names ? ' – ' + esc(names) : ''}</h1>
-    <table class="meta"><tr><td>Gép:</td><td><b>${esc(m.name)}</b></td><td>Dátum:</td><td>${date.toLocaleDateString('hu-HU')}</td></tr>
-      <tr><td>Ciklusidő (becsült):</td><td><b>${fmtTime(total)}</b></td><td>Programok:</td><td>${sum.map(c => esc(c.label) + ': ' + esc(c.name || '–')).join('<br>')}</td></tr>
-      ${st ? `<tr><td>Nyersdarab:</td><td colspan="3">Ø${num(st.R * 2, 2)}${st.Ri > 0 ? ' / furat Ø' + num(st.Ri * 2, 2) : ''} × ${num(st.z1 - st.z0, 2)} mm, homlok Z${num(st.z1, 2)}</td></tr>` : ''}</table>
-    ${zeroRows.length ? `<h2>Nullpontok</h2><table>${zeroRows.join('')}</table>` : ''}
-    ${sum.map(c => `<h2>${esc(c.label)}${c.name ? ' – ' + esc(c.name) : ''} (${fmtTime(c.total)})</h2>${tableHtml(app, c, false)}`).join('')}
-    ${img ? `<h2>Szerszámpálya</h2><img src="${img}" alt="szerszámpálya">` : ''}
-    <h2>Megjegyzések</h2><div class="notes"><div></div><div></div><div></div><div></div></div>
-    <p style="font-size:10px;color:#555">ChipLine – a pálya és az idők szimulációs becslések; a gépen mindig ellenőrizd!</p>
+    <div class="meta">${I('Gép', esc(m.name))}${I('Dátum', new Date().toLocaleDateString('hu-HU'))}${I('Ciklusidő (becsült)', fmtTime(total))}${st ? I('Nyersdarab', `Ø${num(st.R * 2, 2)}${st.Ri > 0 ? ' / furat Ø' + num(st.Ri * 2, 2) : ''} × ${num(st.z1 - st.z0, 2)} mm, homlok Z${num(st.z1, 2)}`) : ''}${zeroRows.map(z => `<span>${z}</span>`).join('')}</div>
+    ${topPart(app, sum, sk, o.page)}${img ? `<img src="${img}" alt="szerszámpálya">` : ''}
+    ${o.note.trim() ? `<div class="note">${esc(o.note)}</div>` : ''}
+    ${tables(app, sum, false)}
+    ${o.note.trim() ? '' : '<div class="lines"><div></div><div></div></div>'}
+    <p style="font-size:9px;color:#555;margin:2mm 0 0">ChipLine – a pálya és az idők szimulációs becslések; a gépen mindig ellenőrizd!</p>
   </div>`;
   if (!standalone) return { inner, css };
-  return `<!DOCTYPE html><html lang="hu"><head><meta charset="utf-8"><title>Beállítólap${names ? ' – ' + esc(names) : ''}</title><style>body{margin:0}${css} @page{size:A4;margin:10mm}</style></head><body>${inner}</body></html>`;
+  return `<!DOCTYPE html><html lang="hu"><head><meta charset="utf-8"><title>Beállítólap${names ? ' – ' + esc(names) : ''}</title><style>body{margin:0}${css} @media screen{.sheet{box-sizing:border-box;max-width:${o.page === 'p' ? 210 : 297}mm;margin:0 auto;padding:10mm}}</style></head><body>${inner}</body></html>`;
 }
 
 export function printSheet(app) {

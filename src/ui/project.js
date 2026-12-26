@@ -16,7 +16,7 @@ export function parseProject(text) {
   let P; try { P = JSON.parse(String(text).replace(/^\uFEFF/, '')); } catch { throw new Error('A projektfájl sérült, vagy nem teljes.'); }
   if (!P || P.format !== FORMAT || !P.machine || !['lathe', 'mill'].includes(P.machine.type) || !Array.isArray(P.programs)) throw new Error('Ez nem projektfájl.');
   if (P.v > 1) throw new Error('A projektfájl újabb programmal készült, frissítsd ezt a programot.');
-  const programs = P.programs.filter(q => q && SIDES.includes(q.side) && typeof q.text === 'string').slice(0, 2).map(q => ({ side: q.side, name: scrub(String(q.name || 'program')), text: q.text, tooling: scrub(q.tooling) || null, blank: scrub(q.blank) || null,
+  const programs = P.programs.filter(q => q && SIDES.includes(q.side) && typeof q.text === 'string').slice(0, 2).map(q => ({ side: q.side, name: scrub(String(q.name || 'program')), text: q.text, tooling: scrub(q.tooling) || null, blank: scrub(q.blank) || null, sheet: scrub(q.sheet) || null,
     subs: (Array.isArray(q.subs) ? q.subs : []).filter(x => x && typeof x.text === 'string' && /^(\d+|[^<>"&]{1,60})$/.test(String(x.n))).map(x => ({ n: String(x.n), name: scrub(String(x.name || '')), text: x.text })) }));
   if (!programs.length) throw new Error('A projektben nincs program.');
   return { name: scrub(String(P.name || programs[0].name)), machine: scrub(P.machine), programs };
@@ -29,7 +29,7 @@ export const projectMixin = {
     const programs = this.activeSides().filter(s => this.docs[s].loaded).map(s => {
       const d = this.docs[s], text = this.docText(d), local = this.inFileNums(text), subs = [];
       for (const n of d.subCalls || []) { if (local.has(n)) continue; const t = this.subTextOf(s, n), i = (d.manualInfo && d.manualInfo.get(n)) || (d.subs && d.subs.get(n)) || {}; if (t) subs.push({ n: String(n), name: i.name || lbl(n), text: t }); else missing.push(lbl(n)); }
-      return { side: s, name: d.name || 'program', text, subs, tooling: clone(this.ownTooling(s) || this.baseTooling(s)), blank: clone(this.projBlank(s) || null) };
+      return { side: s, name: d.name || 'program', text, subs, tooling: clone(this.ownTooling(s) || this.baseTooling(s)), blank: clone(this.projBlank(s) || null), sheet: clone(d.sheet || null) };
     });
     return { P: { format: FORMAT, v: 1, name: String((programs[0] || {}).name || 'projekt').replace(/\.[a-z0-9]{1,5}$/i, ''), machine: m, programs }, missing };
   },
@@ -67,7 +67,7 @@ export const projectMixin = {
     this.pause(); this.time = 0; if (had) S.machines[S.machines.indexOf(had)] = m; else S.machines.push(m); this._draft = null;
     for (const s of act) {
       const q = P.programs.find(x => x.side === s), cur = this.docs[s]; if (!q && !cur.loaded && !cur.dirty) continue; const d = this.newDoc(s), keep = cur.loaded || cur.dirty; if (keep) cur.state = cur.editor.view.state;
-      if (q) { Object.assign(d, { name: q.name, loaded: true, dirty: true, machineId: name, tooling: q.tooling && q.tooling.k ? { [name]: q.tooling } : null, blank: q.blank, dynCalls: new Set(), dynTried: new Set() }); d.state = d.editor.makeState(q.text.replace(/\r\n/g, '\n')); }
+      if (q) { Object.assign(d, { name: q.name, loaded: true, dirty: true, machineId: name, tooling: q.tooling && q.tooling.k ? { [name]: q.tooling } : null, blank: q.blank, sheet: q.sheet, dynCalls: new Set(), dynTried: new Set() }); d.state = d.editor.makeState(q.text.replace(/\r\n/g, '\n')); }
       if (keep) { this.tabs[s].push(d); this.active[s] = this.tabs[s].length - 1; } else this.tabs[s][this.active[s]] = d; d.editor.setState(d.state || d.editor.makeState('')); this.selection[s] = null;
     }
     S.view.codeTab = act.includes(P.programs[0].side) ? P.programs[0].side : act[0]; if (S.view.hideCode && S.view.hideSim) S.view.hideCode = false;

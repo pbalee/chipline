@@ -2,7 +2,8 @@
 // Amíg a programnak nincs sajátja, a gép alapja érvényes; az első módosítás a gép alapjának másolatából sajátot készít.
 // Egy szerszámozás: { k: 'lathe' | 'mill' | 'mt', lt: esztergakések, tools: maró szerszámok }; esztergán az lt egy oldal táblája.
 const clone = x => JSON.parse(JSON.stringify(x)), esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-const keyOf = r => (r && ((r.tree && r.tree + '|' + r.path) || r.path || r.uri)) || null, MAX = 300;
+export const refKey = r => (r && ((r.tree && r.tree + '|' + r.path) || r.path || r.uri)) || null;
+const keyOf = refKey, MAX = 300;
 
 export const toolingMixin = {
   toolDoc(side) { return this.isMill() ? this.docs.L : this.docs[side]; },

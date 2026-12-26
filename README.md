@@ -2,7 +2,7 @@
 <h1 align="center">ChipLine</h1>
 <p align="center">CNC-programszerkesztő és szerszámpálya-szimulátor esztergához, marógéphez és esztergamaróhoz.<br>Androidra, Linuxra és Windowsra, internet nélkül is működik.</p>
 <p align="center"><a href="https://github.com/pbalee/chipline/releases/download/legujabb/ChipLine-Android.apk"><img src="docs/letoltes-android.svg" width="360" alt="Letöltés Androidra (APK)"></a></p>
-<p align="center">Verzió: <b>0.27.0</b>, készítő: <b>pbalee</b>, licenc: <a href="LICENSE">MIT</a></p>
+<p align="center">Verzió: <b>0.28.0</b>, készítő: <b>pbalee</b>, licenc: <a href="LICENSE">MIT</a></p>
 
 ![Eszterga térbeli nézetben, mellette a program, alatta a mondat adatai és a lejátszócsík](docs/kepek/eszterga.png)
 
@@ -57,6 +57,7 @@ A ChipLine az [Eszterga CNC Editor](https://github.com/pbalee/Eszterga) újragon
 - **Legutóbbi fájlok** (Fájl menü): az utolsó 12 megnyitott vagy elmentett program, névvel és mappával. Csak az adott gépen tárolódik.
 - **Elrendezés**: a program a rajz mellett vagy alatt, minden üzemmódban; a gombján jobb klikkre a nézetek. A nézetkocka lapjai síkbeli, a sarkai térbeli nézetet adnak.
 - **Minden visszaállítása** (Beállítások, Adatmappa fül): tiszta lap, mint az első indításkor. A programfájlok megmaradnak, az előző állapot egy gombbal visszatölthető.
+- **Beállítólap** (Fájl menü): nyomtatható lap a darab méretezhető skiccével, a nyersdarab és a kész darab különbségével, a lapkák beállított állásával és a szerszámlistával. A méreteket te rakod fel, és kézzel át is írhatod.
 - **Projektfájl** (Fájl menü): egy teljesen beállított megmunkálás egyetlen `.cncproj` fájlban, programokkal, alprogramokkal, makrókkal, szerszámokkal, nyersdarabbal. A fogadó félnél külön gépként jelenik meg.
 - **Kipattintható alsó panel**: a makrók, a szerszámtábla és a többi fül külön, húzható és méretezhető ablakban vagy teljes képernyőn.
 - **Kártyák**: a köztük lévő rés húzható, dupla kattintásra visszaáll az alapméret.
@@ -134,6 +135,7 @@ src/ui/shell.js     a felület kerete: menü, kereső, elrendezés, lejátszócs
 src/ui/simview.js   eszterga rajza · src/ui/millview.js  maró és esztergamaró rajza
 src/ui/blankedit.js nyersdarab rajzolója · src/ui/blankimg.js  háttérkép a körberajzoláshoz
 src/ui/revolve.js   esztergált darab térben · src/ui/solid.js  mart darab (WebGL2)
+src/ui/toollist.js  beállítólap, szerszámlista · src/ui/sketch.js  a lap méretezett skicce
 src/ui/project.js   projektfájl · src/ui/tooling.js  szerszámozás programonként
 src/ui/keypad.js    CNC-billentyűzet · src/ui/calculator.js  számológép
 src/ui/themes.js    színvilágok · src/app.css  megjelenés

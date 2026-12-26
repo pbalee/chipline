@@ -186,7 +186,29 @@ A *Nézet* menüben választhatsz, hogy a koordináták a munkadarabhoz, a progr
 - Számmezőknél a saját **számbillentyűzet** jön fel. A nyilak a következő mezőre visznek, a *Telefoné* gomb előhozza a telefon billentyűzetét.
 - Fektetve a két program a rajz két oldalára kerül.
 
-## 13. Teljes beállítás átadása egy fájlban
+## 13. Beállítólap méretezett skiccel
+
+**Fájl → Beállítólap, szerszámlista nyomtatása**. Felül a darab skicce van, mellette a programban használt lapkák beállított állása a programozott ponttal (a piros vagy fehér kereszt), a szerszám számával és a program zárójeles megjegyzésével. Alul a szerszámlista. Két revolvernél a bal revolver lapkái és táblázata bal oldalon, a jobbé jobb oldalon vannak.
+
+![Beállítólap méretezett skiccel](utmutato/beallitolap.webp)
+
+A skicc a kész darab metszete. A szaggatott barna vonal a nyersdarab, a halvány narancs az, amit a program leválaszt. Vastag vonal jelöli a megmunkált felületet. Nyersdarab nélkül csak a kész kontúr látszik.
+
+1. **Fő méretek**: egy kattintás, és rákerül a legnagyobb átmérő, a teljes hossz, és ha eltér, a nyers méret is.
+2. **Átmérő**: kattints egy vonalra vagy sarokra.
+3. **Hossz**: kattints a két végére.
+4. **Ráhagyás, fal**: két felület közti távolság sugárirányban, például a nyersdarab széle és a kész felület között.
+5. **Rádiusz** egy lekerekítésre, **Felirat** bárhova, nyíllal.
+
+A méret magától a legközelebbi sarokra vagy élre ugrik. A felrakott méretet húzd oda, ahol jól olvasható. Ha rákattintasz, alatta **átírhatod**: a kézzel írt szöveg kerül a lapra (például `Ø44 h6`), üresen hagyva újra a mért érték. A Delete billentyű törli, a Ctrl+Z visszavonja. Görgővel vagy két ujjal nagyíthatsz.
+
+A mért érték az, amit a megadott lapka a programozott úttal ténylegesen otthagy. Sugárkorrekció nélkül ezért egy R3-as ív belső saroknál R3.4 is lehet. Ha egy szerszámnak nincs lapkája a szerszámtáblában, a rajz pontatlanabb, erre a program figyelmeztet.
+
+A **Megjegyzés a lapra** mezőbe írt szöveg bekeretezve kerül a lapra. Ha üres, kézzel írható sorok maradnak. Választható a skicc nagysága, a fekvő vagy álló lap, és a szerszámpálya képe is rátehető. Telefonon a **Beállítólap mentése (HTML)** a jó út: a fájl böngészőből nyomtatható.
+
+A méretek a programhoz tartoznak: újraindítás után is megvannak, és a projektfájlba is bekerülnek. Ha a programban módosítod a kontúrt, nézd át őket, mert ott maradnak, ahova tetted. Marásnál skicc helyett a szerszámpálya képe van a lapon.
+
+## 14. Teljes beállítás átadása egy fájlban
 
 *Fájl → Projekt mentése*: egyetlen `.cncproj` fájlba kerül a program (két revolvernél mindkettő), az alprogramok, a makrók, a szerszámozás, a nyersdarab és a gép beállítása a referenciaponttal együtt. Mentés előtt látod, mi kerül bele, és szól, ha hiányzik egy alprogram.
 
@@ -199,7 +221,7 @@ A kolléga *Fájl → Projekt megnyitása* menüponttal nyitja meg, vagy behúzz
 
 A fájlban a teljes program benne van, ezért csak annak küldd el, akire tartozik.
 
-## 14. Beállítások átvitele másik gépre
+## 15. Beállítások átvitele másik gépre
 
 Minden a **CNC-Editor** mappában van. A helyét a *Beállítások → Adatmappa* fülön látod. A `chipline.json` fájlban vannak a gépek, a szerszámtáblák, a makrók és a színek.
 
@@ -208,7 +230,7 @@ Minden a **CNC-Editor** mappában van. A helyét a *Beállítások → Adatmappa
 
 A külön kiválasztott alprogram-mappákat az új gépen újra meg kell adni. A rajzolt nyersdarabokat `.alak` fájlban vidd át.
 
-## 15. Tiszta lap: minden visszaállítása
+## 16. Tiszta lap: minden visszaállítása
 
 *Beállítások → Adatmappa → Minden visszaállítása*: a program olyan lesz, mint az első indításkor. Alaphelyzetbe kerülnek a gépek, a referenciapontok, a makrók, a szerszámtáblák, a nyersdarabok, a színek és az elrendezés, és bezárulnak a megnyitott programok.
 
@@ -217,7 +239,7 @@ A külön kiválasztott alprogram-mappákat az új gépen újra meg kell adni. A
 
 A gépenkénti könyvtár a *CNC-Editor* mappában csak akkor jön létre, amikor először mentesz bele. A korábbi változatokból maradt üres mappákat nyugodtan törölheted.
 
-## 16. Ha valami nem jó
+## 17. Ha valami nem jó
 
 | Mit látsz? | Mit tegyél? |
 |---|---|

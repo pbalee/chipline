@@ -795,6 +795,16 @@ M30
   console.log('OK szerszámozás programonként');
 }
 
+{   // beállítólap skicce: méretek, ugrás, idegen adat
+  const { cleanSheet, sketchModel, sketchSvg, layout, snap, arcAt, mainDims, autoText } = await import('../src/ui/sketch.js'), { simulateStock, stockOf } = await import('../src/cnc/stock.js'), { buildSurface } = await import('../src/cnc/surface.js');
+  const res = interpret('G0 X62. Z2.\nX40.\nG1 Z-30. F0.2\nG2 X50. Z-35. R5.\nG1 X62.\nG0 Z50.\nM30', { control: 'fanuc' }), tl = buildTimeline({ L: res }), chs = [{ side: 'L', trace: res.trace, t0: tl.ch.L.t0 }], st = stockOf({ stock: { on: true, d: 60, l: 80, di: 0, z: 0 } }), ins = () => [[0, 0], [30, .5], [30, 20]], sim = simulateStock(chs, st, { shape: ins }); sim.surface = buildSurface(sim, chs, ins);
+  const doc = {}, app = { isMill: () => false, timeline: tl, homeView: () => 'h', activeSides: () => ['L'], stock: () => st, stockSim: sim, docs: { L: doc }, insertOf: () => () => null }, m = sketchModel(app), o = cleanSheet(), L = layout(m, o), D = mainDims(m, L, []);
+  assert.deepEqual(D.map(autoText), ['Ø60', '80']); assert.ok(D.every(q => q.raw)); assert.equal(autoText({ t: 'd', a: snap(m, 20.3, -15, 1).p }), 'Ø40'); assert.equal(autoText({ t: 'x', a: snap(m, -20, -15, 1).p, b: snap(m, -30, -15, 1).p }), '10');
+  const a = arcAt(m, 21.5, -33.5, 2); assert.ok(a && Math.abs(a.r - 5) < .1, JSON.stringify(a)); assert.equal(arcAt(m, 20, -10, 1), null);
+  o.items = [...D, { t: 'd', a: [20, -15], at: 9999, txt: '40 <h6>' }]; const svg = sketchSvg(app, o); assert.ok(svg.includes('40 &lt;h6&gt;') && !/NaN|undefined|9999/.test(svg.replace(/-?999\b|2999/g, '')));
+  const bad = cleanSheet({ items: [{ t: 'd', a: ['x"', 1], at: 2 }, { t: 'q', a: [1, 1], at: 2 }, null, { t: 'z', a: [1, 1], at: 1 }, { t: 'n', a: [1, 1], at: [2, 2], txt: 'jó', on: 1 }], size: 'x', note: 5 }); assert.deepEqual(bad.items, [{ t: 'n', a: [1, 1], at: [2, 2], txt: 'jó' }]); assert.equal(bad.size, 'n');
+  console.log('OK beállítólap skicce');
+}
 {   // projektfájl: ékezetek, hibás és idegen tartalom
   const { isProject, projectText, parseProject, scrub } = await import('../src/ui/project.js');
   const P = { format: 'cnc-projekt', v: 1, name: 'Őrült', machine: { type: 'lathe', name: 'G' }, programs: [{ side: 'L', name: 'a', text: 'O1(ŐŰ)', subs: [{ n: '2000', name: 'b', text: 'M99' }, { n: '<x>', text: 'M99' }] }] }, t = projectText(P);
