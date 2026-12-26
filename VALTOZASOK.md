@@ -2,6 +2,7 @@
 
 A legfrissebb van felül. A letöltés mindig a legújabb változatot adja.
 
+- **0.23.1** (2026-12-26): a metszet sraffozása térben is ugyanarra dől, mint síkban, a darab mindkét felén.
 - **0.23.0** (2026-12-26): a szerszámozás a programhoz tartozik, gépenként külön; átvétel másik programból, mentés névvel, a gép alapja; Mentés másként után a nyersdarab is a programmal marad.
 - **0.22.0** (2026-12-26): a darab metszete síkbeli nézetben is sraffozott; Nyersdarab elrejtése a rajz helyi menüjében, a Nézet menüben és a 3D gomb jobb klikkes menüjében.
 - **0.21.0** (2026-12-26): Legutóbbi fájlok a Fájl menüben; a program minden üzemmódban a rajz mellé vagy alá tehető; jobb klikk az elrendezés gombján: nézetek (vízszintes és függőleges eszterga, maró); a nézetkocka sarkai térbeli nézetet adnak.

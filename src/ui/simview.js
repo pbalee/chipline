@@ -58,7 +58,7 @@ export class SimView {
   // a képernyő terében elfordítva, merőleges vetítéssel. Az eredmény 2×3-as: [a, b, e, c, d, f].
   get tiltAng() { const m = this.app.machine(), t = m && m.viewTilt; return t && (t[0] || t[1]) ? t : null; }
   tilt3(m2) {
-    const [a, b, c, d] = m2, t = this.tiltAng;
+    const [a, b, c, d] = m2, t = this.tiltAng; this._M0 = m2;   // a síkbeli kép, billentés nélkül
     this._M3 = [a, b, 0, c, d, 0]; this._D3 = [0, 0, 1];
     if (!t) return m2;
     const y = t[0] * Math.PI / 180, p = t[1] * Math.PI / 180, cy = Math.cos(y), sy = Math.sin(y), cp = Math.cos(p), sp = Math.sin(p);
@@ -766,7 +766,7 @@ export class SimView {
     const loops = sim ? sim.surface.outline(this.app.time) : st.loops ? st.loops.map(P => P.map(p => [p[0], p[1], p[2] ? 0 : 1])) : [[[st.Ri, st.z0], [st.R, st.z0], [st.R, st.z1], [st.Ri, st.z1]]], [m0, m1, m2, m3, m4, m5] = this.M3;
     // metszet: a sík a szerszámpályák síkja, így a pálya a metszetlapon fut. Két oldalnál a negyed a néző felőli oldalon nyílik ki
     const cut = this.app.settings.view.cut, side = this.oneSided ? this.sg(this.sides[0]) : this._D3[0] < -0.02 ? -1 : 1;
-    const im = revolveImage(loops, { cut, side, M: [m0, m1, m2, m3, m4, m5], D: this._D3, k: this.k, ox: this.ox, oy: this.oy, w: this.w, h: this.h, dpr: this.cv.width / this.w, color: hexRgb(C.simStock), raw: st.loops ? hexRgb(C.simRaw || '#c08a5a') : null, detail: this.app.settings.sim.detail ?? 1 });
+    const im = revolveImage(loops, { cut, side, M: [m0, m1, m2, m3, m4, m5], M0: this._M0, D: this._D3, k: this.k, ox: this.ox, oy: this.oy, w: this.w, h: this.h, dpr: this.cv.width / this.w, color: hexRgb(C.simStock), raw: st.loops ? hexRgb(C.simRaw || '#c08a5a') : null, detail: this.app.settings.sim.detail ?? 1 });
     if (im) { this.ctx.drawImage(im, 0, 0, im.width, im.height, 0, 0, this.w, this.h); return; }
     const ctx = this.ctx, [a, b, e, c, d, f] = this.M3, D = this._D3, N = 96, [A0, AL] = cutRange(cut, side, D[2]), an = i => A0 + i / N * AL, cs = [...Array(N + 1)].map((_, i) => [Math.cos(an(i)), Math.sin(an(i))]), mid = cs.slice(0, N).map((_, i) => [Math.cos(an(i + 0.5)), Math.sin(an(i + 0.5))]), fy = D[2] >= 0 ? 1 : -1;
     const P = (r, z, i) => { const x = r * cs[i][0], y = r * cs[i][1]; return [this.ox + this.k * (a * x + b * z + e * y), this.oy + this.k * (c * x + d * z + f * y), D[0] * x + D[1] * z + D[2] * y]; };
