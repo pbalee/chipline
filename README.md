@@ -2,7 +2,7 @@
 <h1 align="center">ChipLine</h1>
 <p align="center">CNC-programszerkesztő és szerszámpálya-szimulátor esztergához, marógéphez és esztergamaróhoz.<br>Androidra, Linuxra és Windowsra, internet nélkül is működik.</p>
 <p align="center"><a href="https://github.com/pbalee/chipline/releases/download/legujabb/ChipLine-Android.apk"><img src="docs/letoltes-android.svg" width="360" alt="Letöltés Androidra (APK)"></a></p>
-<p align="center">Verzió: <b>0.26.2</b>, készítő: <b>pbalee</b>, licenc: <a href="LICENSE">MIT</a></p>
+<p align="center">Verzió: <b>0.27.0</b>, készítő: <b>pbalee</b>, licenc: <a href="LICENSE">MIT</a></p>
 
 ![Eszterga térbeli nézetben, mellette a program, alatta a mondat adatai és a lejátszócsík](docs/kepek/eszterga.png)
 
@@ -56,6 +56,7 @@ A ChipLine az [Eszterga CNC Editor](https://github.com/pbalee/Eszterga) újragon
 - **Menüsor**, és ugyanaz **keresővel** (Ctrl+K): elég beírni, mit szeretnél. Telefonon a menü gomb a teljes listát nyitja.
 - **Legutóbbi fájlok** (Fájl menü): az utolsó 12 megnyitott vagy elmentett program, névvel és mappával. Csak az adott gépen tárolódik.
 - **Elrendezés**: a program a rajz mellett vagy alatt, minden üzemmódban; a gombján jobb klikkre a nézetek. A nézetkocka lapjai síkbeli, a sarkai térbeli nézetet adnak.
+- **Minden visszaállítása** (Beállítások, Adatmappa fül): tiszta lap, mint az első indításkor. A programfájlok megmaradnak, az előző állapot egy gombbal visszatölthető.
 - **Projektfájl** (Fájl menü): egy teljesen beállított megmunkálás egyetlen `.cncproj` fájlban, programokkal, alprogramokkal, makrókkal, szerszámokkal, nyersdarabbal. A fogadó félnél külön gépként jelenik meg.
 - **Kipattintható alsó panel**: a makrók, a szerszámtábla és a többi fül külön, húzható és méretezhető ablakban vagy teljes képernyőn.
 - **Kártyák**: a köztük lévő rés húzható, dupla kattintásra visszaáll az alapméret.

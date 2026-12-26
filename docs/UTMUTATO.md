@@ -208,7 +208,16 @@ Minden a **CNC-Editor** mappában van. A helyét a *Beállítások → Adatmappa
 
 A külön kiválasztott alprogram-mappákat az új gépen újra meg kell adni. A rajzolt nyersdarabokat `.alak` fájlban vidd át.
 
-## 15. Ha valami nem jó
+## 15. Tiszta lap: minden visszaállítása
+
+*Beállítások → Adatmappa → Minden visszaállítása*: a program olyan lesz, mint az első indításkor. Alaphelyzetbe kerülnek a gépek, a referenciapontok, a makrók, a szerszámtáblák, a nyersdarabok, a színek és az elrendezés, és bezárulnak a megnyitott programok.
+
+- **A programfájljaid megmaradnak**, és az adatmappa helye sem változik. A még el nem mentett programokat a kérdésnél név szerint kiírja.
+- **Visszacsinálható:** előtte mentés készül a mostani állapotról (`chipline-visszaallitas-elott.json`). Ugyanott az *Előző állapot visszatöltése* gombbal hozod vissza, a megnyitott programokkal együtt.
+
+A gépenkénti könyvtár a *CNC-Editor* mappában csak akkor jön létre, amikor először mentesz bele. A korábbi változatokból maradt üres mappákat nyugodtan törölheted.
+
+## 16. Ha valami nem jó
 
 | Mit látsz? | Mit tegyél? |
 |---|---|

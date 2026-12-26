@@ -1,5 +1,5 @@
 // Böngészős tartalék (teszteléshez, illetve asztali Chrome-ban File System Access API-val)
-import { SETTINGS_FILE, oldSettings, APP_DIR, sideDir, subNames, libDirs } from './common.js';
+import { SETTINGS_FILE, oldSettings, APP_DIR, sideDir, subNames } from './common.js';
 
 const LS_KEY = 'chipline-settings', LS_OLD = 'cnc-editor-settings';
 
@@ -53,10 +53,6 @@ export class BrowserPlatform {
     const a = await this.dir.getDirectoryHandle(APP_DIR, { create });
     const b = await a.getDirectoryHandle(machine, { create });
     return b.getDirectoryHandle(sideDir(side), { create });
-  }
-  async ensureLibrary(machines) {
-    if (!this.dir) return;
-    for (const m of libDirs(machines)) for (const s of m.dirs) await this.libDir(m.id, s, true);
   }
   async listLibrary(machine, side) {
     const d = await this.libDir(machine, side, false).catch(() => null);

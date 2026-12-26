@@ -125,7 +125,8 @@ function createWindow() {
     if (r === 0) e.preventDefault();
   });
   // behúzott fájl / link soha ne cserélje le az ablak tartalmát (a megnyitást a felület intézi)
-  win.webContents.on('will-navigate', (e) => e.preventDefault());
+  // (kivétel: a program saját magát újratöltheti, ez kell a „Minden visszaállítása” művelethez)
+  win.webContents.on('will-navigate', (e, url) => { if (String(url || e.url).split('#')[0] !== win.webContents.getURL().split('#')[0]) e.preventDefault(); });
   win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
   win.webContents.on('before-input-event', (e, input) => {
     if (input.type === 'keyDown' && input.key === 'F12') win.webContents.toggleDevTools();

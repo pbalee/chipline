@@ -1,6 +1,6 @@
 // Android (Capacitor) platform – a saját CncFs natív bővítményen keresztül (Storage Access Framework)
 // Így pendrive (USB OTG), memóriakártya és belső tár is elérhető, és az eredeti fájl felülírható.
-import { SETTINGS_FILE, OLD_SETTINGS_FILE, oldSettings, APP_DIR, sideDir, subNames, libDirs, matchSubs, scanDirByContent, safeName } from './common.js';
+import { SETTINGS_FILE, OLD_SETTINGS_FILE, oldSettings, APP_DIR, sideDir, subNames, matchSubs, scanDirByContent, safeName } from './common.js';
 import { registerPlugin } from '@capacitor/core';
 
 const CncFs = registerPlugin('CncFs');
@@ -59,10 +59,6 @@ export class AndroidPlatform {
     return { name: r.name || name, ref: { type: 'uri', uri: r.uri, name: r.name || name } };
   }
   libPath(machine, side) { return `${APP_DIR}/${safeName(machine)}/${sideDir(side)}`; }
-  async ensureLibrary(machines) {
-    if (!this.tree) return;
-    for (const m of libDirs(machines)) for (const s of m.dirs) await this.fs.ensureDir({ tree: this.tree, path: this.libPath(m.id, s) });
-  }
   async listLibrary(machine, side) {
     if (!this.tree) return [];
     const path = this.libPath(machine, side);

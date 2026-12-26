@@ -28,6 +28,7 @@ import { useBrowser } from './ui/filebrowser.js';
 import { addRecent } from './ui/recent.js';
 import { toolingMixin } from './ui/tooling.js';
 import { projectMixin, isProject } from './ui/project.js';
+import { resetMixin } from './ui/reset.js';
 import { stockOf, stockFromText, simulateStock, rapidWarnings } from './cnc/stock.js';
 import { openToolList } from './ui/toollist.js';
 import { renumber } from './cnc/renumber.js';
@@ -45,7 +46,7 @@ const SIDE_HU = { L: 'Bal', R: 'Jobb' };
 // program címke: szám → O0012, név → <O77>
 const progLabel = n => (typeof n === 'string' ? `<${n}>` : 'O' + String(n).padStart(4, '0'));
 const refKeyOf = r => (r && ((r.tree && r.tree + '|' + r.path) || r.path || r.uri)) || null;
-const VERSION = '0.26.2';
+const VERSION = '0.27.0';
 
 class App {
   constructor() {
@@ -106,10 +107,9 @@ class App {
       if (!el.closest('.macro-panel, dialog, .ev-panel')) return;
       setTimeout(() => { try { el.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch { /* */ } }, 350);
     });
-    window.addEventListener('beforeunload', e => { this.saveSessionNow(); if (SIDES.some(s => this.tabs[s].some(d => d.dirty))) { e.preventDefault(); e.returnValue = ''; } });
+    window.addEventListener('beforeunload', e => { if (this.wiped) return; this.saveSessionNow(); if (SIDES.some(s => this.tabs[s].some(d => d.dirty))) { e.preventDefault(); e.returnValue = ''; } });
     window.addEventListener('pagehide', () => this.saveSessionNow());
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') this.saveSessionNow(); });
-    this.platform.ensureLibrary && this.platform.ensureLibrary(this.libMachines()).catch(() => {});
     const restored = await this.restoreSession();
     if (location.hash === '#demo' && !restored) this.loadSample();
     if (!this.settings.safetyAck && location.hash !== '#demo') setTimeout(() => this.shell.banner('A szimuláció tájékoztató jellegű, nem helyettesíti a gépen való szakmai ellenőrzést.', [['Részletek', () => this.safetyNotice()], ['Megértettem', () => { this.settings.safetyAck = VERSION; this.saveSettings(); }]]), 300);
@@ -214,7 +214,7 @@ class App {
     return out;
   }
   saveSessionNow() {
-    if (!this.restoredDone) return;
+    if (!this.restoredDone || this.wiped) return;
     clearTimeout(this.sessTimer);
     try {
       // minden üzemmód programja egy közös listában van, a fülek a gépüket jegyzik meg
@@ -404,7 +404,6 @@ class App {
       while (this.settings.machines.some(x => x.id === id)) id = name.replace(/[\\/:*?"<>|]/g, '_') + '-' + k++;
       m = JSON.parse(JSON.stringify(cur)); m.id = id; m.name = name; m.macroProfile = null;
       this.settings.machines.push(m);
-      this.platform.ensureLibrary && this.platform.ensureLibrary(this.libMachines()).catch(() => {});
       this.status(`Új gép: „${name}” – a(z) ${cur.name} beállításait (referenciapontok, makrók, szerszámok) átvette. A ⚙ Beállításokban módosítható.`);
     }
     this.useMachine(m.id);
@@ -2051,10 +2050,9 @@ class App {
     try {
       const l = await this.platform.chooseDataFolder();
       if (l) {
-        await this.platform.ensureLibrary(this.libMachines());
         // ha ott már van beállítás, azt töltjük be
         const s = await this.platform.loadSettings().catch(() => null);
-        if (s) { this.settings = mergeSettings(defaultSettings(), s); this.theme = applyThemeCss(this.settings); this.fillMachineSel(); this.applyLayout(); this.docs.L.editor.refresh(); this.docs.R.editor.refresh(); await this.platform.ensureLibrary(this.libMachines()); }
+        if (s) { this.settings = mergeSettings(defaultSettings(), s); this.theme = applyThemeCss(this.settings); this.fillMachineSel(); this.applyLayout(); this.docs.L.editor.refresh(); this.docs.R.editor.refresh(); }
         else await this.saveSettings();
         this.status(s ? 'Beállítások betöltve innen: ' + l : 'Adatmappa: ' + l);
         return !!s;
@@ -2062,10 +2060,9 @@ class App {
     } catch (e) { this.alert('Adatmappa', esc(e.message)); }
   }
 
-  libMachines() { return this.settings.machines.map(m => ({ id: m.id, dirs: m.type === 'mill' ? ['P'] : ['L', 'R'] })); }
 
   // ---------- Beállítások ----------
-  async saveSettings() { try { await this.platform.saveSettings(this.settings); } catch (e) { console.warn(e); } }
+  async saveSettings() { if (this.wiped) return; try { await this.platform.saveSettings(this.settings); } catch (e) { console.warn(e); } }
   openSettings() {
     const S = this.settings; const m = this.machine();
     const th = resolveTheme(S);
@@ -2114,8 +2111,11 @@ class App {
       </div>
       <div class="tabpage" data-page="mappa">
         <p>Jelenlegi adatmappa:<br><b id="folderLbl">${esc(this.platform.dataFolderLabel())}</b></p>
-        <p class="hint">A kiválasztott mappában létrejön a <b>CNC-Editor</b> mappa: benne a <b>chipline.json</b> (beállítások, referenciapontok, színek) és gépenként a programok: <b>&lt;gép&gt;/bal</b>, <b>&lt;gép&gt;/jobb</b>, marógépnél <b>&lt;gép&gt;/programok</b>… Androidon válaszd a memóriakártyát.</p>
+        <p class="hint">A kiválasztott mappában létrejön a <b>CNC-Editor</b> mappa: benne a <b>chipline.json</b> (beállítások, referenciapontok, színek). A gépenkénti könyvtár (<b>&lt;gép&gt;/bal</b>, <b>&lt;gép&gt;/jobb</b>, marógépnél <b>&lt;gép&gt;/programok</b>) csak akkor jön létre, amikor először mentesz bele. Androidon válaszd a memóriakártyát.</p>
         <button type="button" id="folderBtn">Mappa kiválasztása…</button>
+        <h4>Tiszta lap</h4>
+        <p class="hint">Minden beállítás, gép, makró és szerszám alaphelyzetbe kerül, mint az első indításkor. A programfájljaid megmaradnak, és a mostani állapot visszatölthető.</p>
+        <button type="button" id="resetBtn">Minden visszaállítása…</button> <button type="button" id="undoResetBtn" style="display:none">Előző állapot visszatöltése…</button>
       </div>`;
     const before = JSON.stringify(S);
     const dlg = this.dialog({
@@ -2148,6 +2148,7 @@ class App {
       this.theme = applyThemeCss(S); this.renderViews();
     }));
     dlg.querySelector('#colReset').onclick = () => { S.colors = {}; dlg.querySelectorAll('.colors label').forEach(l => l.classList.remove('custom')); liveLook(); };
+    this.bindReset(dlg, () => { this.settings = JSON.parse(before); this.theme = applyThemeCss(this.settings); this.applyLayout(); });
     dlg.querySelector('#folderBtn').onclick = async () => { if (await this.chooseFolder()) return dlg.close('reopen');   // a mappából betöltött beállításokat ez az ablak már nem írhatja felül
       dlg.querySelector('#folderLbl').textContent = this.platform.dataFolderLabel(); };
     form.elements.mType.onchange = () => {
@@ -2411,7 +2412,7 @@ function mergeSettings(def, s) {
   return out;
 }
 
-Object.assign(App.prototype, toolingMixin, projectMixin);
+Object.assign(App.prototype, toolingMixin, projectMixin, resetMixin);
 const app = new App();
 window.cncApp = app;
 app.init();
