@@ -2,7 +2,7 @@
 <h1 align="center">ChipLine</h1>
 <p align="center">CNC-programszerkesztő és szerszámpálya-szimulátor esztergához, marógéphez és esztergamaróhoz.<br>Androidra, Linuxra és Windowsra, internet nélkül is működik.</p>
 <p align="center"><a href="https://github.com/pbalee/chipline/releases/download/legujabb/ChipLine-Android.apk"><img src="docs/letoltes-android.svg" width="360" alt="Letöltés Androidra (APK)"></a></p>
-<p align="center">Verzió: <b>0.22.0</b>, készítő: <b>pbalee</b>, licenc: <a href="LICENSE">MIT</a></p>
+<p align="center">Verzió: <b>0.23.0</b>, készítő: <b>pbalee</b>, licenc: <a href="LICENSE">MIT</a></p>
 
 ![Eszterga térbeli nézetben, mellette a program, alatta a mondat adatai és a lejátszócsík](docs/kepek/eszterga.png)
 
@@ -74,6 +74,7 @@ A ChipLine az [Eszterga CNC Editor](https://github.com/pbalee/Eszterga) újragon
 - **Telefonon saját billentyűzet**: a kódhoz CNC-billentyűzet (egy sorra koppintva a műveletei jönnek elő, másodszorra az írás), a számmezőkhöz számbillentyűzet, ami nem takarja ki az ablakot.
 - **Szerszámpálya elrejtése** (Nézet menü, jobb klikk): csak a darab látszik.
 - **Szerszámtábla esztergán** (alsó fül vagy Program menü): szerszámonként megadható a rajzolt lapka alakja (rombusz, háromszög, négyzet, kör, beszúró, fúró), mérete, csúcssugara, állásszöge és a szár. A programozott pont az elméleti csúcs. A beszúró dönthető is. Ha van nyersdarab, az anyagleválasztás is a megadott lapkát követi. A szár ütközését a program nem figyeli.
+- **Szerszámozás programonként**: a szerszámtábla a programhoz és a géphez tartozik, magától megjegyzi. Átvehető másik programból, névvel menthető, és megadható a gép alapja, amiből az új programok indulnak.
 - **G41/G42 sugárkorrekció**: a programozott kontúr mellett látszik a szerszám tényleges, sugárral eltolt útja, marón és esztergán is, és a szerszám ezen halad. A sugár a szerszámtáblából jön (marón a programban lévő D szám szerinti sor átmérőjének fele vagy a D sugár, D nélkül a szerszám saját sora, esztergán a lapka csúcssugara). Szól, ha a szerszám nem fér el egy belső sarokban vagy ívben.
 - **Ablakok**: gépen minden ablak a fejlécénél fogva odébb húzható, a fejlécre dupla kattintás visszateszi a helyére. Telefonon a rendszer Vissza gombja előbb a nyitott menüt vagy ablakot zárja be.
 - **Adatdobozok a rajzon**: a futó és a rákattintott mondat adatai a szerszám mellett vagy rögzítve, a rajz szélén jelennek meg. A rögzített doboz odébb húzható, dupla kattintásra visszakerül a helyére. Kikapcsolt buboréknál a rákattintott mondat adatai is rögzítve látszanak.

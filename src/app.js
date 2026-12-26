@@ -26,6 +26,7 @@ import { millBase, millRemoval, guessMillTool, parseProfile } from './cnc/millst
 import { openBlankEditor } from './ui/blankedit.js';
 import { useBrowser } from './ui/filebrowser.js';
 import { addRecent } from './ui/recent.js';
+import { toolingMixin } from './ui/tooling.js';
 import { stockOf, stockFromText, simulateStock, rapidWarnings } from './cnc/stock.js';
 import { openToolList } from './ui/toollist.js';
 import { renumber } from './cnc/renumber.js';
@@ -43,7 +44,7 @@ const SIDE_HU = { L: 'Bal', R: 'Jobb' };
 // program címke: szám → O0012, név → <O77>
 const progLabel = n => (typeof n === 'string' ? `<${n}>` : 'O' + String(n).padStart(4, '0'));
 const refKeyOf = r => (r && ((r.tree && r.tree + '|' + r.path) || r.path || r.uri)) || null;
-const VERSION = '0.22.0';
+const VERSION = '0.23.0';
 
 class App {
   constructor() {
@@ -205,7 +206,7 @@ class App {
       (tabs[s] || []).forEach((d, i) => {
         if (!d.loaded && !d.dirty) return;
         if (i === active[s]) act = list.length;
-        list.push({ name: d.name, ref: this.serRef(d.ref), text: this.docText(d), dirty: !!d.dirty, blank: d.blank || undefined, subs: [...(d.manualSubs || new Map())], subInfo: [...(d.manualInfo || new Map())].map(([n, i]) => [n, { name: i.name, ref: this.serRef(i.ref) }]), machine: d.machineId || null });
+        list.push({ name: d.name, ref: this.serRef(d.ref), text: this.docText(d), dirty: !!d.dirty, blank: d.blank || undefined, tooling: d.tooling || undefined, subs: [...(d.manualSubs || new Map())], subInfo: [...(d.manualInfo || new Map())].map(([n, i]) => [n, { name: i.name, ref: this.serRef(i.ref) }]), machine: d.machineId || null });
       });
       out[s] = { active: act, tabs: list };
     }
@@ -225,7 +226,7 @@ class App {
       const sdd = sd && sd[s];
       if (sdd && sdd.tabs) for (const t of sdd.tabs) {
         const d = this.newDoc(s);
-        d.name = t.name; d.ref = t.ref; d.loaded = true; d.dirty = !!t.dirty; d.machineId = t.machine || null; d.blank = t.blank || null;
+        d.name = t.name; d.ref = t.ref; d.loaded = true; d.dirty = !!t.dirty; d.machineId = t.machine || null; d.tooling = this.toolingFor(t.ref) || t.tooling || null; d.blank = t.blank || null;
         d.manualSubs = new Map(t.subs || []); d.manualInfo = new Map(t.subInfo || []);
         let text = t.text || '';
         // nem módosított fájl: friss tartalom a lemezről, ha elérhető
@@ -736,7 +737,7 @@ class App {
         d = this.newDoc(side); this.tabs[side].push(d); this.active[side] = this.tabs[side].length - 1;
       }
     }
-    d.name = name; d.ref = ref; d.blank = (this.settings.blanks || {})[this.blankKey(ref)] || (ref && ref.tree && (this.settings.blanks || {})[ref.path]) || null; d.loaded = true; d.dirty = false; d.subs = null; d.manualSubs = new Map(); d.manualInfo = new Map(); d.res = null; d.dynCalls = new Set(); d.dynTried = new Set();
+    d.name = name; d.ref = ref; d.tooling = this.toolingFor(ref); d.blank = (this.settings.blanks || {})[this.blankKey(ref)] || (ref && ref.tree && (this.settings.blanks || {})[ref.path]) || null; d.loaded = true; d.dirty = false; d.subs = null; d.manualSubs = new Map(); d.manualInfo = new Map(); d.res = null; d.dynCalls = new Set(); d.dynTried = new Set();
     const nRest = await this.restoreSubs(d, side);
     if (nRest) setTimeout(() => this.status(`${name}: ${nRest} megjegyzett alprogram újra betöltve.`), 600);
     d.machineId = this.settings.machine;
@@ -897,7 +898,7 @@ class App {
     const d = this.docs[side]; if (!d.loaded) return;
     const r = await this.platform.saveProgramAs(d.name || 'O0001', d.editor.getText(), side);
     if (!r) return;
-    d.name = r.name; d.ref = r.ref; d.dirty = false; this.updateName(side); addRecent(d.name, d.ref, side);
+    d.name = r.name; d.ref = r.ref; d.dirty = false; this.updateName(side); addRecent(d.name, d.ref, side); this.keepTooling(d); if (d.blank) this.keepBlank(d, d.blank); this.saveSettings();
     this.syncSubText(d, d.editor.getText());
     this.status(`${this.sideProg(side)} mentve: ${d.name}`);
   }
@@ -905,7 +906,7 @@ class App {
     const d = this.docs[side]; if (!d.loaded) return;
     const m = this.machine();
     d.ref = await this.platform.saveToLibrary(m.id, this.libSide(side), d.name || 'O0001', d.editor.getText());
-    d.dirty = false; this.updateName(side);
+    d.dirty = false; this.keepTooling(d); if (d.blank) this.keepBlank(d, d.blank); this.saveSettings(); this.updateName(side);
     this.status(`Mentve a könyvtárba: ${m.name}${this.lone() ? '' : side === 'L' ? '/bal' : '/jobb'}/${d.name}`);
   }
   loadSample() {
@@ -965,7 +966,7 @@ class App {
       const mopt = {
         control: m.control, rapid: m.rapid, rapidRot: m.rapidRot, toolChange: m.toolChange,
         ref1: m.ref1, ref2: m.ref2, toolLenBase: m.toolLenBase, toolDiaBase: m.toolDiaBase, curToolVar: m.curToolVar,
-        kin: m.kin, tools: m.tools || [], vars: m.macrosL || {},
+        kin: m.kin, tools: this.millTools(), vars: m.macrosL || {},
         kinType: m.kinType || 'mill', mt: m.mt ? { ...m.mt, subWcs: String(m.mt.subWcs || '').split(/[,;\s]+/).filter(Boolean) } : undefined,
         resolveSub: n => subs.get(n) || null,
       };
@@ -998,12 +999,12 @@ class App {
     this.status(m.length ? `Kész kontúr${any ? '' : ' nem rajzolható'}: nincs lapkája a Szerszámtáblában: ${m.join(', ')}` : 'Kész kontúr: a programozott út a lapka alakjával');
   }
   insertOf() {
-    const all = this.machine().latheTools || {}, memo = new Map();
+    const all = this.latheTools(), memo = new Map();
     return (side, e) => { const n = toolNum(e.tool), k = side + n; if (!memo.has(k)) { const q = all[side] && all[side][n] && toolShape(all[side][n]); memo.set(k, q ? q.insert : null); } return memo.get(k); };
   }
   // G41/G42: az eltolt pálya a szakaszokra kerül (sg.co); a sugár a szerszámtáblából jön
   applyComp(sides) {
-    const all = this.machine().latheTools || {};
+    const all = this.latheTools();
     for (const s of SIDES) {
       const d = this.docs[s]; d.compWarn = []; if (!d.res || !sides.includes(s)) continue;
       if (this.isMill()) { const rad = e => this.compRad(e); for (const r of [d.res, d.res2]) if (r) d.compWarn.push(...compMill(r, rad)); }
@@ -1930,13 +1931,13 @@ class App {
   // a G41/G42 sugara: a D szám szerinti sor (D0: nincs eltolás), D nélkül a szerszám saját sora
   compRad(e) {
     if (e.dn === 0) return 0;
-    const n = e.dn != null ? e.dn : e.tool ? +e.tool.slice(1) : NaN, t = (this.machine().tools || []).find(x => +x.t === n); if (!t) return null;
+    const n = e.dn != null ? e.dn : e.tool ? +e.tool.slice(1) : NaN, t = this.millTools().find(x => +x.t === n); if (!t) return null;
     const f = v => parseFloat(String(v ?? '').replace(',', '.')), r = f(t.drad), d = f(t.dia);
     return isFinite(r) ? r : d > 0 ? d / 2 : null;
   }
   toolInfo(e) {
     if (!e || !e.tool) return null;
-    const t = (this.machine().tools || []).find(x => +x.t === +e.tool.slice(1)), P = t && t.shape === 'form' && parseProfile(t.param);
+    const t = this.millTools().find(x => +x.t === +e.tool.slice(1)), P = t && t.shape === 'form' && parseProfile(t.param);
     let dia = P ? 2 * Math.max(...P.map(q => q[1])) : t ? parseFloat(t.dia) : 0, g = null;
     if (!(dia > 0)) { g = this.modeOf(this.machine()) === 'mill' ? guessMillTool((t && t.name) || e.toolName) : null; if (!g) return null; dia = g.dia; }   // nincs megadva: a megjegyzésből, pl. (FURO D8.5)
     let len = t ? parseFloat(t.vis) || parseFloat(t.len) : 0;
@@ -1949,7 +1950,7 @@ class App {
     const mot = ['G0 gyorsjárat', 'G1', 'G2', 'G3'][e.motion] || '';
     const sub = e.subProg ? progLabel(e.subProg) + ' ' : '';
     L.push(`${sub}sor ${e.line + 1}${e.n != null ? '  N' + e.n : ''}  ${mot}  ${e.tool || ''}`);
-    const tool = (this.machine().tools || []).find(t => e.tool && +t.t === +e.tool.slice(1));
+    const tool = this.millTools().find(t => e.tool && +t.t === +e.tool.slice(1));
     const tn = (tool && tool.name) || e.toolName;
     if (tn) L.push(tn.slice(0, 34));
     const MT = this.isMT();
@@ -2406,6 +2407,7 @@ function mergeSettings(def, s) {
   return out;
 }
 
+Object.assign(App.prototype, toolingMixin);
 const app = new App();
 window.cncApp = app;
 app.init();

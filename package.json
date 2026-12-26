@@ -1,7 +1,7 @@
 {
   "name": "chipline",
   "productName": "ChipLine",
-  "version": "0.22.0",
+  "version": "0.23.0",
   "description": "CNC programszerkesztő és szerszámpálya-szimulátor esztergákhoz, marógépekhez és esztergamaró központokhoz",
   "main": "electron/main.cjs",
   "author": {

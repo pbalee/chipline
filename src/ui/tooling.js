@@ -1,0 +1,99 @@
+// Szerszámozás: a szerszámtábla a programhoz tartozik, gépenként külön (ugyanazon a tárhelyen más gépen más szerszám lehet).
+// Amíg a programnak nincs sajátja, a gép alapja érvényes; az első módosítás a gép alapjának másolatából sajátot készít.
+// Egy szerszámozás: { k: 'lathe' | 'mill' | 'mt', lt: esztergakések, tools: maró szerszámok }; esztergán az lt egy oldal táblája.
+const clone = x => JSON.parse(JSON.stringify(x)), esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const keyOf = r => (r && ((r.tree && r.tree + '|' + r.path) || r.path || r.uri)) || null, MAX = 300;
+
+export const toolingMixin = {
+  toolDoc(side) { return this.isMill() ? this.docs.L : this.docs[side]; },
+  ownTooling(side) { const d = this.toolDoc(side); return (d && d.loaded && d.tooling && d.tooling[this.machine().id]) || null; },
+  baseTooling(side, m = this.machine()) {
+    const k = this.modeOf(m), lt = m.latheTools || {};
+    return k === 'lathe' ? { k, lt: clone(lt[side] || {}) } : { k, tools: clone(m.tools || []), ...(k === 'mt' ? { lt: clone(lt) } : {}) };
+  },
+  // az érvényes szerszámok (olvasásra)
+  millTools() { const o = this.ownTooling('L'); return (o ? o.tools : this.machine().tools) || []; },
+  latheTools() {
+    const lt = this.machine().latheTools || {}, o = s => this.ownTooling(s);
+    if (this.isMill()) return (o('L') ? o('L').lt : lt) || {};
+    return { L: o('L') ? o('L').lt : lt.L || {}, R: o('R') ? o('R').lt : lt.R || {} };
+  },
+  // a program sajátja; ha még nincs, a gép alapjából készül
+  editTooling(side) { const o = this.ownTooling(side); if (o) return o; const t = this.baseTooling(side); this.putTooling(side, t); return t; },
+  putTooling(side, t) {
+    const d = this.toolDoc(side), id = this.machine().id; if (!d || !d.loaded) return;
+    d.tooling = { ...(d.tooling || {}) }; if (t) d.tooling[id] = t; else delete d.tooling[id]; this.keepTooling(d);
+  },
+  // a mentett helyhez kötve a beállítások közé; mentetlen programnál a munkamenet őrzi
+  keepTooling(d) {
+    const k = keyOf(d.ref), S = this.settings; if (!k || !d.tooling) return; const m = { ...(S.tooling || {}) }; delete m[k];
+    if (Object.keys(d.tooling).length) m[k] = { n: d.name, m: d.tooling }; const K = Object.keys(m); while (K.length > MAX) delete m[K.shift()]; S.tooling = m;
+  },
+  toolingFor(ref) { const q = keyOf(ref) && (this.settings.tooling || {})[keyOf(ref)]; return q ? q.m : null; },
+  // esztergakések egy oldalon, írásra
+  latheEdit(side) {
+    const d = this.toolDoc(side); if (!d || !d.loaded) { const m = this.machine(); m.latheTools ||= {}; return (m.latheTools[side] ||= {}); }
+    const o = this.editTooling(side); return this.isMill() ? ((o.lt ||= {})[side] ||= {}) : o.lt;
+  },
+  saveTooling(side) { const d = this.toolDoc(side); if (d && d.loaded) this.keepTooling(d); this.saveSettings(); this.saveSessionSoon(); },
+  // a maró szerszámtábla sorai; amíg nincs saját, piszkozat a gép alapjából
+  millRows() {
+    const m = this.machine(), d = this.docs.L, o = this.ownTooling('L'); if (o) return (o.tools ||= []); if (!d.loaded) return (m.tools ||= []);
+    const sig = d.id + '|' + m.id + '|' + JSON.stringify(m.tools || []); if (!this._draft || this._draft.sig !== sig) this._draft = { sig, tools: clone(m.tools || []) }; return this._draft.tools;
+  },
+  commitMill(tools) {
+    if (!this.docs.L.loaded) { this.machine().tools = tools; return this.saveSettings(); }
+    this.editTooling('L').tools = tools; this._draft = null; this.saveTooling('L');
+  },
+  async applyTooling(side, t) {
+    this.putTooling(side, t); this.saveTooling(side); for (const s of this.activeSides()) if (this.docs[s].loaded) await this.recalc(s, false); this.renderViews();
+  },
+  toolingLabel(side) { const d = this.toolDoc(side); return !d || !d.loaded ? 'a gép alapja' : this.ownTooling(side) ? 'ehhez a programhoz mentve' : 'a gép alapja, módosításkor ehhez a programhoz kerül'; },
+};
+
+export const toolingBar = (app, side) => `<div class="tset"><span>Szerszámozás: <b>${esc(app.toolingLabel(side))}</b></span><button type="button" class="btn" data-tset>Átvétel, mentés…</button></div>`;
+export function bindToolingBar(app, root, side, done) { const b = root.querySelector('[data-tset]'); if (b) b.onclick = () => openTooling(app, side(), done); }
+export function refreshToolingBar(app, root, side) { const b = root.querySelector('.tset b'); if (b) b.textContent = app.toolingLabel(side); }
+
+// honnan vehető át: [csoport, név, szerszámozás vagy függvény]
+export function toolingSources(app, side) {
+  const S = app.settings, k = app.modeOf(app.machine()), mid = app.machine().id, cur = app.toolDoc(side), out = [], nm = id => (S.machines.find(m => m.id === id) || {}).name || id, seen = new Set([keyOf(cur.ref)]);
+  const add = (g, name, tl, skip) => { for (const [id, t] of Object.entries(tl || {})) if (t && t.k === k && id !== skip) out.push({ g, n: `${name} (${nm(id)})`, t }); };
+  add('Ez a program másik gépen', cur.name, cur.tooling, mid);
+  for (const s of ['L', 'R']) for (const d of app.tabs[s]) if (d !== cur && d.loaded) { const key = keyOf(d.ref); if (key && seen.has(key)) continue; if (d.tooling && key) seen.add(key); add('Megnyitott programok', d.name, d.tooling); }
+  for (const [key, q] of Object.entries(S.tooling || {}).reverse()) if (!seen.has(key)) add('Korábbi programok', q.n, q.m);
+  for (const q of S.toolSets || []) if (q.t.k === k) out.push({ g: 'Mentett szerszámozások', n: q.n, t: q.t, set: q });
+  for (const m of S.machines) if (app.modeOf(m) === k) for (const s of k === 'lathe' ? ['L', 'R'] : ['L']) {
+    const t = app.baseTooling(s, m); if (!Object.keys(t.lt || {}).length && !(t.tools || []).length) continue;
+    const two = k === 'lathe' && (m.sides === 'dual' || m.turrets === 2), here = m.id === mid && (k !== 'lathe' || s === side); out.push({ g: 'Gépek alapja', n: m.name + (two ? (s === 'L' ? ', bal' : ', jobb') : '') + (here ? ' (ez a gép)' : ''), t: here ? null : t });
+  }
+  out.push({ g: 'Üres', n: 'Üres szerszámtábla', t: k === 'lathe' ? { k, lt: {} } : { k, tools: [], ...(k === 'mt' ? { lt: {} } : {}) } });
+  return out;
+}
+
+export function openTooling(app, side, done = () => {}) {
+  const d = app.toolDoc(side); if (!d || !d.loaded) return app.alert('Szerszámozás', 'Előbb nyiss meg egy programot.');
+  const two = !app.isMill() && app.activeSides().length > 1, dlg = app.dialog({ title: 'Szerszámozás', buttons: [['Bezárás', null, true]], body: `<div class="tsd"><p><b>${esc(d.name)}</b>${two ? (side === 'L' ? ', bal revolver' : ', jobb revolver') : ''}, ${esc(app.machine().name)}: <span class="ts-l"></span>.</p>
+    <h4>Átvétel ehhez a programhoz</h4><div class="ts-r"><select class="ts-s" aria-label="Honnan"></select><button type="button" data-t="load">Átvétel</button></div><button type="button" data-t="del" class="hidden">A kijelölt mentett szerszámozás törlése</button>
+    <h4>Mentés névvel</h4><div class="ts-r"><input type="text" class="ts-n" placeholder="pl. alkatrész és gép" aria-label="Név"><button type="button" data-t="save">Mentés</button></div>
+    <h4>A gép alapja</h4><p class="hint">Ebből indul minden olyan program, amelyiknek még nincs saját szerszámozása.</p><button type="button" data-t="base">A mostani legyen a gép alapja</button><p class="ts-m" role="status"></p></div>` });
+  const $ = q => dlg.querySelector(q), msg = t => { $('.ts-m').textContent = t; }; let L = [];
+  const fill = () => {
+    $('.ts-l').textContent = app.toolingLabel(side); L = toolingSources(app, side); const g = [...new Set(L.map(q => q.g))];
+    $('.ts-s').innerHTML = g.map(x => `<optgroup label="${esc(x)}">${L.map((q, i) => (q.g === x ? `<option value="${i}">${esc(q.n)}</option>` : '')).join('')}</optgroup>`).join(''); pick();
+  };
+  const pick = () => $('[data-t=del]').classList.toggle('hidden', !(L[+$('.ts-s').value] || {}).set), now = () => clone(app.ownTooling(side) || app.baseTooling(side));
+  $('.ts-s').onchange = pick;
+  $('[data-t=load]').onclick = async () => { const q = L[+$('.ts-s').value]; await app.applyTooling(side, q.t && clone(q.t)); fill(); msg('Átvéve: ' + q.n); done(); };
+  $('[data-t=del]').onclick = async () => { const q = L[+$('.ts-s').value]; if (!q.set || !(await app.confirm('Törlés', `Törlöd: ${esc(q.n)}? A programok szerszámozása megmarad.`))) return; app.settings.toolSets = app.settings.toolSets.filter(x => x !== q.set); app.saveSettings(); fill(); msg('Törölve: ' + q.n); };
+  $('[data-t=save]').onclick = async () => {
+    const n = $('.ts-n').value.trim(), t = now(), S = app.settings.toolSets || []; if (!n) { $('.ts-n').focus(); return msg('Írj be egy nevet.'); }
+    const old = S.find(q => q.n === n && q.t.k === t.k); if (old && !(await app.confirm('Felülírás', `Már van ilyen nevű: ${esc(n)}. Felülírod?`))) return;
+    app.settings.toolSets = [...S.filter(q => q !== old), { n, t }].sort((a, b) => a.n.localeCompare(b.n, 'hu')); app.saveSettings(); fill(); msg('Mentve: ' + n);
+  };
+  $('[data-t=base]').onclick = async () => {
+    const m = app.machine(), t = now(); if (!(await app.confirm('A gép alapja', `A(z) ${esc(m.name)} gép alapja ez a szerszámozás lesz. A saját szerszámozású programok nem változnak.`))) return;
+    if (t.k === 'lathe') m.latheTools = { ...(m.latheTools || {}), [side]: t.lt }; else { m.tools = t.tools; if (t.lt) m.latheTools = t.lt; } app.saveSettings(); for (const s of app.activeSides()) if (app.docs[s].loaded) await app.recalc(s, false); fill(); msg('A gép alapja beállítva.'); done();
+  };
+  fill();
+}
