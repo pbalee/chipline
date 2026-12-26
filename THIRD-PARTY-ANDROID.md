@@ -1,6 +1,6 @@
 # Android – külső komponensek (THIRD-PARTY-ANDROID)
 
-Az Android APK-ba ténylegesen bekerülő Gradle-függőségek (debugRuntimeClasspath, a feloldott verziókkal, a tranzitív függőségekkel együtt). Automatikusan generálva minden Android-fordításkor: scripts/android-notices.mjs. A licenc a csomag Maven POM-jából származik.
+Az Android APK-ba ténylegesen bekerülő Gradle-függőségek (releaseRuntimeClasspath, a feloldott verziókkal, a tranzitív függőségekkel együtt). Automatikusan generálva minden Android-fordításkor: scripts/android-notices.mjs. A licenc a csomag Maven POM-jából származik.
 
 Saját projektmodulok: ':capacitor-android' (a Capacitor Android modulja MIT licencű, lásd THIRD-PARTY-NOTICES.md).
 
