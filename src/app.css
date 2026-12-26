@@ -677,3 +677,5 @@ body:not(.phone) #ttSw { order: 1; } body:not(.phone) #dockHead > .btn { order: 
 .pop-sub { margin: 2px 0 4px 12px; padding-left: 6px; border-left: 2px solid var(--c-uiAccent); } .pop-sub.off { display: none; } .pop-sub span { min-width: 0; overflow-wrap: anywhere; } .pop-sub small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; direction: ltr; } .pop-sub p { margin: 6px 10px; max-width: 280px; color: var(--c-uiMuted); }
 #cube .cc { fill: transparent; cursor: pointer; pointer-events: auto; } #cube .cc:hover { fill: var(--c-uiAccent); fill-opacity: .85; }
 .pop span { min-width: 0; } .pop small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.tset { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; padding: 4px 8px 8px; } .tset span { flex: 0 1 auto; } .tset button { flex: none; } .tsd { max-width: 520px; } .tsd h4 { margin: 14px 0 6px; } .ts-r { display: flex; gap: 8px; } .ts-r > :first-child { flex: 1; min-width: 0; width: auto; } .ts-r button { flex: none; } .ts-m { min-height: 1.3em; margin: 10px 0 0; } .tsd [data-t=del] { margin-top: 6px; } .tsd .hidden { display: none; }

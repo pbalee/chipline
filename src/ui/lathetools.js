@@ -1,4 +1,5 @@
 // Szerszámtábla esztergán: szerszámonként a lapka alakja, mérete, állása és a szár – a rajzhoz.
+import { toolingBar, bindToolingBar, refreshToolingBar } from './tooling.js';
 import { SHAPES, POSES, fullTool, toolShape, suggestTool, toolNum } from '../cnc/lathetool.js';
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -13,7 +14,7 @@ export const isTurning = e => !!e.tool && !e.millMode && e.segs.some(q => (q.typ
 export class LatheTools {
   constructor(app) { this.app = app; this.sel = null; }
   sides() { const A = this.app, tl = A.timeline; return A.isMT() ? (tl && Object.keys(tl.ch).length ? Object.keys(tl.ch) : ['L']) : A.activeSides(); }
-  store(side) { const m = this.app.machine(); m.latheTools ||= {}; return (m.latheTools[side] ||= {}); }
+  store(side) { return this.app.latheTools()[side] || {}; }
   // a programban használt és a már megadott szerszámok, oldalanként
   list() {
     const A = this.app, tl = A.timeline, out = [];
@@ -36,7 +37,7 @@ export class LatheTools {
   }
   render(root, force) {
     this.root = root; const L = this.list(), two = this.sides().length > 1, SD = this.app.isMT() ? { L: 'Felső ', R: 'Alsó ' } : { L: 'Bal ', R: 'Jobb ' };
-    const sig = JSON.stringify([this.app.machine().id, L]);
+    const sig = JSON.stringify([this.app.machine().id, L, this.sides().map(q => [this.app.toolDoc(q).id, !!this.app.ownTooling(q)])]);
     if (!force && sig === this.sig && root.firstChild) return;   // lejátszás, újraszámolás közben a mezők a helyükön maradnak
     if (!force && root.contains(document.activeElement) && /INPUT|SELECT/.test(document.activeElement.tagName) && this.sel && L.some(q => q.s === this.sel.s && q.n === this.sel.n)) return;
     this.sig = sig;
@@ -46,7 +47,7 @@ export class LatheTools {
     const poses = Object.entries(POSES).filter(([k]) => k !== 'hn' || ['V35', 'D55', 'T60', 'R', 'G'].includes(def.shape));
     const fld = (k, name, ph, unit) => `<label><span>${name}</span><span class="lt-f"><input type="text" inputmode="decimal" enterkeyhint="go" data-k="${k}" value="${esc(def[k] ?? '')}" placeholder="${ph}"><small>${unit}</small></span></label>`;
     const quad = f && POSES[f.pose].sr && POSES[f.pose].sz;
-    root.innerHTML = `<div class="lt">
+    root.innerHTML = `${toolingBar(this.app, s)}<div class="lt">
       <div class="lt-list">${L.map(q => `<button type="button" data-s="${q.s}" data-n="${q.n}" class="${q.s === s && q.n === n ? 'on' : ''}" aria-pressed="${q.s === s && q.n === n}">${this.svg(this.store(q.s)[q.n], q.s, 34)}<span><b>${two ? SD[q.s] : ''}${T2(q.n)}</b><small>${esc(q.name) || '&nbsp;'}</small></span></button>`).join('')}</div>
       <div class="lt-pre">${this.svg(def, s, 150)}<small>a kereszt a programozott pont</small></div>
       <div class="lt-form">
@@ -63,22 +64,24 @@ export class LatheTools {
     this.bind(root, s, n, sg);
   }
   bind(root, s, n, sg) {
-    const st = this.store(s), save = () => { this.app.saveSettings(); this.app.renderViews(); clearTimeout(this._t); this._t = setTimeout(() => { if (this.app.timeline) { this.app.rebuildTimeline(); this.app.renderViews(); } }, 350); };   // a darab alakja is a lapkát követi
-    const set = (k, v) => { const d = (st[n] ||= {}); if (v === '') delete d[k]; else d[k] = v; if (!Object.keys(d).length || (k === 'shape' && !v)) delete st[n]; save(); };
-    const pre = () => { root.querySelector('.lt-pre svg').outerHTML = this.svg(st[n], s, 150); root.querySelector('.lt-list .on svg').outerHTML = this.svg(st[n], s, 34); };
+    bindToolingBar(this.app, root, () => s, () => this.render(root, true));
+    const bindSig = () => { const L = this.list(); this.sig = JSON.stringify([this.app.machine().id, L, this.sides().map(q => [this.app.toolDoc(q).id, !!this.app.ownTooling(q)])]); };
+    const rd = () => this.store(s), wr = () => this.app.latheEdit(s), save = () => { this.app.saveTooling(s); refreshToolingBar(this.app, root, s); bindSig(); this.app.renderViews(); clearTimeout(this._t); this._t = setTimeout(() => { if (this.app.timeline) { this.app.rebuildTimeline(); this.app.renderViews(); } }, 350); };   // a darab alakja is a lapkát követi
+    const set = (k, v) => { const st = wr(), d = (st[n] ||= {}); if (v === '') delete d[k]; else d[k] = v; if (!Object.keys(d).length || (k === 'shape' && !v)) delete st[n]; save(); };
+    const pre = () => { root.querySelector('.lt-pre svg').outerHTML = this.svg(rd()[n], s, 150); root.querySelector('.lt-list .on svg').outerHTML = this.svg(rd()[n], s, 34); };
     root.querySelectorAll('.lt-list button').forEach(b => b.onclick = () => { this.sel = { s: b.dataset.s, n: +b.dataset.n }; const x = root.querySelector('.lt-list'), p = [x.scrollLeft, x.scrollTop]; this.render(root, true); const y = root.querySelector('.lt-list'); [y.scrollLeft, y.scrollTop] = p; });
     root.querySelectorAll('select').forEach(x => x.onchange = () => {
-      if (x.dataset.k === 'shape') { const o = st[n] || {}; delete o.size; delete o.re; delete o.k; }   // más alaknál más méret illik
+      if (x.dataset.k === 'shape') { const o = wr()[n] || {}; delete o.size; delete o.re; delete o.k; }   // más alaknál más méret illik
       set(x.dataset.k, x.value); this.render(root, true);
     });
     const I = [...root.querySelectorAll('input')];
     I.forEach((x, i) => {
       x.onfocus = () => x.select();
-      x.oninput = () => { const t = x.value.trim(), ok = t === '' || (x.dataset.k === 'st' || (x.dataset.k === 'k' && (st[n] || {}).shape === 'G') ? /^-?\d*[.,]?\d*$/ : /^\d+([.,]\d*)?$|^[.,]\d+$/).test(t); x.classList.toggle('bad', !ok); if (ok) { set(x.dataset.k, t); pre(); } };
+      x.oninput = () => { const t = x.value.trim(), ok = t === '' || (x.dataset.k === 'st' || (x.dataset.k === 'k' && (rd()[n] || {}).shape === 'G') ? /^-?\d*[.,]?\d*$/ : /^\d+([.,]\d*)?$|^[.,]\d+$/).test(t); x.classList.toggle('bad', !ok); if (ok) { set(x.dataset.k, t); pre(); } };
       x.onkeydown = e => { if (e.key !== 'Enter') return; e.preventDefault(); e.stopPropagation(); if (I[i + 1]) I[i + 1].focus(); else x.blur(); };
     });
-    root.querySelectorAll('[data-rot]').forEach(b => b.onclick = e => { e.preventDefault(); const f = fullTool(st[n]), x = root.querySelector('[data-k=k]'); x.value = Math.max(f.shape === 'G' ? -90 : 0, Math.min(f.shape === 'G' ? 90 : 180, f.k + +b.dataset.rot)); x.oninput(); });
-    const g = root.querySelector('[data-sg]'); if (g) g.onclick = () => { st[n] = { ...sg }; save(); this.render(root, true); };
-    const d = root.querySelector('[data-del]'); if (d) d.onclick = () => { delete st[n]; save(); this.render(root, true); };
+    root.querySelectorAll('[data-rot]').forEach(b => b.onclick = e => { e.preventDefault(); const f = fullTool(rd()[n]), x = root.querySelector('[data-k=k]'); x.value = Math.max(f.shape === 'G' ? -90 : 0, Math.min(f.shape === 'G' ? 90 : 180, f.k + +b.dataset.rot)); x.oninput(); });
+    const g = root.querySelector('[data-sg]'); if (g) g.onclick = () => { wr()[n] = { ...sg }; save(); this.render(root, true); };
+    const d = root.querySelector('[data-del]'); if (d) d.onclick = () => { delete wr()[n]; save(); this.render(root, true); };
   }
 }

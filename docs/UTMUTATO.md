@@ -60,6 +60,12 @@ Alul, a **Szerszámtábla** fülön adod meg, milyen szerszám van a programban.
 
 ![Szerszámtábla esztergán](utmutato/szerszamtabla.webp)
 
+**A szerszámozás a programhoz tartozik.** Amit beállítasz, azt a program megjegyzi, gépenként külön, így ugyanazon a T számon másik programnál más szerszám lehet. Új program a *gép alapjából* indul, az első módosítástól lesz sajátja. A táblázat fölött látod, melyik érvényes. Az **Átvétel, mentés…** gombbal:
+
+- átveheted egy másik program szerszámozását,
+- névvel elmentheted a mostanit, hogy máskor is betölthesd,
+- a mostanit megteheted a gép alapjának, vagy üres táblával kezdhetsz.
+
 Ezekből számol az anyagleválasztás, a G41/G42 pálya és a *Nézet → Kész kontúr*. Ha marón nincs átmérő a táblázatban, a program a megjegyzésből próbálja kitalálni, például `(FURO D8.5)`.
 
 ## 6. Nyersdarab

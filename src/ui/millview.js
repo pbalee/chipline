@@ -368,7 +368,7 @@ export class MillView {
       const e = st.e, m0 = st.pos, m = compMillPos(e.segs[st.segIdx], st.segU, m0) || m0;   // G41/G42: a szerszám az eltolt pályán
       const tip = this.proj(this.toFrame(m, e.wcs, e.sub));
       const ti = this.app.toolInfo(e);
-      const sg0 = e.segs[st.segIdx], turn = this.mt && !(sg0 ? sg0.mm : e.millMode), all = turn && this.app.machine().latheTools, def = all && all[side] && all[side][turnToolNum(this.app, e.tool)], shp = def && toolShape(def);
+      const sg0 = e.segs[st.segIdx], turn = this.mt && !(sg0 ? sg0.mm : e.millMode), all = turn && this.app.latheTools(), def = all && all[side] && all[side][turnToolNum(this.app, e.tool)], shp = def && toolShape(def);
       if (turn && (shp || !(ti && ti.dia > 0))) this.drawTurnTool(m, e, shp, C);   // esztergálásnál a lapka és a szár, vagy egyszerű jelölő
       else if (ti && ti.dia > 0) this.drawToolBody(m, e.wcs, ti, C, e.sub);
       else {
