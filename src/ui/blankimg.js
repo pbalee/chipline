@@ -1,5 +1,6 @@
 // Háttérkép a nyersdarab rajzolója alatt: elhelyezés, forgatás, méretre állítás két ismert pontból, majd körberajzolás.
 // A kép a rajz (Z, sugár) koordinátáihoz van kötve, ezért nagyításkor és mozgatáskor a pontokkal együtt megy. Csak a memóriában él, fájlba nem kerül.
+import { isPdf, pickPdf } from './pdfpick.js';
 const MAX = 2600, D = Math.PI / 180, kept = new WeakMap();   // programonként az utolsó kép, hogy az ablak újranyitásakor is meglegyen
 const mul = (m, n) => [m[0] * n[0] + m[2] * n[1], m[1] * n[0] + m[3] * n[1], m[0] * n[2] + m[2] * n[3], m[1] * n[2] + m[3] * n[3], m[0] * n[4] + m[2] * n[5] + m[4], m[1] * n[4] + m[3] * n[5] + m[5]];
 const inv = m => { const d = m[0] * m[3] - m[1] * m[2]; return [m[3] / d, -m[1] / d, -m[2] / d, m[0] / d, (m[2] * m[5] - m[3] * m[4]) / d, (m[1] * m[4] - m[0] * m[5]) / d]; };
@@ -18,7 +19,7 @@ async function load(file) {
   try {
     const im = new Image(); im.src = url; await im.decode(); const w = im.naturalWidth, h = im.naturalHeight; if (!w || !h) throw 0;
     const f = Math.min(1, MAX / Math.max(w, h)), c = document.createElement('canvas'); c.width = Math.max(1, Math.round(w * f)); c.height = Math.max(1, Math.round(h * f)); const x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(im, 0, 0, c.width, c.height); return c;
-  } catch { throw new Error('Ezt a képet nem tudom megnyitni. JPG, PNG vagy WebP fájl kell; PDF rajzról készíts képernyőképet, és illeszd be Ctrl+V-vel.'); } finally { URL.revokeObjectURL(url); }
+  } catch { throw new Error('Ezt a képet nem tudom megnyitni. JPG, PNG, WebP vagy PDF fájl kell.'); } finally { URL.revokeObjectURL(url); }
 }
 const negative = c => { const n = document.createElement('canvas'); n.width = c.width; n.height = c.height; const x = n.getContext('2d'); x.drawImage(c, 0, 0); x.globalCompositeOperation = 'difference'; x.fillStyle = '#fff'; x.fillRect(0, 0, n.width, n.height); x.globalCompositeOperation = 'destination-in'; x.drawImage(c, 0, 0); return n; };
 
@@ -39,12 +40,12 @@ export class BlankImage {
   swap() { if (this.p) { this.p.m = mul([0, 1, 1, 0, 0, 0], this.p.m); this.u = []; this.r = []; } }   // álló és fekvő nézet cseréje, amíg nincs rajz: a kép ne tükröződjön
 
   async open(file) {
-    let img; try { img = await load(file); } catch (e) { return this.h.err(e.message); } if (!this.h.dlg.isConnected) return; this.h.err('');
-    const [W, H] = this.h.size(), k = Math.min(W * .8 / img.width, H * .8 / img.height), old = this.p;
+    let img, mm = 0; try { if (isPdf(file)) { const p = await pickPdf(this.h.app, file); if (!p) return; img = p.img; mm = p.k; } else img = await load(file); } catch (e) { return this.h.err(e.message); } if (!this.h.dlg.isConnected) return; this.h.err('');
+    const [W, H] = this.h.size(), k = mm ? mm * this.h.S.k : Math.min(W * .8 / img.width, H * .8 / img.height), old = this.p;
     this.p = { img, neg: null, inv: old ? old.inv : false, op: old ? old.op : .45, hide: false, m: null }; if (this.p.inv) this.p.neg = negative(img);
-    this.p.m = mul(inv(this.T()), [k, 0, 0, k, W / 2, H / 2]); kept.set(this.h.doc, this.p); this.u = []; this.r = []; this.tool = null; this.pts = []; this.h.wake(); this.mode(true);
+    this.p.m = mul(inv(this.T()), [k, 0, 0, k, W / 2, H / 2]); kept.set(this.h.doc, this.p); this.u = []; this.r = []; this.tool = null; this.pts = []; this.h.wake(); this.mode(true); if (mm) this.h.fit();   // PDF: valódi méretben kerül be
   }
-  pick(photo) { const i = document.createElement('input'); i.type = 'file'; i.accept = 'image/*'; if (photo) i.capture = 'environment'; i.onchange = () => i.files[0] && this.open(i.files[0]); i.click(); }
+  pick(photo) { const i = document.createElement('input'); i.type = 'file'; i.accept = photo ? 'image/*' : 'image/*,application/pdf,.pdf'; if (photo) i.capture = 'environment'; i.onchange = () => i.files[0] && this.open(i.files[0]); i.click(); }
   mode(on) { this.on = on && !!this.p; this.tool = null; this.pts = []; this.sync(); this.h.changed(this.on); }
 
   // ---- kezelősáv ----
@@ -53,7 +54,7 @@ export class BlankImage {
     b.innerHTML = `<div class="be-bar"><button type="button" data-i="line" title="Ferde fotó vagy rajz kiegyenesítése két pontból">Egyenesbe</button><button type="button" data-i="size" title="Két pont ismert távolságából">Méretre</button><button type="button" data-i="spot" title="Egy ismert pont a megadott Ø-re és Z-re">Helyére</button>
       <button type="button" data-i="r90" title="Forgatás negyed fordulattal">90°</button><button type="button" data-i="flip" title="Tükrözés vízszintesen">Tükrözés</button><label>Forgatás ° <input type="text" inputmode="decimal" data-i="ang"></label>
       <label>Erősség <input type="range" min="5" max="100" data-i="op"></label><label title="Fehér lapra készült rajzhoz sötét felületen"><input type="checkbox" data-i="inv"> Negatív</label>
-      <button type="button" data-i="new">Másik kép</button><button type="button" data-i="photo" class="be-photo">Fotó</button><button type="button" data-i="del">Kép törlése</button></div>`;
+      <button type="button" data-i="new" title="Kép vagy PDF">Másik kép</button><button type="button" data-i="photo" class="be-photo">Fotó</button><button type="button" data-i="del">Kép törlése</button></div>`;
     const t = this.h.dlg.querySelector('.be-tool'), q = s => b.querySelector(s) || t.querySelector(s); this.q = q; this.bt = t; t.innerHTML = '<span></span><button type="button" data-i="ok" class="primary">Alkalmaz</button><button type="button" data-i="no">Mégse</button>';
     [...b.querySelectorAll('button'), ...t.querySelectorAll('button')].forEach(x => { x.onclick = () => this.act(x.dataset.i); });
     q('[data-i=op]').oninput = e => { this.p.op = e.target.value / 100; this.p.hide = false; this.h.draw(); }; q('[data-i=inv]').onchange = e => { this.p.inv = e.target.checked; if (this.p.inv && !this.p.neg) this.p.neg = negative(this.p.img); this.h.draw(); };

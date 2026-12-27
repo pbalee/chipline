@@ -2,19 +2,12 @@
 // G-kódra szabott javítás, ellenőrző ablak (bizonytalan sorok sárgán), majd új program vagy beszúrás.
 import { fixGcodeLine, fixGcodeLines, respaceGcode } from '../cnc/ocrfix.js';
 import { mergeOcr } from '../cnc/ocrmerge.js';
+import { appText, appBin, loadScript } from './appfile.js';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
 // ---- a felismerő betöltése (egyszer) ----
 let enginePromise = null;
-async function appText(name) {
-  try { const r = await fetch(name); if (r.ok) return await r.text(); } catch { /* file:// alatt a fetch nem megy */ }
-  if (window.cncNative && window.cncNative.readAppFile) return window.cncNative.readAppFile(name);
-  throw new Error('nem olvasható: ' + name);
-}
-function loadScript(src) {
-  return new Promise((res, rej) => { const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = () => rej(new Error('nem tölthető be: ' + src)); document.head.appendChild(s); });
-}
 function withTimeout(pr, ms, msg) { return Promise.race([pr, new Promise((_, rej) => setTimeout(() => rej(new Error(msg)), ms))]); }
 function b64ToBytes(b64) {
   const bin = atob(b64.replace(/\s+/g, '')); const out = new Uint8Array(bin.length);
@@ -49,11 +42,6 @@ async function engine(progress) {
 
 // ---- a fő felismerő: PaddleOCR (neurális háló, ONNX) – ha nem indul el, csak a Tesseract dolgozik ----
 let paddlePromise = null;
-async function appBin(name) {
-  try { const r = await fetch(name); if (r.ok) return new Uint8Array(await r.arrayBuffer()); } catch { /* file:// */ }
-  if (window.cncNative && window.cncNative.readAppFileBin) return new Uint8Array(await window.cncNative.readAppFileBin(name));
-  throw new Error('nem olvasható: ' + name);
-}
 async function paddleEngine(progress) {
   if (paddlePromise) return paddlePromise;
   paddlePromise = (async () => {

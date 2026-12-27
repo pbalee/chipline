@@ -2,7 +2,7 @@
 <h1 align="center">ChipLine</h1>
 <p align="center">CNC-programszerkesztő és szerszámpálya-szimulátor esztergához, marógéphez és esztergamaróhoz.<br>Androidra, Linuxra és Windowsra, internet nélkül is működik.</p>
 <p align="center"><a href="https://github.com/pbalee/chipline/releases/download/legujabb/ChipLine-Android.apk"><img src="docs/letoltes-android.svg" width="360" alt="Letöltés Androidra (APK)"></a></p>
-<p align="center">Verzió: <b>0.30.0</b>, készítő: <b>pbalee</b>, licenc: <a href="LICENSE">MIT</a></p>
+<p align="center">Verzió: <b>0.31.0</b>, készítő: <b>pbalee</b>, licenc: <a href="LICENSE">MIT</a></p>
 
 ![Eszterga térbeli nézetben, mellette a program, alatta a mondat adatai és a lejátszócsík](docs/kepek/eszterga.png)
 
@@ -62,7 +62,7 @@ A ChipLine az [Eszterga CNC Editor](https://github.com/pbalee/Eszterga) újragon
 - **Kipattintható alsó panel**: a makrók, a szerszámtábla és a többi fül külön, húzható és méretezhető ablakban vagy teljes képernyőn.
 - **Kártyák**: a köztük lévő rés húzható, dupla kattintásra visszaáll az alapméret.
 - **Lejátszócsík**: a szerszámok időarányosan, két revolvernél két sávban, a várakozásokkal és a szinkronkódokkal.
-- **Nyersdarab** (Program menü, nem kötelező): esztergán rúd, cső vagy rajzolt alak, marón tégla, henger (furattal), fekvő rúd vagy rajzolt forgástest, a méret a pályából is felvehető. A rajzolt alakhoz fotó vagy műszaki rajz tehető a háttérbe, ami kiegyenesíthető, két ismert pontból méretre állítható és körberajzolható. A programhoz tartozik, de a gép alapértelmezettje is lehet. A rajzolt alak sarokrádiusszal, letöréssel, `.alak` fájlba menthető, megfordítható; átvehető egy másik megnyitott program kész darabja is. A nyersen maradt és a megmunkált felület más színű.
+- **Nyersdarab** (Program menü, nem kötelező): esztergán rúd, cső vagy rajzolt alak, marón tégla, henger (furattal), fekvő rúd vagy rajzolt forgástest, a méret a pályából is felvehető. **STEP fájlból** (.stp, .step) is felvehető: a program megkeresi a forgástengelyt, és a metszetből szerkeszthető kontúrt csinál. A rajzolt alakhoz fotó, műszaki rajz vagy PDF lapja tehető a háttérbe, ami kiegyenesíthető, két ismert pontból méretre állítható és körberajzolható. A programhoz tartozik, de a gép alapértelmezettje is lehet. A rajzolt alak sarokrádiusszal, letöréssel, `.alak` fájlba menthető, megfordítható; átvehető egy másik megnyitott program kész darabja is. A nyersen maradt és a megmunkált felület más színű.
 - **Megmunkált darab marón**: téglatest, henger, X irányban fekvő rúd (osztófejhez, A tengellyel) vagy esztergált alak, amiből a szerszámtábla szerinti szerszámok döntött asztallal is anyagot vesznek le (fúrás, marás, letörés és furatmarás körinterpolációval, alakos maró). Gyorsjárat az anyagba: figyelmeztet.
 - **Alsó panel**: mondat adatai, szerszámok, makrók, szerszámtábla, alprogramok, jelzések. Az aktív fülre kattintva összecsukódik. A fülek alul maradnak, a panel fölöttük nyílik; a Bezárás gombbal, telefonon lefelé húzva is záródik.
 - **Metszet**: a nyersdarab térben egészben, félnézet–félmetszetben vagy teljes metszetben, hogy a belsejében is látszódjon a pálya.
@@ -135,6 +135,7 @@ src/app.js          programok, fülek, mentés, lejátszás, alprogramok, beáll
 src/ui/shell.js     a felület kerete: menü, kereső, elrendezés, lejátszócsík, panel, kocka, színek
 src/ui/simview.js   eszterga rajza · src/ui/millview.js  maró és esztergamaró rajza
 src/ui/blankedit.js nyersdarab rajzolója · src/ui/blankimg.js  háttérkép a körberajzoláshoz
+src/ui/stepimport.js, src/cnc/step3d.js  nyersdarab STEP fájlból · src/ui/pdfpick.js  PDF lapja a háttérbe
 src/ui/revolve.js   esztergált darab térben · src/ui/solid.js  mart darab (WebGL2)
 src/cnc/pathedit.js, src/ui/pathedit.js  a pálya szerkesztése a rajzon
 src/ui/toollist.js  beállítólap, szerszámlista · src/ui/sketch.js  a lap méretezett skicce
@@ -160,6 +161,8 @@ A külső komponensek teljes licencszövege:
 | Electron (Chromium, Node.js) | Linux és kompatibilis Windows-változat | MIT (Chromium: BSD és mások) |
 | Tauri és függőségei | Windows-változat | MIT / Apache 2.0 (néhány: MPL-2.0, Unicode-3.0, BSD, Zlib) |
 | Capacitor, AndroidX, Apache Cordova | Android-változat | MIT / Apache 2.0 |
+| PDF.js | PDF lapja a háttérbe | Apache 2.0 |
+| occt-import-js, Open CASCADE Technology | STEP fájlok beolvasása, külön fájlokban (`step-occt.*`) | LGPL 2.1 |
 | Tesseract, PaddleOCR modellek, ONNX Runtime Web | program fényképről | Apache 2.0 / MIT |
 | Barlow, Inter, JetBrains Mono | betűtípusok | SIL OFL 1.1 |
 

@@ -50,7 +50,7 @@ const SIDE_HU = { L: 'Bal', R: 'Jobb' };
 // program címke: szám → O0012, név → <O77>
 const progLabel = n => (typeof n === 'string' ? `<${n}>` : 'O' + String(n).padStart(4, '0'));
 const refKeyOf = r => (r && ((r.tree && r.tree + '|' + r.path) || r.path || r.uri)) || null;
-const VERSION = '0.30.0';
+const VERSION = '0.31.0';
 
 class App {
   constructor() {
@@ -717,6 +717,7 @@ class App {
   // Megnyitás új fülön (az üres fület újrahasznosítja; ugyanaz a fájl már nyitva: oda vált)
   async loadDoc(side, name, text, ref) {
     if (isProject(text)) { addRecent(name, ref, side); return this.openProject(text); }
+    if (/\.(stp|step|p21)$/i.test(name || '')) { if (!this.activeSides().includes(side)) side = this.activeSides()[0]; this._lastLoadMsg = true; return void openBlankEditor(this, side, { name, bytes: new TextEncoder().encode(text) }); }   // STEP test: a nyitott program nyersdarabja
     if (/\.alak$/i.test(name || '')) return this.loadBlank(side, text, name);   // nyersdarab-alak: a nyitott programhoz
     addRecent(name, ref, side);
     const key = refKeyOf, k = key(ref);

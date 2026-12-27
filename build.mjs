@@ -14,7 +14,7 @@ writeFileSync('src/samples.gen.js',
     MT: readFileSync('samples/pelda/esztergamaro.nc', 'utf8'),
     H: readFileSync('samples/pelda/tengely.nc', 'utf8'),
   }) + ';\n');
-const copy = () => { copyFileSync('src/index.html', 'www/index.html'); copyFileSync('src/app.css', 'www/app.css'); copyFileSync('LICENSE', 'www/LICENSE.txt'); copyFileSync('build-res/icon.png', 'www/icon.png'); copyFonts(); copyOcr(); };
+const copy = () => { copyFileSync('src/index.html', 'www/index.html'); copyFileSync('src/app.css', 'www/app.css'); copyFileSync('LICENSE', 'www/LICENSE.txt'); copyFileSync('build-res/icon.png', 'www/icon.png'); copyFonts(); copyOcr(); copyStep(); };
 // betűtípusok (SIL Open Font License) – a csomagban, internet nélkül is
 function copyFonts() {
   mkdirSync('www/fonts', { recursive: true });
@@ -60,6 +60,16 @@ function copyOcr() {
     copyFileSync(from, 'www/' + to);
   }
 }
+// STEP-beolvasó (nyersdarab STEP fájlból): az OpenCASCADE WebAssembly-fordítása (LGPL-2.1), külön, cserélhető fájlokban.
+// A program tartalombiztonsági szabálya tiltja a szövegből futtatott kódot, ezért a hívásokat összerakó két függvény helyére azonos működésű, kódszöveg nélküli kerül.
+let stepDone = false;
+function copyStep() {
+  if (stepDone) return; stepDone = true; const D = 'node_modules/occt-import-js/dist/'; let t = readFileSync(D + 'occt-import-js.js', 'utf8');
+  const swap = (from, to, name) => { const a = t.indexOf(from), b = t.indexOf(to, a); if (a < 0 || b < 0) throw new Error('STEP: a csere nem alkalmazható (új occt-import-js verzió?)'); t = t.slice(0, a) + readFileSync('build-res/step/' + name, 'utf8').replace(/^\/\/.*\n/gm, '').trim() + t.slice(b); };
+  swap('function createJsInvoker(', 'var ensureOverloadTable', 'invoker.js'); swap('var __emval_get_method_caller=', 'var __emval_get_property=', 'caller.js');
+  if (/newFunc\(Function|new Function\(|[^.\w]eval\(/.test(t)) throw new Error('STEP: szövegből futtatott kód maradt a csomagban');
+  writeFileSync('www/step-occt.js', '/* occt-import-js 0.0.23 (LGPL-2.1, https://github.com/kovacsv/occt-import-js), a ChipLine build.mjs fájljában leírt módosítással */\n' + t); copyFileSync(D + 'occt-import-js.wasm', 'www/step-occt.wasm'); copyFileSync('src/stepworker.js', 'www/step-worker.js');
+}
 const opts = {
   entryPoints: ['src/app.js'], bundle: true, outfile: 'www/app.js', format: 'iife',
   target: ['chrome100'], minify: !watch, sourcemap: watch ? 'inline' : false, metafile: true,
@@ -70,6 +80,8 @@ else {
   const r = await esbuild.build(opts);
   // a PaddleOCR-csomag külön fájlba (csak a fényképes beolvasás tölti be)
   await esbuild.build({ entryPoints: ['src/ocrpaddle.js'], bundle: true, outfile: 'www/ocr-paddle.js', format: 'iife', target: ['chrome100'], minify: true, logLevel: 'error' });
+  // PDF-lap a háttérbe: külön fájl, csak PDF megnyitásakor töltődik be
+  await esbuild.build({ entryPoints: ['src/pdfmain.js'], bundle: true, outfile: 'www/pdf.js', format: 'iife', target: ['chrome100'], minify: true, logLevel: 'error', define: { 'import.meta.url': '""' }, external: ['canvas', 'path2d', 'fs', 'module', 'url', 'http', 'https', 'zlib'] });
   const ver = JSON.parse(readFileSync('package.json', 'utf8')).version;
   const n = writeNotices(r.metafile, ver);
   console.log(`www/ kész (licencjegyzék: ${n.bundled} beépített csomag, ${n.runtime} futtatókörnyezet)`);

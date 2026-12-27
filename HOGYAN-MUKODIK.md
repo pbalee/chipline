@@ -2,7 +2,7 @@
 
 Ez a leírás azt mutatja be, mi történik a program belsejében: hogyan lesz egy NC programból kirajzolt pálya, idő és technológiai adat. A használatról a [README](README.md) szól.
 
-Érvényes a **0.30.0**-s verzióra.
+Érvényes a **0.31.0**-s verzióra.
 
 ---
 
@@ -159,6 +159,8 @@ A lejátszás ezután csak annyi: egy adott időpontra kikeresi (bináris keres�
 - **Nézetek**: a rajz sarkában lévő kocka lapjai, a 3D gomb és a Nézet menü. Esztergán a nevezetes nézetek (`LATHE_VIEWS`) egyszerre állítják a kép irányát (`orient`, `viewRot`), és nullázzák a szabad forgatást; a térbeli nézetben az álló eszterga áll, a fekvő fekszik. Marón és esztergamarón a 3D nézet irányát gépenként megjegyzi (`viewPreset`). Egyrevolveres gépen (`isSingle()`) a feliratok nem mondanak bal / jobb oldalt.
 - **Nyersdarab** (`src/cnc/blank.js`, `src/ui/blankedit.js`): a programhoz tartozik, ha nincs neki saját, a gép alapértelmezettje, esztergán végül a program `(NYERS …)` megjegyzése érvényes. Egyszerű fajták (rúd, cső, tégla, henger) mérettel; a rajzolt alak egy forgástest fél metszete zárt hurkokkal, sarokrádiusszal és letöréssel, olvasható szövegként `.alak` fájlba menthető.
 - **Háttérkép a nyersdarab rajzolójában** (`src/ui/blankimg.js`): a kép helyét egy 2×3-as mátrix adja meg a rajz (Z, sugár) koordinátáiban, ezért nagyításkor és mozgatáskor a pontokkal együtt megy. Az *Egyenesbe* a két megjelölt pont irányát a legközelebbi tengelyhez forgatja, a *Méretre* a mért és a beírt távolság arányával nagyít, a *Helyére* eltol. A kép csak a memóriában él, fájlba nem kerül.
+- **PDF a háttérben** (`src/ui/pdfpick.js`, `src/pdfmain.js`): a PDF.js külön fájlban van (`www/pdf.js`), és csak PDF megnyitásakor töltődik be. A kiválasztott lapból kép lesz; a lap mérete és a lépték megadja, hány mm egy képpont, ezért rögtön valódi méretben kerül a rajz alá.
+- **Nyersdarab STEP fájlból** (`src/ui/stepimport.js`, `src/stepworker.js`, `src/cnc/step3d.js`): a fájlt az Open CASCADE WebAssembly-változata olvassa be háttérszálon, és háromszögekre bontott testeket ad. A tengelyt a szomszédos lapok közös körei adják: mindegyik körnek van középpontja és síkja, és az a tengely nyer, amelyik körül a legnagyobb felület forog. A fél síkkal elmetszett háromszögekből zárt kontúr áll össze; forgásfelületnél a húr helyett a valódi sugárral számol, ezért a méretek pontosak. A pontsorból végül szerkeszthető sarkok és rádiuszok lesznek. A `build.mjs` az Open CASCADE csomagjában két függvényt kicserél, mert azok szövegből futtatnának kódot, amit a program biztonsági szabálya tilt.
 - **Esztergált darab térben és metszetben** (`src/cnc/surface.js`, `src/ui/revolve.js`): a rács határvonalát a program a szerszámok pontos felületére igazítja, és ezt forgatja körbe a grafikus kártya. A metszet síkja a szerszámpálya síkja, ezért a pálya a metszetlapon fut.
 - **Mart darab** (`src/cnc/millstock.js`, `src/ui/solid.js`): a szerszám nyomai pontos alakok (csonkakúp, hasáb, ék) a munkadarab koordinátáiban, bármilyen döntésben. A képet képpontonként számolja: a látósugár hol éri el az első megmaradt anyagot. A kép csempékre van osztva, egy képpont csak a rá eső nyomokat nézi, ezért sok ezer nyomnál is gyors. Teljes körinterpolációnál a nyom forgástest a kör tengelye körül. Döntés közbeni forgácsolásnál és ferde (rámpás) menetnél fokos vagy alakos maróval egymást átfedő helyzetekből áll, ott közelítő.
 - **Marás, esztergamarás (3D)**: a pontokat néhány **forgatási képlet** (balra-jobbra fordítás, döntés, 90°-os elforgatás) a képernyő síkjára vetíti – ennyi az egész „3D-motor”. A nézetgombok csak ezeket a szögeket állítják be. A szerszám teste a szerszámtábla szerinti átmérővel, hosszal és csúcs alakkal rajzolódik: a test körgyűrűinek vetületét a program egy burkoló sokszöggel köti össze.
@@ -190,7 +192,7 @@ A lejátszás ezután csak annyi: egy adott időpontra kikeresi (bináris keres�
 
 ## Miért ilyen kicsi?
 
-A program maga szöveg és matematika: a lefordított kód kb. **1 MB**. A két szövegfelismerő (fényképes beolvasás: Tesseract kb. 8 MB, a neurális PaddleOCR a futtatókörnyezetével kb. 21 MB) ezen felül van, de csak akkor töltődik be, ha használod.
+A program maga szöveg és matematika: a lefordított kód kb. **1 MB**. A két szövegfelismerő (fényképes beolvasás: Tesseract kb. 8 MB, a neurális PaddleOCR a futtatókörnyezetével kb. 21 MB) ezen felül van, ahogy a STEP-beolvasó (kb. 8 MB) és a PDF.js (kb. 2 MB) is, de csak akkor töltődik be, ha használod.
 
 | Csomag | Méret | Mi van benne a program mellett |
 |---|---|---|

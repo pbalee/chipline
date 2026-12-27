@@ -830,6 +830,15 @@ M30
   console.log('OK projektfájl');
 }
 
+{   // nyersdarab STEP fájlból: eltolt, X irányú tengely felismerése, metszet, sarokrádiusz (a www-be csomagolt, módosított motorral)
+  const { readFileSync, writeFileSync, mkdtempSync } = await import('node:fs'), { createRequire } = await import('node:module'), { tmpdir } = await import('node:os'), W = f => new URL('../www/' + f, import.meta.url), tmp = mkdtempSync(tmpdir() + '/occt-') + '/o.cjs';
+  writeFileSync(tmp, readFileSync(W('step-occt.js'))); const occt = await createRequire(import.meta.url)(tmp)({ wasmBinary: readFileSync(W('step-occt.wasm')), print() {}, printErr() {} }), r = occt.ReadStepFile(new Uint8Array(readFileSync(new URL('minta.step', import.meta.url))), { linearUnit: 'millimeter', linearDeflectionType: 'absolute_value', linearDeflection: .02, angularDeflection: .12 });
+  const { solids, axes, section, orient, fullest, cavities } = await import('../src/cnc/step3d.js'), { blankFromOutline, blankError } = await import('../src/cnc/blank.js'), S = solids(r.meshes), A = axes(S); assert.equal(A.auto.k, 'X'); assert.ok(A.auto.s > .999 && Math.abs(A.auto.p[1] - 30) < 1e-3 && Math.abs(A.auto.p[2] + 7) < 1e-3);
+  const b = blankFromOutline(orient(section(S, A.auto, .7).loops, false)), T = q => `${q.d}/${q.z}${q.r ? 'R' + q.r : ''}${q.m ? 'm' : ''}`, w = b.loops[0].map(T); assert.equal(blankError(b), null); assert.equal(b.loops.length, 1); assert.deepEqual([...w].sort(), ['80/-40R4', '50/-25', '50/0', '30/0', '30/-48', '0/-48', '0/-60', '80/-60'].sort());
+  assert.ok(orient(section(S, A.auto).loops, true).flat().every(p => p[1] <= 1e-9)); assert.equal(Math.round(fullest(S, A.auto)) >= 0, true); assert.equal(cavities([[[0, 0], [10, 0], [10, 10], [0, 10]], [[3, 3], [5, 3], [5, 5], [3, 5]]]).length, 1);
+  console.log('OK nyersdarab STEP fájlból');
+}
+
 {   // minden leírásban és csomagban ugyanaz a verzió
   const { readFileSync } = await import('node:fs'), R = f => readFileSync(new URL('../' + f, import.meta.url), 'utf8'), V = JSON.parse(R('package.json')).version, bad = [];
   const has = (f, re) => { const m = re.exec(R(f)); if (!m || m[1] !== V) bad.push(`${f}: ${m ? m[1] : 'nincs'}`); };

@@ -125,9 +125,21 @@ Ezekből számol az anyagleválasztás, a G41/G42 pálya és a *Nézet → Kész
 | Belső rádiusz vállnál (Ø40-ről Ø60-ra Z-25-nél, R5) | Ø40 Z-25 (a Ø60 Z-25 pont éles marad) | R 5 |
 | Félgömb a rúd végén (Ø20) | Ø20 Z0, előtte Ø0 Z0 | R 10, az átmérő fele |
 
-**Körberajzolás fotó vagy rajz alapján** (*Háttérkép* gomb): a kép halványan a rács mögé kerül, és arra rakhatod a pontokat.
+**Előgyártmány STEP fájlból** (*STEP fájlból* gomb): ha a tervezőtől kaptál `.stp` vagy `.step` testet, nem kell rajzolni.
 
-1. *Háttérkép*, majd válaszd ki a képet. A vágólapról **Ctrl+V**-vel is beillesztheted, vagy behúzhatod az ablakba.
+1. *STEP fájlból*, majd válaszd ki a fájlt. Be is húzhatod az ablakba.
+2. A program megkeresi a forgástengelyt, és mutatja a metszetet. Ha nem azt találta meg, válassz másik tengelyt.
+3. **Megfordítás**: ha a másik vége a homlok. **Homlok a Z0-ra**: kikapcsolva a fájl saját nullpontja marad.
+4. Ha több test van benne, kapcsold ki, ami nem a darab, például a készüléket.
+5. **Átvétel**. A kontúr pontjai a rajzolóba kerülnek, a sarokrádiuszokkal együtt, és mind átírható. Ha a fájl a kész darab, az *Egész alak vastagítása* mezővel adhatsz rá ráhagyást.
+
+![Nyersdarab STEP fájlból](utmutato/step.webp)
+
+Ami nem teljesen forgástest (szögletes talp, furatkör, keresztfurat), abból a legteltebb metszet lesz körbeforgatva; a szöge állítható. Marón a STEP test befoglaló méretéből tégla is lehet.
+
+**Körberajzolás fotó, rajz vagy PDF alapján** (*Háttérkép* gomb): a kép halványan a rács mögé kerül, és arra rakhatod a pontokat.
+
+1. *Háttérkép*, majd válaszd ki a képet vagy a PDF-et. A vágólapról **Ctrl+V**-vel is beillesztheted, vagy behúzhatod az ablakba.
 2. **Egyenesbe**: kattints egy vízszintes vagy függőleges él két végére, *Alkalmaz*. A ferde fotó beáll.
 3. **Méretre**: kattints két pontra, aminek ismered a távolságát, írd be mm-ben, *Alkalmaz*. Minél távolabb van a két pont, annál pontosabb.
 4. **Helyére**: kattints egy ismert pontra, például a homlok és a középvonal metszésére, és írd be az Ø-t és a Z-t.
@@ -137,7 +149,7 @@ Ezekből számol az anyagleválasztás, a G41/G42 pálya és a *Nézet → Kész
 
 A kép kézzel is húzható, a sarkainál méretezhető, a felső körnél forgatható; telefonon két ujjal. Az **Erősség** a halványságot állítja, a **Negatív** fehér lapra készült rajznál kíméli a szemet. A *Kép igazítása* gombbal bármikor visszaválthatsz.
 
-A ferdén készült fotó torzít, ezért szemből és távolabbról fényképezz. PDF rajzról készíts képernyőképet. A kép csak a program bezárásáig marad meg, az alakkal és a projekttel nem mentődik.
+A ferdén készült fotó torzít, ezért szemből és távolabbról fényképezz. **PDF-nél** a program megkérdezi, melyik lap kell, és mi a rajz léptéke; a lap ezután valódi méretben kerül a háttérbe, csak a helyére kell tenni. Szkennelt vagy kicsinyítve nyomtatott lapnál a *Méretre* gombbal ellenőrizd. A kép csak a program bezárásáig marad meg, az alakkal és a projekttel nem mentődik.
 
 **Második felfogás:** a *Rajzolt alak* alatt az *Átvétel előző megmunkálásból* listában válaszd ki az első oldal programját (legyen nyitva egy másik fülön), majd nyomd meg a **Megfordítás** gombot.
 
@@ -189,7 +201,7 @@ Ha lent kevés a hely, a panel fejlécén a **Kipattintás** gombbal külön abl
 
 1. Válassz marógépet, és nyisd meg a programot.
 2. A **Szerszámtábla** fülön ellenőrizd az átmérőket és a csúcs alakját.
-3. *Program → Nyersdarab*: tégla vagy henger, furattal is. Esztergált darabot is megnyithatsz `.alak` fájlból.
+3. *Program → Nyersdarab*: tégla vagy henger, furattal is. Esztergált darabot is megnyithatsz `.alak` vagy STEP fájlból, a tégla mérete is felvehető STEP testről.
 4. Lejátszás közben látszik a levett anyag, döntött asztallal is.
 
 ![Mart lap zsebbel, furatokkal, letöréssel](utmutato/maras.webp)

@@ -1,7 +1,7 @@
 {
   "name": "chipline",
   "productName": "ChipLine",
-  "version": "0.30.0",
+  "version": "0.31.0",
   "description": "CNC programszerkesztő és szerszámpálya-szimulátor esztergákhoz, marógépekhez és esztergamaró központokhoz",
   "main": "electron/main.cjs",
   "author": {
@@ -17,7 +17,7 @@
     "dist:win": "npm run build && node scripts/rust-notices.mjs && tauri build --no-bundle",
     "dist:linux": "npm run build && electron-builder --linux AppImage pacman",
     "android:sync": "npm run build && npx cap sync android",
-    "test": "node test/run.mjs"
+    "test": "node build.mjs && node test/run.mjs"
   },
   "build": {
     "appId": "hu.pbalee.chipline",
@@ -91,8 +91,10 @@
     "electron": "^45.7.0",
     "electron-builder": "^26.18.0",
     "esbuild": "^0.28.2",
+    "occt-import-js": "0.0.23",
     "onnxruntime-web": "^1.22.0",
     "paddle-ocr-onnx-models": "^0.2.0",
+    "pdfjs-dist": "4.10.38",
     "tesseract.js": "^7.0.0"
   },
   "type": "module",
