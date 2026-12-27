@@ -17,6 +17,14 @@ Ha nem találsz valamit, nyomd meg a **Ctrl+K** billentyűt, és írd be, mit sz
 
 Balra a program, mellette a rajz, alatta a futó mondat adatai, legalul a lejátszócsík a szerszámokkal. A kártyák közötti rés húzható, így mindennek akkora helyet adsz, amekkorát szeretnél.
 
+**Ha a megnyitott fájl közben megváltozik** (például pendrive-ról rámásoltad a vezérlőről hozott újabb változatot), a kód fölött egy sáv szól:
+
+- **Eltérések**: megmutatja, miben más a lemezen lévő.
+- **Frissítés**: betölti az új változatot. A Visszavonással a korábbi visszahozható.
+- **Marad a mostani**: nem nyúl hozzá, és ugyanemiatt többet nem szól.
+
+Alprogramnál is szól. Ha mentenél, de a lemezen újabb változat van, előbb rákérdez, így azt véletlenül sem írod felül. Kézzel bármikor újratöltheted a fülek melletti környíllal vagy a **Fájl → Újratöltés a lemezről** ponttal. A figyelés ugyanott kapcsolható ki.
+
 ## 2. Mozgás a rajzon
 
 | Mit szeretnél? | Egérrel | Telefonon |

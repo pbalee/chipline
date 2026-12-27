@@ -25,7 +25,7 @@ export class MacroGrid {
         <b># Makró táblázat</b>
         <span class="tabsw2" id="mgTabs"></span>
         <span class="ph-flex"></span>
-        <button type="button" data-a="refresh" title="Frissítés: alprogramok újraolvasása, makrók és szimuláció újraszámolása">Frissítés</button>
+        <button type="button" data-a="refresh" title="Frissítés: a program és az alprogramok újraolvasása a lemezről, makrók és szimuláció újraszámolása">Frissítés</button>
         <button type="button" data-a="close" title="Bezár">×</button>
       </div>
       <div class="mg-bar">

@@ -846,6 +846,11 @@ M30
   console.log('OK nyersdarab STEP fájlból');
 }
 
+{   // nyitott fájlok figyelése: az ujjlenyomatnál a sorvégek fajtája nem számít, egy számjegy igen
+  const { print } = await import('../src/ui/diskwatch.js'); assert.equal(print('G0 X1.\r\nM30\r\n'), print('G0 X1.\nM30\n')); assert.notEqual(print('G1 Z-20.\n'), print('G1 Z-35.\n')); assert.notEqual(print(''), print('\n'));
+  console.log('OK nyitott fájlok figyelése');
+}
+
 {   // minden leírásban és csomagban ugyanaz a verzió
   const { readFileSync } = await import('node:fs'), R = f => readFileSync(new URL('../' + f, import.meta.url), 'utf8'), V = JSON.parse(R('package.json')).version, bad = [];
   const has = (f, re) => { const m = re.exec(R(f)); if (!m || m[1] !== V) bad.push(`${f}: ${m ? m[1] : 'nincs'}`); };

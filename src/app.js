@@ -28,6 +28,7 @@ import { useBrowser } from './ui/filebrowser.js';
 import { addRecent } from './ui/recent.js';
 import { toolingMixin } from './ui/tooling.js';
 import { sheetMixin } from './ui/sketch.js';
+import { diskMixin, print as diskPrint } from './ui/diskwatch.js';
 import { projectMixin, isProject } from './ui/project.js';
 import { resetMixin } from './ui/reset.js';
 import { stockOf, stockFromText, simulateStock, rapidWarnings } from './cnc/stock.js';
@@ -50,7 +51,7 @@ const SIDE_HU = { L: 'Bal', R: 'Jobb' };
 // program címke: szám → O0012, név → <O77>
 const progLabel = n => (typeof n === 'string' ? `<${n}>` : 'O' + String(n).padStart(4, '0'));
 const refKeyOf = r => (r && ((r.tree && r.tree + '|' + r.path) || r.path || r.uri)) || null;
-const VERSION = '0.33.0';
+const VERSION = '0.34.0';
 
 class App {
   constructor() {
@@ -114,7 +115,7 @@ class App {
     window.addEventListener('beforeunload', e => { if (this.wiped) return; this.saveSessionNow(); if (SIDES.some(s => this.tabs[s].some(d => d.dirty))) { e.preventDefault(); e.returnValue = ''; } });
     window.addEventListener('pagehide', () => this.saveSessionNow());
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') this.saveSessionNow(); });
-    const restored = await this.restoreSession();
+    const restored = await this.restoreSession(); this.startDiskWatch();
     if (location.hash === '#demo' && !restored) this.loadSample();
     if (!this.settings.safetyAck && location.hash !== '#demo') setTimeout(() => this.shell.banner('A szimuláció tájékoztató jellegű, nem helyettesíti a gépen való szakmai ellenőrzést.', [['Részletek', () => this.safetyNotice()], ['Megértettem', () => { this.settings.safetyAck = VERSION; this.saveSettings(); }]]), 300);
     if (isTauri()) bindTauriWindow(this);
@@ -184,15 +185,16 @@ class App {
     this.saveSessionSoon();
   }
   renderTabs(side) {
+    if (this.docs && this.docs[side]) this.diskBars();
     const bar = $('#tabs' + side); if (!bar) return;
     const tabs = this.tabs[side];
     // ha a fülek között többféle gép programja van, kis jelzés mutatja, melyik mihez tartozik
     const md = d => { const m = (d.loaded || d.dirty) && this.settings.machines.find(x => x.id === d.machineId); return m ? this.modeOf(m) : null; }, mix = new Set(tabs.map(md).filter(Boolean)).size > 1, TAG = { lathe: 'eszt.', mill: 'maró', mt: 'eszt.-maró' };
     bar.innerHTML = tabs.map((d, i) => `<span class="tab ${i === this.active[side] ? 'on' : ''}"><button type="button" class="tn" data-i="${i}" title="${esc(this.refDir(d.ref) ? this.refDir(d.ref) + '/' + (d.name || '') : d.name || '')}">${esc(d.name || 'Üres')}${mix && md(d) ? `<small class="tm">${TAG[md(d)]}</small>` : ''}${d.dirty ? '<i class="dot" title="Nem mentett változás"></i>' : ''}</button>${d.loaded || d.dirty ? `<button type="button" class="tx" data-x="${i}" aria-label="${esc(d.name || '')} bezárása" title="Bezárás">×</button>` : ''}</span>`).join('')
-      + `<button type="button" class="tab-add" aria-label="Program megnyitása új fülön" title="Program megnyitása új fülön">+</button>`;
+      + `<button type="button" class="tab-add" aria-label="Program megnyitása új fülön" title="Program megnyitása új fülön">+</button>${this.canReload(this.docs[side]) ? '<button type="button" class="tab-add tab-rel" aria-label="Újratöltés a lemezről" title="Újratöltés a lemezről"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 1 0-2.3 6.3M20 4v7h-7"/></svg></button>' : ''}`;
     bar.querySelectorAll('.tn').forEach(b => b.onclick = () => (+b.dataset.i === this.active[side] ? this.shell.tabMenu(side) : this.switchTab(side, +b.dataset.i)));   // az aktív fülre kattintva a menüje
     bar.querySelectorAll('.tx').forEach(b => b.onclick = async () => { const i = +b.dataset.x; if (i !== this.active[side]) await this.switchTab(side, i); this.closeProgram(side); });
-    bar.querySelector('.tab-add').onclick = () => this.openProgram(side);
+    bar.querySelector('.tab-add').onclick = () => this.openProgram(side); { const r = bar.querySelector('.tab-rel'); if (r) r.onclick = () => this.reloadDisk(side); }
     const on = bar.querySelector('.tab.on'); if (on && on.scrollIntoView) on.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   }
 
@@ -211,7 +213,7 @@ class App {
       (tabs[s] || []).forEach((d, i) => {
         if (!d.loaded && !d.dirty) return;
         if (i === active[s]) act = list.length;
-        list.push({ name: d.name, ref: this.serRef(d.ref), text: this.docText(d), dirty: !!d.dirty, blank: d.blank || undefined, tooling: d.tooling || undefined, sheet: d.sheet || undefined, subs: [...(d.manualSubs || new Map())], subInfo: [...(d.manualInfo || new Map())].map(([n, i]) => [n, { name: i.name, ref: this.serRef(i.ref) }]), machine: d.machineId || null });
+        list.push({ name: d.name, ref: this.serRef(d.ref), text: this.docText(d), dirty: !!d.dirty, disk: d.disk || undefined, blank: d.blank || undefined, tooling: d.tooling || undefined, sheet: d.sheet || undefined, subs: [...(d.manualSubs || new Map())], subInfo: [...(d.manualInfo || new Map())].map(([n, i]) => [n, { name: i.name, ref: this.serRef(i.ref) }]), machine: d.machineId || null });
       });
       out[s] = { active: act, tabs: list };
     }
@@ -236,8 +238,9 @@ class App {
         let text = t.text || '';
         // nem módosított fájl: friss tartalom a lemezről, ha elérhető
         if (!d.dirty && d.ref && ['path', 'uri', 'tree'].includes(d.ref.type) && this.platform.readRef) {
-          try { const fresh = await this.platform.readRef(d.ref); if (typeof fresh === 'string') text = fresh.replace(/\r\n/g, '\n'); } catch { /* */ }
+          try { const fresh = await this.platform.readRef(d.ref); if (typeof fresh === 'string') { text = fresh.replace(/\r\n/g, '\n'); d.disk = diskPrint(fresh); } } catch { /* */ }
         }
+        d.disk = d.disk || t.disk || null; if (!d.disk && this.canReload(d)) { if (d.dirty) this.markDisk(d); else d.disk = diskPrint(text); }
         d.state = d.editor.makeState(text);
         tabs[s].push(d);
       }
@@ -587,6 +590,7 @@ class App {
       if (a === 'saveL' || a === 'saveR') return this.saveProgram(side);
       if (a === 'newL' || a === 'newR') return this.newProgram(side);
       if (a === 'refreshL' || a === 'refreshR') return this.refreshAll();
+      if (a === 'reloadL' || a === 'reloadR') return this.reloadDisk(side);
       if (a === 'undoL' || a === 'undoR') return this.editors[side].undo();
       if (a === 'redoL' || a === 'redoR') return this.editors[side].redo();
       if (a === 'saveAsL' || a === 'saveAsR') return this.saveProgramAs(side);
@@ -751,7 +755,7 @@ class App {
     d.machineId = this.settings.machine;
     d.state = d.editor.makeState(text.replace(/\r\n/g, '\n'));
     d.editor.setState(d.state);
-    this.selection[side] = null;
+    this.selection[side] = null; d.freshSubs = []; this.markDisk(d);
     this.updateName(side);
     this.pause(); this.time = 0;
     if (this.settings.view.hideCode && this.settings.view.hideSim) this.settings.view.hideCode = false;
@@ -896,9 +900,11 @@ class App {
     const d = this.docs[side];
     if (!d.loaded) return;
     if (!d.ref || d.ref.type === 'blob' || d.ref.type === 'sample') return this.saveProgramAs(side);
-    const txt = d.editor.getText();
+    const txt = d.editor.getText(); if (!(await this.maySave(d, txt))) return this.status('Nem mentettem: a lemezen újabb változat van.');
+    d._saving = true; try {
     if (d.ref.type === 'proj') { if (!this.saveProjSub(d.ref, txt)) return this.saveProgramAs(side); } else d.ref = await this.platform.saveProgram(d.ref, txt);
-    d.dirty = false; this.updateName(side);
+    } finally { d._saving = false; }
+    d.dirty = false; this.updateName(side); this.markDisk(d);
     this.syncSubText(d, txt);
     this.status(`${this.sideProg(side)} mentve: ${d.name}`);
   }
@@ -906,7 +912,7 @@ class App {
     const d = this.docs[side]; if (!d.loaded) return;
     const r = await this.platform.saveProgramAs(d.name || 'O0001', d.editor.getText(), side);
     if (!r) return;
-    d.name = r.name; d.ref = r.ref; d.dirty = false; this.updateName(side); addRecent(d.name, d.ref, side); this.keepTooling(d); this.keepSheet(d); if (d.blank) this.keepBlank(d, d.blank); this.saveSettings();
+    d.name = r.name; d.ref = r.ref; d.dirty = false; this.updateName(side); this.markDisk(d); addRecent(d.name, d.ref, side); this.keepTooling(d); this.keepSheet(d); if (d.blank) this.keepBlank(d, d.blank); this.saveSettings();
     this.syncSubText(d, d.editor.getText());
     this.status(`${this.sideProg(side)} mentve: ${d.name}`);
   }
@@ -914,7 +920,7 @@ class App {
     const d = this.docs[side]; if (!d.loaded) return;
     const m = this.machine();
     d.ref = await this.platform.saveToLibrary(m.id, this.libSide(side), d.name || 'O0001', d.editor.getText());
-    d.dirty = false; this.keepTooling(d); this.keepSheet(d); if (d.blank) this.keepBlank(d, d.blank); this.saveSettings(); this.updateName(side);
+    d.dirty = false; this.markDisk(d); this.keepTooling(d); this.keepSheet(d); if (d.blank) this.keepBlank(d, d.blank); this.saveSettings(); this.updateName(side);
     this.status(`Mentve a könyvtárba: ${m.name}${this.lone() ? '' : side === 'L' ? '/bal' : '/jobb'}/${d.name}`);
   }
   loadSample() {
@@ -1818,9 +1824,9 @@ class App {
     }
     if (any) this.subVer = (this.subVer || 0) + 1;
   }
-  // kézi frissítés: alprogramok újraolvasása a lemezről, makrók és szimuláció újraszámolása
+  // kézi frissítés: a program és az alprogramok újraolvasása a lemezről, makrók és szimuláció újraszámolása
   async refreshAll() {
-    this.status('Frissítés…');
+    this.status('Frissítés…'); let nw = 0; for (const s of this.activeSides()) if (await this.reloadDisk(s, true)) nw++;
     for (const s of this.activeSides()) {
       const d = this.docs[s]; if (!d.loaded) continue;
       // kézzel betöltött alprogramok újraolvasása az eredeti fájlból (ha nincs nyitva szerkesztésre)
@@ -1832,7 +1838,7 @@ class App {
     }
     this.renderMacroPanel(true);
     this.refreshPlayback(false);
-    this.status('Frissítve: alprogramok újraolvasva, makrók és szimuláció újraszámolva.');
+    this.status(nw ? 'Frissítve: a program új változata betöltve a lemezről, alprogramok, makrók és szimuláció is.' : 'Frissítve: a program és az alprogramok újraolvasva, makrók és szimuláció újraszámolva.');
   }
   // ---------- futó alprogram sávja ----------
   subTextOf(s, n) {
@@ -2424,7 +2430,7 @@ function mergeSettings(def, s) {
   return out;
 }
 
-Object.assign(App.prototype, toolingMixin, sheetMixin, projectMixin, resetMixin);
+Object.assign(App.prototype, toolingMixin, sheetMixin, diskMixin, projectMixin, resetMixin);
 const app = new App();
 window.cncApp = app;
 app.init();

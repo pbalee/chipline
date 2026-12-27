@@ -400,7 +400,7 @@ table.sp-tab td.sp-act button, .sp-dirs button, #spAddDir { margin-left: 4px; pa
 .cutcalc .cc-mode label { flex: 1; cursor: pointer; }
 .cutcalc .cc-mode input { position: absolute; opacity: 0; pointer-events: none; }
 .cutcalc .cc-mode span { display: block; text-align: center; padding: 7px 4px; }
-.cutcalc .cc-mode input:checked + span { background: var(--c-uiAccent); color: var(--c-uiAccentText, #fff); font-weight: 600; }
+.cutcalc .cc-mode input:checked + span { background: var(--c-uiAccent); color: var(--on-accent, #fff); font-weight: 600; }
 .cutcalc .cc-grid { display: grid; gap: 4px; }
 .cutcalc .cc-row { display: grid; grid-template-columns: 1fr 7.5em 4.6em; align-items: center; gap: 6px; padding: 2px 4px; border-radius: 6px; }
 .cutcalc .cc-row.hidden { display: none; }
@@ -702,7 +702,7 @@ body:not(.phone) #ttSw { order: 1; } body:not(.phone) #dockHead > .btn { order: 
 
 /* kipattintott és teljes képernyős lenti panel */
 #dockHead .btn { gap: 6px; } #dockHead .btn + .btn { margin-left: 6px; } #dockBig { width: 36px; padding: 0 !important; justify-content: center; } #dockBig[aria-pressed=true] { color: var(--c-uiAccent); } .phone #dockPop { display: none; }
-.dh { display: none; } body.dock-float:not(.phone) #dock { position: fixed; z-index: 45; box-shadow: 0 0 0 1px var(--c-uiBorder), 0 18px 50px rgba(0,0,0,.45); } body.dock-float:not(.phone, .dock-max) #dockHead { cursor: move; touch-action: none; }
+.dh:not(tr) { display: none; } body.dock-float:not(.phone) #dock { position: fixed; z-index: 45; box-shadow: 0 0 0 1px var(--c-uiBorder), 0 18px 50px rgba(0,0,0,.45); } body.dock-float:not(.phone, .dock-max) #dockHead { cursor: move; touch-action: none; }
 body.dock-float:not(.phone, .dock-max) .dh { display: block; position: absolute; touch-action: none; z-index: 2; } .dh-r { right: 0; top: 40px; bottom: 14px; width: 7px; cursor: ew-resize; } .dh-b { left: 0; right: 14px; bottom: 0; height: 7px; cursor: ns-resize; } .dh-rb { right: 0; bottom: 0; width: 16px; height: 16px; cursor: nwse-resize; background: linear-gradient(135deg, transparent 55%, var(--c-uiMuted) 55% 63%, transparent 63% 76%, var(--c-uiMuted) 76% 84%, transparent 84%); }
 body.dock-max.dock-open #dock { position: fixed; z-index: 60; left: max(8px, env(safe-area-inset-left)); right: max(8px, env(safe-area-inset-right)); top: calc(var(--sat, 0px) + 8px); bottom: calc(var(--sab, 0px) + 8px); width: auto; height: auto; max-height: none; box-shadow: 0 0 0 100vmax rgba(0,0,0,.45); }
 
@@ -729,3 +729,7 @@ body:is([data-theme="winxp"], [data-theme="win31"]) input[type=checkbox] { borde
 @media (max-width: 760px) { .stp { flex-direction: column; } .stp-r { width: auto; flex: 0 1 auto; max-height: 55%; } .pdf-pages .pg { width: 120px; height: 120px; } .pdf-pages canvas { max-width: 120px; max-height: 120px; } }
 .stp-r .row:not(.sw) { grid-template-columns: 1fr 180px !important; } @media (max-width: 760px) { .stp-r .row:not(.sw) { grid-template-columns: 1fr 190px !important; } }
 .pdf-pages button:only-child, .pdf-pages button:only-child.on { background: none; outline: 0; border: 0; color: inherit; cursor: default; }
+
+/* a megnyitott fájl megváltozott a lemezen */
+.diskbar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; flex: none; padding: 7px 12px; font-size: 13px; line-height: 1.35; background: color-mix(in srgb, var(--c-uiAccent) 16%, var(--c-uiPanel, var(--c-uiBg))); border-left: 3px solid var(--c-uiAccent); } .diskbar > span:first-child { flex: 1 1 170px; } .diskbar .db-b { display: flex; flex-wrap: wrap; gap: 6px; } .diskbar button { height: auto; min-height: 28px; padding: 4px 10px; font-size: 13px; } .diskbar button.pri { background: var(--c-uiAccent); color: var(--on-accent, #fff); }
+.tab-rel { width: 30px; display: grid; place-items: center; }

@@ -2,6 +2,7 @@
 
 A legfrissebb van felül. A letöltés mindig a legújabb változatot adja.
 
+- **0.34.0** (2026-12-27): a megnyitott programok figyelése: ha a fájl vagy egy alprogramja a lemezen megváltozik, sáv szól, megmutatja az eltéréseket, és egy gombbal frissít; Újratöltés a lemezről gomb; mentés előtt kérdez, ha a lemezen újabb változat van. Javítás: az összehasonlításban minden eltérés első, régi sora rejtve maradt.
 - **0.33.0** (2026-12-27): program fényképről: új, sokkal pontosabb felismerő; a két hasábos gépképernyőt nem kell szétvágni, a keretét, a sorvégi pontosvesszőket elhagyja, a megtört mondatokat összefűzi, a makrómondatokat (IF, GOTO, WHILE) jól olvassa; több képnél az átfedő sorok csak egyszer kerülnek be.
 - **0.32.0** (2026-12-27): STEP fájlnál kattintással kijelölhető a Z0, a rajzolóban Pont a Z0-ra gomb; beállítólap: fél darab vagy félnézet–félmetszet nagy daraboknál, külön vízszintes és függőleges méret, a méret kattintással tehető a helyére, a nyersdarab elrejthető, állítható vonalvastagság, szín és betűméret, egész lapos skicc; a PDF.js két összetevőjének licencszövege is a csomagban.
 - **0.31.0** (2026-12-27): nyersdarab STEP fájlból (.stp, .step): a forgástengely felismerése, metszet, szerkeszthető kontúr sarokrádiuszokkal, marón tégla a befoglaló méretből; PDF lapja is tehető a rajzoló hátterébe, a lépték szerinti valódi méretben.

@@ -169,6 +169,7 @@ export class Shell {
     add('Fájl', 'Legutóbbi fájlok', () => this.popup({ x: 8, y: 56 }, this.recentItems()), { sub: () => this.recentItems() });
     add('Fájl', 'Könyvtár', () => A.action('lib'), { d: 'a gép programjai az adatmappában' });
     add('Fájl', 'Mentés', a('save'), { k: 'Ctrl S', sep: 1 }); add('Fájl', 'Mentés másként', a('saveAs')); add('Fájl', 'Mentés a gép könyvtárába', a('toLib'));
+    add('Fájl', 'Újratöltés a lemezről', a('reload'), { sep: 1, d: 'ha a fájl közben megváltozott' }); add('Fájl', 'Szóljon, ha a fájl megváltozik', () => { A.settings.watchFiles = A.settings.watchFiles === false; A.saveSettings(); }, { on: A.settings.watchFiles !== false });
     add('Fájl', 'Projekt mentése', () => A.saveProject(), { sep: 1, d: 'program, alprogramok, makrók, szerszámok, nyersdarab egyetlen fájlban' }); add('Fájl', 'Projekt megnyitása', () => A.openProjectFile(), { d: 'kollégától kapott projektfájl' });
     add('Fájl', 'Program beolvasása fényképről', () => A.action('ocr'), { sep: 1, d: 'képernyőről vagy papírról' });
     add('Fájl', 'Beállítólap, szerszámlista nyomtatása', () => A.action('tools'));
@@ -218,7 +219,7 @@ export class Shell {
     add('Program', 'Megállás M0 / M1-nél', () => { const s = A.settings.sim; s.optStop = !s.optStop; this.save(); }, { on: !!A.settings.sim.optStop });
     add('Program', 'Sor kiértékelése', () => A.showEval(side), { k: 'F9', sep: 1, d: 'képletek, makróértékek az aktuális helyen' });
     add('Program', 'Makrók', () => this.openDock('macro', side)); add('Program', 'Szerszámtábla', () => this.openDock('ttab'), { d: A.isMT() ? 'esztergakések, marók, fúrók' : mill ? 'hossz, átmérő, csúcs' : 'a rajzolt szerszám alakja, mérete, állása' }); add('Program', 'Alprogramok', a('sub')); add('Program', 'Szerszámok és ciklusidő', () => this.openDock('tools'));
-    add('Program', 'Újraszámolás', a('refresh'), { d: 'az alprogramokat is újraolvassa' });
+    add('Program', 'Újraszámolás', a('refresh'), { d: 'a programot és az alprogramokat is újraolvassa' });
     add('Program', 'Összehasonlítás másik programmal', a('cmp'), { sep: 1 });
     add('Program', 'Átvitel másik üzemmódba vagy oldalra', () => A.action('moveMode'), { d: 'eszterga, marás, esztergamarás' });
     if (!mill) add('Program', 'Megállás-próba', () => A.action('stops'), { sep: 1, d: 'lapkaszámlálók: mi áll meg, és mit csinál közben a másik oldal' });
@@ -234,7 +235,7 @@ export class Shell {
   }
   progItems(side) {
     const A = this.app, a = x => () => { A.lastEdSide = side; A.action(x + side); };
-    return [{ n: 'Megnyitás', run: a('open') }, { n: 'Mentés', run: a('save') }, { n: 'Mentés másként', run: a('saveAs') }, { n: 'Új program', run: a('new') },
+    return [{ n: 'Megnyitás', run: a('open') }, { n: 'Mentés', run: a('save') }, { n: 'Mentés másként', run: a('saveAs') }, { n: 'Újratöltés a lemezről', run: a('reload') }, { n: 'Új program', run: a('new') },
       { n: 'A rajz ugorjon a kurzorhoz', run: a('jump'), sep: 1 }, { n: 'Sor kiértékelése', run: a('eval') }, { n: 'Makrók', run: a('macro') }, { n: 'Alprogramok', run: a('sub') },
       { n: 'Mondatszámok', run: a('renum'), sep: 1 }, { n: 'Összehasonlítás', run: a('cmp') }, { n: 'Újraszámolás', run: a('refresh') }, { n: 'Bezárás', run: a('close'), sep: 1 }];
   }
