@@ -2,7 +2,7 @@
 
 Ez a leírás azt mutatja be, mi történik a program belsejében: hogyan lesz egy NC programból kirajzolt pálya, idő és technológiai adat. A használatról a [README](README.md) szól.
 
-Érvényes a **0.29.2**-s verzióra.
+Érvényes a **0.30.0**-s verzióra.
 
 ---
 
@@ -222,6 +222,10 @@ A szimuláció a **dokumentált** Fanuc / Mazak EIA szabályokat és a valós pr
 ## A térbeli esztergált darab rajza
 
 `src/ui/revolve.js`. A körvonal pontjait a képernyőn látható pontosságig ritkítja (`light`), telefonon legfeljebb 260 szakaszra, és körben is csak annyi pontot rajzol, amennyi a nagyításhoz kell. Ha semmi nem változott, a kész képet használja újra. Ha a grafikus egység kiesik (`webglcontextlost`), rövid várakozás után újraindul, ismétlődésnél könnyebb rajzzal; addig egyszerűbb, kevés lapból álló kép látszik.
+
+## Kapcsolók
+
+Minden jelölőnégyzet az `src/app.css` végén kap csúszókapcsoló formát, a működésük a böngésző szokásos jelölőnégyzete. A menükben a `TOGGLES` lista (`src/ui/shell.js`) mondja meg, mi kapcsoló; a többi megjelölt pont egymást kizáró választás, azokat pötty jelöli.
 
 ## A rajzvászon telefonon
 

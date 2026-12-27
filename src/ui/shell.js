@@ -30,6 +30,9 @@ const VIEWS = [['h', 'Vízszintes eszterga: Z jobbra, X fel'], ['v', 'Függőleg
 import { recentFiles, openRecent, clearRecent } from './recent.js';
 const clock = t => { t = Math.max(0, t); const h = Math.floor(t / 3600), m = Math.floor(t / 60) % 60, s = (t % 60).toFixed(1).padStart(4, '0'); return (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + s; };
 
+// ki-be kapcsolható menüpontok: csúszókapcsolót kapnak, és a menü nyitva marad; a többi megjelölt pont választás, azokat pötty jelöli
+const TOGGLES = /^(Szinkronkódok|Szerszámpálya elrejtése|Nyersdarab elrejtése|Hátralévő pálya|Korrekciós pálya|Megmunkált darab testként|Kész kontúr|Segédrács$|A fájl helye|Megállás M0)/;
+const SWITCHES = /^(Menüsor|Csak a (rajz|kód)$)/;   // ezek átrendezik a felületet, a menü bezárul
 export class Shell {
   constructor(app) {
     this.app = app;
@@ -194,7 +197,7 @@ export class Shell {
     if (!this.phone) this.deskItems().forEach((q, i) => add('Nézet', q.n, q.run, { on: q.on, sep: i ? 0 : 1 }));
     if (!mill && A.stock()) this.cutItems().forEach((q, i) => add('Nézet', q.n, q.run, { on: q.on, sep: i ? 0 : 1 }));
     this.tipItems().forEach((q, i) => add('Nézet', q.long, q.run, { on: q.on, sep: i ? 0 : 1 }));
-    add('Nézet', 'Szinkronkódok', () => this.flip('showSync'), { on: v.showSync !== false });
+    add('Nézet', 'Szinkronkódok', () => this.flip('showSync'), { on: v.showSync !== false, sep: 1 });
     add('Nézet', 'Szerszámpálya elrejtése', () => this.hidePath(!v.hidePath), { on: !!v.hidePath, d: 'csak a darab látszik, buborék és szinkronjelölők nélkül' });
     if (this.hasStock()) add('Nézet', 'Nyersdarab elrejtése', () => this.hideStock(), { on: !!v.hideStock });
     add('Nézet', 'Hátralévő pálya halványan', () => this.flip('showFuture'), { on: !!v.showFuture });
@@ -274,14 +277,14 @@ export class Shell {
     if (this.popBtn && this.popBtn === at && !o.menu) return this.closePopups();
     this.closePopups();
     const P = document.createElement('div'); P.className = 'pop'; P.setAttribute('role', 'menu');
-    const anyOn = items.some(i => i.on !== undefined);
+    const isSw = i => i.on !== undefined && (TOGGLES.test(i.n) || (i.m && SWITCHES.test(i.n))), anyOn = items.some(i => i.on !== undefined && !isSw(i));
     for (const it of items) {
       if (it.head) { const h = document.createElement('div'); h.className = 'pop-h'; h.textContent = it.head; P.append(h); continue; }
-      const b = document.createElement('button'); b.type = 'button'; b.setAttribute('role', it.on !== undefined ? 'menuitemcheckbox' : 'menuitem');
+      const b = document.createElement('button'); b.type = 'button'; b.setAttribute('role', isSw(it) ? 'menuitemcheckbox' : it.on !== undefined ? 'menuitemradio' : 'menuitem');
       if (it.on !== undefined) b.setAttribute('aria-checked', String(!!it.on));
-      b.className = (it.sep ? 'sep ' : '') + (it.on ? 'on' : '');
-      b.innerHTML = `${anyOn ? '<i class="chk"></i>' : ''}<span>${esc(it.n)}${it.d && !o.menu ? `<small>${esc(it.d)}</small>` : ''}</span>${it.k ? `<kbd>${esc(it.k)}</kbd>` : ''}${it.sub ? '<i class="arr"></i>' : ''}`;
-      b.onclick = () => { this.closePopups(); it.run(); };
+      b.className = (it.sep ? 'sep ' : '') + (isSw(it) ? 'tg ' : '') + (it.on ? 'on' : '');
+      b.innerHTML = `${anyOn ? '<i class="chk"></i>' : ''}<span>${esc(it.n)}${it.d && !o.menu ? `<small>${esc(it.d)}</small>` : ''}</span>${it.k ? `<kbd>${esc(it.k)}</kbd>` : ''}${it.sub ? '<i class="arr"></i>' : ''}${isSw(it) ? '<i class="sw"></i>' : ''}`;
+      b.onclick = () => { if (!isSw(it) || !TOGGLES.test(it.n)) { this.closePopups(); return it.run(); } it.run(); const on = b.classList.toggle('on'); b.setAttribute('aria-checked', String(on)); };
       P.append(b); if (it.sub) this.subItems(b, it, () => place());
     }
     document.body.append(P); this.pop = P;

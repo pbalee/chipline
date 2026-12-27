@@ -2,6 +2,7 @@
 
 A legfrissebb van felül. A letöltés mindig a legújabb változatot adja.
 
+- **0.30.0** (2026-12-27): új színvilág: Palakék; a pipák helyett csúszókapcsolók a beállításokban és a menükben; a kapcsolós menüpontoknál a menü nyitva marad.
 - **0.29.2** (2026-12-27): javítás: a rajz telefonon villoghatott, kifehéredhetett nagyításkor; a vásznat ott már a processzor rajzolja, és a képernyőn kívüli vonalak kimaradnak.
 - **0.29.1** (2026-12-27): javítás: a térbeli darab telefonon villoghatott vagy eltűnhetett összetett nyersdarabnál; sokkal könnyebb rajz, és a grafikus egység kiesése után magától helyreáll; a leeső apró szilánkok nem kerülnek a mentett darabba; szerkesztés telefonon: koppintással jelöl ki (Több gomb), az ujjal húzás a rajzot mozgatja; a számbillentyűzet elsőre feljön.
 - **0.29.0** (2026-12-26): a szerszámpálya szerkesztése a rajzon (Ctrl+E): kijelölés kattintással és kerettel, húzás, eltolás számmal, forgatás, méretezés, törlés, lekerekítés, letörés; a program sorai követik, ellenőrzéssel.
