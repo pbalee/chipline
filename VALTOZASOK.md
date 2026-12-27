@@ -2,6 +2,7 @@
 
 A legfrissebb van felül. A letöltés mindig a legújabb változatot adja.
 
+- **0.32.0** (2026-12-27): STEP fájlnál kattintással kijelölhető a Z0, a rajzolóban Pont a Z0-ra gomb; beállítólap: fél darab vagy félnézet–félmetszet nagy daraboknál, külön vízszintes és függőleges méret, a méret kattintással tehető a helyére, a nyersdarab elrejthető, állítható vonalvastagság, szín és betűméret, egész lapos skicc; a PDF.js két összetevőjének licencszövege is a csomagban.
 - **0.31.0** (2026-12-27): nyersdarab STEP fájlból (.stp, .step): a forgástengely felismerése, metszet, szerkeszthető kontúr sarokrádiuszokkal, marón tégla a befoglaló méretből; PDF lapja is tehető a rajzoló hátterébe, a lépték szerinti valódi méretben.
 - **0.30.0** (2026-12-27): új színvilág: Palakék; a pipák helyett csúszókapcsolók a beállításokban és a menükben; a kapcsolós menüpontoknál a menü nyitva marad.
 - **0.29.2** (2026-12-27): javítás: a rajz telefonon villoghatott, kifehéredhetett nagyításkor; a vásznat ott már a processzor rajzolja, és a képernyőn kívüli vonalak kimaradnak.

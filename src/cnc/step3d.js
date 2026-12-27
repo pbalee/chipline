@@ -88,9 +88,15 @@ export function fullest(S, ax) {
   const u = perp(ax.d), v = cross(ax.d, u); let m = -1, a0 = 0, n = 0; for (const s of S) { n += s.T.length; for (const p of s.P) { const q = p.map((x, i) => x - ax.p[i]), x = dot(q, u), y = dot(q, v), r = Math.hypot(x, y); if (r > m + 1e-6) { m = r; a0 = Math.atan2(y, x); } } }
   const N = n > 40000 ? 16 : 40; let b = -1, a = a0; for (let i = 0; i < N; i++) { const g = a0 + i * 2 * Math.PI / N, w = amount(section(S, ax, g).loops); if (w > b * 1.0001 + 1e-6) { b = w; a = g; } } return ((a * 180 / Math.PI) % 360 + 360) % 360;
 }
-// megfordítás és a homlok Z0-ra (vagy a fájl saját nullpontja)
+// megfordítás és a Z0 helye: true = a homlok, false = a fájl nullpontja, szám = ez a (megfordítás előtti) Z
 export function orient(loops, flip, face = true) {
-  const o = loops.map(l => l.map(p => [p[0], flip ? -p[1] : p[1], 1])), z = face && o.length ? Math.max(...o.flat().map(p => p[1])) : 0; return o.map(l => l.map(p => [Math.max(0, p[0]), p[1] - z, 1]));
+  const o = loops.map(l => l.map(p => [p[0], flip ? -p[1] : p[1], 1])), z = typeof face === 'number' ? (flip ? -face : face) : face && o.length ? Math.max(...o.flat().map(p => p[1])) : 0; return o.map(l => l.map(p => [Math.max(0, p[0]), p[1] - z, 1]));
 }
 // egy másik kontúron belüli üregek kihagyása (keresztfurat, lyuk a metszet síkjában)
 export const cavities = loops => loops.filter((P, k) => { const x = P.reduce((s, p) => s + p[0], 0) / P.length, y = P.reduce((s, p) => s + p[1], 0) / P.length; return loops.some((o, i) => i !== k && amount([o]) > amount([P]) && inside(o, Math.max(x, 1e-3), y)); });
+// a kattintáshoz legközelebbi homlokfelület vagy sarok Z-je; tol: ekkora távolságig (mm)
+export function nearZ(loops, r, z, tol) {
+  let b = null; const put = (d, o) => { if (d < tol && (!b || d < b.d)) b = { d, ...o }; };
+  for (const P of loops) P.forEach((p, i) => { const q = P[(i + 1) % P.length]; put(Math.hypot(p[0] - r, p[1] - z), { r: p[0], z: p[1] }); if (Math.abs(p[1] - q[1]) < .002 && Math.abs(p[0] - q[0]) > .3) { const x = Math.max(Math.min(p[0], q[0]), Math.min(Math.max(p[0], q[0]), r)); put(Math.hypot(x - r, p[1] - z) - 1e-6, { r: x, z: p[1] }); } });
+  return b;
+}

@@ -62,6 +62,8 @@ export function writeNotices(metafile, version) {
   md += `\n## Színvilágok palettái\n\nCsak színértékek, forráskód nem került át. MIT-licencű paletták: Dracula (Zeno Rocha), Nord (Arctic Ice Studio, Sven Greb), Solarized (Ethan Schoonover), Gruvbox (Pavel Pertsev), Catppuccin (Catppuccin Org), Tokyo Night (enkia), One Dark (GitHub / Atom), VS Code Dark+ (Microsoft). Részletek: README.md.\n`;
   md += `\n## Csak a fordításhoz (nem kerülnek a programba)\n\nesbuild (MIT), electron-builder (MIT), @capacitor/cli (MIT), Gradle / Android Gradle Plugin (Apache-2.0).\n`;
   md += `\n## Licencszövegek\n\n` + [...bundled, ...runtime, ...ocr].map(b => `### ${b.name} ${b.version} (${b.license})\n\n${b.url ? b.url + '\n\n' : ''}\`\`\`\n${b.text || '(a csomag nem tartalmaz külön licencfájlt – licenc: ' + b.license + ')'}\n\`\`\`\n`).join('\n');
+  const pdfLibs = ['core-js', 'OpenJPEG'].map(n => ({ name: n, text: readFileSync(`licenses/pdf/${n}.txt`, 'utf8').trim() }));
+  md += pdfLibs.map(l => `\n### ${l.name} (a pdfjs-dist része)\n\n\`\`\`\n${l.text}\n\`\`\`\n`).join('');
   md += ocrLibs.map(l => `\n### ${l.name} (a tesseract.js-core része)\n\n\`\`\`\n${l.text}\n\`\`\`\n`).join('');
   { // ONNX Runtime: a saját licence és a wasm-be fordított külső összetevők közleményei
     const L = 'licenses/ocr/onnxruntime-LICENSE.txt', N = 'licenses/ocr/onnxruntime-ThirdPartyNotices.txt';
@@ -73,6 +75,7 @@ export function writeNotices(metafile, version) {
   let txt = `ChipLine ${version} - külső komponensek és licencek\n${'='.repeat(60)}\n\nA program saját kódja: MIT licenc, Copyright (c) 2026 pbalee.\n\n`;
   txt += [...bundled, ...runtime].map(b => `${b.name} ${b.version} - ${b.license}${b.url ? '\n' + b.url : ''}${b.note ? '\n' + b.note : ''}\n\n${b.text || ''}\n\n${'-'.repeat(60)}\n`).join('\n');
   txt += ocr.map(b => `${b.name} ${b.version} - ${b.license}${b.url ? '\n' + b.url : ''}${b.note ? '\n' + b.note : ''}\n\n${b.text || ''}\n\n${'-'.repeat(60)}\n`).join('\n');
+  txt += pdfLibs.map(l => `${l.name} (a pdfjs-dist része)\n\n${l.text}\n\n${'-'.repeat(60)}\n`).join('\n');
   txt += ocrLibs.map(l => `${l.name} (a tesseract.js-core része)\n\n${l.text}\n\n${'-'.repeat(60)}\n`).join('\n');
   txt += `\nAndroid könyvtárak (Apache-2.0, https://www.apache.org/licenses/LICENSE-2.0):\n` + android.map(([n, ver]) => `  ${n} ${ver}`).join('\n') + '\n';
   for (const f of ['licenses/ocr/onnxruntime-LICENSE.txt', 'licenses/ocr/onnxruntime-ThirdPartyNotices.txt']) if (existsSync(f)) txt += `\nONNX Runtime – ${f.split('/').pop()}\n\n${readFileSync(f, 'utf8').trim()}\n\n${'-'.repeat(60)}\n`;

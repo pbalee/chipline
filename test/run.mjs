@@ -802,7 +802,7 @@ M30
   assert.deepEqual(D.map(autoText), ['Ø60', '80']); assert.ok(D.every(q => q.raw)); assert.equal(autoText({ t: 'd', a: snap(m, 20.3, -15, 1).p }), 'Ø40'); assert.equal(autoText({ t: 'x', a: snap(m, -20, -15, 1).p, b: snap(m, -30, -15, 1).p }), '10');
   const a = arcAt(m, 21.5, -33.5, 2); assert.ok(a && Math.abs(a.r - 5) < .1, JSON.stringify(a)); assert.equal(arcAt(m, 20, -10, 1), null);
   o.items = [...D, { t: 'd', a: [20, -15], at: 9999, txt: '40 <h6>' }]; const svg = sketchSvg(app, o); assert.ok(svg.includes('40 &lt;h6&gt;') && !/NaN|undefined|9999/.test(svg.replace(/-?999\b|2999/g, '')));
-  const bad = cleanSheet({ items: [{ t: 'd', a: ['x"', 1], at: 2 }, { t: 'q', a: [1, 1], at: 2 }, null, { t: 'z', a: [1, 1], at: 1 }, { t: 'n', a: [1, 1], at: [2, 2], txt: 'jó', on: 1 }], size: 'x', note: 5 }); assert.deepEqual(bad.items, [{ t: 'n', a: [1, 1], at: [2, 2], txt: 'jó' }]); assert.equal(bad.size, 'n');
+  const bad = cleanSheet({ items: [{ t: 'd', a: ['x"', 1], at: 2 }, { t: 'q', a: [1, 1], at: 2 }, null, { t: 'z', a: [1, 1], at: 1 }, { t: 'n', a: [1, 1], at: [2, 2], txt: 'jó', on: 1 }], size: 'q', note: 5 }); assert.deepEqual(bad.items, [{ t: 'n', a: [1, 1], at: [2, 2], txt: 'jó' }]); assert.equal(bad.size, 'n');
   console.log('OK beállítólap skicce');
 }
 {   // a pálya szerkesztése a rajzon: a kód pontosan a kívánt pályát adja
@@ -833,9 +833,10 @@ M30
 {   // nyersdarab STEP fájlból: eltolt, X irányú tengely felismerése, metszet, sarokrádiusz (a www-be csomagolt, módosított motorral)
   const { readFileSync, writeFileSync, mkdtempSync } = await import('node:fs'), { createRequire } = await import('node:module'), { tmpdir } = await import('node:os'), W = f => new URL('../www/' + f, import.meta.url), tmp = mkdtempSync(tmpdir() + '/occt-') + '/o.cjs';
   writeFileSync(tmp, readFileSync(W('step-occt.js'))); const occt = await createRequire(import.meta.url)(tmp)({ wasmBinary: readFileSync(W('step-occt.wasm')), print() {}, printErr() {} }), r = occt.ReadStepFile(new Uint8Array(readFileSync(new URL('minta.step', import.meta.url))), { linearUnit: 'millimeter', linearDeflectionType: 'absolute_value', linearDeflection: .02, angularDeflection: .12 });
-  const { solids, axes, section, orient, fullest, cavities } = await import('../src/cnc/step3d.js'), { blankFromOutline, blankError } = await import('../src/cnc/blank.js'), S = solids(r.meshes), A = axes(S); assert.equal(A.auto.k, 'X'); assert.ok(A.auto.s > .999 && Math.abs(A.auto.p[1] - 30) < 1e-3 && Math.abs(A.auto.p[2] + 7) < 1e-3);
+  const { solids, axes, section, orient, fullest, cavities, nearZ } = await import('../src/cnc/step3d.js'), { blankFromOutline, blankError } = await import('../src/cnc/blank.js'), S = solids(r.meshes), A = axes(S); assert.equal(A.auto.k, 'X'); assert.ok(A.auto.s > .999 && Math.abs(A.auto.p[1] - 30) < 1e-3 && Math.abs(A.auto.p[2] + 7) < 1e-3);
   const b = blankFromOutline(orient(section(S, A.auto, .7).loops, false)), T = q => `${q.d}/${q.z}${q.r ? 'R' + q.r : ''}${q.m ? 'm' : ''}`, w = b.loops[0].map(T); assert.equal(blankError(b), null); assert.equal(b.loops.length, 1); assert.deepEqual([...w].sort(), ['80/-40R4', '50/-25', '50/0', '30/0', '30/-48', '0/-48', '0/-60', '80/-60'].sort());
   assert.ok(orient(section(S, A.auto).loops, true).flat().every(p => p[1] <= 1e-9)); assert.equal(Math.round(fullest(S, A.auto)) >= 0, true); assert.equal(cavities([[[0, 0], [10, 0], [10, 10], [0, 10]], [[3, 3], [5, 3], [5, 5], [3, 5]]]).length, 1);
+  { const c = section(S, A.auto).loops, z = Math.max(...c.flat().map(p => p[1])) - 12, rng = f => { const q = orient(c, f, z).flat().map(p => Math.round(p[1] * 1e3) / 1e3); return [Math.min(...q), Math.max(...q)]; }; assert.deepEqual(rng(false), [-48, 12]); assert.deepEqual(rng(true), [-12, 48]); const n = nearZ(orient(c, false), 34, -59, 3); assert.ok(n && Math.abs(n.z + 60) < 1e-3); }
   console.log('OK nyersdarab STEP fájlból');
 }
 

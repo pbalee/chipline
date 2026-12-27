@@ -129,9 +129,9 @@ Ezekből számol az anyagleválasztás, a G41/G42 pálya és a *Nézet → Kész
 
 1. *STEP fájlból*, majd válaszd ki a fájlt. Be is húzhatod az ablakba.
 2. A program megkeresi a forgástengelyt, és mutatja a metszetet. Ha nem azt találta meg, válassz másik tengelyt.
-3. **Megfordítás**: ha a másik vége a homlok. **Homlok a Z0-ra**: kikapcsolva a fájl saját nullpontja marad.
+3. **Kattints arra a felületre vagy sarokra, ahol a Z0 legyen.** Ha nem kattintasz, a homlok lesz a Z0; a *Z nullpont* listában a fájl saját nullpontja is választható. **Megfordítás**: ha a másik vége a homlok. A kijelölt pont megfordítás után is a Z0-n marad.
 4. Ha több test van benne, kapcsold ki, ami nem a darab, például a készüléket.
-5. **Átvétel**. A kontúr pontjai a rajzolóba kerülnek, a sarokrádiuszokkal együtt, és mind átírható. Ha a fájl a kész darab, az *Egész alak vastagítása* mezővel adhatsz rá ráhagyást.
+5. **Átvétel**. A kontúr pontjai a rajzolóba kerülnek, a sarokrádiuszokkal együtt, és mind átírható. A nullpont utólag is áthelyezhető: jelölj ki egy pontot, és nyomd meg a *Pont a Z0-ra* gombot. Ha a fájl a kész darab, az *Egész alak vastagítása* mezővel adhatsz rá ráhagyást.
 
 ![Nyersdarab STEP fájlból](utmutato/step.webp)
 
@@ -237,15 +237,19 @@ A skicc a kész darab metszete. A szaggatott barna vonal a nyersdarab, a halván
 
 1. **Fő méretek**: egy kattintás, és rákerül a legnagyobb átmérő, a teljes hossz, és ha eltér, a nyers méret is.
 2. **Átmérő**: kattints egy vonalra vagy sarokra.
-3. **Hossz**: kattints a két végére.
-4. **Ráhagyás, fal**: két felület közti távolság sugárirányban, például a nyersdarab széle és a kész felület között.
+3. **Vízszintes**: kattints két pontra, és csak a köztük lévő vízszintes távolság kerül ki, akkor is, ha nem egy magasságban vannak.
+4. **Függőleges**: ugyanez függőlegesen. Így mérhető a hossz, a falvastagság vagy a ráhagyás is.
 5. **Rádiusz** egy lekerekítésre, **Felirat** bárhova, nyíllal.
 
-A méret magától a legközelebbi sarokra vagy élre ugrik. A felrakott méretet húzd oda, ahol jól olvasható. Ha rákattintasz, alatta **átírhatod**: a kézzel írt szöveg kerül a lapra (például `Ø44 h6`), üresen hagyva újra a mért érték. A Delete billentyű törli, a Ctrl+Z visszavonja. Görgővel vagy két ujjal nagyíthatsz.
+A méret magától a legközelebbi sarokra vagy élre ugrik. Egérrel a méret a mutatót követi, a következő kattintással teszed le, az Esc elveti. Később is húzható. Ha rákattintasz, alatta **átírhatod**: a kézzel írt szöveg kerül a lapra (például `Ø44 h6`), üresen hagyva újra a mért érték. A Delete billentyű törli, a Ctrl+Z visszavonja. Görgővel vagy két ujjal nagyíthatsz.
 
 A mért érték az, amit a megadott lapka a programozott úttal ténylegesen otthagy. Sugárkorrekció nélkül ezért egy R3-as ív belső saroknál R3.4 is lehet. Ha egy szerszámnak nincs lapkája a szerszámtáblában, a rajz pontatlanabb, erre a program figyelmeztet.
 
-A **Megjegyzés a lapra** mezőbe írt szöveg bekeretezve kerül a lapra. Ha üres, kézzel írható sorok maradnak. Választható a skicc nagysága, a fekvő vagy álló lap, és a szerszámpálya képe is rátehető. Telefonon a **Beállítólap mentése (HTML)** a jó út: a fájl böngészőből nyomtatható.
+A **Megjegyzés a lapra** mezőbe írt szöveg bekeretezve kerül a lapra. Ha üres, kézzel írható sorok maradnak. Választható a skicc nagysága, a fekvő vagy álló lap, és a szerszámpálya képe is rátehető.
+
+**Nagy darabnál** az *Ábrázolás* listában válaszd a *csak a fél darab, nagyobban* pontot: a tengely egyik oldala kétszer akkorában látszik, az átmérők vonala ilyenkor túlnyúlik a tengelyen, de a teljes átmérőt írja. A *félnézet, félmetszet* az egyik oldalon kívülről mutatja a darabot. A **Nyersdarab** kapcsolóval a nyers alak és a barna méretei elrejthetők. A **Vonalak és betűk** gomb alatt a vonalak vastagsága, színe és a betűméret állítható; a következő új lap is ezekkel indul.
+
+ Telefonon a **Beállítólap mentése (HTML)** a jó út: a fájl böngészőből nyomtatható.
 
 A méretek a programhoz tartoznak: újraindítás után is megvannak, és a projektfájlba is bekerülnek. Ha a programban módosítod a kontúrt, nézd át őket, mert ott maradnak, ahova tetted. Marásnál skicc helyett a szerszámpálya képe van a lapon.
 
