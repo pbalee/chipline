@@ -1,6 +1,6 @@
 # Külső komponensek és licencek (THIRD-PARTY-NOTICES)
 
-ChipLine 0.32.0 · automatikusan generálva (`scripts/notices.mjs`, minden fordításkor).
+ChipLine 0.33.0 · automatikusan generálva (`scripts/notices.mjs`, minden fordításkor).
 
 A program saját kódja MIT licencű (lásd [LICENSE](LICENSE)). Az alábbi külső komponensek a saját licencük szerint használhatók; a licencszövegek lent, teljes terjedelmükben.
 
@@ -54,7 +54,7 @@ Ezek a közvetlen függőségek. A ténylegesen az APK-ba kerülő teljes, tranz
 | tesseract.js-core | 7.0.0 | Apache-2.0 | A Tesseract OCR motor WebAssembly-fordítása (ocr-core.js). Benne: Tesseract OCR (Apache-2.0), Leptonica, libpng, libjpeg-turbo, libwebp, giflib, libtiff, zlib – ezek licencszövege lent. |
 | @tesseract.js-data/eng | 1.0.0 | MIT | Angol nyelvi modell (ocr-eng.b64, tessdata_best int) – a tessdata Apache-2.0 licencű (Google / Tesseract), a csomagolás MIT. |
 | onnxruntime-web | 1.22.0 | MIT | A neurális felismerő futtatókörnyezete (ocr-paddle.js, ocr-ort.mjs, ocr-ort.wasm – ONNX Runtime WebAssembly-fordítása). |
-| paddle-ocr-onnx-models | 0.2.0 | Apache-2.0 | PaddleOCR modellek ONNX formában (ocr-det.onnx: en_PP-OCRv3 szövegdetektáló, ocr-rec.onnx: en_PP-OCRv4 sorfelismerő) és a PaddleOCR angol jelkészlete (ocr-dict.txt) – PaddlePaddle / PaddleOCR, Apache-2.0. |
+| paddle-ocr-onnx-models | 0.2.0 | Apache-2.0 | PaddleOCR modellek ONNX formában (ocr-det.onnx: en_PP-OCRv3 szövegdetektáló, ocr-rec.onnx: PP-OCRv6 small sorfelismerő a RapidOCR kiadásából; módosítva: a kimenete a latin betűkre, számokra és írásjelekre szűkítve) és a jelkészlet (ocr-dict.txt) – PaddlePaddle / PaddleOCR, Apache-2.0. |
 | @fontsource/barlow | 5.3.1 | OFL-1.1 | Betűtípus (www/fonts), SIL Open Font License 1.1. |
 | @fontsource/inter | 5.3.2 | OFL-1.1 | Betűtípus (www/fonts), SIL Open Font License 1.1. |
 | @fontsource/jetbrains-mono | 5.3.1 | OFL-1.1 | Betűtípus (www/fonts), SIL Open Font License 1.1. |

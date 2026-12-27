@@ -47,13 +47,13 @@ function copyOcr() {
     writeFileSync('www/' + to, txt);
   }
   writeFileSync('www/ocr-eng.b64', readFileSync('node_modules/@tesseract.js-data/eng/4.0.0_best_int/eng.traineddata.gz').toString('base64'));
-  // PaddleOCR (fő felismerő): ONNX futtatókörnyezet (wasm) + angol detektáló és sorfelismerő modell + jelkészlet
+  // PaddleOCR (fő felismerő): ONNX futtatókörnyezet (wasm) + detektáló (PP-OCRv3) és sorfelismerő modell (PP-OCRv6 small, csak latin betűkkel) + jelkészlet
   const pd = {
     'ocr-ort.wasm': 'node_modules/onnxruntime-web/dist/ort-wasm-simd-threaded.wasm',
     'ocr-ort.mjs': 'node_modules/onnxruntime-web/dist/ort-wasm-simd-threaded.mjs',
     'ocr-det.onnx': 'node_modules/paddle-ocr-onnx-models/models/en_PP-OCRv3_det_infer.onnx',
-    'ocr-rec.onnx': 'node_modules/paddle-ocr-onnx-models/models/en_PP-OCRv4_rec.onnx',
-    'ocr-dict.txt': 'build-res/ocr/en_dict.txt',
+    'ocr-rec.onnx': 'build-res/ocr/rec.onnx',
+    'ocr-dict.txt': 'build-res/ocr/dict.txt',
   };
   for (const [to, from] of Object.entries(pd)) {
     if (!existsSync(from)) { console.warn('OCR: hiányzik ' + from + ' (npm install?)'); continue; }

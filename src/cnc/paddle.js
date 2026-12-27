@@ -1,7 +1,7 @@
 // PaddleOCR-alapú szövegfelismerés (PP-OCR: DB szövegdetektálás + CTC sorfelismerés), ONNX futtatókörnyezettel.
 // A futtatókörnyezet (onnxruntime-web vagy -node) kívülről jön: { ort, detModel, recModel, dict }.
 // A kép bemenete: { width, height, data: RGBA Uint8ClampedArray } (canvas ImageData vagy hasonló).
-// Kimenet: sorok [{ text, conf (0–100), chars: [{ c, p, alts:[{c,p}] }], box }] fentről lefelé.
+// Kimenet: hasábonként a sorok [{ text, alt (eltérő olvasat), conf (0–100), box }] fentről lefelé.
 
 const MEAN = [0.485, 0.456, 0.406], STD = [0.229, 0.224, 0.225];
 
@@ -94,43 +94,63 @@ export class PaddleOcr {
     });
   }
 
-  // ---- 2. sorfelismerés egy kivágásra ----
-  async recognize(img, b, maxW = 2400) {
-    const H = 48;
-    const bw = b.x1 - b.x0, bh = b.y1 - b.y0;
-    if (bw < 2 || bh < 2) return null;
-    const w = Math.max(16, Math.min(maxW, Math.round(H * bw / bh)));
-    const x = new Float32Array(3 * H * w);
-    const { width: W, height: IH, data } = img;
+  // ---- hasábok: ahol sok sor ugyanott kezdődik, és alig nyúlik át rajta más, ott új hasáb van ----
+  // vissza: a hasábok bal szélei (az első mindig 0); max: legfeljebb ennyi
+  static columns(bs, W, max = 4) {
+    const B = bs.filter(b => b.x1 - b.x0 > 1.5 * (b.y1 - b.y0)), tol = W * .012, out = [0]; if (B.length < 10) return out;
+    const H = Math.max(...B.map(b => b.y1)) - Math.min(...B.map(b => b.y0)), C = [];
+    for (const s of B) {
+      const G = B.filter(b => Math.abs(b.x0 - s.x0) < tol), ys = G.map(b => (b.y0 + b.y1) / 2).sort((p, q) => p - q), rows = ys.filter((y, i) => !i || y - ys[i - 1] > 6).length; if (rows < 5 || ys[ys.length - 1] - ys[0] < H * .25) continue;
+      const x = G.reduce((t, b) => Math.min(t, b.x0), Infinity), cross = B.filter(b => b.x0 < x - tol && b.x1 > x + tol * 1.5 && b.y1 > ys[0] && b.y0 < ys[ys.length - 1]).length, left = B.filter(b => b.x1 < x + tol * 1.5 && b.y1 > ys[0] && b.y0 < ys[ys.length - 1]).length;
+      if (cross <= rows * .1 && left >= 5) C.push({ x, rows });
+    }
+    for (const c of C.sort((p, q) => q.rows - p.rows)) if (out.length < max && out.every(x => Math.abs(x - c.x) > W * .12)) out.push(c.x - 2);
+    return out.sort((p, q) => p - q);
+  }
+
+  // ---- 2. sorfelismerés egy kivágásra; soft: simítás a sormagassághoz képest (a képernyő csíkozása, a zaj ellen) ----
+  async recognize(img, box, soft = 0, maxW = 2400) {
+    const H = 48, { width: W, height: IH, data } = img, ph = (box.y1 - box.y0) * .04, pw = (box.y1 - box.y0) * .2;
+    const X0 = Math.max(0, Math.floor(box.x0 - pw)), X1 = Math.min(W, Math.ceil(box.x1 + pw)), Y0 = Math.max(0, Math.floor(box.y0 - ph)), Y1 = Math.min(IH, Math.ceil(box.y1 + ph)), cw = X1 - X0, chh = Y1 - Y0; if (cw < 2 || chh < 2) return null;
+    let P = new Float32Array(cw * chh * 3); for (let y = 0; y < chh; y++) for (let x = 0; x < cw; x++) for (let c = 0; c < 3; c++) P[(y * cw + x) * 3 + c] = data[((y + Y0) * W + x + X0) * 4 + c];
+    const sg = soft * chh; if (sg > .3) {
+      const r = Math.ceil(sg * 3), K = []; let t = 0; for (let i = -r; i <= r; i++) { const v = Math.exp(-i * i / (2 * sg * sg)); K.push(v); t += v; }
+      const pass = (S, n, m, dn, dm) => { const O = new Float32Array(S.length); for (let j = 0; j < m; j++) for (let i = 0; i < n; i++) for (let c = 0; c < 3; c++) { let v = 0; for (let k = -r; k <= r; k++) v += K[k + r] * S[(Math.max(0, Math.min(n - 1, i + k)) * dn + j * dm) * 3 + c]; O[(i * dn + j * dm) * 3 + c] = v / t; } return O; };
+      P = pass(pass(P, cw, chh, 1, cw), chh, cw, cw, 1);
+    }
+    const w = Math.max(16, Math.min(maxW, Math.round(H * cw / chh))), x = new Float32Array(3 * H * w), at = (y, q, c) => P[(y * cw + q) * 3 + c];
     for (let yy = 0; yy < H; yy++) {
-      const fy = b.y0 + (yy + 0.5) * bh / H - 0.5, y0 = Math.max(0, Math.min(IH - 1, Math.floor(fy))), y1 = Math.min(IH - 1, y0 + 1), ty = Math.max(0, Math.min(1, fy - y0));
+      const fy = (yy + 0.5) * chh / H - 0.5, y0 = Math.max(0, Math.min(chh - 1, Math.floor(fy))), y1 = Math.min(chh - 1, y0 + 1), ty = Math.max(0, Math.min(1, fy - y0));
       for (let xx = 0; xx < w; xx++) {
-        const fx = b.x0 + (xx + 0.5) * bw / w - 0.5, x0 = Math.max(0, Math.min(W - 1, Math.floor(fx))), x1 = Math.min(W - 1, x0 + 1), tx = Math.max(0, Math.min(1, fx - x0));
-        for (let c = 0; c < 3; c++) {
-          const v = (data[(y0 * W + x0) * 4 + c] * (1 - tx) + data[(y0 * W + x1) * 4 + c] * tx) * (1 - ty) + (data[(y1 * W + x0) * 4 + c] * (1 - tx) + data[(y1 * W + x1) * 4 + c] * tx) * ty;
-          x[c * H * w + yy * w + xx] = (v / 255 - 0.5) / 0.5;
-        }
+        const fx = (xx + 0.5) * cw / w - 0.5, x0 = Math.max(0, Math.min(cw - 1, Math.floor(fx))), x1 = Math.min(cw - 1, x0 + 1), tx = Math.max(0, Math.min(1, fx - x0));
+        for (let c = 0; c < 3; c++) { const v = (at(y0, x0, 2 - c) * (1 - tx) + at(y0, x1, 2 - c) * tx) * (1 - ty) + (at(y1, x0, 2 - c) * (1 - tx) + at(y1, x1, 2 - c) * tx) * ty; x[c * H * w + yy * w + xx] = (v / 255 - 0.5) / 0.5; }   // BGR sorrend: így tanították a hálót
       }
     }
     const out = await this.rec.run({ [this.rec.inputNames[0]]: new this.ort.Tensor('float32', x, [1, 3, H, w]) });
     const t = out[this.rec.outputNames[0]], [, T, C] = t.dims, p = t.data;
-    // CTC: lépésenként a legvalószínűbb jel; ismétlés és „üres” kiesik. Minden jelhez a 2. és 3. jelölt is megmarad.
+    // CTC: lépésenként a legvalószínűbb jel; ismétlés és „üres” kiesik. i: a jel helye, ebből látszik a kihagyott szóköz
     const chars = []; let prev = 0;
     for (let i = 0; i < T; i++) {
-      let b1 = 0, v1 = -1, b2 = 0, v2 = -1, b3 = 0, v3 = -1;
-      for (let c = 0; c < C; c++) {
-        const v = p[i * C + c];
-        if (v > v1) { b3 = b2; v3 = v2; b2 = b1; v2 = v1; b1 = c; v1 = v; } else if (v > v2) { b3 = b2; v3 = v2; b2 = c; v2 = v; } else if (v > v3) { b3 = c; v3 = v; }
-      }
-      if (b1 !== 0 && b1 !== prev) chars.push({ c: this.dict[b1] ?? '', p: v1, alts: [[b2, v2], [b3, v3]].filter(([k]) => k !== 0).map(([k, v]) => ({ c: this.dict[k] ?? '', p: v })) });
-      else if (b1 !== 0 && b1 === prev && chars.length && v1 > chars[chars.length - 1].p) chars[chars.length - 1].p = v1;
+      let b1 = 0, v1 = -1; for (let c = 0; c < C; c++) if (p[i * C + c] > v1) { b1 = c; v1 = p[i * C + c]; }
+      if (b1 !== 0 && b1 !== prev) chars.push({ c: this.dict[b1] ?? '', p: v1, i }); else if (b1 !== 0 && chars.length && v1 > chars[chars.length - 1].p) chars[chars.length - 1].p = v1;
       prev = b1;
     }
+    const d = chars.slice(1).map((c, i) => c.i - chars[i].i).sort((a, b) => a - b), pitch = d[d.length >> 1] || 0;
+    if (chars.length > 7) for (let i = chars.length - 1; i > 0; i--) if (chars[i].c !== ' ' && chars[i - 1].c !== ' ' && chars[i].i - chars[i - 1].i > pitch * 1.9 + 1) chars.splice(i, 0, { c: ' ', p: 1, i: chars[i].i - 1 });
     return chars;
   }
 
-  // ---- teljes kép ----
-  async read(img, onProgress) {
+  // egy sordarab háromféle simítással olvasva: a többség (holtversenynél a biztosabb) nyer; alt: az eltérő olvasat
+  async vote(img, box) {
+    const R = [], key = t => t.replace(/[\s;:]/g, '').toUpperCase().replace(/O/g, '0').replace(/×/g, 'X'), one = n => ({ t: R[0].t, p: R[0].p, min: R[0].min, n, alt: null });
+    for (const s of [.033, .02, .046]) { const ch = await this.recognize(img, box, s); if (ch && ch.length) R.push({ t: ch.map(c => c.c).join(''), p: ch.reduce((a, c) => a + c.p, 0) / ch.length, min: Math.min(...ch.filter(c => c.c !== ' ').map(c => c.p), 1) });
+      if (R.length === 1 && s === .033 && R[0].min > .93) return one(3); if (R.length === 2 && s === .02 && key(R[0].t) === key(R[1].t)) return one(3); }   // ha biztos vagy egyezik, nem kell több olvasás
+    if (!R.length) return null;
+    for (const r of R) r.n = R.filter(q => key(q.t) === key(r.t)).length; const best = R.reduce((a, b) => (b.n > a.n || (b.n === a.n && b.p > a.p + .002) ? b : a)), alt = R.find(q => key(q.t) !== key(best.t)); return { t: best.t, p: best.p, min: best.min, n: best.n, alt: alt ? alt.t : null };
+  }
+
+  // ---- teljes kép; cols: 0 = a hasábok számának felismerése, 1, 2 … = legfeljebb ennyi ----
+  async read(img, onProgress, cols = 0) {
     let d = await this.detect(img);
     let bs = this.boxes(d);
     const sk = PaddleOcr.skew(bs);
@@ -139,21 +159,17 @@ export class PaddleOcr {
       src = this.rotate(img, -sk);
       d = await this.detect(src); bs = this.boxes(d);
     }
-    const rows = PaddleOcr.lines(bs), lines = [];
-    let k = 0;
-    for (const segs of rows) {
-      const parts = [];
-      for (const s of segs) { const ch = await this.recognize(src, s); if (ch && ch.length) parts.push(ch); }
-      k++; onProgress && onProgress(k / rows.length);
-      if (!parts.length) continue;
-      const chars = []; parts.forEach((p, i) => { if (i) chars.push({ c: ' ', p: 1, alts: [] }); chars.push(...p); });
-      const text = chars.map(c => c.c).join('').replace(/\s+/g, ' ').trim();
-      if (!text) continue;
-      const conf = Math.round(100 * Math.min(...chars.filter(c => c.c !== ' ').map(c => c.p).concat([1])));
-      const avg = Math.round(100 * chars.reduce((s, c) => s + c.p, 0) / chars.length);
-      lines.push({ text, conf: Math.round((conf + avg) / 2), chars, box: segs[0] });
+    const E = PaddleOcr.columns(bs, src.width, cols || 4), parts = E.map((x, i) => bs.filter(b => { const m = Math.min(b.x0 + src.width * .012, (b.x0 + b.x1) / 2); return m >= x && (i === E.length - 1 || m < E[i + 1]); })).map(b => PaddleOcr.lines(b)), all = parts.reduce((s, p) => s + p.length, 0), out = []; let k = 0;
+    for (const rows of parts) {
+      const col = [];
+      for (const segs of rows) {
+        const R = []; for (const s of segs) { const v = await this.vote(src, s); if (v) R.push(v); } k++; onProgress && onProgress(k / all); if (!R.length) continue;
+        const text = R.map(r => r.t).join(' ').replace(/\s+/g, ' ').trim(); if (!text) continue; const sure = Math.min(...R.map(r => r.n)) === 3;
+        col.push({ text, alt: R.some(r => r.alt) ? R.map(r => r.alt || r.t).join(' ').replace(/\s+/g, ' ').trim() : null, conf: Math.round(100 * Math.min(...R.map(r => r.p)) - (sure ? 0 : 30) - (Math.min(...R.map(r => r.min)) < .5 ? 15 : 0)), box: { x0: segs[0].x0, y0: Math.min(...segs.map(s => s.y0)), x1: segs[segs.length - 1].x1, y1: Math.max(...segs.map(s => s.y1)) } });
+      }
+      out.push(col);
     }
-    return { lines, skew: sk };
+    return { cols: out, height: src.height, skew: sk };
   }
 }
 

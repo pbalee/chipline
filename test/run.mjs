@@ -418,11 +418,17 @@ M30
   const { respaceGcode } = await import('../src/cnc/ocrfix.js');
   for (const [a, b] of [['GOZ5OM8', 'G0 Z50 M8'], ['G17G40G90G94G71', 'G17 G40 G90 G94 G71'], ['G2Y12.5X-37.516.25', 'G2 Y12.5 X-37.5 I6.25'], ['GIZ-5F500', 'G1 Z-5 F500'], ['G0 G54TRABS X0 Y0', 'G0 G54 TRABS X0 Y0'], ['G1220 F1200', 'G1 Z20 F1200']])
     assert.equal(fixGcodeLine(respaceGcode(a), { stripLineNo: false }), b, a);
-  const { mergeOcr, gcodeScore } = await import('../src/cnc/ocrmerge.js');
+  // a gép képernyőjéről: két hasáb, fejléc, riasztás, sorvégi „;”, tört mondat, makrótévesztések (kitalált program)
+  const { cleanOcr, overlap, gcodeScore } = await import('../src/cnc/ocrmerge.js'), { fixMacro } = await import('../src/cnc/ocrfix.js'), { PaddleOcr } = await import('../src/cnc/paddle.js');
   assert.ok(gcodeScore('WHILE DEP_Z<6') > gcodeScore('WHILE DEP Z6'));
-  const P = ['; MACRO_10', 'DEF REALDEP Z=ORAD P', 'S2200M3', 'WHILE DEP Z6', 'DEPZ=DEPZ+2', 'GOZ5OM8'].map(t => ({ t, conf: 90 }));
-  const T = ['; MACRO_10', 'DEF REAL DEP_Z=0,RAD_P', '$2200 M3', 'WHILE DEP_Z<6', 'DEP_Z=DEP_2Z+2', 'GO Z50 M8', 'X F'].map(t => ({ t, conf: 70 }));
-  assert.deepEqual(mergeOcr(P, T, { respace: respaceGcode }).map(l => l.t), ['; MACRO_10', 'DEF REAL DEP_Z=0,RAD_P', 'S2200 M3', 'WHILE DEP_Z<6', 'DEP_Z=DEP_Z+2', 'G0 Z50 M8']);
+  const ln = (x, y, t, alt = null, conf = 95) => ({ text: t, alt, conf, box: { x0: x, y0: y, x1: x + t.length * 10, y1: y + 18 } });
+  const L1 = [ln(0, 0, '//CNC_MEM/USER/'), ln(0, 20, 'O0777 (BG-EDIT)'), ln(0, 50, 'O0777 (PROBA) ;'), ln(0, 75, ';'), ln(0, 100, '(T2 FURO) ;'), ln(0, 125, '1F(#801 GE 900] G0T0 20 ;'), ln(0, 150, 'IF[#802 GE 52000] GOTO 30'), ln(12, 175, '(SIMITO KES) ;'), ln(0, 320, 'PS0001 PROTECT')];
+  const L2 = [ln(500, 50, 'N20 G0 X12.5 Z2. ;'), ln(500, 75, '(T4 T0OL 16,5×30) ;'), ln(500, 100, 'G1 Z-8.5 F.12 ;', 'G1 Z-3.5 F.12', 60), ln(500, 125, 'WHILE[#1 LT 6] D01 ;'), ln(500, 320, 'A>_')], L3 = [ln(900, 20, 'FOLDER'), ln(900, 90, 'CHECK'), ln(900, 160, 'RESTAR')];
+  const R = cleanOcr([L1, L2, L3], 400, { respace: respaceGcode }); assert.deepEqual(R.map(l => l.t), ['O0777 (PROBA)', '(T2 FURO)', 'IF[#801 GE 900] GOTO 20', 'IF[#802 GE 52000] GOTO 30 (SIMITO KES)', 'N20 G0 X12.5 Z2.', '(T4 TOOL 16,5x30)', 'G1 Z-8.5 F.12', 'WHILE[#1 LT 6] DO1']);
+  assert.equal(R[6].alt, 'G1 Z-3.5 F.12'); assert.ok(R[6].conf < 75 && R[3].conf < 75);
+  assert.deepEqual(cleanOcr([[ln(0, 0, 'G0 X10.'), ln(0, 25, 'G1 Z-5.')], [ln(400, 0, '(HOMLOK)'), ln(400, 25, '(ATMERO)')]], 100, {}).map(l => l.t), ['G0 X10. (HOMLOK)', 'G1 Z-5. (ATMERO)']);   // sorvégi megjegyzések: nem külön hasáb
+  assert.equal(overlap(['G0 X1.', 'G1 Z-5. F.2', 'X20.', 'Z-30.'], ['G1 Z-5. F.2', 'X20.', 'Z-30.', 'M30']), 3); assert.equal(overlap(['G0 X1.', 'M30'], ['O2', 'G0 X1.']), 0); assert.equal(fixMacro('G2 X10. I0. J5.'), 'G2 X10. I0. J5.');
+  { const B = []; for (let i = 0; i < 12; i++) { B.push({ x0: 10, x1: 300 + i * 12, y0: i * 30, y1: i * 30 + 20 }, { x0: 505, x1: 800, y0: i * 30, y1: i * 30 + 20 }); } assert.equal(PaddleOcr.columns(B, 1000).length, 2); assert.equal(PaddleOcr.columns(B.filter(b => b.x0 < 100), 1000).length, 1); assert.equal(PaddleOcr.columns(B, 1000, 1).length, 1); }
   console.log('OK – fényképes beolvasás javítása');
 }
 

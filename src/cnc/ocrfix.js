@@ -8,6 +8,18 @@
 const KEYWORDS = /^(?:A?TRANS|TRABS|A?ROT|A?SCALE|A?MIRROR|RPL|MCALL|CYCLE\d*|DEF|REAL|INT|IF|ELSE|ENDIF|WHILE|ENDWHILE|FOR|TO|ENDFOR|REPEAT|UNTIL|LOOP|ENDLOOP|GOTO[FBC]?|THEN|DO|END|EQ|NE|GT|LT|GE|LE|AND|OR|XOR|MOD|SIN|COS|TAN|ATAN|SQRT|ABS|ROUND|FIX|FUP|SUPA|LIMS|CR|AC|IC|RET|MSG|POT|TRUNC)$/;
 const END_DIGIT = { S: '5', B: '8', Z: '2', G: '6' };
 
+// makrómondatok és megjegyzések jellegzetes tévesztései: G0T0 → GOTO, 1F( → IF[, D01 → DO1, T0OL → TOOL, 16,5×30 → 16,5x30
+export function fixMacro(raw) {
+  const P = String(raw).replace(/×/g, 'x').replace(/·/g, ' ').replace(/^(\s*\/?\s*(?:N\d+\s*)?)(?:[1lI|]F|(WHILE))\s*[([](?=\s*#)/i, (m, a, w) => a + (w || 'IF') + '[').split(/(\([^()]*[A-Z]{2}[^()]*\)?)/i);
+  return P.map((p, i) => {
+    if (i % 2) return p.replace(/([A-Z])0(?=[A-Z])/gi, '$1O').replace(/(\d)([.,]) (?=\d)/g, '$1$2');
+    let s = p.replace(/^(\s*\/?\s*(?:N\d+\s*)?)[1lI|]F\s*(?=[[(#])/i, '$1IF').replace(/\b(IF|WHILE)\s*\((?=\s*#)([^()]*)\]/gi, '$1[$2]').replace(/\b(IF|WHILE)\s*\[([^[\]()]*)\)/gi, '$1[$2]');
+    if (/\bIF\b|#/i.test(s) || /^\s*(N\d+\s*)?G[0O]T[0O]\s*[#\d[]/i.test(s)) s = s.replace(/\bG[0O]T[0O](?=\s*[#\d[])/gi, 'GOTO').replace(/\](\s*)G[0O]T[0O]/gi, ']$1GOTO');
+    if (/WHILE/i.test(s)) s = s.replace(/\bD0\s?(?=[1-3]\b)/gi, 'DO'); s = s.replace(/^(\s*)END\s?([1-3])\s*$/i, '$1END$2');
+    return s.replace(/\bC[0O]S(?=\s*\[)/gi, 'COS').replace(/\bS[1Il]N(?=\s*\[)/gi, 'SIN').replace(/\bR[0O]UND(?=\s*\[)/gi, 'ROUND');
+  }).join('');
+}
+
 // egy sor javítása; opts.stripLineNo: a sor elején álló szerkesztő-sorszám („12 G1 X…”) levágása
 export function fixGcodeLine(raw, opts = {}) {
   let s = String(raw).replace(/\$(?=\d)/g, 'S').replace(/[\u2018\u2019`´]/g, "'").replace(/[\u201C\u201D]/g, '"').replace(/[–—]/g, '-').replace(/\s+/g, ' ').trim();
@@ -33,7 +45,7 @@ export function fixGcodeLine(raw, opts = {}) {
     out = out.replace(/([XYZ]-?\d+\.\d+?)1(\d*\.\d+)(?=\s|$)/g, (m, a, b) => /\./.test(a) ? a + ' I' + b : m);
   }
   // cím nélküli szám a sor közepén: az első jegy valószínűleg betű volt (S2000 → „52000”, Z50 → „250”)
-  out = out.replace(/(^|\s)([5268])(\d+\.?\d*)(?=\s|$)/g, (m, sp, first, rest, off, all) => ((off === 0 && !sp) || /(GOTO[FBC]?|DO|END|[=\[,(<>+\-*\/])\s*$/i.test(all.slice(0, off)) ? m : sp + ({ 5: 'S', 2: 'Z', 6: 'G', 8: 'B' })[first] + rest));
+  out = out.replace(/(^|\s)([5268])(\d+\.?\d*)(?=\s|$)/g, (m, sp, first, rest, off, all) => ((off === 0 && !sp) || /(GOTO[FBC]?|DO|END|EQ|NE|GT|LT|GE|LE|AND|OR|MOD|[=\[,(<>+\-*\/])\s*$/i.test(all.slice(0, off)) ? m : sp + ({ 5: 'S', 2: 'Z', 6: 'G', 8: 'B' })[first] + rest));
   return out;
 }
 

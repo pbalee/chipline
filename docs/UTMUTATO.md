@@ -49,7 +49,7 @@ A rajz fölött a **Mérés** gombbal két pont távolságát vagy egy pont null
 - **A program menüje:** jobb klikk a fülre, vagy kattintás az aktív fülre.
 - **Mondatszámok:** *Szerkesztés → Mondatszámok újraszámozása vagy törlése*. A GOTO és a P/Q hivatkozásokat is átírja.
 - **Két változat összevetése:** *Program → Összehasonlítás másik programmal*. Egymás mellett látod az eltéréseket.
-- **Program papírról vagy képernyőről:** *Fájl → Program beolvasása fényképről*. A sárga sorokat mindig nézd át.
+- **Program papírról vagy képernyőről:** *Fájl → Program beolvasása fényképről*. A képernyőn két hasábban futó programot nem kell szétvágni, és több kép is mehet egyszerre: ami átfed, az csak egyszer kerül be. A sárga sorokat mindig nézd át.
 
 ## 5. A pálya szerkesztése a rajzon
 
