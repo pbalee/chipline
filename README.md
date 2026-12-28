@@ -2,7 +2,7 @@
 <h1 align="center">ChipLine</h1>
 <p align="center">CNC-programszerkesztő és szerszámpálya-szimulátor esztergához, marógéphez és esztergamaróhoz.<br>Androidra, Linuxra és Windowsra, internet nélkül is működik.</p>
 <p align="center"><a href="https://github.com/pbalee/chipline/releases/download/legujabb/ChipLine-Android.apk"><img src="docs/letoltes-android.svg" width="360" alt="Letöltés Androidra (APK)"></a></p>
-<p align="center">Verzió: <b>0.35.0</b>, készítő: <b>pbalee</b>, licenc: <a href="LICENSE">MIT</a></p>
+<p align="center">Verzió: <b>0.35.1</b>, készítő: <b>pbalee</b>, licenc: <a href="LICENSE">MIT</a></p>
 
 ![Eszterga térbeli nézetben, mellette a program, alatta a mondat adatai és a lejátszócsík](docs/kepek/eszterga.png)
 
@@ -54,7 +54,8 @@ A ChipLine az [Eszterga CNC Editor](https://github.com/pbalee/Eszterga) újragon
 
 - **Gépválasztó** a fejlécben: a gépből jön az üzemmód, a revolverek száma és a nézet. A megnyitott programok közösek: ha másik gépet választasz, a program, amin dolgozol, megy vele (a nem mentett módosítás is). Minden fül megjegyzi a saját gépét, a fülre kattintva a program magától arra vált.
 - **Menüsor**, és ugyanaz **keresővel** (Ctrl+K): elég beírni, mit szeretnél. Telefonon a menü gomb a teljes listát nyitja.
-- **Programok szétválogatása** (Fájl menü): a gépről egyetlen fájlba kimentett összes program O-számonként külön fájlba, az eredeti mellé.
+- **Programok szétválogatása** (Fájl menü): a gépről egyetlen fájlba kimentett összes program O-számonként külön, kiterjesztés nélküli fájlba kerül az eredeti mellé. Előbb listát mutat, a meglévő, eltérő fájlt csak kérésre írja felül, és szól, ha a kimentés vége hiányozhat.
+- **Program fényképről** (Fájl menü): papírról vagy a gép képernyőjéről olvas be programot, a készüléken, internet nélkül. A két hasábos képernyőt magától szétszedi, több képnél az átfedő sorokat egyszer veszi be, a bizonytalan sorokat sárgával jelöli.
 - **Legutóbbi fájlok** (Fájl menü): az utolsó 12 megnyitott vagy elmentett program, névvel és mappával. Csak az adott gépen tárolódik.
 - **Elrendezés**: a program a rajz mellett vagy alatt, minden üzemmódban; a gombján jobb klikkre a nézetek. A nézetkocka lapjai síkbeli, a sarkai térbeli nézetet adnak.
 - **Minden visszaállítása** (Beállítások, Adatmappa fül): tiszta lap, mint az első indításkor. A programfájlok megmaradnak, az előző állapot egy gombbal visszatölthető.
@@ -64,7 +65,7 @@ A ChipLine az [Eszterga CNC Editor](https://github.com/pbalee/Eszterga) újragon
 - **Kártyák**: a köztük lévő rés húzható, dupla kattintásra visszaáll az alapméret.
 - **Lejátszócsík**: a szerszámok időarányosan, két revolvernél két sávban, a várakozásokkal és a szinkronkódokkal.
 - **Nyersdarab** (Program menü, nem kötelező): esztergán rúd, cső vagy rajzolt alak, marón tégla, henger (furattal), fekvő rúd vagy rajzolt forgástest, a méret a pályából is felvehető. **STEP fájlból** (.stp, .step) is felvehető: a program megkeresi a forgástengelyt, és a metszetből szerkeszthető kontúrt csinál. A rajzolt alakhoz fotó, műszaki rajz vagy PDF lapja tehető a háttérbe, ami kiegyenesíthető, két ismert pontból méretre állítható és körberajzolható. A programhoz tartozik, de a gép alapértelmezettje is lehet. A rajzolt alak sarokrádiusszal, letöréssel, `.alak` fájlba menthető, megfordítható; átvehető egy másik megnyitott program kész darabja is. A nyersen maradt és a megmunkált felület más színű.
-- **Megmunkált darab marón**: téglatest, henger, X irányban fekvő rúd (osztófejhez, A tengellyel) vagy esztergált alak, amiből a szerszámtábla szerinti szerszámok döntött asztallal is anyagot vesznek le (fúrás, marás, letörés és furatmarás körinterpolációval, alakos maró). Gyorsjárat az anyagba: figyelmeztet.
+- **Megmunkált darab marón**: téglatest, henger, X irányban fekvő rúd (osztófejhez, A tengellyel) vagy esztergált alak, amiből a szerszámtábla szerinti szerszámok döntött asztallal is anyagot vesznek le (fúrás, marás, letörés és furatmarás körinterpolációval, alakos maró). Gyorsjárat az anyagba: figyelmeztet. Program nélkül is látszik, így STEP-ből vett esztergált darabra is tervezhetsz furatokat.
 - **Alsó panel**: mondat adatai, szerszámok, makrók, szerszámtábla, alprogramok, jelzések. Az aktív fülre kattintva összecsukódik. A fülek alul maradnak, a panel fölöttük nyílik; a Bezárás gombbal, telefonon lefelé húzva is záródik.
 - **Metszet**: a nyersdarab térben egészben, félnézet–félmetszetben vagy teljes metszetben, hogy a belsejében is látszódjon a pálya.
 - **Két revolver**: a rajz két oldalon, **egy oldalra tükrözve** (a két pálya külön színnel, ugyanazon a félen) vagy külön rajzon. A kódok a rajz alatt, a két oldalán (húzással állítható szélességgel) vagy egyetlen kártyán, Bal / Jobb váltóval: a felső sáv elrendezés gombja vagy a Nézet menü.
@@ -140,6 +141,9 @@ src/ui/blankedit.js nyersdarab rajzolója · src/ui/blankimg.js  háttérkép a 
 src/ui/stepimport.js, src/cnc/step3d.js  nyersdarab STEP fájlból · src/ui/pdfpick.js  PDF lapja a háttérbe
 src/ui/revolve.js   esztergált darab térben · src/ui/solid.js  mart darab (WebGL2)
 src/cnc/pathedit.js, src/ui/pathedit.js  a pálya szerkesztése a rajzon
+src/cnc/splitprog.js, src/ui/splitfile.js  egy fájlba kimentett programok szétválogatása
+src/ui/ocr.js, src/cnc/paddle.js, ocrmerge.js, ocrfix.js  program fényképről
+src/ui/diskwatch.js  a megnyitott fájlok figyelése · src/ui/appfile.js  a program saját fájljai
 src/ui/toollist.js  beállítólap, szerszámlista · src/ui/sketch.js  a lap méretezett skicce
 src/ui/project.js   projektfájl · src/ui/tooling.js  szerszámozás programonként
 src/ui/keypad.js    CNC-billentyűzet · src/ui/calculator.js  számológép
@@ -163,9 +167,11 @@ A külső komponensek teljes licencszövege:
 | Electron (Chromium, Node.js) | Linux és kompatibilis Windows-változat | MIT (Chromium: BSD és mások) |
 | Tauri és függőségei | Windows-változat | MIT / Apache 2.0 (néhány: MPL-2.0, Unicode-3.0, BSD, Zlib) |
 | Capacitor, AndroidX, Apache Cordova | Android-változat | MIT / Apache 2.0 |
-| PDF.js | PDF lapja a háttérbe | Apache 2.0 |
-| occt-import-js, Open CASCADE Technology | STEP fájlok beolvasása, külön fájlokban (`step-occt.*`) | LGPL 2.1 |
-| Tesseract, PaddleOCR modellek, ONNX Runtime Web | program fényképről | Apache 2.0 / MIT |
+| PDF.js (benne core-js és OpenJPEG) | PDF lapja a háttérbe | Apache 2.0 (MIT, BSD-2-Clause) |
+| occt-import-js, Open CASCADE Technology | STEP fájlok beolvasása, külön, cserélhető fájlokban (`step-occt.*`) | LGPL 2.1, az Open CASCADE kivételével |
+| PaddleOCR modellek (PP-OCRv3 és a RapidOCR kiadásából PP-OCRv6, latin betűkre szűkítve), Tesseract | program fényképről | Apache 2.0 |
+| ONNX Runtime Web | a felismerő futtatása | MIT |
+| Emscripten, musl, libc++ | a WebAssembly-részek futtatókönyvtárai | MIT, Apache 2.0 az LLVM kivétellel |
 | Barlow, Inter, JetBrains Mono | betűtípusok | SIL OFL 1.1 |
 
 ### A témák eredete

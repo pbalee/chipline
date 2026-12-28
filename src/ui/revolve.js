@@ -17,6 +17,8 @@ export function thin(loops, tol) {
   }
   return out;
 }
+// ritkítás, amíg legfeljebb max szakasz marad
+export function thinTo(loops, tol, max) { let L = thin(loops, tol); for (let t = tol * 2; L.reduce((s, P) => s + P.length, 0) > max && t < 2; t *= 2) L = thin(loops, t); return L; }
 let thinned = { src: null, tol: 0, max: 0, L: null };
 // legfeljebb max szakasz, a képernyőn alig látható eltéréssel
 export function light(loops, tol, max) {

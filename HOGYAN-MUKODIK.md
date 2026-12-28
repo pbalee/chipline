@@ -2,7 +2,7 @@
 
 Ez a leírás azt mutatja be, mi történik a program belsejében: hogyan lesz egy NC programból kirajzolt pálya, idő és technológiai adat. A használatról a [README](README.md) szól.
 
-Érvényes a **0.35.0**-s verzióra.
+Érvényes a **0.35.1**-s verzióra.
 
 ---
 
@@ -10,7 +10,7 @@ Ez a leírás azt mutatja be, mi történik a program belsejében: hogyan lesz e
 
 A program lényege egy **„virtuális vezérlő”**: ugyanazt csinálja, mint a gép vezérlője – soronként olvassa a programot, számolja a makrókat, nyilvántartja a modális állapotot –, csak a motorok mozgatása helyett **vonalakat rajzol** és **időt számol**.
 
-A CNC-s rész (értelmező, makrószámolás, kinematika, ciklusok, rajzolás) teljesen saját kód, ebben a projektben készült – kb. 4900 sor JavaScript (a felülettel együtt kb. 14000). Kész CNC-értelmezőt vagy szimulációs könyvtárat nem használ.
+A CNC-s rész (értelmező, makrószámolás, kinematika, ciklusok, rajzolás) teljesen saját kód, ebben a projektben készült – kb. 5200 sor JavaScript (a felülettel együtt kb. 15000). Kész CNC-értelmezőt vagy szimulációs könyvtárat nem használ.
 
 ```
  NC program (szöveg)
@@ -162,7 +162,7 @@ A lejátszás ezután csak annyi: egy adott időpontra kikeresi (bináris keres�
 - **PDF a háttérben** (`src/ui/pdfpick.js`, `src/pdfmain.js`): a PDF.js külön fájlban van (`www/pdf.js`), és csak PDF megnyitásakor töltődik be. A kiválasztott lapból kép lesz; a lap mérete és a lépték megadja, hány mm egy képpont, ezért rögtön valódi méretben kerül a rajz alá.
 - **Nyersdarab STEP fájlból** (`src/ui/stepimport.js`, `src/stepworker.js`, `src/cnc/step3d.js`): a fájlt az Open CASCADE WebAssembly-változata olvassa be háttérszálon, és háromszögekre bontott testeket ad. A tengelyt a szomszédos lapok közös körei adják: mindegyik körnek van középpontja és síkja, és az a tengely nyer, amelyik körül a legnagyobb felület forog. A fél síkkal elmetszett háromszögekből zárt kontúr áll össze; forgásfelületnél a húr helyett a valódi sugárral számol, ezért a méretek pontosak. A pontsorból végül szerkeszthető sarkok és rádiuszok lesznek. A `build.mjs` az Open CASCADE csomagjában két függvényt kicserél, mert azok szövegből futtatnának kódot, amit a program biztonsági szabálya tilt.
 - **Esztergált darab térben és metszetben** (`src/cnc/surface.js`, `src/ui/revolve.js`): a rács határvonalát a program a szerszámok pontos felületére igazítja, és ezt forgatja körbe a grafikus kártya. A metszet síkja a szerszámpálya síkja, ezért a pálya a metszetlapon fut.
-- **Mart darab** (`src/cnc/millstock.js`, `src/ui/solid.js`): a szerszám nyomai pontos alakok (csonkakúp, hasáb, ék) a munkadarab koordinátáiban, bármilyen döntésben. A képet képpontonként számolja: a látósugár hol éri el az első megmaradt anyagot. A kép csempékre van osztva, egy képpont csak a rá eső nyomokat nézi, ezért sok ezer nyomnál is gyors. Teljes körinterpolációnál a nyom forgástest a kör tengelye körül. Döntés közbeni forgácsolásnál és ferde (rámpás) menetnél fokos vagy alakos maróval egymást átfedő helyzetekből áll, ott közelítő.
+- **Mart darab** (`src/cnc/millstock.js`, `src/ui/solid.js`): a szerszám nyomai pontos alakok (csonkakúp, hasáb, ék) a munkadarab koordinátáiban, bármilyen döntésben. A képet képpontonként számolja: a látósugár hol éri el az első megmaradt anyagot. A kép csempékre van osztva, egy képpont csak a rá eső nyomokat nézi, ezért sok ezer nyomnál is gyors. Teljes körinterpolációnál a nyom forgástest a kör tengelye körül. Döntés közbeni forgácsolásnál és ferde (rámpás) menetnél fokos vagy alakos maróval egymást átfedő helyzetekből áll, ott közelítő. Ha a grafikus egység nem használható, a forgástest kevés lapból álló egyszerűbb képet kap (`drawSoft` a `millview.js`-ben), kikapcsolt testábrázolásnál a körvonalát.
 - **Marás, esztergamarás (3D)**: a pontokat néhány **forgatási képlet** (balra-jobbra fordítás, döntés, 90°-os elforgatás) a képernyő síkjára vetíti – ennyi az egész „3D-motor”. A nézetgombok csak ezeket a szögeket állítják be. A szerszám teste a szerszámtábla szerinti átmérővel, hosszal és csúcs alakkal rajzolódik: a test körgyűrűinek vetületét a program egy burkoló sokszöggel köti össze.
 - **Anyag (eszterga, ha be van kapcsolva a nyersdarab)**: a nyersdarab keresztmetszete egy finom rács; minden cellához feljegyzi, mikor választotta le a szerszám. Rajzoláskor csak összehasonlítja a cellák idejét a lejátszás idejével, és soronként összevont téglalapokkal festi meg, ami még megvan – ezért a lejátszás közben is gyors.
 - A pálya, a szerszám és a feliratok a böngészőmotor beépített 2D rajzolójával (canvas) készülnek. A megmunkált darab térbeli képét és metszetét saját WebGL2-kód rajzolja a grafikus kártyán (`revolve.js`, `solid.js`). Kész 3D-motort egyik sem használ, ezért gyors és kicsi a program.
@@ -182,9 +182,9 @@ A lejátszás ezután csak annyi: egy adott időpontra kikeresi (bináris keres�
 - **Üzemmód-felismerés** (`src/cnc/guessmode.js`): megnyitáskor a program jellegzetes kódokat keres (marás: G43, M6, Y tengely, G54.1/G68, fúróciklus G17-ben; eszterga: G96, G50 S, G70–G76, T0101-féle hívás, U/W). Csak egyértelmű esetben szól – esztergamarón mindkét fajta előfordul, ott nem kérdez. Fényképről beolvasott programnál is szól.
 - **Közös fülek** (`useMachine`, `enterMachine`, `moveTab` az `app.js`-ben): a nyitott programok minden üzemmódban ugyanazok, a fül a gépét (`machineId`) jegyzi meg. Más üzemmódú gép választásakor az a program kapja meg az új gépet, amin a felhasználó dolgozik; ha az új gépen nincs olyan oldal, a fül átkerül a meglévőre, és visszaváltáskor visszamegy (`homeSide`). Ha a gépváltás után egy másik programot nyit meg, és az előző tartalma egyértelműen a régi gépéhez illik, az visszakapja azt (`cameFrom`). A korábbi, üzemmódonként külön mentett munkamenet betöltéskor összeolvad.
 - **Projektfájl** (`src/ui/project.js`): a `.cncproj` egy szöveges JSON fájl a programokkal, alprogramokkal, makrókkal, szerszámozással, nyersdarabbal és a gép beállításával. A saját mappák útvonala nem kerül bele. Megnyitáskor külön gép lesz belőle, a meglévőkhöz nem nyúl; az idegen fájl szövegeiből a jelölőnyelvi jeleket kiszűri. A ChipLine és az Eszterga CNC Editor közös formátuma.
-- **Programok szétválogatása** (`src/cnc/splitprog.js`, `src/ui/splitfile.js`): új program a sor eleji O-számnál, `:szám` vagy `<NÉV>` sornál kezdődik; a `%` lezárja. Minden kimentett fájl `%` jellel kezdődik és végződik, hogy a vezérlő visszaolvashassa.
+- **Programok szétválogatása** (`src/cnc/splitprog.js`, `src/ui/splitfile.js`): új program a sor eleji O-számnál, `:szám` vagy `<NÉV>` sornál kezdődik; a `%` lezárja. A soros átvitel vezérlőkaraktereit kihagyja, a kétszer szereplő szám `_2` végződést kap. Minden kimentett fájl `%` jellel kezdődik és végződik, hogy a vezérlő visszaolvashassa. Mentés előtt összeveti a mappában lévőkkel: azonosat nem ír újra, eltérőt csak kérésre, az eredeti fájlt soha.
 - **Mondatszámok** (`src/cnc/renumber.js`): soronként cseréli az N-t, és egy régi→új táblázattal átírja a hivatkozásokat (GOTO, G70–G73 P/Q, M99 P) – a zárójeles megjegyzésekhez nem nyúl.
-- **Betöltési szabály** (CSP, az `src/index.html` elején): csak a program saját fájljai futhatnak, beágyazott parancs és külső webcím nem. Így egy idegen program- vagy projektfájl szövege akkor sem tud kódot futtatni, ha hibásan kerülne a felületre. A `blob:` és a WebAssembly a fényképes beolvasáshoz, az `ipc:` a Windows-változathoz kell. A `tauri.conf.json` `csp` mezője szándékosan üres: a szabály egy helyen van, és minden változatra érvényes.
+- **Betöltési szabály** (CSP, az `src/index.html` elején): csak a program saját fájljai futhatnak, beágyazott parancs és külső webcím nem. Így egy idegen program- vagy projektfájl szövege akkor sem tud kódot futtatni, ha hibásan kerülne a felületre. A `blob:` és a WebAssembly a fényképes és a STEP-beolvasáshoz, az `ipc:` a Windows-változathoz kell. A `tauri.conf.json` `csp` mezője szándékosan üres: a szabály egy helyen van, és minden változatra érvényes.
 - **Minden visszaállítása** (`src/ui/reset.js`): előbb egy fájlba menti a beállítást, a munkamenetet és a legutóbbi fájlokat, utána az alapbeállítást írja ki, és újraindítja a felületet. Ha a mentés nem sikerül, nem változtat semmit.
 - **Fájlkezelés** (`src/platform/`): ugyanaz a program három „platform-réteggel” fut:
   - **Windows**: [Tauri](https://tauri.app) – egy kis Rust program, ami a Windows beépített böngészőmotorjában (WebView2) jeleníti meg a felületet, és a fájlokat közvetlenül olvassa és írja (bájthűen, ISO-8859-1 kódolással);
@@ -194,13 +194,14 @@ A lejátszás ezután csak annyi: egy adott időpontra kikeresi (bináris keres�
 
 ## Miért ilyen kicsi?
 
-A program maga szöveg és matematika: a lefordított kód kb. **1 MB**. A két szövegfelismerő (fényképes beolvasás: Tesseract kb. 8 MB, a neurális PaddleOCR a futtatókörnyezetével kb. 26 MB) ezen felül van, ahogy a STEP-beolvasó (kb. 8 MB) és a PDF.js (kb. 2 MB) is, de csak akkor töltődik be, ha használod.
+A program maga szöveg és matematika: a lefordított kód kb. **1,2 MB**. A két szövegfelismerő (fényképes beolvasás: Tesseract kb. 8 MB, a neurális PaddleOCR a futtatókörnyezetével kb. 26 MB) ezen felül van, ahogy a STEP-beolvasó (kb. 8 MB) és a PDF.js (kb. 2 MB) is, de csak akkor töltődik be, ha használod.
 
 | Csomag | Méret | Mi van benne a program mellett |
 |---|---|---|
-| Android APK | ~23 MB | az Android-keret – a telefon **beépített** böngészőmotorja futtatja; ~17 MB ebből a két szövegfelismerő |
-| Windows | ~19 MB | a Windows **beépített** böngészőmotorja (WebView2) futtatja – nem kell magával vinnie; ~15 MB ebből a két szövegfelismerő |
-| Linux | ~110–145 MB | egy **teljes Chromium böngészőmotor** (Electron) |
+| Android APK | ~30 MB | az Android-keret – a telefon **beépített** böngészőmotorja futtatja; ~24 MB ebből a két szövegfelismerő, a STEP- és a PDF-beolvasó |
+| Windows | ~28 MB | a Windows **beépített** böngészőmotorja (WebView2) futtatja – nem kell magával vinnie; ~24 MB ebből a két szövegfelismerő, a STEP- és a PDF-beolvasó |
+| Linux | ~117–152 MB | egy **teljes Chromium böngészőmotor** (Electron) |
+| Windows kompatibilis | ~184 MB | ugyanaz az Electron, WebView2 nélküli gépekre |
 
 ## Mit használ készen, és mit nem?
 
@@ -211,9 +212,10 @@ A program maga szöveg és matematika: a lefordított kód kb. **1 MB**. A két 
 | esztergaciklusok, G68, polárinterpoláció, kinematika | **Capacitor** – Android keret (MIT) |
 | idővonal, szinkron | **AndroidX DocumentFile** – Android fájlelérés (Apache 2.0) |
 | 2D / 3D rajzolás, mérés, szerszámtest | **esbuild, electron-builder, Tauri CLI** – csak a fordításhoz (MIT) |
-| makró táblázat, szerszámtábla, összehasonlítás, témák, alprogram-kezelés | |
-| nyersdarab és anyagleválasztás, gyorsjárat-ellenőrzés, határérték-figyelmeztetések | |
+| makró táblázat, szerszámtábla, összehasonlítás, témák, alprogram-kezelés | **PaddleOCR** modellek (Apache 2.0) az **ONNX Runtime**-mal (MIT), tartaléknak **Tesseract** (Apache 2.0) – program fényképről |
+| nyersdarab és anyagleválasztás, gyorsjárat-ellenőrzés, határérték-figyelmeztetések | **Open CASCADE** (occt-import-js, LGPL 2.1) – STEP fájlok; **PDF.js** (Apache 2.0) – PDF lapja a háttérbe |
 | szerszámlista, ciklusidő, beállítólap, N-újraszámozás, forgácsolási számoló | |
+| a fényképről felismert sorok rendezése és javítása, programok szétválogatása, fájlfigyelés | |
 
 ## Ellenőrzés
 

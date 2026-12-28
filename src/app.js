@@ -52,7 +52,7 @@ const SIDE_HU = { L: 'Bal', R: 'Jobb' };
 // program címke: szám → O0012, név → <O77>
 const progLabel = n => (typeof n === 'string' ? `<${n}>` : 'O' + String(n).padStart(4, '0'));
 const refKeyOf = r => (r && ((r.tree && r.tree + '|' + r.path) || r.path || r.uri)) || null;
-const VERSION = '0.35.0';
+const VERSION = '0.35.1';
 
 class App {
   constructor() {
@@ -123,7 +123,7 @@ class App {
   }
   // CNC-biztonsági figyelmeztetés (első indításkor egyszer, és a Névjegyben)
   static SAFETY_HTML = `<p><b>FIGYELMEZTETÉS – A szimuláció kizárólag tájékoztató jellegű.</b></p>
-    <p>Nem garantálja a CNC-program tényleges gépi végrehajtásának helyességét vagy biztonságosságát. A szimuláció nem helyettesíti a gépgyártói dokumentációt, a vezérlő tényleges viselkedésének ellenőrzését, az ütközésvizsgálatot, valamint a megfelelő biztonsági eljárásokat. Anyagleválasztást és ütközést nem vizsgál, egyes ciklusokat és funkciókat nem vagy csak egyszerűsítve szimulál.</p>
+    <p>Nem garantálja a CNC-program tényleges gépi végrehajtásának helyességét vagy biztonságosságát. A szimuláció nem helyettesíti a gépgyártói dokumentációt, a vezérlő tényleges viselkedésének ellenőrzését, az ütközésvizsgálatot, valamint a megfelelő biztonsági eljárásokat. Az anyagleválasztást esztergán és marón egyszerűsítve mutatja, esztergamarón nem. Ütközést csak a gyorsjárat és a nyersdarab között vizsgál, a szárat, a befogót és a gép részeit nem. Egyes ciklusokat és funkciókat nem vagy csak egyszerűsítve szimulál.</p>
     <p>A programot a gépen kizárólag megfelelő szakmai ellenőrzés után futtasd (próbafutás csökkentett előtolással, egyes mondatos léptetés, biztonságos távolság).</p>`;
   safetyNotice(first) {
     this.dialog({ title: 'Biztonsági figyelmeztetés', body: App.SAFETY_HTML + (first ? '<p class="hint">Ez az ablak csak egyszer jelenik meg; később a Súgó → Névjegy alatt is elolvasható.</p>' : ''),
@@ -751,7 +751,8 @@ class App {
         d = this.newDoc(side); this.tabs[side].push(d); this.active[side] = this.tabs[side].length - 1;
       }
     }
-    d.name = name; d.ref = ref; d.tooling = this.toolingFor(ref); d.sheet = this.sheetFor(ref); d.blank = (this.settings.blanks || {})[this.blankKey(ref)] || (ref && ref.tree && (this.settings.blanks || {})[ref.path]) || null; d.loaded = true; d.dirty = false; d.subs = null; d.manualSubs = new Map(); d.manualInfo = new Map(); d.res = null; d.dynCalls = new Set(); d.dynTried = new Set();
+    if (d.blank && !d.loaded) d.blankFirst = d.blank;   // előbb a nyersdarab, aztán a program: a darab megmarad
+    d.name = name; d.ref = ref; d.tooling = this.toolingFor(ref); d.sheet = this.sheetFor(ref); d.blank = (this.settings.blanks || {})[this.blankKey(ref)] || (ref && ref.tree && (this.settings.blanks || {})[ref.path]) || null; if (!d.blank && d.blankFirst) this.keepBlank(d, d.blankFirst); d.blankFirst = null; d.loaded = true; d.dirty = false; d.subs = null; d.manualSubs = new Map(); d.manualInfo = new Map(); d.res = null; d.dynCalls = new Set(); d.dynTried = new Set();
     const nRest = await this.restoreSubs(d, side);
     if (nRest) setTimeout(() => this.status(`${name}: ${nRest} megjegyzett alprogram újra betöltve.`), 600);
     d.machineId = this.settings.machine;
@@ -1098,6 +1099,8 @@ class App {
 
   // nyersdarab: a gép beállítása, ennek híján a program fejlécében lévő (NYERS D… X …) megjegyzés; csak esztergán
   // marós darab: a programhoz rajzolt (vagy esztergált) alak, ha nincs, a gépnél beállított téglatest vagy henger
+  // program nélkül is látszik a megadott darab
+  millSolid() { return this.millSim || (this.timeline ? null : this.millStockSim()); }
   millStockSim() {
     const m = this.machine(); if (this.modeOf(m) !== 'mill') return null;
     const d = this.docs.L, b = this.blankDef().b, base = isDrawn(b) ? millBase(blankStock(b)) : millBase(null, millDef(b, this.machine().kin)); if (!base) return null;
@@ -1131,8 +1134,8 @@ class App {
   restList(not) { const o = []; for (const s of SIDES) for (const d of this.tabs[s]) if (d.rest && d !== not && !o.some(q => q.get === d.rest.get)) o.push(d.rest); return o; }
   setBlank(side, b) {
     for (const s of this.activeSides()) if (s !== side) this.keepBlank(this.docs[s], null);   // két revolvernél is egy darab van
-    this.keepBlank(this.docs[side], b); this.saveSettings(); this.saveSessionSoon();
-    this.pause(); if (this.timeline) this.rebuildTimeline(); this.renderViews(); this.shell.renderDock();
+    this.keepBlank(this.docs[side], b); if (b && b.kind !== 'none') this.settings.view.hideStock = false; this.saveSettings(); this.saveSessionSoon();
+    this.pause(); if (this.timeline) this.rebuildTimeline(); else if (this.isMill()) this.mview.fit(); this.renderViews(); this.shell.renderDock();
     this.status(b && b.kind !== 'none' ? 'A nyersdarab beállítva.' : 'Nincs nyersdarab.');
   }
   keepBlank(d, b) {
@@ -2326,7 +2329,7 @@ class App {
       <details><summary><b>⚠ Biztonsági figyelmeztetés</b></summary>${App.SAFETY_HTML}</details>
       <p class="hint"><b>Függetlenségi nyilatkozat:</b> Ez a szoftver független fejlesztésű termék. Nem áll kapcsolatban, nem áll partnerségben és nem áll jóváhagyási kapcsolatban a benne megnevezett CNC-vezérlő- és gépgyártókkal. A gyártónevek és védjegyek az adott jogtulajdonosok tulajdonát képezik; a programban csak a programformátum (pl. Fanuc, Mazak EIA) megjelölésére szerepelnek. A témák színvilága csak hangulatában idéz egyes vezérlőket és szerkesztőket.</p>
       <p class="hint">Licenc: MIT, Copyright (c) 2026 pbalee. A program „ahogy van” (AS IS) kerül átadásra, mindennemű garancia nélkül – a részletek a LICENSE fájlban.</p>
-      <p class="hint">Felhasznált nyílt forrású komponensek: CodeMirror 6 (MIT), Electron (MIT; Chromium: BSD és mások), Capacitor (MIT), AndroidX (Apache 2.0) és ezek függőségei – <a href="#" id="aboutNotices">teljes licencjegyzék</a>.</p>`);
+      <p class="hint">Felhasznált nyílt forrású komponensek: CodeMirror 6 (MIT); Tauri (MIT / Apache 2.0) a Windows-, Electron (MIT; Chromium: BSD és mások) a Linux-, Capacitor (MIT) és AndroidX (Apache 2.0) az Android-változatban; PaddleOCR-modellek és Tesseract (Apache 2.0), ONNX Runtime (MIT) a fényképes beolvasáshoz; Open CASCADE Technology (LGPL 2.1) a STEP fájlokhoz; PDF.js (Apache 2.0); Barlow, Inter, JetBrains Mono betűk (OFL 1.1); és ezek függőségei – <a href="#" id="aboutNotices">teljes licencjegyzék</a>.</p>`);
     setTimeout(() => { const a = document.getElementById('aboutNotices'); if (a) a.onclick = e => { e.preventDefault(); this.showNotices(); }; }, 0);
   }
 

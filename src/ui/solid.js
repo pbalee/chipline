@@ -150,4 +150,4 @@ export function solidImage(base, segs, prims, o) {
     if (gl.isContextLost()) { if (G) lost(); return null; } return cv;
   } catch (x) { console.warn('WebGL:', x); if (losses.length || (G && G.gl.isContextLost())) { if (G) lost(); } else dead = true; return null; }
 }
-export const solidDead = () => dead;
+export const solidLite = () => losses.length > 0;

@@ -23,6 +23,8 @@ Balra a program, mellette a rajz, alatta a futó mondat adatai, legalul a leját
 - **Frissítés**: betölti az új változatot. A Visszavonással a korábbi visszahozható.
 - **Marad a mostani**: nem nyúl hozzá, és ugyanemiatt többet nem szól.
 
+![A megnyitott fájl megváltozott](utmutato/megvaltozott.webp)
+
 Alprogramnál is szól. Ha mentenél, de a lemezen újabb változat van, előbb rákérdez, így azt véletlenül sem írod felül. Kézzel bármikor újratöltheted a fülek melletti környíllal vagy a **Fájl → Újratöltés a lemezről** ponttal. A figyelés ugyanott kapcsolható ki.
 
 ## 2. Mozgás a rajzon
@@ -57,8 +59,28 @@ A rajz fölött a **Mérés** gombbal két pont távolságát vagy egy pont null
 - **A program menüje:** jobb klikk a fülre, vagy kattintás az aktív fülre.
 - **Mondatszámok:** *Szerkesztés → Mondatszámok újraszámozása vagy törlése*. A GOTO és a P/Q hivatkozásokat is átírja.
 - **Két változat összevetése:** *Program → Összehasonlítás másik programmal*. Egymás mellett látod az eltéréseket.
-- **Egy fájlba kimentett programok:** *Fájl → Programok szétválogatása egy fájlból*. Ha a gép az összes programot egyetlen fájlba mentette (például `ALL-PROG.TXT`), ez O-számonként külön, kiterjesztés nélküli fájlba teszi őket az eredeti mellé. Az eredeti fájl megmarad.
-- **Program papírról vagy képernyőről:** *Fájl → Program beolvasása fényképről*. A képernyőn két hasábban futó programot nem kell szétvágni, és több kép is mehet egyszerre: ami átfed, az csak egyszer kerül be. A sárga sorokat mindig nézd át.
+
+**Egy fájlba kimentett programok szétválogatása.** Ha a gép az összes programot egyetlen fájlba mentette (például `ALL-PROG.TXT`), a program O-számonként külön fájlba teszi őket.
+
+1. *Fájl → Programok szétválogatása egy fájlból*, majd válaszd ki a fájlt. A telefonod vagy a böngésző ilyenkor a célmappát is kérheti.
+2. A listában látod a talált programokat: a számuk, a nevük, hány sorosak, és van-e már ilyen a mappában. Amelyik nem kell, azt kapcsold ki.
+3. **Szétválogatás**. A fájlok kiterjesztés nélkül, az eredeti mellé kerülnek, és `%` jellel kezdődnek és végződnek, így a gépre visszatölthetők.
+
+![Programok szétválogatása](utmutato/szetvalogatas.webp)
+
+- Az eredeti fájl mindig megmarad.
+- Ami már megvan, és **azonos**, azt nem írja újra. Ami megvan, de **eltér**, azt csak akkor írja felül, ha *A már meglévő, eltérő fájlok felülírása* be van kapcsolva. Ezzel egy javított programot is lecserélhetsz a régire, ezért előbb nézd meg, melyik a jó.
+- Ha egy szám kétszer szerepel, a második `_2` végződést kap.
+- Ha a fájl végéről hiányzik a `%`, a program figyelmeztet: a kimentés félbeszakadhatott, és az utolsó program hiányos lehet.
+
+**Program fényképről.** *Fájl → Program beolvasása fényképről*: papírról vagy a gép képernyőjéről olvas be programot, internet nélkül.
+
+1. Válassz egy vagy több képet. A két hasábos képernyőt nem kell szétvágni, és ami két képen átfed, az csak egyszer kerül be.
+2. Várj, amíg dolgozik. Egy sűrű, két hasábos képernyőfotó számítógépen nagyjából fél perc, telefonon több.
+3. Nézd át a sorokat a kép mellett. A **sárga** sor bizonytalan, de a többit is olvasd át: egy rossz tizedesjegy a gépen veszélyes.
+4. **Megnyitás új programként** vagy **Beszúrás a kurzorhoz**.
+
+![Fényképről felismert program a kép mellett](utmutato/fenykep.webp)
 
 ## 5. A pálya szerkesztése a rajzon
 
@@ -71,7 +93,7 @@ Kapcsold be a rajz fölött a **Szerkesztés** gombbal, vagy **Ctrl+E**. Amit a 
 - Kattints egy vonalra vagy egy sarokra. **Ctrl** vagy **Shift** mellett több elemet is kijelölhetsz.
 - Húzz keretet üres helyről. **Balról jobbra** (kék) azt jelöli ki, ami teljesen benne van, **jobbról balra** (zöld, szaggatott) azt is, amit csak érint.
 - **Telefonon:** koppintással jelölsz ki, a **Több** gombbal egymás után többet is. Az ujjal húzás a rajzot mozgatja, kivéve, ha a már kijelölt elemről indul.
-- A gyorsjárat alapból kimarad a keretből, a sávban lévő pipával bekapcsolható.
+- A gyorsjárat alapból kimarad a keretből, a sávban lévő kapcsolóval bekapcsolható.
 
 **Mozgatás**
 
@@ -114,7 +136,7 @@ Ezekből számol az anyagleválasztás, a G41/G42 pálya és a *Nézet → Kész
 
 1. Válaszd ki a fajtáját: esztergán **rúd**, **cső** vagy **rajzolt alak**, marón **tégla**, **henger**, **fekvő rúd** vagy **rajzolt alak**.
 2. A program a pályából kitölti a méreteket. Írd át, ami nem jó.
-3. **Kész**. A nyersdarab ehhez a programhoz tartozik. Ha a gép minden programjánál ezt szeretnéd, pipáld be: *Ez legyen a gép alapértelmezettje is*.
+3. **Kész**. A nyersdarab ehhez a programhoz tartozik. Ha a gép minden programjánál ezt szeretnéd, kapcsold be: *Ez legyen a gép alapértelmezettje is*.
 
 ![Rajzolt nyersdarab](utmutato/nyersdarab.webp)
 
@@ -187,7 +209,7 @@ Tükrözve a bal és a jobb pálya külön színű, és egy metszeten látod, ho
 
 1. Add meg a kontúr **elejét** és **végét** sorszámmal vagy N számmal, vagy jelöld ki a rajzon.
 2. Írd be az eltolást, például X **2** mm. Átmérőben (Ø) vagy sugárban (R) is megadhatod.
-3. Nagyoláshoz pipáld be a **Másolás** jelölőt, állítsd be a darabszámot, és válaszd az **Elé (nagyolás)** gombot.
+3. Nagyoláshoz kapcsold be a **Másolás** kapcsolót, állítsd be a darabszámot, és válaszd az **Elé (nagyolás)** gombot.
 4. A rajzon narancs a kijelölt kontúr, szaggatott az új helye. Ha jó, illeszd be. Ctrl+Z visszavonja.
 
 ![Két nagyoló fogás a simító kontúrból](utmutato/kontur.webp)
@@ -215,11 +237,21 @@ Ha lent kevés a hely, a panel fejlécén a **Kipattintás** gombbal külön abl
 
 ![Mart lap zsebbel, furatokkal, letöréssel](utmutato/maras.webp)
 
+**Furatok egy esztergált darabra:**
+
+1. *Program → Nyersdarab → Rajzolt alak → STEP fájlból*. Az *Alak* listában maradjon a *Forgástest a metszetből*. Az `.alak` fájl vagy egy megnyitott esztergaprogram kész darabja is jó.
+2. Kattints arra a felületre, ahol a marógépen a Z0 lesz, majd **Átvétel** és **Kész**. A darab tengelye a nullponton megy át, Z irányban áll, és program nélkül is rögtön látszik.
+3. Nyisd meg vagy írd meg a fúróprogramot, és a **Szerszámtáblában** add meg a fúró átmérőjét. A furatok lejátszás közben jelennek meg.
+
+![Esztergált darab marógépen, furatokkal](utmutato/karima.webp)
+
+Ha csak szaggatott körvonal látszik, kapcsold be: *Nézet → Megmunkált darab testként*. Ha semmi, nézd meg, nincs-e bekapcsolva a *Nyersdarab elrejtése*. Esztergamaró gépnél rúd vagy cső adható meg, STEP még nem.
+
 **Osztófej az A tengelyen (3 tengelyes gép, C nélkül):** ehhez is a *Maró Fanuc* gép kell, a C egyszerűen nem mozog.
 
 1. *Program → Nyersdarab → Fekvő rúd*: átmérő, furat, és hogy X-ben mettől meddig tart.
 2. Ha a forgástengely nem a nullponton megy át, add meg a gépnél: *Beállítások → Gép → A forgáspont* Y és Z. Például ha a tengely 100 mm-rel a Z0 fölött van, a Z értéke 100. A fekvő rúd magától erre a tengelyre kerül.
-3. Ha a furatok a kerületen fordított sorrendben jönnek, a gép beállításaiban pipáld be: *A forgásirány megfordítása*.
+3. Ha a furatok a kerületen fordított sorrendben jönnek, a gép beállításaiban kapcsold be: *A forgásirány megfordítása*.
 
 A radiális furatok, a hengerpaláston körbemart és a spirális hornyok is a rúdon látszanak. A palástinterpoláció (G7.1) nincs benne.
 
@@ -258,7 +290,7 @@ A **Megjegyzés a lapra** mezőbe írt szöveg bekeretezve kerül a lapra. Ha ü
 
 **Nagy darabnál** az *Ábrázolás* listában válaszd a *csak a fél darab, nagyobban* pontot: a tengely egyik oldala kétszer akkorában látszik, az átmérők vonala ilyenkor túlnyúlik a tengelyen, de a teljes átmérőt írja. A *félnézet, félmetszet* az egyik oldalon kívülről mutatja a darabot. A **Nyersdarab** kapcsolóval a nyers alak és a barna méretei elrejthetők. A **Vonalak és betűk** gomb alatt a vonalak vastagsága, színe és a betűméret állítható; a következő új lap is ezekkel indul.
 
- Telefonon a **Beállítólap mentése (HTML)** a jó út: a fájl böngészőből nyomtatható.
+Telefonon a **Beállítólap mentése (HTML)** a jó út: a fájl böngészőből nyomtatható.
 
 A méretek a programhoz tartoznak: újraindítás után is megvannak, és a projektfájlba is bekerülnek. Ha a programban módosítod a kontúrt, nézd át őket, mert ott maradnak, ahova tetted. Marásnál skicc helyett a szerszámpálya képe van a lapon.
 
@@ -284,7 +316,18 @@ Minden a **CNC-Editor** mappában van. A helyét a *Beállítások → Adatmappa
 
 A külön kiválasztott alprogram-mappákat az új gépen újra meg kell adni. A rajzolt nyersdarabokat `.alak` fájlban vidd át.
 
-## 17. Tiszta lap: minden visszaállítása
+## 17. Kinézet, színek
+
+*Nézet → Stílus és színek*. Minden változás azonnal látszik.
+
+- **Stílus**: ChipLine, GNOME-os, KDE-s vagy Windows 11-es forma, sötét vagy világos változatban.
+- **Színvilág**: kész összeállítások közül választhatsz, például a szemkímélő *Palakék* vagy a gépvezérlők hangulatát idézők.
+- **Minden szín külön**: a kód, a rajz és a felület színei egyenként is átírhatók, a visszafordító nyíl visszaadja az eredetit.
+- **Mentés saját színvilágként**: névvel elteheted, és később egy kattintással visszaválthatsz rá.
+
+A betű méretét a kódban Ctrl és görgő, a felület nagyságát a *Beállítások → Megjelenés* állítja.
+
+## 18. Tiszta lap: minden visszaállítása
 
 *Beállítások → Adatmappa → Minden visszaállítása*: a program olyan lesz, mint az első indításkor. Alaphelyzetbe kerülnek a gépek, a referenciapontok, a makrók, a szerszámtáblák, a nyersdarabok, a színek és az elrendezés, és bezárulnak a megnyitott programok.
 
@@ -293,7 +336,7 @@ A külön kiválasztott alprogram-mappákat az új gépen újra meg kell adni. A
 
 A gépenkénti könyvtár a *CNC-Editor* mappában csak akkor jön létre, amikor először mentesz bele. A korábbi változatokból maradt üres mappákat nyugodtan törölheted.
 
-## 18. Ha valami nem jó
+## 19. Ha valami nem jó
 
 | Mit látsz? | Mit tegyél? |
 |---|---|
@@ -301,6 +344,7 @@ A gépenkénti könyvtár a *CNC-Editor* mappában csak akkor jön létre, amiko
 | Hiányzó alprogram | **Alprogramok** fül: töltsd be, vagy add meg a mappáját. |
 | Eszterga programot marónak nézett, vagy fordítva | *Program → Átvitel másik üzemmódba vagy oldalra*. |
 | Nem fogy az anyag | Add meg a nyersdarabot és a szerszám átmérőjét vagy lapkáját. |
+| Marón nem látszik az esztergált vagy STEP-ből vett darab | *Nézet* menü: a *Nyersdarab elrejtése* legyen ki-, a *Megmunkált darab testként* bekapcsolva. |
 | Lassú a rajz | *Beállítások → Megjelenés → A megmunkált darab rajza*: Gyors. |
 | Elállítottad a nézetet | Dupla kattintás az üres részen, vagy a 3D gomb. |
 
@@ -316,5 +360,7 @@ A gépenkénti könyvtár a *CNC-Editor* mappában csak akkor jön létre, amiko
 | Ctrl+G | ugrás sorra vagy N számra |
 | Ctrl+E | a pálya szerkesztése a rajzon |
 | Ctrl+S, Ctrl+O, Ctrl+N | mentés, megnyitás, új program |
+| Ctrl+Z, Ctrl+Y | visszavonás, újra |
+| Ctrl+Tab, Ctrl+W, Ctrl+Q | következő fül, a program bezárása, minden program bezárása |
 | Ctrl+F | keresés és csere |
 | Ctrl + görgő | betűméret a kódban |

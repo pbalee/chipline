@@ -48,7 +48,7 @@ export function writeNotices(metafile, version) {
   addO('node_modules/tesseract.js-core', 'A Tesseract OCR motor WebAssembly-fordítása (ocr-core.js). Benne: Tesseract OCR (Apache-2.0), Leptonica, libpng, libjpeg-turbo, libwebp, giflib, libtiff, zlib – ezek licencszövege lent.');
   addO('node_modules/@tesseract.js-data/eng', 'Angol nyelvi modell (ocr-eng.b64, tessdata_best int) – a tessdata Apache-2.0 licencű (Google / Tesseract), a csomagolás MIT.');
   addO('node_modules/onnxruntime-web', 'A neurális felismerő futtatókörnyezete (ocr-paddle.js, ocr-ort.mjs, ocr-ort.wasm – ONNX Runtime WebAssembly-fordítása).');
-  addO('node_modules/paddle-ocr-onnx-models', 'PaddleOCR modellek ONNX formában (ocr-det.onnx: en_PP-OCRv3 szövegdetektáló, ocr-rec.onnx: PP-OCRv6 small sorfelismerő a RapidOCR kiadásából; módosítva: a kimenete a latin betűkre, számokra és írásjelekre szűkítve) és a jelkészlet (ocr-dict.txt) – PaddlePaddle / PaddleOCR, Apache-2.0.', 'Apache-2.0');
+  addO('node_modules/paddle-ocr-onnx-models', 'PaddleOCR modellek ONNX formában (ocr-det.onnx: en_PP-OCRv3 szövegdetektáló, ocr-rec.onnx: PP-OCRv6 small sorfelismerő a RapidOCR (https://github.com/RapidAI/RapidOCR, Apache-2.0) kiadásából; módosítva: a kimenete a latin betűkre, számokra és írásjelekre szűkítve) és a jelkészlet (ocr-dict.txt) – PaddlePaddle / PaddleOCR, Apache-2.0.', 'Apache-2.0');
   for (const n of ['barlow', 'inter', 'jetbrains-mono']) addO('node_modules/@fontsource/' + n, 'Betűtípus (www/fonts), SIL Open Font License 1.1.', 'OFL-1.1');
   addO('node_modules/pdfjs-dist', 'PDF lapjának kirajzolása a nyersdarab rajzolójának hátterébe (pdf.js). Benne: core-js (MIT), OpenJPEG (BSD-2-Clause).');
   addO('node_modules/occt-import-js', 'STEP fájlok beolvasása (step-occt.js, step-occt.wasm): az Open CASCADE Technology WebAssembly-fordítása, © Open CASCADE SAS, LGPL-2.1 az Open CASCADE kivétellel. Külön, cserélhető fájlokban van. Forráskód: https://github.com/kovacsv/occt-import-js és https://github.com/Open-Cascade-SAS/OCCT. A step-occt.js két függvénye módosítva, a módosítás a ChipLine build.mjs és build-res/step fájljaiban olvasható.');
@@ -70,6 +70,8 @@ export function writeNotices(metafile, version) {
     if (existsSync(L)) md += `\n### ONNX Runtime (licenc)\n\n\`\`\`\n${readFileSync(L, 'utf8').trim()}\n\`\`\`\n`;
     if (existsSync(N)) md += `\n### ONNX Runtime – a wasm-be fordított külső összetevők (ThirdPartyNotices)\n\n\`\`\`\n${readFileSync(N, 'utf8').trim()}\n\`\`\`\n`;
   }
+  const more = [...['Emscripten', 'musl', 'libc++'].map(n => [`${n} (a WebAssembly-részek futtatókönyvtára)`, `licenses/wasm/${n}.txt`]), ['Open CASCADE kivétel az LGPL 2.1-hez (az occt-import-js része)', 'licenses/step/OCCT_LGPL_EXCEPTION.txt']].map(([name, f]) => ({ name, text: readFileSync(f, 'utf8').trim() }));
+  md += more.map(l => `\n### ${l.name}\n\n\`\`\`\n${l.text}\n\`\`\`\n`).join('');
   writeFileSync('THIRD-PARTY-NOTICES.md', md);
   // ---- egyszerű szöveg (a kiadott programban)
   let txt = `ChipLine ${version} - külső komponensek és licencek\n${'='.repeat(60)}\n\nA program saját kódja: MIT licenc, Copyright (c) 2026 pbalee.\n\n`;
@@ -77,6 +79,7 @@ export function writeNotices(metafile, version) {
   txt += ocr.map(b => `${b.name} ${b.version} - ${b.license}${b.url ? '\n' + b.url : ''}${b.note ? '\n' + b.note : ''}\n\n${b.text || ''}\n\n${'-'.repeat(60)}\n`).join('\n');
   txt += pdfLibs.map(l => `${l.name} (a pdfjs-dist része)\n\n${l.text}\n\n${'-'.repeat(60)}\n`).join('\n');
   txt += ocrLibs.map(l => `${l.name} (a tesseract.js-core része)\n\n${l.text}\n\n${'-'.repeat(60)}\n`).join('\n');
+  txt += more.map(l => `${l.name}\n\n${l.text}\n\n${'-'.repeat(60)}\n`).join('\n');
   txt += `\nAndroid könyvtárak (Apache-2.0, https://www.apache.org/licenses/LICENSE-2.0):\n` + android.map(([n, ver]) => `  ${n} ${ver}`).join('\n') + '\n';
   for (const f of ['licenses/ocr/onnxruntime-LICENSE.txt', 'licenses/ocr/onnxruntime-ThirdPartyNotices.txt']) if (existsSync(f)) txt += `\nONNX Runtime – ${f.split('/').pop()}\n\n${readFileSync(f, 'utf8').trim()}\n\n${'-'.repeat(60)}\n`;
   writeFileSync('www/THIRD-PARTY-NOTICES.txt', txt);

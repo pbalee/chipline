@@ -2,6 +2,7 @@
 
 A legfrissebb van felül. A letöltés mindig a legújabb változatot adja.
 
+- **0.35.1** (2026-12-28): javítás: marógépen a STEP-ből vett vagy rajzolt esztergált darab nem látszott, ha még nem volt program megnyitva, ha a testként rajzolás ki volt kapcsolva, vagy ha a grafikus egység nem volt használható; az előre megadott nyersdarab a program megnyitása után is megmarad; a leírások, az útmutató és a képei frissítve: részletes rész a programok szétválogatásáról, a fényképes beolvasásról és a színekről; a licencjegyzék kiegészítve; a biztonsági figyelmeztetés és a Névjegy a mostani tudáshoz igazítva.
 - **0.35.0** (2026-12-28): Programok szétválogatása (Fájl menü): a gépről egyetlen fájlba kimentett összes program külön, kiterjesztés nélküli fájlokba kerül az eredeti mellé; a már meglévő, eltérő fájlt csak kérésre írja felül, és szól, ha a kimentés vége hiányozhat.
 - **0.34.0** (2026-12-27): a megnyitott programok figyelése: ha a fájl vagy egy alprogramja a lemezen megváltozik, sáv szól, megmutatja az eltéréseket, és egy gombbal frissít; Újratöltés a lemezről gomb; mentés előtt kérdez, ha a lemezen újabb változat van. Javítás: az összehasonlításban minden eltérés első, régi sora rejtve maradt.
 - **0.33.0** (2026-12-27): program fényképről: új, sokkal pontosabb felismerő; a két hasábos gépképernyőt nem kell szétvágni, a keretét, a sorvégi pontosvesszőket elhagyja, a megtört mondatokat összefűzi, a makrómondatokat (IF, GOTO, WHILE) jól olvassa; több képnél az átfedő sorok csak egyszer kerülnek be.
