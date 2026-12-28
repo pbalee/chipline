@@ -23,13 +23,14 @@
   <button type="button" id="btnSearch" class="btn" aria-label="Művelet keresése"><svg class="ic"><use href="#i-search"/></svg><span class="lbl">Mit szeretnél csinálni?</span><kbd>Ctrl K</kbd></button>
   <button type="button" id="btnSave" class="btn"><svg class="ic only-phone"><use href="#i-save"/></svg><span class="lbl">Mentés</span></button>
 </header>
+<nav id="tabsTop" aria-label="Nyitott programok"><div class="tabbar" id="tabsAll"></div><button type="button" id="btnTabs" class="ib off" aria-haspopup="menu" aria-label="Minden nyitott program" title="Minden nyitott program"><svg class="ic"><use href="#i-down"/></svg></button><button type="button" id="btnAdd" class="tab-add" aria-label="Program megnyitása" title="Program megnyitása új fülön">+<span>Program megnyitása</span></button></nav>
 <div id="banner" class="hidden" role="status"></div>
 <main id="ws">
   <section class="pane code" id="paneL" data-side="L">
     <div class="pane-head">
       <span class="tabsw"><button type="button" data-tab="L">Bal</button><button type="button" data-tab="R">Jobb</button></span>
       <b class="side-tag">Bal</b>
-      <div class="tabbar" id="tabsL"></div>
+      <span class="pname" id="pnL"></span>
       <button type="button" class="ib more" data-more="L" aria-label="Műveletek ezzel a programmal" title="Műveletek ezzel a programmal"><svg class="ic"><use href="#i-more"/></svg></button>
     </div>
     <div class="pathbar" id="pathL"></div>
@@ -84,7 +85,7 @@
     <div class="pane-head">
       <span class="tabsw"><button type="button" data-tab="L">Bal</button><button type="button" data-tab="R">Jobb</button></span>
       <b class="side-tag">Jobb</b>
-      <div class="tabbar" id="tabsR"></div>
+      <span class="pname" id="pnR"></span>
       <button type="button" class="ib more" data-more="R" aria-label="Műveletek ezzel a programmal" title="Műveletek ezzel a programmal"><svg class="ic"><use href="#i-more"/></svg></button>
     </div>
     <div class="pathbar" id="pathR"></div>

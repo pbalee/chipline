@@ -64,14 +64,13 @@ export const projectMixin = {
     if (!this.blankDef) for (const q of P.programs) if (q.blank && q.blank.kind !== 'none') {   // itt a nyersdarab a gépé
       const b = q.blank; if (m.type === 'lathe' && (b.kind === 'rod' || b.kind === 'tube')) m.stock = { on: true, d: +b.d || 0, l: +b.l || 0, di: +b.di || 0, z: +b.z || 0 }; else if (m.type === 'mill' && m.kinType !== 'millturn' && (b.kind === 'box' || b.kind === 'cyl')) { const { kind, ...o } = b; m.mstock = { ...o, shape: kind }; } else if (m.kinType !== 'millturn') notes.push('A rajzolt vagy fekvő nyersdarabot csak a ChipLine tudja megjeleníteni.');
     }
-    this.pause(); this.time = 0; if (had) S.machines[S.machines.indexOf(had)] = m; else S.machines.push(m); this._draft = null;
+    this.pause(); this.time = 0; if (had) S.machines[S.machines.indexOf(had)] = m; else S.machines.push(m); this._draft = null; const u = { L: null, R: null };
     for (const s of act) {
-      const q = P.programs.find(x => x.side === s), cur = this.docs[s]; if (!q && !cur.loaded && !cur.dirty) continue; const d = this.newDoc(s), keep = cur.loaded || cur.dirty; if (keep) cur.state = cur.editor.view.state;
-      if (q) { Object.assign(d, { name: q.name, loaded: true, dirty: true, machineId: name, tooling: q.tooling && q.tooling.k ? { [name]: q.tooling } : null, blank: q.blank, sheet: q.sheet, dynCalls: new Set(), dynTried: new Set() }); d.state = d.editor.makeState(q.text.replace(/\r\n/g, '\n')); }
-      if (keep) { this.tabs[s].push(d); this.active[s] = this.tabs[s].length - 1; } else this.tabs[s][this.active[s]] = d; d.editor.setState(d.state || d.editor.makeState('')); this.selection[s] = null;
+      const q = P.programs.find(x => x.side === s); if (!q) continue; const d = this.newDoc(s);
+      Object.assign(d, { name: q.name, loaded: true, dirty: true, machineId: name, tooling: q.tooling && q.tooling.k ? { [name]: q.tooling } : null, blank: q.blank, sheet: q.sheet, dynCalls: new Set(), dynTried: new Set() }); d.state = d.editor.makeState(q.text.replace(/\r\n/g, '\n')); this.tabs[s].push(d); u[s] = d;
     }
     S.view.codeTab = act.includes(P.programs[0].side) ? P.programs[0].side : act[0]; if (S.view.hideCode && S.view.hideSim) S.view.hideCode = false;
-    this.enterMachine(m); await this.afterMachineChange(); for (const s of SIDES) this.updateName(s); this.setTime(0); this.visibleViews().forEach(w => w.fit()); this.saveSettings(); this.saveSessionSoon();
+    if (u.L && u.R) this.pairDocs(u.L, u.R); await this.showUnit(u, { force: 1, focus: S.view.codeTab }); this.setTime(0); this.saveSettings();
     this.status(`Projekt megnyitva: ${P.name}. ${notes.join(' ')} A programok még nincsenek fájlba mentve, a Mentés kérdezi meg, hova kerüljenek.`);
   },
   projSide(m, s) { return m.type === 'mill' ? 'P' : s; },

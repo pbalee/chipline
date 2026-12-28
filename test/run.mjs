@@ -906,3 +906,15 @@ M30
   if (R('package-lock.json').includes('"version"')) has('package-lock.json', /"version": "([\d.]+)"/);
   assert.deepEqual(bad, [], 'eltérő verziószám'); console.log('OK verziószámok');
 }
+
+{   // szerszámok a program megjegyzéseiből
+  const { toolNotes, guessMillTool } = await import('../src/cnc/toolnames.js'), { suggestTool } = await import('../src/cnc/lathetool.js');
+  const n = toolNotes(['(T10 LAPKAS FURO D25,5)\nIF[#1GE2]GOTO3(T10 LAPKA)\nT1T2M6(MARO D20)\n(FURO D8)\nM6\nN5T3M6\n(FURAS)\nT4M6'], 'mill');
+  assert.deepEqual([...n], [[1, 'MARO D20'], [10, 'LAPKAS FURO D25,5'], [2, 'FURO D8']]);
+  assert.deepEqual([...toolNotes(['(R5 NAGYOLO)\nN120T0505\nT0101(CNMG 120408)\nT400'], 'lathe')], [[1, 'CNMG 120408'], [5, 'R5 NAGYOLO']]);
+  assert.deepEqual(['MARO D20', 'FURO 8.5', '20-AS MARO', 'FURO D25,5', '6 MM GOMBMARO', 'M10 MENETFURO'].map(s => guessMillTool(s).dia), [20, 8.5, 20, 25.5, 6, 10]);
+  for (const s of ['FURO 12/7,5 R2', 'LETORO 90 FOK', 'MARO 63X5', 'NAGYOLAS', 'MARO 4 ELU']) assert.equal(guessMillTool(s), null, s);
+  assert.deepEqual(['CNMG 120408', 'VBMT160404', 'RCMT 1204M0', '35 ROMBUSZ R0.4', 'BESZURO 4MM', 'KORLAPKA'].map(s => suggestTool(s).shape), ['C80', 'V35', 'R', 'V35', 'G', 'R']);
+  assert.equal(suggestTool('CNMG 120408').re, 0.8); for (const s of ['SIMITO LAPKA', 'KESTARTO', 'TELI', 'VAGO']) assert.equal(suggestTool(s), null, s);
+  console.log('OK szerszámnevek a megjegyzésből');
+}

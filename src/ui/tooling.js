@@ -1,6 +1,9 @@
 // Szerszámozás: a szerszámtábla a programhoz tartozik, gépenként külön (ugyanazon a tárhelyen más gépen más szerszám lehet).
 // Amíg a programnak nincs sajátja, a gép alapja érvényes; az első módosítás a gép alapjának másolatából sajátot készít.
 // Egy szerszámozás: { k: 'lathe' | 'mill' | 'mt', lt: esztergakések, tools: maró szerszámok }; esztergán az lt egy oldal táblája.
+import { guessMillTool } from '../cnc/toolnames.js';
+import { suggestTool } from '../cnc/lathetool.js';
+
 const clone = x => JSON.parse(JSON.stringify(x)), esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 export const refKey = r => (r && ((r.tree && r.tree + '|' + r.path) || r.path || r.uri)) || null;
 const keyOf = refKey, MAX = 300;
@@ -13,12 +16,32 @@ export const toolingMixin = {
     return k === 'lathe' ? { k, lt: clone(lt[side] || {}) } : { k, tools: clone(m.tools || []), ...(k === 'mt' ? { lt: clone(lt) } : {}) };
   },
   // az érvényes szerszámok (olvasásra)
-  millTools() { const o = this.ownTooling('L'); return (o ? o.tools : this.machine().tools) || []; },
-  latheTools() {
+  // amit a táblában nem adtál meg, azt a program megjegyzése pótolja (d.notes, lásd toolnames.js); amit beírsz, az az erősebb
+  millTools() {
+    const o = this.ownTooling('L'), raw = (o ? o.tools : this.machine().tools) || [], notes = this.notesOf('L'), c = this._mt; if (!notes || !notes.size) return raw;
+    if (c && c.raw === raw && c.notes === notes && c.n === (this._toolRev || 0)) return c.out;
+    const seen = new Set(raw.map(t => +t.t)), out = raw.map(t => ({ ...t, ...this.millAuto(t) })); for (const n of notes.keys()) if (!seen.has(n)) { const t = { t: n, name: '', len: '', dia: '' }; out.push({ ...t, ...this.millAuto(t) }); }
+    this._mt = { raw, notes, n: this._toolRev || 0, out }; return out;
+  },
+  notesOf(s) { const d = this.docs && this.docs[s]; return (d && d.loaded && d.notes) || null; },
+  // egy sor hiányzó adatai a megjegyzésből
+  millAuto(t) {
+    const N = this.notesOf('L'), note = N && N.get(+t.t), o = {}; if (!t.name && note) { o.name = note; o.autoName = 1; }
+    const g = t.shape !== 'form' && guessMillTool(t.name || note); if (!g) return o; if (!(parseFloat(t.dia) > 0)) o.dia = g.dia;
+    if (!t.shape && g.shape !== 'flat') o.shape = g.shape; if (g.param && (t.param == null || t.param === '') && (t.shape || o.shape) === g.shape) o.param = g.param; return o;
+  },
+  rawLathe() {
     const lt = this.machine().latheTools || {}, o = s => this.ownTooling(s);
     if (this.isMill()) return (o('L') ? o('L').lt : lt) || {};
     return { L: o('L') ? o('L').lt : lt.L || {}, R: o('R') ? o('R').lt : lt.R || {} };
   },
+  latheTools() {
+    const raw = this.rawLathe(), N = this.isMill() ? [this.notesOf('L'), null] : [this.notesOf('L'), this.notesOf('R')], c = this._lt; if (!N.some(q => q && q.size)) return raw;
+    if (c && c.L === raw.L && c.R === raw.R && c.N[0] === N[0] && c.N[1] === N[1] && c.n === (this._toolRev || 0)) return c.out;
+    const out = { ...raw }; ['L', 'R'].forEach((s, i) => { if (!N[i]) return; const t = { ...(raw[s] || {}) }; for (const [n, name] of N[i]) if (!t[n]) { const g = suggestTool(name); if (g) t[n] = g; } out[s] = t; });
+    this._lt = { L: raw.L, R: raw.R, N, n: this._toolRev || 0, out }; return out;
+  },
+  latheAuto(side, n) { const N = this.isMill() && side !== 'L' ? null : this.notesOf(side), s = N && N.get(+n); return s ? suggestTool(s) : null; },
   // a program sajátja; ha még nincs, a gép alapjából készül
   editTooling(side) { const o = this.ownTooling(side); if (o) return o; const t = this.baseTooling(side); this.putTooling(side, t); return t; },
   putTooling(side, t) {
@@ -33,16 +56,18 @@ export const toolingMixin = {
   toolingFor(ref) { const q = keyOf(ref) && (this.settings.tooling || {})[keyOf(ref)]; return q ? q.m : null; },
   // esztergakések egy oldalon, írásra
   latheEdit(side) {
+    this._toolRev = (this._toolRev || 0) + 1;
     const d = this.toolDoc(side); if (!d || !d.loaded) { const m = this.machine(); m.latheTools ||= {}; return (m.latheTools[side] ||= {}); }
     const o = this.editTooling(side); return this.isMill() ? ((o.lt ||= {})[side] ||= {}) : o.lt;
   },
-  saveTooling(side) { const d = this.toolDoc(side); if (d && d.loaded) this.keepTooling(d); this.saveSettings(); this.saveSessionSoon(); },
+  saveTooling(side) { this._toolRev = (this._toolRev || 0) + 1; const d = this.toolDoc(side); if (d && d.loaded) this.keepTooling(d); this.saveSettings(); this.saveSessionSoon(); },
   // a maró szerszámtábla sorai; amíg nincs saját, piszkozat a gép alapjából
   millRows() {
     const m = this.machine(), d = this.docs.L, o = this.ownTooling('L'); if (o) return (o.tools ||= []); if (!d.loaded) return (m.tools ||= []);
     const sig = d.id + '|' + m.id + '|' + JSON.stringify(m.tools || []); if (!this._draft || this._draft.sig !== sig) this._draft = { sig, tools: clone(m.tools || []) }; return this._draft.tools;
   },
   commitMill(tools) {
+    this._toolRev = (this._toolRev || 0) + 1;
     if (!this.docs.L.loaded) { this.machine().tools = tools; return this.saveSettings(); }
     this.editTooling('L').tools = tools; this._draft = null; this.saveTooling('L');
   },

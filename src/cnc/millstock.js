@@ -22,14 +22,7 @@ export function toolProfile(ti) {
   return out;
 }
 // ha a szerszámtáblában nincs átmérő: a program megjegyzéséből, pl. (FURO D8.5), (MENETFURO M8), (LETORO D16 90)
-export function guessMillTool(name) {
-  const s = String(name || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().replace(/,/g, '.'), d = /(?:^|[^A-Z])(?:D|Ø|O\/|ATM\.?|DM)\s*[=:]?\s*(\d+(?:\.\d+)?)/.exec(s), m = /(?:^|[^A-Z0-9])M\s*(\d+(?:\.\d+)?)(?![\d.]*[A-WYZ])/.exec(s);
-  const dia = d ? +d[1] : m && /MENET|TAP|FURAT/.test(s) ? +m[1] : 0; if (!(dia > 0 && dia < 400)) return null;
-  if (/LETOR|FOKOS|SULLYESZT|CHAMF|KUPOS/.test(s)) { const a = /(?:^|\s)(60|82|90|100|118|120)\s*(?:FOK|°|DEG)?(?:\s|$)/.exec(s.replace(d ? d[0] : '', ' ')); return { dia, shape: 'chamfer', param: a ? +a[1] : 90 }; }
-  if (/GOMB|BALL/.test(s)) return { dia, shape: 'ball' };
-  if (/MENET|TAP|DORZS|REAM|MARO|MILL/.test(s)) return { dia, shape: 'flat' };
-  return /FUR|DRILL/.test(s) ? { dia, shape: 'drill', param: 118 } : { dia, shape: 'flat' };
-}
+export { guessMillTool } from './toolnames.js';
 
 // a szerszám sugara h magasan
 const radAt = (prof, h) => { for (let i = 0; i + 1 < prof.length; i++) if (h >= prof[i][0] && h < prof[i + 1][0]) return prof[i][1] + (prof[i + 1][1] - prof[i][1]) * (h - prof[i][0]) / (prof[i + 1][0] - prof[i][0]); return prof[prof.length - 1][1]; };

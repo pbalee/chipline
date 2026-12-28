@@ -25,7 +25,7 @@ Balra a program, mellette a rajz, alatta a futó mondat adatai, legalul a leját
 
 ![A megnyitott fájl megváltozott](utmutato/megvaltozott.webp)
 
-Alprogramnál is szól. Ha mentenél, de a lemezen újabb változat van, előbb rákérdez, így azt véletlenül sem írod felül. Kézzel bármikor újratöltheted a fülek melletti környíllal vagy a **Fájl → Újratöltés a lemezről** ponttal. A figyelés ugyanott kapcsolható ki.
+Alprogramnál is szól. Ha mentenél, de a lemezen újabb változat van, előbb rákérdez, így azt véletlenül sem írod felül. Kézzel bármikor újratöltheted a **Fájl → Újratöltés a lemezről** ponttal vagy a program menüjéből. A figyelés ugyanott kapcsolható ki.
 
 ## 2. Mozgás a rajzon
 
@@ -54,9 +54,23 @@ A rajz fölött a **Mérés** gombbal két pont távolságát vagy egy pont null
 
 ## 4. A program szerkesztése
 
+### Több program: a fülek
+
+Minden nyitott program egy közös sorban van, legfelül, akkor is, ha az egyik esztergára, a másik marógépre való. A fülre kattintva a gép, a rajz, a szerszámok és a nyersdarab együtt vált át. A sor a *Csak a rajz* nézetben is látszik.
+
+![Eszterga- és maróprogram egymás mellett nyitva, a két revolver egy fülön](utmutato/fulek.webp)
+
+- **Két revolver, egy fül.** Nyisd meg az egyik oldal programját, aztán a másik kártyán a **Megnyitás** gombbal a párját. Innentől együtt váltanak és együtt záródnak be, a kódjuk egymás mellett marad.
+- **A fül menüjében** (kattintás az aktív fülre) a pár szétválasztható, a két oldal felcserélhető, és csak az egyik is bezárható. Két külön fülön lévő bal és jobb program az *Egy fülre ezzel* ponttal kapcsolható össze.
+- **A gép a programhoz tartozik.** Ha fent másik gépet választasz, csak az elöl lévő program gépe változik, és ezt a mentett programnál legközelebb is tudja. Ha a program láthatóan nem arra a gépre való, rákérdez, és üres lapot is ajánl.
+- **Megnyitáskor** a program a tartalmából felismeri, hogy eszterga- vagy maróprogram, és a legutóbb használt ilyen gépedet választja. Ha nem egyértelmű, a mostani gépen nyílik meg.
+- **Sok fülnél** a sor húzható vagy görgethető, a végén lévő nyíl pedig listában mutatja mindet a megnevezésükkel. A **+** új programot nyit meg.
+
+### Szerkesztés
+
 - **Mentés:** Ctrl+S. Módosított program bezárásakor menteni is lehet, az Enter mentés nélkül zár be. A nem mentett programot a fülön pont jelzi, és kilépés után is megmarad.
 - **Visszavonás:** Ctrl+Z. A program műveleteinél is működik, például a kontúr eltolásánál.
-- **A program menüje:** jobb klikk a fülre, vagy kattintás az aktív fülre.
+- **A program menüje:** jobb klikk vagy hosszú nyomás a fülre, vagy kattintás az aktív fülre. Két revolvernél az egyes programoké a kártyájuk fejlécében lévő három pont.
 - **Mondatszámok:** *Szerkesztés → Mondatszámok újraszámozása vagy törlése*. A GOTO és a P/Q hivatkozásokat is átírja.
 - **Két változat összevetése:** *Program → Összehasonlítás másik programmal*. Egymás mellett látod az eltéréseket.
 
@@ -115,6 +129,21 @@ Nem húzható a ciklusok pályája (G71, G81 és társai), a külön fájlban l�
 
 Alul, a **Szerszámtábla** fülön adod meg, milyen szerszám van a programban.
 
+**A nagy részét a program magától kitölti** a szerszámhívás sorában lévő zárójeles szövegből:
+
+| A programban | A táblába kerül |
+|---|---|
+| `T1 M6 (MARO D16)` | név, átmérő 16 |
+| `T2 M6 (FURO 8.5)` | név, átmérő 8.5, fúró csúcs |
+| `T3 M6 (LETORO D16 90 FOK)` | név, átmérő 16, letörő 90° |
+| `T0101 (CNMG 120408)` | név, 80°-os rombusz, R0.8 |
+| `T0202 (35 ROMBUSZ R0.4)` | név, 35°-os rombusz, R0.4 |
+| `T0303 (BESZURO 3MM)` | név, 3 mm-es beszúró |
+
+Esztergán így már csak a lapka **helyzetét** kell megnézned. Marón a kitalált adat dőlt betűs. Amit te írsz be, az az erősebb, és ha kitörlöd, visszajön a program szövege. Ha a szöveg nem egyértelmű (például `FURO 12/7.5`), az átmérő üres marad. A szerszámhívás fölötti sorban és a program elején, `(T10 FURO D25)` formában felsorolt neveket is megtalálja.
+
+![A szerszámok neve, átmérője és alakja a program megjegyzéséből](utmutato/szerszamnev.webp)
+
 - **Esztergán** a lapka alakját, élhosszát, csúcssugarát és állását. A rajz mutatja, hol van a programozott pont.
 - **Marón** az átmérőt, a hosszt és a csúcs alakját (lapos, gömb, sarokrádiuszos, fúró, letörő, alakos).
 
@@ -128,7 +157,7 @@ Alul, a **Szerszámtábla** fülön adod meg, milyen szerszám van a programban.
 - névvel elmentheted a mostanit, hogy máskor is betölthesd,
 - a mostanit megteheted a gép alapjának, vagy üres táblával kezdhetsz.
 
-Ezekből számol az anyagleválasztás, a G41/G42 pálya és a *Nézet → Kész kontúr*. Ha marón nincs átmérő a táblázatban, a program a megjegyzésből próbálja kitalálni, például `(FURO D8.5)`.
+Ezekből számol az anyagleválasztás, a G41/G42 pálya és a *Nézet → Kész kontúr*. 
 
 ## 7. Nyersdarab
 

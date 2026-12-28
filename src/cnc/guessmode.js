@@ -16,4 +16,9 @@ export function guessProgMode(text) {
   if (lathe.length >= 2 && mill.length === 0) return { mode: 'lathe', why: lathe.join(', ') };
   return null;
 }
-
+// csak esztergálás van benne (esztergamarón nyitott programnál)
+export function isPureTurning(text, m) {
+  const t = String(text).replace(/\([^)]*\)?/g, ' ').toUpperCase(), on = String((m.mt && m.mt.millOn) || '').split(/[\s,;]+/).filter(Boolean).map(Number);
+  if (/(^|[^A-Z#])[BCY]\s*-?[\d.#[]/m.test(t) || /G(12\.1|112|7\.1|107|68\.2|53\.5)(?!\d)/.test(t)) return false;
+  return ![...t.matchAll(/M(\d+)/g)].some(q => on.includes(+q[1]));
+}

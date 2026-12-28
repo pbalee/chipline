@@ -253,28 +253,30 @@ export class MacroGrid {
     if (mt) m.tools = m.tools.filter(x => used.has(+x.t) || !turned.has(+x.t) || x.own || x.name || x.len || x.dia || x.param || x.vis || x.drad);
     for (const t of used) if (!m.tools.some(x => +x.t === t)) m.tools.push({ t, name: '', len: '', dia: '' });
     m.tools.sort((a, b) => a.t - b.t);
+    // a program megjegyzéséből vett név, átmérő, alak: halványabban látszik, amíg át nem írod
+    const AU = m.tools.map(t => this.app.millAuto(t)), va = (i, k) => (AU[i][k] != null ? AU[i][k] : m.tools[i][k] ?? ''), ca = (i, k) => (AU[i][k] != null ? ' mg-auto" title="A program megjegyzéséből. Felülírhatod.' : '');
     const SH = [['flat','Lapos'],['ball','Gömb'],['corner','Sarok R'],['drill','Fúró csúcs'],['chamfer','Letörő, fokos'],['form','Alakos']];
     const pHint = sh => sh === 'corner' ? 'R mm' : sh === 'drill' ? '118°' : sh === 'chamfer' ? '90°' : sh === 'form' ? 'profil' : '';
     body.innerHTML = `${toolingBar(this.app, 'L')}<table class="mg"><thead><tr><th class="c-n">T</th><th>Név</th><th class="c-v">Hossz</th><th class="c-v">Átmérő</th><th>Csúcs alak</th><th class="c-v">R / szög</th><th class="c-v" title="Fokos marónál a hegy átmérője, ha nem hegyes">Hegy Ø</th><th class="c-v" title="A rajzon látható kinyúlás (ha üres: a hossz, vagy 3×Ø)">Kinyúlás</th><th class="c-v" title="A G41/G42 korrekció sugara (D). Üresen az átmérő fele. Ha a program eleve a szerszámközép pályáját írja le (CAM), ide 0 vagy a kopás kerül.">D sugár</th><th></th></tr></thead><tbody>${
       m.tools.map((t, i) => `<tr data-i="${i}" class="${used.has(+t.t) ? '' : 'unused'}"><td class="c-n">T${t.t}</td>
-        <td><input enterkeyhint="go" class="mg-name" data-f="name" data-i="${i}" value="${esc(t.name)}" placeholder="—"></td>
+        <td><input enterkeyhint="go" class="mg-name${ca(i, 'name')}" data-f="name" data-i="${i}" value="${esc(va(i, 'name'))}" placeholder="—"></td>
         <td class="c-v"><input enterkeyhint="go" data-f="len" data-i="${i}" inputmode="decimal" value="${esc(t.len)}" placeholder="mm"></td>
-        <td class="c-v"><input enterkeyhint="go" data-f="dia" data-i="${i}" inputmode="decimal" value="${esc(t.dia)}" placeholder="mm"></td>
-        <td><select data-shape="${i}">${SH.map(([k, n]) => `<option value="${k}" ${(t.shape || 'flat') === k ? 'selected' : ''}>${n}</option>`).join('')}</select></td>
-        <td class="c-v"><input enterkeyhint="go" data-f="param" data-i="${i}" inputmode="decimal" value="${esc(t.param ?? '')}" placeholder="${pHint(t.shape)}" ${['corner', 'drill', 'chamfer'].includes(t.shape) ? '' : 'disabled'}${t.shape === 'form' ? ' hidden' : ''}>${t.shape === 'form' ? `<button type="button" data-prof="${i}">Profil…</button>` : ''}</td>
-        <td class="c-v"><input enterkeyhint="go" data-f="tipDia" data-i="${i}" inputmode="decimal" value="${esc(t.tipDia ?? '')}" placeholder="${t.shape === 'chamfer' ? 'hegyes' : ''}" ${t.shape === 'chamfer' ? '' : 'disabled'}></td>
+        <td class="c-v"><input enterkeyhint="go" class="${ca(i, 'dia')}" data-f="dia" data-i="${i}" inputmode="decimal" value="${esc(va(i, 'dia'))}" placeholder="mm"></td>
+        <td><select data-shape="${i}">${SH.map(([k, n]) => `<option value="${k}" ${(va(i, 'shape') || 'flat') === k ? 'selected' : ''}>${n}</option>`).join('')}</select></td>
+        <td class="c-v"><input enterkeyhint="go" class="${ca(i, 'param')}" data-f="param" data-i="${i}" inputmode="decimal" value="${esc(va(i, 'param'))}" placeholder="${pHint(va(i, 'shape'))}" ${['corner', 'drill', 'chamfer'].includes(va(i, 'shape')) ? '' : 'disabled'}${t.shape === 'form' ? ' hidden' : ''}>${t.shape === 'form' ? `<button type="button" data-prof="${i}">Profil…</button>` : ''}</td>
+        <td class="c-v"><input enterkeyhint="go" data-f="tipDia" data-i="${i}" inputmode="decimal" value="${esc(t.tipDia ?? '')}" placeholder="${va(i, 'shape') === 'chamfer' ? 'hegyes' : ''}" ${va(i, 'shape') === 'chamfer' ? '' : 'disabled'}></td>
         <td class="c-v"><input enterkeyhint="go" data-f="vis" data-i="${i}" inputmode="decimal" value="${esc(t.vis ?? '')}" placeholder="auto"></td>
-        <td class="c-v"><input enterkeyhint="go" data-f="drad" data-i="${i}" inputmode="decimal" value="${esc(t.drad ?? '')}" placeholder="${parseFloat(t.dia) > 0 ? +(parseFloat(t.dia) / 2).toFixed(3) : 'Ø/2'}"></td>
+        <td class="c-v"><input enterkeyhint="go" data-f="drad" data-i="${i}" inputmode="decimal" value="${esc(t.drad ?? '')}" placeholder="${parseFloat(va(i, 'dia')) > 0 ? +(parseFloat(va(i, 'dia')) / 2).toFixed(3) : 'Ø/2'}"></td>
         <td><button type="button" class="del" data-del="${i}" title="Sor törlése">Törlés</button></td></tr>`).join('')}</tbody></table>
       <div class="mg-addtool">T <input type="number" id="mgNewT" min="1" placeholder="szám"> <button type="button" id="mgAddT">Szerszám hozzáadása</button></div>
-      <p class="hint mg-hint">Az átmérő és a csúcs alak alapján a szerszám arányos méretben látszik a szimuláción; a Kinyúlás a rajzon látható hossz (üresen: a Hossz, ha nincs: 3×Ø). D sugár: a G41/G42 korrekció sugara. Ha a programban D7 áll, a T7 sor számít, D nélkül a szerszám saját sora (üresen az átmérő fele; ha a program a szerszámközép pályáját írja, legyen 0 vagy a kopás). Sarok R: a sarokrádiusz; Fúró / Letörő: a csúcsszög (alap 118° / 90°). A program a szerszám hosszát / átmérőjét változóból olvashatja: hossz → <b>#${m.toolLenBase}+T</b>, átmérő → <b>#${m.toolDiaBase}+T</b>${m.curToolVar ? `, aktuális szerszám → <b>#${m.curToolVar}</b>` : ''} (a gép beállításaiban módosítható). Halvány sor: a program nem használja.</p>`;
+      <p class="hint mg-hint">Az átmérő és a csúcs alak alapján a szerszám arányos méretben látszik a szimuláción; a Kinyúlás a rajzon látható hossz (üresen: a Hossz, ha nincs: 3×Ø). D sugár: a G41/G42 korrekció sugara. Ha a programban D7 áll, a T7 sor számít, D nélkül a szerszám saját sora (üresen az átmérő fele; ha a program a szerszámközép pályáját írja, legyen 0 vagy a kopás). Sarok R: a sarokrádiusz; Fúró / Letörő: a csúcsszög (alap 118° / 90°). A program a szerszám hosszát / átmérőjét változóból olvashatja: hossz → <b>#${m.toolLenBase}+T</b>, átmérő → <b>#${m.toolDiaBase}+T</b>${m.curToolVar ? `, aktuális szerszám → <b>#${m.curToolVar}</b>` : ''} (a gép beállításaiban módosítható). Halvány sor: a program nem használja. A dőlt név, átmérő és alak a program megjegyzéséből jön, például <b>T1 M6 (MARO D20)</b>.</p>`;
     bindToolingBar(this.app, body, () => 'L', () => this.render(true));
     body.querySelectorAll('input[data-f]').forEach(inp => {
       inp.addEventListener('change', () => {
-        const t = m.tools[+inp.dataset.i]; const f = inp.dataset.f;
+        const t = m.tools[+inp.dataset.i]; const f = inp.dataset.f; inp.classList.remove('mg-auto');
         if (f === 'name') t.name = inp.value.trim();
         else { const v = parseNum(inp.value); if (Number.isNaN(v)) { inp.classList.add('bad'); return; } inp.classList.remove('bad'); t[f] = v == null ? '' : v; }
-        edited();
+        edited(); if (f === 'name' || inp.value.trim() === '') this.render(true);   // az új név új átmérőt adhat; amíg a táblában állsz, a rajzolás vár
       });
       inp.addEventListener('keydown', e => {
         if (e.key === 'Enter' || e.key === 'ArrowDown' || e.key === 'ArrowUp') {

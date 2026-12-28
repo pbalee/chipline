@@ -79,14 +79,20 @@ export function toolShape(t) {
   return { insert: ins, shank: shank && out(shank) };
 }
 
-// ajánlat a programban lévő megjegyzésből, pl. „35 ROMBUSZ R3”, „BESZURO 4MM”, „CSIGAFURO D20”; null, ha nem egyértelmű
+// ajánlat a programban lévő megjegyzésből, pl. „35 ROMBUSZ R0.8”, „BESZURO 4MM”, „CSIGAFURO D20”; null, ha nem egyértelmű
 export function suggestTool(name) {
   const s = String(name || '').toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/,/g, '.'), t = {};
   const num = re => { const m = re.exec(s); return m ? +m[1] : null; };
   const g = num(/\b(35|55|80)\b(?=[^\d.]*(?:ROMB|FOK))/) ?? num(/ROMB\w*\s*(35|55|80)\b/), r = num(/\bR\s*(\d+(?:\.\d+)?)/), d = num(/\b[DØ]\s*(\d+(?:\.\d+)?)/), mm = num(/(\d+(?:\.\d+)?)\s*MM/);
+  // szabványos lapkajel: CNMG 120408 (alak, élhossz, csúcssugár), RCMT 1204, VBMT 160404
+  const iso = /(?:^|[^A-Z])([CDEVTSWR])[ABCDEFNOP][GMU][GMTWAXNQRH]\s*-?\s*(?:(\d{2})(?:\d{2}|T\d)(\d{2}|M0)?)?(?![A-Z])/.exec(s);
+  if (iso && !/FURO\b|MARO\b/.test(s)) {
+    t.shape = { C: 'C80', E: 'C80', W: 'C80', D: 'D55', V: 'V35', T: 'T60', S: 'S90', R: 'R' }[iso[1]]; if (iso[2] && t.shape === 'R') t.size = +iso[2]; else if (iso[3] && iso[3] !== 'M0') t.re = +iso[3] / 10; if (r != null && t.shape !== 'R') t.re = r;
+    if (/FURATK|BELSO|FURORUD/.test(s)) t.pose = 'bo'; return t;
+  }
   if (/FURO\b|FUROSZAR|CSIGAFUR/.test(s) && !/FURORUD/.test(s)) { t.shape = 'F'; if (d ?? mm) t.size = d ?? mm; return t; }
   if (/BESZUR|LESZUR/.test(s)) { t.shape = 'G'; if (mm) t.size = mm; if (r != null) t.re = r; else if (mm && /RADIUSZ|TELISUGAR/.test(s)) t.re = mm / 2; const k = num(/(\d+)\s*FOK/); if (k && k < 90) t.k = k; }
-  else if (/\bKOR\b|KORLAP/.test(s) && (r || d)) { t.shape = 'R'; t.size = r ? r * 2 : d; }
+  else if (/\bKOR\b|KORLAP|KORKES/.test(s) || (!g && r >= 4 && !/HAROMSZOG|NEGYZET/.test(s))) { t.shape = 'R'; if (r || d) t.size = r ? r * 2 : d; }   // R4 fölött csak köralakú lapka lehet
   else if (g) { t.shape = { 35: 'V35', 55: 'D55', 80: 'C80' }[g]; if (r != null) t.re = r; }
   else if (/HAROMSZOG/.test(s)) { t.shape = 'T60'; if (r != null) t.re = r; }
   else if (/NEGYZET/.test(s)) { t.shape = 'S90'; if (r != null) t.re = r; }

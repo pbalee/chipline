@@ -2,7 +2,7 @@
 <h1 align="center">ChipLine</h1>
 <p align="center">CNC-programszerkesztő és szerszámpálya-szimulátor esztergához, marógéphez és esztergamaróhoz.<br>Androidra, Linuxra és Windowsra, internet nélkül is működik.</p>
 <p align="center"><a href="https://github.com/pbalee/chipline/releases/download/legujabb/ChipLine-Android.apk"><img src="docs/letoltes-android.svg" width="360" alt="Letöltés Androidra (APK)"></a></p>
-<p align="center">Verzió: <b>0.41.0</b>, készítő: <b>pbalee</b>, licenc: <a href="LICENSE">MIT</a></p>
+<p align="center">Verzió: <b>0.42.0</b>, készítő: <b>pbalee</b>, licenc: <a href="LICENSE">MIT</a></p>
 
 ![Eszterga térbeli nézetben, mellette a program, alatta a mondat adatai és a lejátszócsík](docs/kepek/eszterga.png)
 
@@ -52,7 +52,8 @@ A ChipLine az [Eszterga CNC Editor](https://github.com/pbalee/Eszterga) újragon
 
 ## A felület
 
-- **Gépválasztó** a fejlécben: a gépből jön az üzemmód, a revolverek száma és a nézet. A megnyitott programok közösek: ha másik gépet választasz, a program, amin dolgozol, megy vele (a nem mentett módosítás is). Minden fül megjegyzi a saját gépét, a fülre kattintva a program magától arra vált.
+- **Közös fülsor legfelül**: minden nyitott program egy sorban van, eszterga és maró vegyesen, minden nézetben látszik. Kattintásra a gép, a rajz, a szerszámok és a nyersdarab együtt vált. Két revolvernél az összetartozó bal és jobb program egy fül.
+- **Gépválasztó** a fejlécben: a gépből jön az üzemmód, a revolverek száma és a nézet. A gép a programhoz tartozik: választáskor csak az elöl lévő program gépe változik. Megnyitáskor a program felismeri, hogy eszterga- vagy maróprogram.
 - **Menüsor**, és ugyanaz **keresővel** (Ctrl+K): elég beírni, mit szeretnél. Telefonon a menü gomb a teljes listát nyitja.
 - **Programok szétválogatása** (Fájl menü): a gépről egyetlen fájlba kimentett összes program O-számonként külön, kiterjesztés nélküli fájlba kerül az eredeti mellé. Előbb listát mutat, a meglévő, eltérő fájlt csak kérésre írja felül, és szól, ha a kimentés vége hiányozhat.
 - **Program fényképről** (Fájl menü): papírról vagy a gép képernyőjéről olvas be programot, a készüléken, internet nélkül. A két hasábos képernyőt magától szétszedi, több képnél az átfedő sorokat egyszer veszi be, a bizonytalan sorokat sárgával jelöli.
@@ -86,6 +87,7 @@ A ChipLine az [Eszterga CNC Editor](https://github.com/pbalee/Eszterga) újragon
 - **Telefonon saját billentyűzet**: a kódhoz CNC-billentyűzet (egy sorra koppintva a műveletei jönnek elő, másodszorra az írás), a számmezőkhöz számbillentyűzet, ami nem takarja ki az ablakot.
 - **Szerszámpálya elrejtése** (Nézet menü, jobb klikk): csak a darab látszik.
 - **Szerszámtábla esztergán** (alsó fül vagy Program menü): szerszámonként megadható a rajzolt lapka alakja (rombusz, háromszög, négyzet, kör, beszúró, fúró), mérete, csúcssugara, állásszöge és a szár. A programozott pont az elméleti csúcs. A beszúró dönthető is. Ha van nyersdarab, az anyagleválasztás is a megadott lapkát követi. A szár ütközését a program nem figyeli.
+- **Szerszámok a program megjegyzéséből**: a szerszámhívás sorában lévő zárójeles szöveg lesz a szerszám neve, és ebből jön marón az átmérő és a csúcs alakja, esztergán a lapka alakja (például `T0101 (CNMG 120408)`). Amit beírsz, az az erősebb.
 - **Szerszámozás programonként**: a szerszámtábla a programhoz és a géphez tartozik, magától megjegyzi. Átvehető másik programból, névvel menthető, és megadható a gép alapja, amiből az új programok indulnak.
 - **G41/G42 sugárkorrekció**: a programozott kontúr mellett látszik a szerszám tényleges, sugárral eltolt útja, marón és esztergán is, és a szerszám ezen halad. A sugár a szerszámtáblából jön (marón a programban lévő D szám szerinti sor átmérőjének fele vagy a D sugár, D nélkül a szerszám saját sora, esztergán a lapka csúcssugara). Szól, ha a szerszám nem fér el egy belső sarokban vagy ívben.
 - **Ablakok**: gépen minden ablak a fejlécénél fogva odébb húzható, a fejlécre dupla kattintás visszateszi a helyére. Telefonon a rendszer Vissza gombja előbb a nyitott menüt vagy ablakot zárja be.
@@ -106,7 +108,7 @@ A ChipLine az [Eszterga CNC Editor](https://github.com/pbalee/Eszterga) újragon
 | Kattintás a pályán | kijelöli a sort a kódban |
 | Dupla kattintás a pályán | a szimuláció és a kód is odaugrik |
 | Dupla kattintás máshol a rajzon | illesztés |
-| Jobb klikk, hosszú nyomás | menü (a programkártya felső sávjában bárhol; az aktív fülre kattintva is megnyílik) |
+| Jobb klikk, hosszú nyomás | menü (a fülön és a programkártya felső sávjában; az aktív fülre kattintva is megnyílik) |
 | Dupla kattintás a kódban | a szimuláció odaugrik |
 
 Billentyűk: F5 vagy szóköz lejátszás és megállítás (a szóköz akkor, ha nem a kódban áll a kurzor), Shift+F5 vissza a program elejére, F10 / Shift+F10 következő / előző mondat, F9 sor kiértékelése, Ctrl+K kereső, Ctrl+G ugrás sorra vagy N számra. A teljes lista a Súgó menüben.

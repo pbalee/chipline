@@ -177,7 +177,7 @@ export class Shell {
     add('Fájl', 'Programok szétválogatása egy fájlból', () => A.action('split'), { d: 'a gépről egyben kimentett programok külön fájlokba' });
     add('Fájl', 'Beállítólap, szerszámlista nyomtatása', () => A.action('tools'));
     add('Fájl', 'Példaprogram megnyitása', () => A.action('sample'));
-    add('Fájl', 'Program bezárása', a('close'), { k: 'Ctrl W', sep: 1 }); add('Fájl', 'Minden program bezárása', () => A.closeAllPrograms(), { k: 'Ctrl Q' });
+    add('Fájl', 'Program bezárása', () => A.closeUnit(), { k: 'Ctrl W', sep: 1 }); add('Fájl', 'Minden program bezárása', () => A.closeAllPrograms(), { k: 'Ctrl Q' });
     if (A.platform.quit) add('Fájl', 'Kilépés', () => A.quit(), { sep: 1, ...(A.platform.kind === 'android' ? {} : { k: 'Alt F4' }) });
 
     add('Szerkesztés', 'Visszavonás', () => A.editors[side].undo(), { k: 'Ctrl Z' }); add('Szerkesztés', 'Újra', () => A.editors[side].redo(), { k: 'Ctrl Y' });
@@ -244,15 +244,23 @@ export class Shell {
       { n: 'A rajz ugorjon a kurzorhoz', run: a('jump'), sep: 1 }, { n: 'Sor kiértékelése', run: a('eval') }, { n: 'Makrók', run: a('macro') }, { n: 'Alprogramok', run: a('sub') },
       { n: 'Mondatszámok', run: a('renum'), sep: 1 }, { n: 'Összehasonlítás', run: a('cmp') }, { n: 'Újraszámolás', run: a('refresh') }, { n: 'Bezárás', run: a('close'), sep: 1 }];
   }
-  // a program fülének menüje: kattintás az aktív fülre, jobb klikk vagy hosszú nyomás bármelyikre, illetve a kártya fejlécében bárhol
-  tabMenu(side) { const t = document.querySelector(`#tabs${side} .tab.on .tn`); if (t) this.popup(t, this.progItems(side)); }
+  // a nyitott fül menüje. Párnál a közös dolgok; az egyes programoké a kártyájuk fejlécében van
+  unitItems() {
+    const A = this.app, u = A.curUnit(); if (!u) return [{ n: 'Megnyitás', run: () => A.action('open' + A.activeSides()[0]) }, { n: 'Új program', run: () => A.action('new' + A.activeSides()[0]) }];
+    const [a, b] = A.unitDocs(u);
+    if (b) return [{ n: 'Mindkettő mentése', run: async () => { for (const d of [a, b]) if (d.dirty) await A.saveProgram(d.side); } }, { n: 'Bal és jobb felcserélése', run: () => A.swapSide('L') }, { n: 'Szétválasztás két külön fülre', run: () => A.splitUnit(u) },
+      ...[a, b].map((d, i) => ({ n: `Csak ${d.name || 'a program'} bezárása`, d: d.side === 'L' ? 'bal' : 'jobb', sep: i ? 0 : 1, run: () => A.closeDocs([d]) })), { n: 'Bezárás', run: () => A.closeUnit(u), sep: 1 }];
+    const L = this.progItems(a.side), m = A.machine();
+    if (m.type !== 'mill' && m.sides === 'dual') { const C = A.units().map(q => A.unitDocs(q)).filter(q => q.length === 1 && q[0] !== a && q[0].side !== a.side && q[0].machineId === m.id).slice(0, 8); C.forEach(([d], i) => L.splice(L.length - 1, 0, { n: `Egy fülre ezzel: ${d.name || 'Névtelen'}`, d: d.side === 'L' ? 'bal' : 'jobb', sep: i ? 0 : 1, run: () => A.joinDocs(a.side === 'L' ? a : d, a.side === 'L' ? d : a) })); }
+    return L;
+  }
+  // kattintás az aktív fülre, jobb klikk vagy hosszú nyomás bármelyikre
+  tabMenu() { const t = document.querySelector('#tabsAll .tab.on .tn'); if (t) this.popup(t, this.unitItems()); }
   bindTabs() {
-    for (const s of ['L', 'R']) {
-      const bar = $('#tabs' + s), head = bar.closest('.pane-head'); let hold = 0, held = 0, x0 = 0, y0 = 0;
-      const open = async i => { const A = this.app; if (i !== A.active[s]) { this.closePopups(); await A.switchTab(s, i); } else if (this.pop && this.popBtn && bar.contains(this.popBtn)) return; this.tabMenu(s); };
-      // fülön: annak a programnak a menüje; a kártya fejlécének többi részén: az éppen aktívé, a mutatónál
-      const at = (el, x, y) => { const t = el.closest('.tab'); if (t) open(+t.querySelector('.tn').dataset.i); else this.popup({ x, y }, this.progItems(s)); };
-      const stop = () => { clearTimeout(hold); hold = 0; };
+    $('#btnAdd').onclick = () => this.app.openProgram(this.app.focusSide()); $('#btnTabs').onclick = e => this.popup(e.currentTarget, this.app.tabList()); new ResizeObserver(() => this.app.tabsFit()).observe($('#tabsAll'));
+    $('#tabsAll').addEventListener('wheel', e => { if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) $('#tabsAll').scrollLeft += e.deltaY; }, { passive: true });
+    const hook = (head, at) => {
+      let hold = 0, held = 0, x0 = 0, y0 = 0; const stop = () => { clearTimeout(hold); hold = 0; };
       head.addEventListener('contextmenu', e => { e.preventDefault(); stop(); if (Date.now() - held < 900) return; if (e.pointerType === 'touch') held = Date.now(); at(e.target, e.clientX, e.clientY); });
       head.addEventListener('pointerdown', e => { stop(); if (e.pointerType !== 'touch') return; const t = e.target; x0 = e.clientX; y0 = e.clientY; hold = setTimeout(() => { held = Date.now(); if (navigator.vibrate) try { navigator.vibrate(12); } catch { /* */ } at(t, x0, y0); }, 480); });
       head.addEventListener('pointermove', e => { if (hold && Math.hypot(e.clientX - x0, e.clientY - y0) > 9) stop(); });
@@ -260,7 +268,9 @@ export class Shell {
       // a hosszú nyomás utáni felengedés nem kattintás, akkor sem, ha a menü épp az ujj alá nyílt
       window.addEventListener('click', e => { if (held) { held = 0; e.stopPropagation(); e.preventDefault(); } }, true);
       window.addEventListener('pointerdown', () => { held = 0; }, true);
-    }
+    };
+    hook($('#tabsTop'), async (el, x, y) => { const A = this.app, t = el.closest('.tab'), i = t ? +t.querySelector('.tn').dataset.u : -1; this.closePopups(); if (t && i !== A.unitIndex(A.curUnit())) await A.showUnit(A.units()[i]); if (t) this.tabMenu(); else this.popup({ x, y }, this.unitItems()); });
+    for (const s of ['L', 'R']) hook($('#pn' + s).closest('.pane-head'), (el, x, y) => this.popup({ x, y }, this.progItems(s)));
   }
   // ChipLine felirat: a jelben a kés végigmegy a darabon, alatta a program saját menüje
   logoMenu(btn) {
@@ -389,8 +399,7 @@ export class Shell {
   // ---------- Gép ----------
   updateMachine() {
     const A = this.app, m = A.machine(); if (!$('#machineLbl')) return;
-    const d = A.docs[A.activeSides()[0]], tu = this.turretsOf(m);
-    $('#machineLbl').innerHTML = this.phone ? `<b>${esc((d && d.name) || 'Nincs program')}</b><small>${esc(m.name)}${tu ? ` · ${tu}` : ''}</small>` : esc(m.name) + (tu ? ` <small class="mt">${tu}</small>` : '');
+    const tu = this.turretsOf(m); $('#machineLbl').innerHTML = esc(m.name) + (tu ? ` <small class="mt">${tu}</small>` : '');
     $('#btnMachine').title = 'Gép: ebből jön az üzemmód, a revolverek száma és a nézet';
   }
   // a gép neve bármi lehet, ezért a két revolver mindig ki van írva mellé
@@ -609,6 +618,8 @@ export class Shell {
     $('#dockTabs').querySelectorAll('[data-k]').forEach(b => b.classList.toggle('on', this.dockOpen && b.dataset.k === (v.dock || 'block')));
     document.querySelectorAll('#dockBody > [data-dock]').forEach(d => d.classList.toggle('off', d.dataset.dock !== (v.dock === 'ttab' ? (this.turnTab() ? 'ltool' : 'macro') : v.dock || 'block')));
     $('#dockHead b').textContent = { block: 'Mondat', tools: 'Szerszámok', macro: 'Makrók', ttab: 'Szerszámtábla', sub: 'Alprogramok', warn: 'Jelzések' }[v.dock || 'block'];
+    document.querySelectorAll('.pane-head').forEach(h => h.classList.toggle('off', !dual));   // egy programnál a neve úgyis a fülön van
+    const row = $('#tabsTop'), slot = ph && land ? $('.top .flex') : null; if (slot ? row.parentElement !== slot : row.parentElement !== B) { if (slot) slot.append(row); else $('#banner').before(row); }   // fektetett telefonon a felső sávban van a helye
     this.updateMachine(); this.updateHist();
     this.dockPos();
     cancelAnimationFrame(this.gr); this.gr = requestAnimationFrame(() => { this.grips(); this.updateCube(); });

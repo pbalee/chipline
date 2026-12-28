@@ -135,7 +135,7 @@ export function interpretMill(text, opts = {}) {
     if (isFinite(parseFloat(t.len))) { vars.set(o.toolLenBase + n, parseFloat(t.len)); initialVars[o.toolLenBase + n] = parseFloat(t.len); }
     if (isFinite(parseFloat(t.dia))) { vars.set(o.toolDiaBase + n, parseFloat(t.dia)); initialVars[o.toolDiaBase + n] = parseFloat(t.dia); }
   }
-  const toolNames = new Map((o.tools || []).filter(t => t.name).map(t => [parseInt(t.t, 10), t.name]));
+  const toolNames = new Map((o.tools || []).filter(t => t.name && !t.autoName).map(t => [parseInt(t.t, 10), t.name]));
   const ev = e => evalExpr(e, vars);
 
   const offOf = (wcs) => {

@@ -21,7 +21,8 @@ export class LatheTools {
     for (const s of this.sides()) {
       const seen = new Map(), ch = tl && tl.ch[s];
       if (ch) for (const e of ch.res.trace) { if (A.isMT() && !isTurning(e)) continue; const n = turnToolNum(A, e.tool); if (n && !seen.has(n)) seen.set(n, ''); if (n && !seen.get(n) && e.toolName) seen.set(n, e.toolName.replace(/^T\d+\s*/i, '')); }
-      for (const n of Object.keys(this.store(s))) if (!seen.has(+n)) seen.set(+n, '');
+      const notes = A.docs[s] && A.docs[s].notes; if (notes) for (const [n, nm] of notes) if (seen.has(n) && (!A.isMT() || s === 'L')) seen.set(n, nm);   // a szerszámhívás sorában lévő szöveg a neve
+      for (const n of Object.keys(A.rawLathe()[s] || {})) if (!seen.has(+n)) seen.set(+n, '');
       [...seen].sort((a, b) => a[0] - b[0]).forEach(([n, name]) => out.push({ s, n, name }));
     }
     return out;
@@ -43,7 +44,7 @@ export class LatheTools {
     this.sig = sig;
     if (!L.length) { root.innerHTML = this.app.isMT() && this.app.timeline ? '<p>Ebben a programban nincs esztergálás.</p>' : '<p>Nyiss meg egy programot, és itt megadhatod a benne lévő szerszámok alakját.</p>'; return; }
     if (!this.sel || !L.some(q => q.s === this.sel.s && q.n === this.sel.n)) this.sel = { s: L[0].s, n: L[0].n };
-    const { s, n } = this.sel, cur = L.find(q => q.s === s && q.n === n), def = this.store(s)[n] || {}, f = fullTool(def), sg = !def.shape && suggestTool(cur.name);
+    const { s, n } = this.sel, cur = L.find(q => q.s === s && q.n === n), def = this.store(s)[n] || {}, f = fullTool(def), own = (this.app.rawLathe()[s] || {})[n], au = this.app.latheAuto(s, n), sg = !def.shape && !own && !au && suggestTool(cur.name);
     const poses = Object.entries(POSES).filter(([k]) => k !== 'hn' || ['V35', 'D55', 'T60', 'R', 'G'].includes(def.shape));
     const fld = (k, name, ph, unit) => `<label><span>${name}</span><span class="lt-f"><input type="text" inputmode="decimal" enterkeyhint="go" data-k="${k}" value="${esc(def[k] ?? '')}" placeholder="${ph}"><small>${unit}</small></span></label>`;
     const quad = f && POSES[f.pose].sr && POSES[f.pose].sz;
@@ -51,6 +52,7 @@ export class LatheTools {
       <div class="lt-list">${L.map(q => `<button type="button" data-s="${q.s}" data-n="${q.n}" class="${q.s === s && q.n === n ? 'on' : ''}" aria-pressed="${q.s === s && q.n === n}">${this.svg(this.store(q.s)[q.n], q.s, 34)}<span><b>${two ? SD[q.s] : ''}${T2(q.n)}</b><small>${esc(q.name) || '&nbsp;'}</small></span></button>`).join('')}</div>
       <div class="lt-pre">${this.svg(def, s, 150)}<small>a kereszt a programozott pont</small></div>
       <div class="lt-form">
+        ${au && !own ? `<div class="lt-sg"><span>A program megjegyzéséből: <b>${esc(SHAPES[au.shape].name)}</b>. Már csak a helyzetét nézd meg, a rajzon látszik.</span></div>` : ''}
         ${sg ? `<div class="lt-sg"><span>A megjegyzés alapján: <b>${esc(SHAPES[sg.shape].name)}${sg.shape === 'R' || sg.shape === 'F' ? `, Ø${sg.size ?? SHAPES[sg.shape].size}` : sg.shape === 'G' ? `, ${sg.size ?? 3} mm` : ''}${sg.re != null ? `, R${sg.re}` : ''}${sg.k ? `, ${sg.k}°-ban döntve` : ''}</b></span><button type="button" class="btn" data-sg>Elfogadom</button></div>` : ''}
         <label><span>Alak</span><select data-k="shape"><option value="">Egyszerű jelölő (háromszög)</option>${Object.entries(SHAPES).map(([k, q]) => `<option value="${k}" ${def.shape === k ? 'selected' : ''}>${q.name}</option>`).join('')}</select></label>
         ${f ? `${fld('size', sizeName[f.shape] || 'Élhossz', SHAPES[f.shape].size, 'mm')}
@@ -68,11 +70,12 @@ export class LatheTools {
     bindToolingBar(this.app, root, () => s, () => this.render(root, true));
     const bindSig = () => { const L = this.list(); this.sig = JSON.stringify([this.app.machine().id, L, this.sides().map(q => [this.app.toolDoc(q).id, !!this.app.ownTooling(q)])]); };
     const rd = () => this.store(s), wr = () => this.app.latheEdit(s), save = () => { this.app.saveTooling(s); refreshToolingBar(this.app, root, s); bindSig(); this.app.renderViews(); clearTimeout(this._t); this._t = setTimeout(() => { if (this.app.timeline) { this.app.rebuildTimeline(); this.app.renderViews(); } }, 350); };   // a darab alakja is a lapkát követi
-    const set = (k, v) => { const st = wr(), d = (st[n] ||= {}); if (v === '') delete d[k]; else d[k] = v; if (!Object.keys(d).length || (k === 'shape' && !v)) delete st[n]; save(); };
+    const set = (k, v) => { const st = wr(), auto = this.app.latheAuto(s, n), d = (st[n] ||= { ...(auto || {}) }); if (v === '') delete d[k]; else d[k] = v; if (k === 'shape' && !v && auto) st[n] = { none: 1 }; else { delete d.none; if (!Object.keys(d).length || (k === 'shape' && !v)) delete st[n]; } save(); };   // none: egyszerű jelölő, hiába van a megjegyzésben alak
+   
     const pre = () => { root.querySelector('.lt-pre svg').outerHTML = this.svg(rd()[n], s, 150); root.querySelector('.lt-list .on svg').outerHTML = this.svg(rd()[n], s, 34); };
     root.querySelectorAll('.lt-list button').forEach(b => b.onclick = () => { this.sel = { s: b.dataset.s, n: +b.dataset.n }; const x = root.querySelector('.lt-list'), p = [x.scrollLeft, x.scrollTop]; this.render(root, true); const y = root.querySelector('.lt-list'); [y.scrollLeft, y.scrollTop] = p; });
     root.querySelectorAll('select').forEach(x => x.onchange = () => {
-      if (x.dataset.k === 'shape') { const o = wr()[n] || {}; delete o.size; delete o.re; delete o.k; }   // más alaknál más méret illik
+      if (x.dataset.k === 'shape') { const st = wr(), o = (st[n] ||= { ...(this.app.latheAuto(s, n) || {}) }); delete o.size; delete o.re; delete o.k; }   // más alaknál más méret illik
       set(x.dataset.k, x.value); this.render(root, true);
     });
     const I = [...root.querySelectorAll('input')];
