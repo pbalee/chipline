@@ -839,6 +839,12 @@ M30
   const c = sim('T1M6\nG90G54G0X0Y0\nZ5.\nG1Z-5.F100\nG0Z50.\nM30', { T1: () => ({ dia: 10, len: 30, shape: 'form', param: '4x0 4x2 10x5' }) }); assert.ok(!at(c, 1.9, 0, -4) && at(c, 2.2, 0, -4) && !at(c, 3.8, 0, -1) && at(c, 4.8, 0, -1), 'fúrás alakossal');
   console.log('OK alakos maró');
 }
+{   // alakos maró profiljának rajzolása: a pontok sorrendje
+  const { addPoint, profileOk } = await import('../src/ui/toolprofile.js'); let P = []; for (const n of [[30, 4], [30, 7], [12, 7], [12, 40], [30, 3], [20, -2]]) P = addPoint(P, n).P;
+  assert.deepEqual(P, [[20, 0], [30, 2], [30, 5], [30, 9], [12, 9], [12, 42]]); assert.ok(profileOk(P) && !profileOk([[10, 0]]) && !profileOk([[10, 0], [8, 5], [8, 4]]) && !profileOk([[0, 0], [0, 5]]));
+  const { blankError } = await import('../src/cnc/blank.js'), sq = (a, b, c, e) => [{ d: a, z: c }, { d: b, z: c }, { d: b, z: e }, { d: a, z: e }]; assert.equal(blankError({ loops: [sq(0, 60, -40, 0), sq(20, 50, 10, 30)] }), null); assert.match(blankError({ loops: [sq(0, 60, -40, 0), sq(20, 80, -20, -10)] }), /Két test/);
+  console.log('OK rajzolható profil, több test');
+}
 {   // döntött asztal: a forgáspont a furatokból és a darab alakjából (kitalált karima, A forgáspont 150 mm-rel a Z0 alatt, fordított irány)
   const { findPivot, pivotHits, tilted } = await import('../src/cnc/findpivot.js'), { millBase } = await import('../src/cnc/millstock.js'), G = [-300, -200, -400], h = -150, R = Math.PI / 180;
   const base = millBase({ R: 110, z0: -60, z1: 0, loops: [[[30, 0, 0], [60, 0, 0], [110, -28.868, 0], [110, -60, 0], [30, -60, 0]]] });

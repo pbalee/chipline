@@ -2,7 +2,7 @@
 <h1 align="center">ChipLine</h1>
 <p align="center">CNC-programszerkesztő és szerszámpálya-szimulátor esztergához, marógéphez és esztergamaróhoz.<br>Androidra, Linuxra és Windowsra, internet nélkül is működik.</p>
 <p align="center"><a href="https://github.com/pbalee/chipline/releases/download/legujabb/ChipLine-Android.apk"><img src="docs/letoltes-android.svg" width="360" alt="Letöltés Androidra (APK)"></a></p>
-<p align="center">Verzió: <b>0.37.0</b>, készítő: <b>pbalee</b>, licenc: <a href="LICENSE">MIT</a></p>
+<p align="center">Verzió: <b>0.38.0</b>, készítő: <b>pbalee</b>, licenc: <a href="LICENSE">MIT</a></p>
 
 ![Eszterga térbeli nézetben, mellette a program, alatta a mondat adatai és a lejátszócsík](docs/kepek/eszterga.png)
 
@@ -64,9 +64,9 @@ A ChipLine az [Eszterga CNC Editor](https://github.com/pbalee/Eszterga) újragon
 - **Kipattintható alsó panel**: a makrók, a szerszámtábla és a többi fül külön, húzható és méretezhető ablakban vagy teljes képernyőn.
 - **Kártyák**: a köztük lévő rés húzható, dupla kattintásra visszaáll az alapméret.
 - **Lejátszócsík**: a szerszámok időarányosan, két revolvernél két sávban, a várakozásokkal és a szinkronkódokkal.
-- **Nyersdarab** (Program menü, nem kötelező): esztergán rúd, cső vagy rajzolt alak, marón tégla, henger (furattal), fekvő rúd vagy rajzolt forgástest, a méret a pályából is felvehető. **STEP fájlból** (.stp, .step) is felvehető: a program megkeresi a forgástengelyt, és a metszetből szerkeszthető kontúrt csinál. A rajzolt alakhoz fotó, műszaki rajz vagy PDF lapja tehető a háttérbe, ami kiegyenesíthető, két ismert pontból méretre állítható és körberajzolható. A programhoz tartozik, de a gép alapértelmezettje is lehet. A rajzolt alak sarokrádiusszal, letöréssel, `.alak` fájlba menthető, megfordítható; átvehető egy másik megnyitott program kész darabja is. A nyersen maradt és a megmunkált felület más színű.
+- **Nyersdarab** (Program menü, nem kötelező): esztergán rúd, cső vagy rajzolt alak, marón tégla, henger (furattal), fekvő rúd vagy rajzolt forgástest, a méret a pályából is felvehető. **STEP fájlból** (.stp, .step) is felvehető: a program megkeresi a forgástengelyt, és a metszetből szerkeszthető kontúrt csinál. A rajzolt alakhoz fotó, műszaki rajz vagy PDF lapja tehető a háttérbe, ami kiegyenesíthető, két ismert pontból méretre állítható és körberajzolható. A programhoz tartozik, de a gép alapértelmezettje is lehet. Kész alakhoz is adhatók pontok, és több különálló test is rajzolható. A rajzolt alak sarokrádiusszal, letöréssel, `.alak` fájlba menthető, megfordítható; átvehető egy másik megnyitott program kész darabja is. A nyersen maradt és a megmunkált felület más színű.
 - **Megmunkált darab marón**: téglatest, henger, X irányban fekvő rúd (osztófejhez, A tengellyel) vagy esztergált alak, amiből a szerszámtábla szerinti szerszámok döntött asztallal is anyagot vesznek le (fúrás, marás, letörés és furatmarás körinterpolációval, alakos maró). Gyorsjárat az anyagba: figyelmeztet. Program nélkül is látszik, így STEP-ből vett esztergált darabra is tervezhetsz furatokat.
-- **Alakos szerszám** marón: a megadott profil szerint vesz le anyagot, oldalra marva, fúrva és visszafelé húzva is (T-horony, lépcsős furat, hátoldali sorjázás). Ha a szerszámot másik H-val hívja a program, a két hossz különbségét is figyelembe veszi.
+- **Alakos szerszám** marón: a rajzolt vagy táblázatban megadott profil szerint vesz le anyagot, oldalra marva, fúrva és visszafelé húzva is (T-horony, lépcsős furat, hátoldali sorjázás). Ha a szerszámot másik H-val hívja a program, a két hossz különbségét is figyelembe veszi.
 - **Tizedesvessző és tizedespont** is jó minden számmezőben.
 - **Döntött asztal** (Döntés gomb): a furatok a darabon a helyükön látszanak, vagy a gép valós mozgása, dőlő asztallal. Az A tengely forgáspontját a program a döntött furatokból és a darab alakjából meg is keresi.
 - **Alsó panel**: mondat adatai, szerszámok, makrók, szerszámtábla, alprogramok, jelzések. Az aktív fülre kattintva összecsukódik. A fülek alul maradnak, a panel fölöttük nyílik; a Bezárás gombbal, telefonon lefelé húzva is záródik.

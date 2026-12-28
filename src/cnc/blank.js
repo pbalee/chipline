@@ -62,7 +62,7 @@ export function blankError(b) {
   if (S.length < 2500) for (let i = 0; i < S.length; i++) for (let j = i + 1; j < S.length; j++) {
     const [a, c, l, k, n] = S[i], [p, q, l2, k2] = S[j]; if (l === l2 && (k2 === k + 1 || (k === 0 && k2 === n - 1))) continue;
     if (Math.max(a[0], c[0]) < Math.min(p[0], q[0]) || Math.max(p[0], q[0]) < Math.min(a[0], c[0]) || Math.max(a[1], c[1]) < Math.min(p[1], q[1]) || Math.max(p[1], q[1]) < Math.min(a[1], c[1])) continue;
-    if (o(a, c, p) * o(a, c, q) < -1e-9 && o(p, q, a) * o(p, q, c) < -1e-9) return `A kontúr keresztezi önmagát, Ø${(a[0] + c[0]).toFixed(1)} Z${((a[1] + c[1]) / 2).toFixed(1)} körül.`;
+    if (o(a, c, p) * o(a, c, q) < -1e-9 && o(p, q, a) * o(p, q, c) < -1e-9) return `${l === l2 ? 'A kontúr keresztezi önmagát' : 'Két test vonala keresztezi egymást'}, Ø${(a[0] + c[0]).toFixed(1)} Z${((a[1] + c[1]) / 2).toFixed(1)} körül.`;
   }
   if (Math.abs(area(L[0])) < 1e-3) return 'Az alaknak nincs területe.';
   return null;

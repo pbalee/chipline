@@ -148,6 +148,14 @@ Ezekből számol az anyagleválasztás, a G41/G42 pálya és a *Nézet → Kész
 4. Amit nem tudtál pontosan megmérni, azt jelöld a **?** oszlopban.
 5. A **Mentés** gomb `.alak` fájlba teszi, amit később bármelyik programhoz megnyithatsz.
 
+**Kész alak folytatása:** a STEP-ből vett, megnyitott vagy korábban rajzolt alakot is továbbrajzolhatod. A rúdból, csőből és hengerből is rajzolható alak lesz, ha átváltasz a *Rajzolt alak* fülre.
+
+- **Pontok hozzáadása**: amíg be van kapcsolva, minden kattintás új pontot tesz a legközelebbi vonalba. A pontok közben is húzhatók. Még egy nyomás kikapcsolja.
+- **Új test**: külön testet rajzolsz ugyanebbe a nyersdarabba, akár a darabtól elválva. Az első pontra kattintva zárul be. Ha a meglévő alakon **belül** rajzolod, üreg lesz belőle. Két test vonala nem keresztezheti egymást.
+- **Test törlése**: a *Kontúr* listában kiválasztott testet veszi ki.
+
+![Különálló test rajzolása a darab mellé](utmutato/uj-test.webp)
+
 **Rádiusz és letörés:** ne az ív két végét jelöld meg, hanem egyetlen pontot, az **éles sarkot**, ahol a két vonal lekerekítés nélkül találkozna. A sugarat ennek a pontnak a *Sarok* oszlopába írd, az ívet a program rajzolja meg. Három gyakori eset:
 
 | Mit szeretnél? | Hova tedd a pontot? | Sarok |
@@ -250,8 +258,10 @@ Ha csak szaggatott körvonal látszik, kapcsold be: *Nézet → Megmunkált dara
 **Alakos szerszám:** olyan alakot vág, amilyet megadsz, legyen az T-horonymaró, lépcsős fúró vagy visszahúzva sorjázó.
 
 1. **Szerszámtábla**, a szerszám sorában a *Csúcs alak* legyen **Alakos**, majd **Profil…**.
-2. Az első pont a szerszám alja, a magassága 0. Innen haladj felfelé: minden pontnál az ott mért átmérő és a magasság. A rádiuszt több ponttal közelítsd.
-3. Vízszintes vállnál ugyanaz a magasság kétszer szerepel, két átmérővel. T-maró például: Ø30 / 0, Ø30 / 7, Ø12 / 7, Ø12 / 40.
+2. **Rajzold meg:** *Új rajz*, kattints a szerszám aljának szélére, aztán haladj felfelé a szár felé. Elég az egyik oldal, a másikat a program tükrözi. Új pont bárhova kattintással, a pontok húzhatók, a Delete törli a kijelöltet.
+3. A pontos méreteket a táblázatban írd be: minden pontnál az ott mért átmérő és a magasság a szerszám aljától. A rádiuszt több ponttal közelítsd. Vízszintes vállnál ugyanaz a magasság kétszer szerepel, két átmérővel. T-maró például: Ø30 / 0, Ø30 / 7, Ø12 / 7, Ø12 / 40.
+
+![A szerszám profiljának rajzolása](utmutato/profil.webp)
 
 ![T-horony és lépcsős furatok alakos szerszámmal](utmutato/alakos.webp)
 
