@@ -21,6 +21,9 @@ A linkek állandók, mindig a legfrissebb változatot adják.
 | Más Linux | [ChipLine-Linux.AppImage](https://github.com/pbalee/chipline/releases/download/legujabb/ChipLine-Linux.AppImage) | `chmod +x ChipLine-Linux.AppImage`, majd indítható |
 | Windows 10/11 | [ChipLine-Windows.exe](https://github.com/pbalee/chipline/releases/download/legujabb/ChipLine-Windows.exe) | egy fájl, telepítés nélkül indul |
 | Windows WebView2 nélkül | [ChipLine-Windows-kompatibilis.zip](https://github.com/pbalee/chipline/releases/download/legujabb/ChipLine-Windows-kompatibilis.zip) | kicsomagolás után indul |
+| **Böngészőben** | **[pbalee.github.io/Eszterga](https://pbalee.github.io/Eszterga/)** | telepítés nélkül, telefonon is |
+
+A **böngészős változatban** is minden a saját gépeden fut, a programjaid nem kerülnek fel sehová. Chrome-ban és Edge-ben a megnyitott fájlt a helyére menti, Firefoxban és Safariban a mentés letöltésként érkezik.
 
 ### Telepítés Androidra
 
@@ -142,7 +145,7 @@ Minden feltöltés után a GitHub Actions újrafordít minden változatot, és f
 
 - **Aláírás:** hogy az új APK frissítésként települjön, az `ANDROID_SIGNING` titkot ebben a repóban is fel kell venni (Settings → Secrets and variables → Actions).
 - **APK:** release típusú, tehát nem hibakereshető, kódtömörítés nélkül.
-- **Webes változat:** a `gh-pages` ágon készül el. Bekapcsolása: Settings → Pages → Branch: `gh-pages`, utána a [pbalee.github.io/chipline](https://pbalee.github.io/chipline/) címen érhető el.
+- **Webes változat:** a `gh-pages` ágon készül el. A [pbalee.github.io/Eszterga](https://pbalee.github.io/Eszterga/) címre az Eszterga repó `web.yml` feladata veszi át, naponta.
 
 ```
 src/cnc/            számoló rész: értelmezők, ciklusok, makrók, idővonal, nyersdarab
