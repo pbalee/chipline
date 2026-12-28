@@ -827,6 +827,18 @@ M30
   const C = 'O3\n#1=0\nG0 X50. Z2.\nWHILE[#1LT3]DO1\nG1 X[40-#1] F0.2\nZ-20.\nX52.\nG0 Z2.\n#1=#1+1\nEND1\nM30'; assert.deepEqual(go(C, lat, false, [6], { kind: 'move', d: { x: 1 } }), ['G1 X[40-#1+2] F0.2']); assert.match(go(C, lat, false, [6], { kind: 'chamfer', r: 1 }), /többször is lefut/);
   console.log('OK pálya szerkesztése');
 }
+{   // alakos maró: T-horony, visszahúzva sorjázás, hosszkorrekció (H) különbsége
+  const { millBase, millRemoval, solidAt, undercut, toolProfile } = await import('../src/cnc/millstock.js'), base = millBase(null, { shape: 'box', x0: -40, x1: 40, y0: -40, y1: 40, z: 0, h: 20 });
+  const sim = (p, T) => { const r = interpretMill(p, { kin: {} }); let c = 0; const st = r.trace.map(e => { const v = c; c += e.dur || 0; return v; }); return millRemoval(r, st, base, e => T[e.tool](e)); }, at = (s, x, y, z) => solidAt(s, [x, y, z]);
+  const tee = () => ({ dia: 20, len: 40, shape: 'form', param: '20x0 20x4 8x4 8x20' }); assert.ok(undercut(toolProfile(tee())) && !undercut(toolProfile({ dia: 8, shape: 'form', param: '4x0 4x2 10x5' })));
+  const t = sim('T1M6\nG90G54G0X-60.Y0\nZ-10.\nG1X60.F200\nG0Z50.\nM30', { T1: tee });   // T-horony: alul 20, felül 8 széles
+  assert.ok(!at(t, 0, 9.5, -8) && !at(t, 0, -9.5, -9.5) && !at(t, 0, 3.5, -3) && at(t, 0, 5, -3) && at(t, 0, 9.5, -5.5) && at(t, 0, 0, -10.5) && at(t, 0, 10.5, -8), 'T-horony');
+  const back = e => ({ dia: 16, len: 60, shape: 'form', param: '10x0 16x3 6x3 6x30' }), dr = () => ({ dia: 10, len: 60, shape: 'flat' }), P = h => `T1M6\nG90G54G0X0Y0\nG43Z5.H1\nG1Z-25.F200\nG0Z50.\nT2M6\nG0X0Y0\nG43Z5.H2\nG0Z-28.\nG1Z-22.F50${h}\nG0Z50.\nM30`;
+  const b = sim(P(''), { T1: dr, T2: back }); assert.ok(at(b, 7.5, 0, -18.5) && !at(b, 7.5, 0, -19.5) && !at(b, 5.5, 0, -19.9) && at(b, 6, 0, -10), 'visszahúzva sorjázás'); assert.equal(b.hits.length, 0);
+  const g = sim(P('H52'), { T1: dr, T2: e => ({ ...back(), dz: e.Hl === 52 ? 3 : 0 }) }); assert.ok(!at(g, 7.5, 0, -16.5) && at(g, 7.5, 0, -15.5), 'H különbség');
+  const c = sim('T1M6\nG90G54G0X0Y0\nZ5.\nG1Z-5.F100\nG0Z50.\nM30', { T1: () => ({ dia: 10, len: 30, shape: 'form', param: '4x0 4x2 10x5' }) }); assert.ok(!at(c, 1.9, 0, -4) && at(c, 2.2, 0, -4) && !at(c, 3.8, 0, -1) && at(c, 4.8, 0, -1), 'fúrás alakossal');
+  console.log('OK alakos maró');
+}
 {   // döntött asztal: a forgáspont a furatokból és a darab alakjából (kitalált karima, A forgáspont 150 mm-rel a Z0 alatt, fordított irány)
   const { findPivot, pivotHits, tilted } = await import('../src/cnc/findpivot.js'), { millBase } = await import('../src/cnc/millstock.js'), G = [-300, -200, -400], h = -150, R = Math.PI / 180;
   const base = millBase({ R: 110, z0: -60, z1: 0, loops: [[[30, 0, 0], [60, 0, 0], [110, -28.868, 0], [110, -60, 0], [30, -60, 0]]] });

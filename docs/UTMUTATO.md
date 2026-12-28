@@ -247,6 +247,18 @@ Ha lent kevés a hely, a panel fejlécén a **Kipattintás** gombbal külön abl
 
 Ha csak szaggatott körvonal látszik, kapcsold be: *Nézet → Megmunkált darab testként*. Ha semmi, nézd meg, nincs-e bekapcsolva a *Nyersdarab elrejtése*. Esztergamaró gépnél rúd vagy cső adható meg, STEP még nem.
 
+**Alakos szerszám:** olyan alakot vág, amilyet megadsz, legyen az T-horonymaró, lépcsős fúró vagy visszahúzva sorjázó.
+
+1. **Szerszámtábla**, a szerszám sorában a *Csúcs alak* legyen **Alakos**, majd **Profil…**.
+2. Az első pont a szerszám alja, a magassága 0. Innen haladj felfelé: minden pontnál az ott mért átmérő és a magasság. A rádiuszt több ponttal közelítsd.
+3. Vízszintes vállnál ugyanaz a magasság kétszer szerepel, két átmérővel. T-maró például: Ø30 / 0, Ø30 / 7, Ø12 / 7, Ø12 / 40.
+
+![T-horony és lépcsős furatok alakos szerszámmal](utmutato/alakos.webp)
+
+A szerszám a tengelye körül forgatva számít, ezért a **vágó átmérőt** add meg, egyélű szerszámnál is azt, amekkorát forgás közben vág. Ami a szár felé vékonyodik, az **felfelé húzva is vág**. Ilyen szerszámnál a gyorsjárati figyelmeztetés csak a nyakat nézi, mert a fej gyakran álló orsóval, oldalra tolva megy be a furatba.
+
+**Külön hosszkorrekció (például T7 mellett H47):** a program akkor számol vele, ha a T7 és a H47 sorában is megadod a *Hossz* értékét a gép szerszámtáblájából. A két hossz különbségével kerül lejjebb vagy feljebb a szerszám és a levett anyag. A pálya vonala a programban írt Z-n marad.
+
 **Döntött asztal (A és C tengely):** ha a programban döntött megmunkálás van, a rajz fölött megjelenik a **Döntés** gomb.
 
 - *Döntés beleszámolva*: a darab áll, és minden furat azon a helyen látszik, ahova a darabon kerül.
@@ -261,7 +273,25 @@ Ehhez a programnak tudnia kell, hol van az **A tengely forgáspontja**. Ha a fur
 2. **Döntés → Forgáspont megkeresése a darabból**. A program megkeresi azt a helyet, ahol minden döntött furat a darab felületén kezdődik, és az A irányát is ellenőrzi.
 3. **Beállítás**. Gépenként egyszer kell; ha a program G10-zel beírja a nullpontokat, a gép többi programjánál is jó.
 
-Két különböző döntésből már biztos az eredmény. Egyetlen döntésnél több hely is szóba jöhet, ott nézd meg, jó helyre kerültek-e a furatok. Kézzel a *Beállítások → Gép → A forgáspont* mezőkbe írhatod be. Ez csak a rajzot állítja, a program számaihoz nem nyúl.
+Két különböző döntésnél általában egyetlen jó hely van. Egyetlen döntésnél több hely is szóba jöhet, ott nézd meg, jó helyre kerültek-e a furatok. Ez csak a rajzot állítja, a program számaihoz nem nyúl.
+
+**Honnan vedd a forgáspontot?** A gép vezérlőjéből, gépkoordinátában. Csak nézd meg, ne írd át:
+
+| Vezérlő | Paraméter | Mi ez? | Hova írd? |
+|---|---|---|---|
+| Fanuc (30i, 31i, 32i) | 19701 | a forgóasztal helye Y-ban | *A forgáspont Y* |
+| Fanuc | 19702 | a forgóasztal helye Z-ben | *Z* |
+| Fanuc | 19700 | a forgóasztal helye X-ben | nem kell beírni, a G54 X értékéhez kell közel lennie |
+| Fanuc | 19703, 19704, 19705 | a két forgótengely eltérése egymáshoz képest | nem kell beírni; a 19704 legyen 0 közelében |
+| Mazak | S12, Y és Z | az asztal döntési tengelye | *A forgáspont Y* és *Z* |
+| Mazak | S5, X és Y | a C tengely közepe | nem kell beírni, ellenőrzésre jó |
+
+1. *Beállítások → Gép*, a **Munkadarab nézet** résznél. **Nem a G28 sorba**, az a referenciapont.
+2. *A forgáspont megadása*: **Gépkoordinátában**.
+3. Írd be az Y és a Z értéket, általában mindkettő mínuszos.
+4. Ha a furatok a darab másik oldalán vagy a levegőben vannak, kapcsold át *A forgásirány megfordítása* beállítást.
+
+A Mazak régebbi vezérlőin ezek a számok 0,0001 mm-ben állnak: 3150000 = 315 mm. A paraméterek neve vezérlőnként eltérhet, ha nem találod, a gépkönyv segít.
 
 **Osztófej az A tengelyen (3 tengelyes gép, C nélkül):** ehhez is a *Maró Fanuc* gép kell, a C egyszerűen nem mozog.
 
@@ -364,6 +394,8 @@ A gépenkénti könyvtár a *CNC-Editor* mappában csak akkor jön létre, amiko
 | A döntött furatok a darab mellett vannak | **Döntés → Forgáspont megkeresése a darabból**. |
 | Lassú a rajz | *Beállítások → Megjelenés → A megmunkált darab rajza*: Gyors. |
 | Elállítottad a nézetet | Dupla kattintás az üres részen, vagy a 3D gomb. |
+
+**Tizedes:** a számmezőkbe ponttal és vesszővel is írhatsz, a program ponttá alakítja. A programszövegben csak a pont jó, ahogy a gépen is.
 
 ## Fontosabb billentyűk
 

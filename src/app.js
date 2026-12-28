@@ -1,4 +1,5 @@
 // ChipLine – fő alkalmazás (programok, értelmezés, lejátszás); a felület kerete: ui/shell.js
+import { commaDecimals } from './ui/decimal.js';
 import { interpret } from './cnc/interp.js';
 import { buildTimeline, stateAt, nextBoundary, prevBoundary } from './cnc/timeline.js';
 import { NcEditor } from './ui/editor.js';
@@ -53,7 +54,7 @@ const SIDE_HU = { L: 'Bal', R: 'Jobb' };
 // program címke: szám → O0012, név → <O77>
 const progLabel = n => (typeof n === 'string' ? `<${n}>` : 'O' + String(n).padStart(4, '0'));
 const refKeyOf = r => (r && ((r.tree && r.tree + '|' + r.path) || r.path || r.uri)) || null;
-const VERSION = '0.36.0';
+const VERSION = '0.37.0';
 
 class App {
   constructor() {
@@ -1989,7 +1990,9 @@ class App {
     let len = t ? parseFloat(t.vis) || parseFloat(t.len) : 0;
     // a teljes szerszámhossz (befogóval) helyett ésszerű kinyúlás, ha nagyon hosszú
     if (!(len > 0)) len = Math.max(30, dia * 3);
-    return { dia, len, shape: g && (!t || !t.shape || t.shape === 'flat') ? g.shape : (t && t.shape) || 'flat', param: g && !(t && t.param) ? g.param : t && t.param, tipDia: (t && parseFloat(t.tipDia)) || 0, name: (t && t.name) || e.toolName };
+    // másik H-val hívott hosszkorrekció (pl. T7 mellett H47): ennyivel van lejjebb vagy feljebb a szerszám, ha mindkét hossz meg van adva
+    const lenOf = n => { const q = this.millTools().find(x => +x.t === n); return q ? parseFloat(q.len) || 0 : 0; }, Tn = +e.tool.slice(1), Lt = lenOf(Tn), Lh = e.Hl && e.Hl !== Tn ? lenOf(e.Hl) : 0, dz = Lt > 0 && Lh > 0 ? Lh - Lt : 0;
+    return { dz, dia, len, shape: g && (!t || !t.shape || t.shape === 'flat') ? g.shape : (t && t.shape) || 'flat', param: g && !(t && t.param) ? g.param : t && t.param, tipDia: (t && parseFloat(t.tipDia)) || 0, name: (t && t.name) || e.toolName };
   }
   millTechLines(e, m, st) {
     const L = [];
@@ -2236,7 +2239,7 @@ class App {
         <div class="xyz"><b>G28</b>${xyz('r1', r1)}</div>
         <div class="xyz"><b>G30 P2</b>${xyz('r2', r2)}</div>
         <h4>Munkadarab nézet (A/C visszaforgatás)</h4>
-        <p class="hint">A munkadarab nézet a G54 nullpontot veszi a C tengely közepének. Az A tengely forgáspontja a G54 nullponthoz (ha a program nem használ G54-et: az első használt nullponthoz) képest, gép Y, Z eltolás. Osztófejnél: ha a nullpont a rúd közepén van, 0; ha a forgástengely a Z0 fölött van, annyi, amennyivel feljebb – ha a gép paramétereiből tudod, írd be, akkor a G55/G56 (döntött) furatok is a helyükre kerülnek.</p>
+        <p class="hint">A munkadarab nézet a G54 nullpontot veszi a C tengely közepének. Az A tengely forgáspontja a G54 nullponthoz (ha a program nem használ G54-et: az első használt nullponthoz) képest, gép Y, Z eltolás. Osztófejnél: ha a nullpont a rúd közepén van, 0; ha a forgástengely a Z0 fölött van, annyi, amennyivel feljebb – ha a gép paramétereiből tudod, írd be, akkor a G55/G56 (döntött) furatok is a helyükre kerülnek. Fanucon a 19701 (Y) és a 19702 (Z) paraméter, gépkoordinátában.</p>
         <label class="row">A forgáspont megadása <select name="kAbs">${opt('', k.pivotAbs ? '1' : '', 'A nullponthoz képest')}${opt('1', k.pivotAbs ? '1' : '', 'Gépkoordinátában (minden G54-hez jó)')}</select></label>
         <div class="xz"><span>A forgáspont Y</span><input type="number" step="0.001" name="kPy" value="${k.pivotY ?? 0}"><span>Z</span><input type="number" step="0.001" name="kPz" value="${k.pivotZ ?? 0}"></div>
         <label class="row">A forgásirány megfordítása<input type="checkbox" name="kAs" ${k.aSign === -1 ? 'checked' : ''}></label>
@@ -2457,6 +2460,7 @@ function mergeSettings(def, s) {
 }
 
 Object.assign(App.prototype, toolingMixin, sheetMixin, diskMixin, projectMixin, resetMixin);
+commaDecimals();
 const app = new App();
 window.cncApp = app;
 app.init();

@@ -249,7 +249,7 @@ export class MacroGrid {
     const used = new Set();
     const res = this.app.docs.L.res;
     const mt = this.app.isMT(), turned = new Set();   // esztergamarón az esztergakések a saját táblájukban vannak
-    if (res) for (const e of res.trace) { if (mt && isTurning(e)) turned.add(parseInt(e.tool.slice(1), 10)); if (e.tool && (!mt || e.millMode)) used.add(parseInt(e.tool.slice(1), 10)); if (e.dn > 0 && e.segs.some(s => s.cc === 41 || s.cc === 42)) used.add(e.dn); }   // a G41/G42 D száma is egy sor
+    if (res) for (const e of res.trace) { if (mt && isTurning(e)) turned.add(parseInt(e.tool.slice(1), 10)); if (e.tool && (!mt || e.millMode)) used.add(parseInt(e.tool.slice(1), 10)); if (!mt && e.Hl && e.tool) used.add(e.Hl); if (e.dn > 0 && e.segs.some(s => s.cc === 41 || s.cc === 42)) used.add(e.dn); }   // a G41/G42 D száma is egy sor
     if (mt) m.tools = m.tools.filter(x => used.has(+x.t) || !turned.has(+x.t) || x.own || x.name || x.len || x.dia || x.param || x.vis || x.drad);
     for (const t of used) if (!m.tools.some(x => +x.t === t)) m.tools.push({ t, name: '', len: '', dia: '' });
     m.tools.sort((a, b) => a.t - b.t);

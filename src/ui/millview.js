@@ -8,7 +8,7 @@ import { drawGrid, gridStep, gridLabel } from './grid.js';
 import { millSegPoint } from '../cnc/mill.js';
 import { toolShape } from '../cnc/lathetool.js';
 import { turnToolNum } from './lathetools.js';
-import { toolProfile, primsAt, toWorld, inBase } from '../cnc/millstock.js';
+import { toolProfile, undercut, primsAt, toWorld, inBase } from '../cnc/millstock.js';
 import { latheDef, millDef, isDrawn } from '../cnc/blank.js';
 import { ringSegs, thinTo } from './revolve.js';
 import { solidImage, solidLite } from './solid.js';
@@ -424,11 +424,11 @@ export class MillView {
   // A szerszám test: forgástest a gép Z tengelye mentén, a csúcstól felfelé.
   // A vetülete a magasság-gyűrűk konvex burka (minden alak domború).
   drawToolBody(m, wcs, ti, C, sub) {
-    const ctx = this.ctx; const R = ti.dia / 2; const L = ti.len;
-    const prof = toolProfile(ti);           // [[h, r], …] a csúcstól
-    const rings = prof.concat([[L, R]]);
+    const ctx = this.ctx; const R = ti.dia / 2; const prof = toolProfile(ti), L = Math.max(ti.len, prof[prof.length - 1][0] + 1);           // [[h, r], …] a csúcstól
+    const rings = prof.concat([[L, prof[prof.length - 1][1]]]), uc = undercut(prof);
     const N = 40; const pts = []; const ringPts = [];
     const ax = this.res && this.res.toolAxis ? this.res.toolAxis(m) : { d: [0, 0, 1], u: [1, 0, 0], v: [0, 1, 0] };
+    if (ti.dz) m = { ...m, x: m.x + ti.dz * ax.d[0], y: m.y + ti.dz * ax.d[1], z: m.z + ti.dz * ax.d[2] };
     const at = (r, a, h) => { const cu = r * Math.cos(a), sv = r * Math.sin(a); return { ...m, x: m.x + cu * ax.u[0] + sv * ax.v[0] + h * ax.d[0], y: m.y + cu * ax.u[1] + sv * ax.v[1] + h * ax.d[1], z: m.z + cu * ax.u[2] + sv * ax.v[2] + h * ax.d[2] }; };
     for (const [h, r] of rings) {
       const ring = [];
@@ -439,10 +439,10 @@ export class MillView {
       }
       ringPts.push(ring);
     }
-    const hull = convexHull(pts);
+    const hulls = uc ? ringPts.slice(1).map((q, i) => convexHull(ringPts[i].concat(q))) : [convexHull(pts)];   // alámetszett szerszám szakaszonként
     ctx.save();
     ctx.fillStyle = C.tool; ctx.strokeStyle = C.tool; ctx.lineWidth = 1.5;
-    ctx.globalAlpha = .22; ctx.beginPath(); hull.forEach((p, i) => i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])); ctx.closePath(); ctx.fill();
+    ctx.globalAlpha = .22; ctx.beginPath(); for (const hull of hulls) { hull.forEach((p, i) => i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])); ctx.closePath(); } ctx.fill();
     ctx.globalAlpha = .95; ctx.stroke();
     // gyűrűk: a teljes átmérő kezdete és a szár teteje
     ctx.globalAlpha = .55; ctx.lineWidth = 1;

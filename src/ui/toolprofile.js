@@ -5,7 +5,7 @@ const num = s => { const t = String(s).trim().replace(',', '.'); return /^\d+(\.
 export function openProfile(app, t, done) {
   let P = (parseProfile(t.param) || [[0, 2], [2, 2], [5, 5]]).map(p => [String(+(p[1] * 2).toFixed(3)), String(p[0])]);
   const ok = () => { const Q = P.map(p => [num(p[0]), num(p[1])]); return Q.length > 1 && Q.every((q, i) => !Number.isNaN(q[0]) && !Number.isNaN(q[1]) && (!i || q[1] >= Q[i - 1][1])) && Q.some(q => q[0] > 0) && Q[0][1] === 0 ? Q : null; };
-  const d = app.dialog({ title: `T${t.t}: alakos maró profilja`, buttons: [['Mégse', 'cancel'], ['Kész', 'ok', true]], body: '<div class="tp"><div class="tp-t"></div><svg class="tp-s" aria-hidden="true"></svg></div><p class="hint">Az első pont a csúcs, a magassága 0. Onnan haladj felfelé a szár felé. A rádiuszt több ponttal közelítsd.</p><p class="be-err" role="alert"></p>',
+  const d = app.dialog({ title: `T${t.t}: alakos maró profilja`, buttons: [['Mégse', 'cancel'], ['Kész', 'ok', true]], body: '<div class="tp"><div class="tp-t"></div><svg class="tp-s" aria-hidden="true"></svg></div><p class="hint">Az első pont a csúcs, a magassága 0. Onnan haladj felfelé a szár felé. A rádiuszt több ponttal közelítsd. A forgás közben vágott átmérőt add meg; ami a szár felé vékonyodik, az felfelé húzva is vág.</p><p class="be-err" role="alert"></p>',
     onClose: v => { const Q = ok(); if (v === 'ok' && Q) { t.param = Q.map(q => `${q[0]}x${q[1]}`).join(' '); t.dia = Math.max(...Q.map(q => q[0])); done(); } } });
   const T = d.querySelector('.tp-t'), S = d.querySelector('.tp-s'), E = d.querySelector('.be-err'), B = d.querySelector('.dlg-foot button.primary');
   const draw = () => {
