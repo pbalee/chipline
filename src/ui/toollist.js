@@ -1,7 +1,7 @@
 // Szerszámlista, ciklusidő szerszámonként és nyomtatható beállítólap
 import { sketchSvg, sketchModel, bindSketch, sheetOf } from './sketch.js';
 import { LatheTools, turnToolNum } from './lathetools.js';
-import { SHAPES, hasZp, fullTool } from '../cnc/lathetool.js';
+import { SHAPES, hasZp, fullTool, toolKey } from '../cnc/lathetool.js';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 export const fmtTime = (t) => {
@@ -47,7 +47,8 @@ export function toolSummary(app) {
       }
     });
     const total = tr.length ? ch.t1[tr.length - 1] : 0;
-    out.push({ side: s, label: chanLabel(app, s), name: chName(app, s), groups: groups.filter(x => x.cut > 0 || (x.tool !== '—' && x.t1 - x.t0 > 0.05)), total });
+    const G = groups.filter(x => x.cut > 0 || (x.tool !== '—' && x.t1 - x.t0 > 0.05)), nth = {}; for (const x of G) x.k = `${s}|${x.tool}|${nth[x.tool] = (nth[x.tool] || 0) + 1}`;   // a lapról kihagyott szerszámok azonosítója
+    out.push({ side: s, label: chanLabel(app, s), name: chName(app, s), groups: G, total });
   }
   return out;
 }
@@ -56,29 +57,32 @@ function chName(app, s) {
   return d && d.name ? d.name : '';
 }
 
+// a lapról levett szerszámok nélkül (a ciklusidőbe beleszámítanak)
+const shown = (app, sum) => { const H = new Set(sheetOf(app).hide); return H.size ? sum.map(c => ({ ...c, groups: c.groups.filter(g => !H.has(g.k)) })) : sum; };
+
 // tömör táblázat; két revolvernél egymás mellé kerülnek
 function tableHtml(app, c, clickable) {
   const lathe = !app.isMill();
-  const rows = c.groups.map(g => `<tr${clickable ? ` data-s="${c.side}" data-t="${g.t0}"` : ''}><td><b>${esc(g.tool)}</b></td><td>${esc(g.name)}</td><td>${g.line + 1}</td>
+  const rows = c.groups.map(g => `<tr${clickable ? ` data-s="${c.side}" data-t="${g.t0}" data-k="${esc(g.k)}"` : ''}><td><b>${esc(g.tool)}</b></td><td>${esc(g.name)}</td><td>${g.line + 1}</td>
     <td><b>${fmtTime(g.t1 - g.t0)}</b></td><td>${fmtTime(g.cut)}</td><td>${esc([...g.S].join(', '))}</td><td>${esc([...g.F].join(', '))}</td>
-    ${lathe ? `<td>${isFinite(g.rMin) ? `Ø${num(2 * g.rMin, 2)}…${num(2 * g.rMax, 2)}<br>Z${num(g.zMin, 2)}…${num(g.zMax, 2)}` : ''}</td>` : ''}</tr>`).join('');
-  return `<table class="tl-table"><thead><tr><th>Szerszám</th><th>Megnevezés</th><th>Sor</th><th>Idő</th><th>Forgácsol</th><th>Fordulat</th><th>Előtolás</th>${lathe ? '<th>Tartomány</th>' : ''}</tr></thead><tbody>${rows || '<tr><td colspan="8">Nincs szerszám.</td></tr>'}</tbody></table>`;
+    ${lathe ? `<td>${isFinite(g.rMin) ? `Ø${num(2 * g.rMin, 2)}…${num(2 * g.rMax, 2)}<br>Z${num(g.zMin, 2)}…${num(g.zMax, 2)}` : ''}</td>` : ''}${clickable ? `<td class="bs-x"><button type="button" data-hide="${esc(g.k)}" title="Levétel a lapról" aria-label="${esc(g.tool)} levétele a lapról">×</button></td>` : ''}</tr>`).join('');
+  return `<table class="tl-table"><thead><tr><th>Szerszám</th><th>Megnevezés</th><th>Sor</th><th>Idő</th><th>Forgácsol</th><th>Fordulat</th><th>Előtolás</th>${lathe ? '<th>Tartomány</th>' : ''}${clickable ? '<th></th>' : ''}</tr></thead><tbody>${rows || '<tr><td colspan="9">Nincs szerszám.</td></tr>'}</tbody></table>`;
 }
 const tables = (app, sum, click) => `<div class="bs-tabs${sum.length > 1 ? ' two' : ''}">${sum.map(c => `<div><h2>${esc(c.label)}${c.name ? ' – ' + esc(c.name) : ''} (${fmtTime(c.total)})</h2>${tableHtml(app, c, click)}</div>`).join('')}</div>`;
 
 // a programban használt esztergakések: a lapka beállított állása a programozott ponttal, a szám és a program megjegyzése
 const NOINS = 'nincs lapka megadva', PT = { a: 'elméleti csúcs', b: 'elméleti csúcs', c: 'csúcssugár közepe' };
-function cards(app, side, sum) {
-  if (app.isMill() && !app.isMT()) return ''; const LT = new LatheTools(app), used = new Set((sum.find(c => c.side === side) || { groups: [] }).groups.map(g => turnToolNum(app, g.tool)));
-  return LT.list().filter(q => q.s === side && used.has(q.n)).map(q => {
-    const def = LT.store(side)[q.n], f = fullTool(def), nm = f && SHAPES[f.shape].name.replace(/\s*\(.*\)$/, '');
-    const dt = !f ? NOINS : [nm, 'RF'.includes(f.shape) ? 'Ø' + num(f.size) : f.shape === 'G' ? num(f.size) + ' mm' : '', !'RF'.includes(f.shape) && f.re ? 'R' + num(f.re) : '', hasZp(f) ? 'pont: ' + PT[f.zp] : ''].filter(Boolean).join(', ');
-    return `<div class="bs-card">${LT.svg(def, side, 64)}<div><b>T${String(q.n).padStart(2, '0')}</b> ${esc(q.name)}<small>${esc(dt)}</small></div></div>`;
+function cards(app, side, sum, click) {
+  if (app.isMill() && !app.isMT()) return ''; const LT = new LatheTools(app), key = t => (app.isMT() ? turnToolNum(app, t) : toolKey(t)), used = new Map(); for (const g of (sum.find(c => c.side === side) || { groups: [] }).groups) { const k = key(g.tool); used.set(k, [...(used.get(k) || []), g.k]); }
+  return LT.list().filter(q => q.s === side && q.keys.some(k => used.has(k))).map(q => {
+    const def = LT.def(side, q.n), ks = q.keys.flatMap(k => used.get(k) || []), f = fullTool(def), nm = f && SHAPES[f.shape].name.replace(/\s*\(.*\)$/, '');
+    const dt = !f ? NOINS : [nm, f.shape === 'P' ? f.dims.map(v => num(v, 2)).join(' × ') + ' mm' : 'RF'.includes(f.shape) ? 'Ø' + num(f.size) : f.shape === 'G' ? num(f.size) + ' mm' : '', !'RF'.includes(f.shape) && f.re ? 'R' + num(f.re) : '', hasZp(f) ? 'pont: ' + PT[f.zp] : ''].filter(Boolean).join(', ');
+    return `<div class="bs-card"${click ? ` data-ks="${esc(ks.join(' '))}"` : ''}>${click ? `<button type="button" class="bs-cx" title="Levétel a lapról" aria-label="${LT.label(q.n)} levétele a lapról">×</button>` : ''}${LT.svg(def, side, 64)}<div><b>${LT.label(q.n)}</b> ${esc(q.name)}<small>${esc(dt)}</small></div></div>`;
   }).join('');
 }
 // a lap felső része: középen a skicc, mellette a lapkák, két revolvernél bal és jobb oldalon
-function topPart(app, sum, middle, page) {
-  const two = sum.length > 1, C = sum.map(c => cards(app, c.side, sum)), hd = i => (two ? `<h3>${esc(sum[i].label)}</h3>` : ''); if (!middle && !C.some(Boolean)) return '';
+function topPart(app, sum, middle, page, click) {
+  const two = sum.length > 1, C = sum.map(c => cards(app, c.side, sum, click)), hd = i => (two ? `<h3>${esc(sum[i].label)}</h3>` : ''); if (!middle && !C.some(Boolean)) return '';
   const col = (i, k) => (C[i] ? `<div class="bs-col ${k}">${hd(i)}${C[i]}</div>` : two && middle ? `<div class="bs-col ${k}">${hd(i)}</div>` : '');
   return `<div class="bs-top${two ? ' two' : ''}${middle ? '' : ' nosk'}${page === 'p' ? ' por' : ''}">${two ? col(0, 'l') : ''}${middle ? `<div class="bs-mid">${middle}</div>` : ''}${col(two ? 1 : 0, 'r')}</div>`;
 }
@@ -87,18 +91,27 @@ export function openToolList(app) {
   const sum = toolSummary(app);
   if (!sum.length) { app.status('Nincs betöltött program.'); return; }
   const total = app.timeline ? app.timeline.total : 0, sk = sketchModel(app), sh = sheetOf(app);
-  const body = `${topPart(app, sum, sk ? '<div class="sk-ed"></div>' : '', '')}
+  const vis = shown(app, sum), body = `${topPart(app, vis, sk ? '<div class="sk-ed"></div>' : '', '', true)}
     <label class="bs-note"><span>Megjegyzés a lapra</span><textarea rows="2" maxlength="500" placeholder="Üresen hagyva kézzel írható sorok kerülnek a lap aljára">${esc(sh.note)}</textarea></label>
-    ${tables(app, sum, true)}
+    <p class="bs-hid" ${sh.hide.length ? '' : 'hidden'}><span></span> <button type="button" class="btn">Vissza mindet</button></p>
+    ${tables(app, vis, true)}
     <p><b>Teljes ciklusidő: ${fmtTime(total)}</b> <span class="hint">A szimuláció becslése a gép beállításai szerint, a valós gépidő eltérhet. Egy sorra kattintva a szimuláció a szerszám első mondatára ugrik.</span></p>`;
   const dlg = app.dialog({
     title: 'Beállítólap és szerszámlista', body,
     buttons: [['Beállítólap nyomtatása', 'print'], ['Beállítólap mentése (HTML)', 'save'], ['Bezár', null, true]],
   });
   dlg.classList.add('wide', 'bs');
-  const ed = sk ? bindSketch(app, dlg.querySelector('.sk-ed'), o => app.setSheet({ ...o, note: sheetOf(app).note }), body.includes(NOINS) ? 'Van szerszám lapka nélkül: ha a Szerszámtáblában megadod a lapkáját, pontosabb lesz a rajz és a mért méret.' : '') : null;
+  const ed = sk ? bindSketch(app, dlg.querySelector('.sk-ed'), o => app.setSheet({ ...o, note: sheetOf(app).note, hide: sheetOf(app).hide }), body.includes(NOINS) ? 'Van szerszám lapka nélkül: ha a Szerszámtáblában megadod a lapkáját, pontosabb lesz a rajz és a mért méret.' : '') : null;
   dlg.querySelector('.bs-note textarea').oninput = e => app.setSheet({ ...sheetOf(app), note: e.target.value });
   dlg.addEventListener('keydown', e => { if (ed && ed.key(e)) { e.preventDefault(); e.stopPropagation(); } });
+  // szerszám levétele a lapról: csak a lapon tűnik el, a program és a szerszámtábla nem változik
+  const all = new Set(sum.flatMap(c => c.groups.map(g => g.k))), hid = () => { const n = sheetOf(app).hide.filter(k => all.has(k)).length, p = dlg.querySelector('.bs-hid'); p.hidden = !n; p.querySelector('span').textContent = `${n} sor levéve a lapról. A ciklusidőbe beleszámít.`; };
+  const hide = ks => {
+    const o = sheetOf(app), H = [...new Set([...o.hide, ...ks])]; app.setSheet({ ...o, hide: H });
+    dlg.querySelectorAll('tr[data-k]').forEach(t => { if (H.includes(t.dataset.k)) t.remove(); }); dlg.querySelectorAll('.bs-card[data-ks]').forEach(c => { if (c.dataset.ks.split(' ').every(k => H.includes(k))) c.remove(); }); hid();
+  };
+  dlg.querySelectorAll('[data-hide]').forEach(b => { b.onclick = e => { e.stopPropagation(); hide([b.dataset.hide]); }; }); dlg.querySelectorAll('.bs-cx').forEach(b => { b.onclick = () => hide(b.parentElement.dataset.ks.split(' ')); });
+  dlg.querySelector('.bs-hid button').onclick = () => { app.setSheet({ ...sheetOf(app), hide: [] }); dlg.close(); openToolList(app); }; hid();
   dlg.querySelectorAll('tr[data-t]').forEach(tr => tr.onclick = () => {
     app.time = +tr.dataset.t + 1e-6; app.refreshPlayback(true); dlg.close();
   });
@@ -124,7 +137,7 @@ function simImage(app) {
 }
 
 export function sheetHtml(app, standalone) {
-  const sum = toolSummary(app), m = app.machine(), st = app.stock(), o = sheetOf(app), total = app.timeline ? app.timeline.total : 0;
+  const sum = toolSummary(app), vis = shown(app, sum), m = app.machine(), st = app.stock(), o = sheetOf(app), total = app.timeline ? app.timeline.total : 0;
   const sk = sketchSvg(app, o), img = o.pic || !sk ? simImage(app) : null, pre = c => (sum.length > 1 ? esc(c.label) + ' ' : '');
   const names = sum.map(c => c.name).filter((v, i, a) => v && a.indexOf(v) === i).join(' / ');
   const zeroRows = [];
@@ -154,9 +167,9 @@ export function sheetHtml(app, standalone) {
   const inner = `<div class="sheet">
     <h1>Beállítólap${names ? ' – ' + esc(names) : ''}</h1>
     <div class="meta">${I('Gép', esc(m.name))}${I('Dátum', new Date().toLocaleDateString('hu-HU'))}${I('Ciklusidő (becsült)', fmtTime(total))}${st ? I('Nyersdarab', `Ø${num(st.R * 2, 2)}${st.Ri > 0 ? ' / furat Ø' + num(st.Ri * 2, 2) : ''} × ${num(st.z1 - st.z0, 2)} mm, homlok Z${num(st.z1, 2)}`) : ''}${zeroRows.map(z => `<span>${z}</span>`).join('')}</div>
-    ${topPart(app, sum, sk, o.page)}${img ? `<img src="${img}" alt="szerszámpálya">` : ''}
+    ${topPart(app, vis, sk, o.page)}${img ? `<img src="${img}" alt="szerszámpálya">` : ''}
     ${o.note.trim() ? `<div class="note">${esc(o.note)}</div>` : ''}
-    ${tables(app, sum, false)}
+    ${tables(app, vis, false)}
     ${o.note.trim() ? '' : '<div class="lines"><div></div><div></div></div>'}
     <p style="font-size:9px;color:#555;margin:2mm 0 0">ChipLine – a pálya és az idők szimulációs becslések; a gépen mindig ellenőrizd!</p>
   </div>`;

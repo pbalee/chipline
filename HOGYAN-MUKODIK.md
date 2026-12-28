@@ -2,7 +2,7 @@
 
 Ez a leírás azt mutatja be, mi történik a program belsejében: hogyan lesz egy NC programból kirajzolt pálya, idő és technológiai adat. A használatról a [README](README.md) szól.
 
-Érvényes a **0.42.0**-s verzióra.
+Érvényes a **0.43.0**-s verzióra.
 
 ---
 
@@ -185,6 +185,9 @@ A lejátszás ezután csak annyi: egy adott időpontra kikeresi (bináris keres�
 - **Üzemmód-felismerés** (`src/cnc/guessmode.js`): megnyitáskor a program jellegzetes kódokat keres (marás: G43, M6, Y tengely, G54.1/G68, fúróciklus G17-ben; eszterga: G96, G50 S, G70–G76, T0101-féle hívás, U/W). Csak egyértelmű esetben szól – esztergamarón mindkét fajta előfordul, ott nem kérdez. Fényképről beolvasott programnál is szól.
 - **Közös fülek** (`src/ui/tabs.js`): oldalanként (bal, jobb) külön lista van, az összetartozó bal és jobb programot egy közös azonosító (`pair`) jelöli, a fülsor ebből áll össze (`units`). A `showUnit` jelenít meg egy fület: mindkét oldalra a saját programját vagy üres lapot tesz, és ha kell, a fül gépére (`machineId`) vált. A munkamenet a sorrendet, a párokat és az elöl lévő fület is megőrzi.
 - **Szerszámok a megjegyzésekből** (`src/cnc/toolnames.js`): számolás előtt végigmegy a program és az alprogramok sorain, és minden szerszámhoz szöveget keres: előbb a hívás sorában, aztán a felsorolásban (`(T10 …)`), végül a hívás fölötti megjegyzésben. A szövegből számolt átmérő és alak nem kerül a mentett szerszámtáblába, csak a hiányzó adatokat pótolja, ezért követi a program módosítását.
+- **Szerszámnév vissza a programba** (`renameTool` a `src/cnc/toolnames.js`-ben): ugyanaz a sorfelismerés keresi meg a cserélendő zárójeleket, mint ami a neveket olvassa; csak az azonos szövegűeket írja át, a műveletet leíró megjegyzések maradnak.
+- **Külön korrekció** (`toolKey`, `defAt` a `src/cnc/lathetool.js`-ben): a T0405 kulcsa 405; ha ehhez nincs megadva alak, a 4-es szerszámé érvényes.
+- **Rajzolt lapka** (`src/ui/insertdraw.js`): zárt sokszög a programozott ponthoz képest, a sarkok ívvel lekerekítve (`roundPoly`). A kész kontúrnál a homorú sokszöget domború darabokra bontja, és ahol a lapka megáll vagy irányt vált, ott a teljes élét otthagyja.
 - **Projektfájl** (`src/ui/project.js`): a `.cncproj` egy szöveges JSON fájl a programokkal, alprogramokkal, makrókkal, szerszámozással, nyersdarabbal és a gép beállításával. A saját mappák útvonala nem kerül bele. Megnyitáskor külön gép lesz belőle, a meglévőkhöz nem nyúl; az idegen fájl szövegeiből a jelölőnyelvi jeleket kiszűri. A ChipLine és az Eszterga CNC Editor közös formátuma.
 - **Programok szétválogatása** (`src/cnc/splitprog.js`, `src/ui/splitfile.js`): új program a sor eleji O-számnál, `:szám` vagy `<NÉV>` sornál kezdődik; a `%` lezárja. A soros átvitel vezérlőkaraktereit kihagyja, a kétszer szereplő szám `_2` végződést kap. Minden kimentett fájl `%` jellel kezdődik és végződik, hogy a vezérlő visszaolvashassa. Mentés előtt összeveti a mappában lévőkkel: azonosat nem ír újra, eltérőt csak kérésre, az eredeti fájlt soha.
 - **Mondatszámok** (`src/cnc/renumber.js`): soronként cseréli az N-t, és egy régi→új táblázattal átírja a hivatkozásokat (GOTO, G70–G73 P/Q, M99 P) – a zárójeles megjegyzésekhez nem nyúl.

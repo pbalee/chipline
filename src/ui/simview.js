@@ -2,7 +2,7 @@
 import { ctx2d, COARSE, onScreen } from './ctx2d.js';
 import { InfoBoxes } from './infobox.js';
 import { Crosshair, kindOf } from './crosshair.js';
-import { toolShape, toolNum } from '../cnc/lathetool.js';
+import { toolShape, defOf } from '../cnc/lathetool.js';
 import { revolveImage, ringSegs, cutRange, light } from './revolve.js';
 import { stateAt, motionNow } from '../cnc/timeline.js';
 import { pointOn, partOf } from '../cnc/comp.js';
@@ -681,7 +681,7 @@ export class SimView {
     const [x, y] = this.P(side, cp[0], cp[1]);
     // a szerszámtáblában megadott lapka és szár valódi méretben; ha nincs megadva, egyszerű jelölő: háromszög, csúcsa a szerszám pontja
     ctx.save();
-    const all = this.app.latheTools(), def = all && all[side] && all[side][toolNum(st.e.tool)], shp = def && toolShape(def);
+    const all = this.app.latheTools(), def = all && defOf(all[side], st.e.tool), shp = def && toolShape(def);
     if (shp) {
       const path = q => { ctx.beginPath(); q.forEach(([dr, dz], i) => { const a = this.P(side, cp[0] + dr, cp[1] + dz); if (i) ctx.lineTo(...a); else ctx.moveTo(...a); }); ctx.closePath(); };
       ctx.lineWidth = 1; ctx.lineJoin = 'round';

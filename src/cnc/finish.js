@@ -20,7 +20,28 @@ function tool(poly) {
   const F = poly.front ? poly.front.map(([dr, dz]) => [dz, dr]) : H, ax = poly.axis && [poly.axis[1], poly.axis[0]];
   const c = ax || H.reduce((s, q) => [s[0] + q[0] / H.length, s[1] + q[1] / H.length], [0, 0]), l = hyp(...c) || 1;
   if (poly.front) { const f = tool(poly.front); return { ...f, F, body: [c[0] / l, c[1] / l] }; }   // a penge szára nem törli a kontúrt, csak az orra
-  return { H, F, N, off: H.map((q, i) => q[0] * N[i][0] + q[1] * N[i][1]), body: [c[0] / l, c[1] / l], box: [Math.min(...H.map(q => q[0])), Math.max(...H.map(q => q[0])), Math.min(...H.map(q => q[1])), Math.max(...H.map(q => q[1]))] };
+  // rajzolt, alakos lapka: a teljes körvonal élei a kifelé mutató normálissal (a homorú részek miatt)
+  let edges = null, parts = null; if (poly.form) { parts = convexParts(poly.map(([dr, dz]) => [dz, dr])).map(A => tool(A.map(([z, r]) => [r, z]))); const q = poly.map(([dr, dz]) => [dz, dr]), s = Math.sign(q.reduce((m, a, i) => { const b = q[(i + 1) % q.length]; return m + a[0] * b[1] - b[0] * a[1]; }, 0)) || 1; edges = q.map((a, i) => { const b = q[(i + 1) % q.length], l = hyp(b[0] - a[0], b[1] - a[1]); return l > 1e-9 ? [a, b, [(b[1] - a[1]) / l * s, (a[0] - b[0]) / l * s]] : null; }).filter(Boolean); }
+  return { edges, parts, H, F, N, off: H.map((q, i) => q[0] * N[i][0] + q[1] * N[i][1]), body: [c[0] / l, c[1] / l], box: [Math.min(...H.map(q => q[0])), Math.max(...H.map(q => q[0])), Math.min(...H.map(q => q[1])), Math.max(...H.map(q => q[1]))] };
+}
+// homorú sokszög domború darabokra: levágott háromszögek, amiket összevon, ahol lehet (az elhúzott lapka vizsgálatához)
+const turnOf = (a, b, c) => (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
+function convexParts(q) {
+  let P = q.map(p => [...p]), T = [], guard = 0; if (P.reduce((s, a, i) => { const b = P[(i + 1) % P.length]; return s + a[0] * b[1] - b[0] * a[1]; }, 0) < 0) P.reverse();
+  while (P.length > 3 && guard++ < 2000) {
+    const n = P.length; let hit = -1, flat = -1;
+    for (let i = 0; i < n && hit < 0; i++) { const a = P[(i + n - 1) % n], b = P[i], c = P[(i + 1) % n], o = turnOf(a, b, c); if (Math.abs(o) < 1e-10) { flat = i; break; } if (o < 0) continue; if (!P.some(p => p !== a && p !== b && p !== c && turnOf(a, b, p) > 1e-12 && turnOf(b, c, p) > 1e-12 && turnOf(c, a, p) > 1e-12)) hit = i; }
+    if (flat >= 0) { P.splice(flat, 1); continue; } if (hit < 0) break; T.push([P[(hit + n - 1) % n], P[hit], P[(hit + 1) % n]]); P.splice(hit, 1);
+  }
+  if (P.length === 3) T.push(P);
+  const convex = A => A.every((a, i) => turnOf(a, A[(i + 1) % A.length], A[(i + 2) % A.length]) > -1e-10);
+  for (let again = true; again;) {
+    again = false;
+    for (let i = 0; i < T.length && !again; i++) for (let j = i + 1; j < T.length && !again; j++) for (let u = 0; u < T[i].length && !again; u++) {
+      const A = T[i], B = T[j], a = A[u], b = A[(u + 1) % A.length], v = B.findIndex((p, k) => p === b && B[(k + 1) % B.length] === a); if (v < 0) continue;
+      const M = [...A.slice(u + 1), ...A.slice(0, u + 1), ...Array.from({ length: B.length - 2 }, (_, k) => B[(v + 2 + k) % B.length])]; if (convex(M)) { T[i] = M; T.splice(j, 1); again = true; }
+    }
+  } return T;
 }
 const support = (t, n) => { let b = 0, v = -Infinity; t.F.forEach((q, i) => { const d = q[0] * n[0] + q[1] * n[1]; if (d > v + 1e-9) { v = d; b = i; } }); return b; };
 
@@ -36,6 +57,7 @@ function passes(chs, shape, all) {
   const tools = new Map(), sweeps = [], raw = [], missing = new Set(); let ch = 0;
   // a lapka álló helyzetben a két normális között ezt az ívet hagyja
   const corner = (side, X, t, n0, n1, tm) => {
+    if (t.edges) return;   // az alakos lapka a saját élét hagyja ott, lásd lent
     const a0 = Math.atan2(n0[1], n0[0]); let da = Math.atan2(n1[1], n1[0]) - a0; da = Math.atan2(Math.sin(da), Math.cos(da));
     const m = Math.max(1, Math.ceil(Math.abs(da) / (Math.PI / 60))); if (Math.abs(da) > 2.9) return;
     let p = null;
@@ -55,6 +77,10 @@ function passes(chs, shape, all) {
         for (; i < j; i++) chain[i].s = Math.sign(v);
       }
       let last = null;
+      chain.forEach((q, i) => {   // ahol az alakos lapka megfordul vagy megáll, ott az egész élét otthagyja
+        const x = chain[i + 1]; if (!q.t.edges || x && x.t === q.t && x.d[0] * q.d[0] + x.d[1] * q.d[1] > .98) return;
+        for (const [a, b, n] of q.t.edges) if (n[0] * q.t.body[0] + n[1] * q.t.body[1] < 0.2) raw.push({ side, ch, a: [q.b[0] + a[0], q.b[1] + a[1]], b: [q.b[0] + b[0], q.b[1] + b[1]], n, t0: q.t1, t1: q.t1 });
+      });
       for (const q of chain) {
         const ss = q.s ? [q.s] : [1, -1];        // magában álló beszúrásnál mindkét fal
         for (const s of ss) {
@@ -87,7 +113,7 @@ function passes(chs, shape, all) {
           const a = P[i], b = P[i + 1], l = hyp(b[0] - a[0], b[1] - a[1]); if (l < 1e-7) continue;
           const d = [(b[0] - a[0]) / l, (b[1] - a[1]) / l];
           chain.push({ a, b, d, n: [-d[1], d[0]], t, t0: ta + dur * i / (P.length - 1), t1: ta + dur * (i + 1) / (P.length - 1) });
-          if (!t.point) sweeps.push({ ch, a, b, t, x0: Math.min(a[0], b[0]) + t.box[0], x1: Math.max(a[0], b[0]) + t.box[1], y0: Math.min(a[1], b[1]) + t.box[2], y1: Math.max(a[1], b[1]) + t.box[3] });
+          if (!t.point) for (const k of t.parts || [t]) sweeps.push({ ch, a, b, t: k, x0: Math.min(a[0], b[0]) + k.box[0], x1: Math.max(a[0], b[0]) + k.box[1], y0: Math.min(a[1], b[1]) + k.box[2], y1: Math.max(a[1], b[1]) + k.box[3] });
         }
       }
     }

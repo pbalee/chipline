@@ -269,12 +269,15 @@ export class MacroGrid {
         <td class="c-v"><input enterkeyhint="go" data-f="drad" data-i="${i}" inputmode="decimal" value="${esc(t.drad ?? '')}" placeholder="${parseFloat(va(i, 'dia')) > 0 ? +(parseFloat(va(i, 'dia')) / 2).toFixed(3) : 'Ø/2'}"></td>
         <td><button type="button" class="del" data-del="${i}" title="Sor törlése">Törlés</button></td></tr>`).join('')}</tbody></table>
       <div class="mg-addtool">T <input type="number" id="mgNewT" min="1" placeholder="szám"> <button type="button" id="mgAddT">Szerszám hozzáadása</button></div>
-      <p class="hint mg-hint">Az átmérő és a csúcs alak alapján a szerszám arányos méretben látszik a szimuláción; a Kinyúlás a rajzon látható hossz (üresen: a Hossz, ha nincs: 3×Ø). D sugár: a G41/G42 korrekció sugara. Ha a programban D7 áll, a T7 sor számít, D nélkül a szerszám saját sora (üresen az átmérő fele; ha a program a szerszámközép pályáját írja, legyen 0 vagy a kopás). Sarok R: a sarokrádiusz; Fúró / Letörő: a csúcsszög (alap 118° / 90°). A program a szerszám hosszát / átmérőjét változóból olvashatja: hossz → <b>#${m.toolLenBase}+T</b>, átmérő → <b>#${m.toolDiaBase}+T</b>${m.curToolVar ? `, aktuális szerszám → <b>#${m.curToolVar}</b>` : ''} (a gép beállításaiban módosítható). Halvány sor: a program nem használja. A dőlt név, átmérő és alak a program megjegyzéséből jön, például <b>T1 M6 (MARO D20)</b>.</p>`;
+      <p class="hint mg-hint">Az átmérő és a csúcs alak alapján a szerszám arányos méretben látszik a szimuláción; a Kinyúlás a rajzon látható hossz (üresen: a Hossz, ha nincs: 3×Ø). D sugár: a G41/G42 korrekció sugara. Ha a programban D7 áll, a T7 sor számít, D nélkül a szerszám saját sora (üresen az átmérő fele; ha a program a szerszámközép pályáját írja, legyen 0 vagy a kopás). Sarok R: a sarokrádiusz; Fúró / Letörő: a csúcsszög (alap 118° / 90°). A program a szerszám hosszát / átmérőjét változóból olvashatja: hossz → <b>#${m.toolLenBase}+T</b>, átmérő → <b>#${m.toolDiaBase}+T</b>${m.curToolVar ? `, aktuális szerszám → <b>#${m.curToolVar}</b>` : ''} (a gép beállításaiban módosítható). Halvány sor: a program nem használja. A név átírása a programot is átírja. A dőlt név, átmérő és alak a program megjegyzéséből jön, például <b>T1 M6 (MARO D20)</b>.</p>`;
     bindToolingBar(this.app, body, () => 'L', () => this.render(true));
     body.querySelectorAll('input[data-f]').forEach(inp => {
       inp.addEventListener('change', () => {
         const t = m.tools[+inp.dataset.i]; const f = inp.dataset.f; inp.classList.remove('mg-auto');
-        if (f === 'name') t.name = inp.value.trim();
+        if (f === 'name') {   // a név a programba kerül; ha ott nincs hova (alprogramban hívott szerszám), a táblában marad
+          const v = inp.value.trim(), had = t.name; t.name = ''; if (v && !this.app.renameTool('L', t.t, v)) { t.name = v; if (this.app.docs.L.loaded) this.app.status('A szerszám hívása nincs ebben a programban, ezért a név csak a táblában változott.'); }
+          if (t.name === had && !had) return this.render(true);
+        }
         else { const v = parseNum(inp.value); if (Number.isNaN(v)) { inp.classList.add('bad'); return; } inp.classList.remove('bad'); t[f] = v == null ? '' : v; }
         edited(); if (f === 'name' || inp.value.trim() === '') this.render(true);   // az új név új átmérőt adhat; amíg a táblában állsz, a rajzolás vár
       });

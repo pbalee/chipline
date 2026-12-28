@@ -557,7 +557,7 @@ M30
     assert.deepEqual(noseOf({ shape: 'V35', re: 3, pose: 'hn' }).c, [0, 3]); assert.deepEqual(noseOf({ shape: 'V35', re: 3, pose: 'ko' }).c, [3, 3]); assert.deepEqual(noseOf({ shape: 'R', size: 6, pose: 'kn' }).c, [3, 0]);
   }
   const r6 = toolShape({ shape: 'R', size: '12', pose: 'ko' }).insert; assert.ok(Math.abs(Math.max(...r6.map(p => p[0])) - 12) < 0.1);
-  for (const shape of Object.keys(SHAPES)) for (const pose of Object.keys(POSES)) assert.ok([...toolShape({ shape, pose }).insert, ...toolShape({ shape, pose }).shank].flat().every(isFinite));
+  for (const shape of Object.keys(SHAPES)) for (const pose of Object.keys(POSES)) assert.ok([...toolShape({ shape, pose, pts: [[0, 0], [0, 5, 1], [9, 5]] }).insert, ...toolShape({ shape, pose, pts: [[0, 0], [0, 5, 1], [9, 5]] }).shank].flat().every(isFinite));
   assert.equal(toolShape({}), null); assert.equal(toolShape({ shape: 'C80', shank: 'n' }).shank, null);
   assert.deepEqual(suggestTool('35 ROMBUSZ R0.8'), { shape: 'V35', re: 0.8 }); assert.deepEqual(suggestTool('KOR LAPKA R6'), { shape: 'R', size: 12 }); assert.deepEqual(suggestTool('BESZÚRÓ 4MM'), { shape: 'G', size: 4 });
   assert.deepEqual(suggestTool('CSIGAFURO D20'), { shape: 'F', size: 20 }); assert.equal(suggestTool('NAGYOLO KES R0.8'), null); assert.equal(suggestTool('FURATKES 55 FOKOS R0.4').pose, 'bo');
@@ -917,4 +917,25 @@ M30
   assert.deepEqual(['CNMG 120408', 'VBMT160404', 'RCMT 1204M0', '35 ROMBUSZ R0.4', 'BESZURO 4MM', 'KORLAPKA'].map(s => suggestTool(s).shape), ['C80', 'V35', 'R', 'V35', 'G', 'R']);
   assert.equal(suggestTool('CNMG 120408').re, 0.8); for (const s of ['SIMITO LAPKA', 'KESTARTO', 'TELI', 'VAGO']) assert.equal(suggestTool(s), null, s);
   console.log('OK szerszámnevek a megjegyzésből');
+}
+
+{   // név átírása a programban, külön korrekció, rajzolt lapka
+  const { renameTool, toolNotes, ncNote } = await import('../src/cnc/toolnames.js'), L = await import('../src/cnc/lathetool.js');
+  assert.equal(ncNote('Kész furatkés (Ø12) ő;'), 'KESZ FURATKES D12 O');
+  const P = '%\nO1\n(T4 BESZURO 3MM)\nT0404(BESZURO 3MM)\nG0X50.\nT0400\nT0405 (JOBB SAROK)\nT0202;\n(SIMITO)\nT0101\nM30';
+  const ren = (k, n, m = 'lathe', q = P) => (renameTool(q, m, k, n) || {}).text;
+  assert.equal(ren(4, 'beszúró 4mm'), P.replace('(T4 BESZURO 3MM)', '(T4 BESZURO 4MM)').replace('T0404(BESZURO 3MM)', 'T0404(BESZURO 4MM)'));
+  assert.equal(ren(405, 'JOBB'), P.replace('JOBB SAROK', 'JOBB')); assert.equal(ren(2, 'KES'), P.replace('T0202;', 'T0202(KES);')); assert.equal(ren(1, 'KES'), P.replace('SIMITO', 'KES')); assert.equal(ren(7, 'KES'), undefined); assert.equal(ren(4, '  '), undefined);
+  assert.equal(ren(3, 'MARO D8', 'mill', 'T3M6(MARO D10)\nT1\nT3M6(SIMITAS)\nT3M6(MARO D10)'), 'T3M6(MARO D8)\nT1\nT3M6(SIMITAS)\nT3M6(MARO D8)');
+  assert.deepEqual([...toolNotes(['T0100\nT0105(KES)'], 'lathe')], [[105, 'KES'], [1, 'KES']]); assert.deepEqual([...toolNotes(['T0101(KES ( R0.8))'], 'lathe')], [[1, 'KES ( R0.8)']]);
+  assert.deepEqual(['T0101', 'T0100', 'T1', 'T0405', 'T405', 'T1214', 'T0000'].map(L.toolKey), [1, 1, 1, 405, 405, 1214, 0]);
+  const M = { 4: { shape: 'G' }, 405: { shape: 'R' }, 12: { shape: 'F' } }; assert.deepEqual(['T0404', 'T0405', 'T0406', 'T1214', 'T0101'].map(t => (L.defOf(M, t) || {}).shape), ['G', 'R', 'G', 'F', undefined]);
+  // 10 széles, 6 magas, középen homorú alakos lapka: beszúrás után a homorú rész megmarad a darabon
+  const pts = [[0, 0], [0, 3], [2, 5], [0, 7], [0, 10], [12, 10], [12, 0]], t = L.toolShape({ shape: 'P', pts }); assert.ok(t.insert.form && t.shank); assert.equal(L.polyError(pts), null); assert.ok(L.polyError([[0, 0], [5, 5], [5, 0], [0, 5]]));
+  const near = (a, b, e = .02) => assert.ok(Math.abs(a - b) < e, `${a} ${b}`), sq = L.roundPoly([[0, 0, 2], [0, 10, 0], [10, 10, 0], [10, 0, 0]]); near(Math.abs(L.polyArea(sq)), 100 - 4 * (1 - Math.PI / 4));
+  const { simulateStock } = await import('../src/cnc/stock.js'), { buildSurface } = await import('../src/cnc/surface.js'), sg = { type: 'feed', from: { r: 32, z: -20 }, to: { r: 25, z: -20 }, len: 7, dur: 1 }, ch = [{ side: 'L', t0: [0], trace: [{ tool: 'T0101', segs: [sg], dur: 1, prog: 0, line: 0 }] }];
+  const sim = simulateStock(ch, { R: 30, Ri: 0, z0: -40, z1: 0 }, { shape: () => t.insert, cell: .1 }), mat = (r, z) => sim.T[Math.floor((z + 40) / sim.hz) * sim.nr + Math.floor(r / sim.hr)] === Infinity;
+  assert.deepEqual([mat(26, -18.5), mat(24.5, -18.5), mat(26.5, -15), mat(27.4, -15), mat(29, -21)], [false, true, true, false, true]);
+  const F = finishContourPts(await import('../src/cnc/finish.js')); function finishContourPts(m) { return m.finishContour(ch, () => t.insert).L.flat(); } assert.ok(F.some(p => Math.abs(p[0] - 27) < .02 && Math.abs(p[1] + 15) < .02), 'homorú csúcs'); assert.ok(F.every(p => p[0] < 37.1));
+  console.log('OK név átírása, külön korrekció, rajzolt lapka');
 }

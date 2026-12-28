@@ -1,8 +1,8 @@
 // Szerszámozás: a szerszámtábla a programhoz tartozik, gépenként külön (ugyanazon a tárhelyen más gépen más szerszám lehet).
 // Amíg a programnak nincs sajátja, a gép alapja érvényes; az első módosítás a gép alapjának másolatából sajátot készít.
 // Egy szerszámozás: { k: 'lathe' | 'mill' | 'mt', lt: esztergakések, tools: maró szerszámok }; esztergán az lt egy oldal táblája.
-import { guessMillTool } from '../cnc/toolnames.js';
-import { suggestTool } from '../cnc/lathetool.js';
+import { guessMillTool, renameTool } from '../cnc/toolnames.js';
+import { suggestTool, baseKey } from '../cnc/lathetool.js';
 
 const clone = x => JSON.parse(JSON.stringify(x)), esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 export const refKey = r => (r && ((r.tree && r.tree + '|' + r.path) || r.path || r.uri)) || null;
@@ -38,10 +38,19 @@ export const toolingMixin = {
   latheTools() {
     const raw = this.rawLathe(), N = this.isMill() ? [this.notesOf('L'), null] : [this.notesOf('L'), this.notesOf('R')], c = this._lt; if (!N.some(q => q && q.size)) return raw;
     if (c && c.L === raw.L && c.R === raw.R && c.N[0] === N[0] && c.N[1] === N[1] && c.n === (this._toolRev || 0)) return c.out;
-    const out = { ...raw }; ['L', 'R'].forEach((s, i) => { if (!N[i]) return; const t = { ...(raw[s] || {}) }; for (const [n, name] of N[i]) if (!t[n]) { const g = suggestTool(name); if (g) t[n] = g; } out[s] = t; });
+    const out = { ...raw }; ['L', 'R'].forEach((s, i) => { if (!N[i]) return; const t = { ...(raw[s] || {}) }; for (const [n, name] of [...N[i]].sort((a, b) => a[0] - b[0])) if (!t[n] && !(n > 99 && !this.isMill() && (raw[s] || {})[baseKey(n)])) { const g = suggestTool(name), b = !this.isMill() && n > 99 && t[baseKey(n)]; if (g) t[n] = b && b.shape === g.shape ? { ...b, ...g } : g; } out[s] = t; });
     this._lt = { L: raw.L, R: raw.R, N, n: this._toolRev || 0, out }; return out;
   },
-  latheAuto(side, n) { const N = this.isMill() && side !== 'L' ? null : this.notesOf(side), s = N && N.get(+n); return s ? suggestTool(s) : null; },
+  latheAuto(side, n) {
+    const N = this.isMill() && side !== 'L' ? null : this.notesOf(side), g = k => { const s = N && N.get(+k); return s ? suggestTool(s) : null; }, b = this.isMill() ? +n : baseKey(+n), own = b !== +n && (this.rawLathe()[side] || {})[b];
+    if (own && !own.none) return clone({ ...own, name: undefined }); const a = g(n), c = b !== +n ? g(b) : null; return a && c && a.shape === c.shape ? { ...c, ...a } : a || c;
+  },
+  // a név átírása magában a programban; false: ott nincs mit átírni (például alprogramban van a szerszámhívás)
+  renameTool(side, n, name) {
+    const d = this.toolDoc(side); if (!d || !d.loaded) return false; const q = renameTool(this.docText(d), this.modeOf(this.machine()), +n, name); if (!q) return false;
+    this.applyDocText({ s: d.side, d }, q.text); d.notes = new Map(d.notes || []).set(+n, q.name); d._nk = null; this._toolRev = (this._toolRev || 0) + 1;
+    this.status(`A programban is átírva: ${q.name}${q.n > 1 ? ` (${q.n} sorban)` : ''}. Visszavonás: a kódban Ctrl+Z.`); return true;
+  },
   // a program sajátja; ha még nincs, a gép alapjából készül
   editTooling(side) { const o = this.ownTooling(side); if (o) return o; const t = this.baseTooling(side); this.putTooling(side, t); return t; },
   putTooling(side, t) {

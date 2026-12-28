@@ -124,8 +124,8 @@ export function simulateStock(chs, st, opts = {}) {
       const t0 = ts; ts += sg.dur || 0;
       if (sg.type === 'ref') return;
       if (isRapid(sg.type)) {
-        let hit = null;
-        along(sg, t0, p => { if (inside(p.r, p.z)) { hit = p; return false; } });
+        let hit = null; const pf = opts.shape && opts.shape(side, e), o = pf && pf.form ? pf.reduce((m, q) => (q[0] * pf.axis[0] + q[1] * pf.axis[1] < m[0] * pf.axis[0] + m[1] * pf.axis[1] ? q : m)) : [0, 0];   // rajzolt lapkánál a legkiállóbb pontja számít, a bemérési pont mellette is lehet
+        along(sg, t0, p => { if (inside(p.r + o[0], p.z + o[1])) { hit = p; return false; } });
         if (hit) hits.push({ side, idx, seg: si, line: e.prog === 0 ? e.line : (e.callLine ?? e.line), at: hit, e });
       } else {
         const poly = opts.shape ? opts.shape(side, e) : null;

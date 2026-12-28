@@ -144,6 +144,23 @@ Esztergán így már csak a lapka **helyzetét** kell megnézned. Marón a kital
 
 ![A szerszámok neve, átmérője és alakja a program megjegyzéséből](utmutato/szerszamnev.webp)
 
+**A név átírása a programot is átírja.** Ha a táblázatban más nevet adsz meg, a szerszámhívás sorában a zárójeles szöveg cserélődik, minden olyan sorban, ahol ugyanez a név állt. Ha a hívás mellett nem volt megjegyzés, odakerül. A vezérlő miatt a név ékezet nélküli nagybetűs lesz. A kódban Ctrl+Z-vel visszavonható. Ha a szerszámot egy alprogram hívja, a név csak a táblában változik.
+
+**Esztergán** a *Táblázat* nézetben egyszerre látod és írod minden szerszám nevét, alakját, méretét és helyzetét. Az *Egyenként* nézetben a szár, a döntés és a bemérési pont is állítható, nagy rajzzal.
+
+**Külön korrekció, például T0405.** A 4-es szerszám az 5-ös korrekcióval. Ha a program egy szerszámot több korrekcióval hív, mindegyik külön sort kap. Eleinte ugyanaz az alakjuk, amit átírsz, csak arra a hívásra vonatkozik. Így adható meg például egy beszúró, amelyiknek a bal és a jobb sarka is be van mérve: a T0404 helyzete *a tokmány felé dolgozik*, a T0405-é *a tokmánytól el*.
+
+**Alakos lapka rajzolása esztergán.** Az *Alak* listában válaszd az **Alakos, rajzolt** pontot, és rajzold meg a lapka körvonalát.
+
+- Kattintás: új pont a legközelebbi oldalon. A pontok húzhatók, a számok a jobb oldali táblázatban is beírhatók. Az **R** a sarok lekerekítése.
+- A **kereszt a programozott pont** (X0 Z0). A **Bemérés ide** gomb a kijelölt pontot teszi azzá.
+- A **Méretezés** gombbal két pont távolsága írható be, a **Tükrözés** megfordítja a lapkát.
+- A méretek valódi mm-ben vannak, az X is, nem átmérőben.
+
+A nyersdarabból pontosan ilyen alak válik le, a homorú rész is megmarad a darabon. G41/G42-höz a rajzolt lapkának nincs csúcssugara, azzal ne használd.
+
+![Alakos esztergalapka rajzolása](utmutato/lapkarajz.webp)
+
 - **Esztergán** a lapka alakját, élhosszát, csúcssugarát és állását. A rajz mutatja, hol van a programozott pont.
 - **Marón** az átmérőt, a hosszt és a csúcs alakját (lapos, gömb, sarokrádiuszos, fúró, letörő, alakos).
 
@@ -379,6 +396,8 @@ A *Nézet* menüben választhatsz, hogy a koordináták a munkadarabhoz, a progr
 ## 14. Beállítólap méretezett skiccel
 
 **Fájl → Beállítólap, szerszámlista nyomtatása**. Felül a darab skicce van, mellette a programban használt lapkák beállított állása a programozott ponttal (a piros vagy fehér kereszt), a szerszám számával és a program zárójeles megjegyzésével. Alul a szerszámlista. Két revolvernél a bal revolver lapkái és táblázata bal oldalon, a jobbé jobb oldalon vannak.
+
+**Szerszám levétele a lapról:** a lapka kártyáján vagy a lista sorában lévő **×** gombbal. Csak a lapról tűnik el, a program és a szerszámtábla nem változik, és a ciklusidőbe továbbra is beleszámít. A **Vissza mindet** gomb visszateszi őket.
 
 ![Beállítólap méretezett skiccel](utmutato/beallitolap.webp)
 

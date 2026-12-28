@@ -2,6 +2,7 @@
 
 A legfrissebb van felül. A letöltés mindig a legújabb változatot adja.
 
+- **0.43.0** (2026-12-28): a szerszámtáblában átírt név a programba is bekerül; esztergán táblázatos szerszámtábla minden szerszámmal; a külön korrekciók (például T0405) saját alakot és helyzetet kaphatnak; a beállítólapról levehető bármelyik szerszám; esztergához is rajzolható alakos lapka.
 - **0.42.0** (2026-12-28): közös fülsor legfelül minden nyitott programmal (eszterga és maró vegyesen), minden nézetben látszik; két revolvernél az összetartozó két program egy fül; a gépváltás csak az elöl lévő programot érinti; megnyitáskor felismeri, eszterga- vagy maróprogram-e; a szerszámok neve, átmérője és lapkaalakja a szerszámhívás zárójeles szövegéből.
 - **0.41.0** (2026-12-28): metszet marógépnél: a térbeli darab az XZ, YZ vagy XY sík mentén elmetszhető, a sík eltolható, elforgatható, a következő furat közepére ugrik; negyed kivágás; merőleges ránézés.
 - **0.40.0** (2026-12-28): alakos szerszám profilja: Méretezés gomb: két pont függőleges és vízszintes távolsága beírható, a rajzon méretvonallal.
