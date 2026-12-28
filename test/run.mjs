@@ -842,6 +842,9 @@ M30
 {   // alakos maró profiljának rajzolása: a pontok sorrendje
   const { addPoint, profileOk } = await import('../src/ui/toolprofile.js'); let P = []; for (const n of [[30, 4], [30, 7], [12, 7], [12, 40], [30, 3], [20, -2]]) P = addPoint(P, n).P;
   assert.deepEqual(P, [[20, 0], [30, 2], [30, 5], [30, 9], [12, 9], [12, 42]]); assert.ok(profileOk(P) && !profileOk([[10, 0]]) && !profileOk([[10, 0], [8, 5], [8, 4]]) && !profileOk([[0, 0], [0, 5]]));
+  { const { gap, setGap } = await import('../src/ui/toolprofile.js'), T = [[30, 0], [30, 7], [12, 7], [12, 30]]; assert.deepEqual(gap(T, 1, 2), { h: 0, w: 9 }); assert.deepEqual(gap(T, 0, 3, true), { h: 30, w: 21 });
+    assert.deepEqual(setGap(T, 0, 1, { h: 5 }), [[30, 0], [30, 5], [12, 5], [12, 28]]); assert.deepEqual(setGap(T, 3, 1, { h: 20 }), [[30, 0], [30, 7], [12, 7], [12, 27]]);
+    assert.deepEqual(setGap(T, 1, 2, { w: 10 }), [[30, 0], [30, 7], [10, 7], [10, 30]]); assert.deepEqual(setGap(T, 2, 1, { w: 10 }), [[32, 0], [32, 7], [12, 7], [12, 30]]); assert.deepEqual(setGap(T, 0, 3, { w: 20, opp: true }), [[30, 0], [30, 7], [10, 7], [10, 30]]); assert.equal(setGap(T, 1, 2, { w: 16 }), null); }
   const { blankError } = await import('../src/cnc/blank.js'), sq = (a, b, c, e) => [{ d: a, z: c }, { d: b, z: c }, { d: b, z: e }, { d: a, z: e }]; assert.equal(blankError({ loops: [sq(0, 60, -40, 0), sq(20, 50, 10, 30)] }), null); assert.match(blankError({ loops: [sq(0, 60, -40, 0), sq(20, 80, -20, -10)] }), /Két test/);
   console.log('OK rajzolható profil, több test');
 }

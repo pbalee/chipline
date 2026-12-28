@@ -264,6 +264,16 @@ Ha csak szaggatott körvonal látszik, kapcsold be: *Nézet → Megmunkált dara
 
 ![A szerszám profiljának rajzolása](utmutato/profil.webp)
 
+**Méretezés két pont között:** nyomd meg a **Méretezés** gombot, válaszd ki az első (A), majd a második pontot (B), és írd be alul a távolságot.
+
+- **Függőleges**: a két pont magasságkülönbsége. A fölső pont és minden fölötte lévő együtt mozdul, így a többi rész alakja megmarad.
+- **Vízszintes**: a két pont valódi távolsága oldalirányban, nem átmérőben. A B pont mozdul, a vele egy átmérőn lévő szomszédaival együtt. A **Másik mozogjon** gomb felcseréli a kettőt.
+- A második pontot a tükrözött oldalon is kiválaszthatod, így a teljes szélesség is megadható.
+
+Új méréshez kattints egy másik pontra, a végén nyomd meg újra a *Méretezés* gombot.
+
+![Két pont távolsága függőlegesen és vízszintesen](utmutato/profil-meret.webp)
+
 ![T-horony és lépcsős furatok alakos szerszámmal](utmutato/alakos.webp)
 
 A szerszám a tengelye körül forgatva számít, ezért a **vágó átmérőt** add meg, egyélű szerszámnál is azt, amekkorát forgás közben vág. Ami a szár felé vékonyodik, az **felfelé húzva is vág**. Ilyen szerszámnál a gyorsjárati figyelmeztetés csak a nyakat nézi, mert a fej gyakran álló orsóval, oldalra tolva megy be a furatba.
