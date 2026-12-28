@@ -851,6 +851,15 @@ M30
   console.log('OK nyitott fájlok figyelése');
 }
 
+{   // egy fájlba kimentett programok szétválogatása
+  const { splitPrograms: sp } = await import('../src/cnc/splitprog.js');
+  const r = sp('%\nO0001(FO)\nG65P9010(O0009 NEM FEJ)\nM98 P2\nIF[#1EQ1]GOTO5\nM30\nO0002\nM99\n\n<ABC-1>(NEV)\nM30\n:7\nM99\nO0002(MASIK)\nM99\n%\n');
+  assert.deepEqual(r.programs.map(p => p.name), ['O0001', 'O0002', 'ABC-1', 'O7', 'O0002_2']); assert.equal(r.programs[1].text, '%\nO0002\nM99\n%\n'); assert.equal(r.programs[0].title, 'FO'); assert.equal(r.cut, false); assert.equal(r.stray, 0);
+  assert.equal(sp('%\n\r\rO1\n\r\rM30\n\r\r%').programs[0].text, '%\r\nO1\r\nM30\r\n%\r\n'); assert.equal(sp('%\r\nO1\r\nG0X1').cut, true); assert.equal(sp('%O0003\nM30\n%').programs[0].text, '%\nO0003\nM30\n%\n');
+  assert.equal(sp('G0X1\nM30').programs.length, 0); const o = sp(r.programs[0].text); assert.equal(o.programs[0].text, r.programs[0].text);
+  console.log('OK programok szétválogatása');
+}
+
 {   // minden leírásban és csomagban ugyanaz a verzió
   const { readFileSync } = await import('node:fs'), R = f => readFileSync(new URL('../' + f, import.meta.url), 'utf8'), V = JSON.parse(R('package.json')).version, bad = [];
   const has = (f, re) => { const m = re.exec(R(f)); if (!m || m[1] !== V) bad.push(`${f}: ${m ? m[1] : 'nincs'}`); };

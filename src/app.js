@@ -34,6 +34,7 @@ import { resetMixin } from './ui/reset.js';
 import { stockOf, stockFromText, simulateStock, rapidWarnings } from './cnc/stock.js';
 import { openToolList } from './ui/toollist.js';
 import { renumber } from './cnc/renumber.js';
+import { openSplit } from './ui/splitfile.js';
 import { guessProgMode } from './cnc/guessmode.js';
 import { openPhotoImport } from './ui/ocr.js';
 import { PathEdit } from './ui/pathedit.js';
@@ -51,7 +52,7 @@ const SIDE_HU = { L: 'Bal', R: 'Jobb' };
 // program címke: szám → O0012, név → <O77>
 const progLabel = n => (typeof n === 'string' ? `<${n}>` : 'O' + String(n).padStart(4, '0'));
 const refKeyOf = r => (r && ((r.tree && r.tree + '|' + r.path) || r.path || r.uri)) || null;
-const VERSION = '0.34.0';
+const VERSION = '0.35.0';
 
 class App {
   constructor() {
@@ -612,6 +613,7 @@ class App {
       if (a === 'moveMode') return this.moveDialog();
       if (a === 'quit') return this.quit();
       if (a === 'ocr') return openPhotoImport(this);
+      if (a === 'split') return await openSplit(this);
       if (a === 'renumL' || a === 'renumR') return this.renumberDialog(side);
       if (a === 'renum') return this.renumberDialog(this.focusSide());
       if (a === 'layoutS') return this.setLatheLayout('L', 1);

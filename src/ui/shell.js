@@ -172,6 +172,7 @@ export class Shell {
     add('Fájl', 'Újratöltés a lemezről', a('reload'), { sep: 1, d: 'ha a fájl közben megváltozott' }); add('Fájl', 'Szóljon, ha a fájl megváltozik', () => { A.settings.watchFiles = A.settings.watchFiles === false; A.saveSettings(); }, { on: A.settings.watchFiles !== false });
     add('Fájl', 'Projekt mentése', () => A.saveProject(), { sep: 1, d: 'program, alprogramok, makrók, szerszámok, nyersdarab egyetlen fájlban' }); add('Fájl', 'Projekt megnyitása', () => A.openProjectFile(), { d: 'kollégától kapott projektfájl' });
     add('Fájl', 'Program beolvasása fényképről', () => A.action('ocr'), { sep: 1, d: 'képernyőről vagy papírról' });
+    add('Fájl', 'Programok szétválogatása egy fájlból', () => A.action('split'), { d: 'a gépről egyben kimentett programok külön fájlokba' });
     add('Fájl', 'Beállítólap, szerszámlista nyomtatása', () => A.action('tools'));
     add('Fájl', 'Példaprogram megnyitása', () => A.action('sample'));
     add('Fájl', 'Program bezárása', a('close'), { k: 'Ctrl W', sep: 1 }); add('Fájl', 'Minden program bezárása', () => A.closeAllPrograms(), { k: 'Ctrl Q' });
