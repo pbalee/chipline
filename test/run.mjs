@@ -559,7 +559,7 @@ M30
   const r6 = toolShape({ shape: 'R', size: '12', pose: 'ko' }).insert; assert.ok(Math.abs(Math.max(...r6.map(p => p[0])) - 12) < 0.1);
   for (const shape of Object.keys(SHAPES)) for (const pose of Object.keys(POSES)) assert.ok([...toolShape({ shape, pose }).insert, ...toolShape({ shape, pose }).shank].flat().every(isFinite));
   assert.equal(toolShape({}), null); assert.equal(toolShape({ shape: 'C80', shank: 'n' }).shank, null);
-  assert.deepEqual(suggestTool('35 ROMBUSZ R3'), { shape: 'V35', re: 3 }); assert.deepEqual(suggestTool('KOR LAPKA R6'), { shape: 'R', size: 12 }); assert.deepEqual(suggestTool('BESZÚRÓ 4MM'), { shape: 'G', size: 4 });
+  assert.deepEqual(suggestTool('35 ROMBUSZ R0.8'), { shape: 'V35', re: 0.8 }); assert.deepEqual(suggestTool('KOR LAPKA R6'), { shape: 'R', size: 12 }); assert.deepEqual(suggestTool('BESZÚRÓ 4MM'), { shape: 'G', size: 4 });
   assert.deepEqual(suggestTool('CSIGAFURO D20'), { shape: 'F', size: 20 }); assert.equal(suggestTool('NAGYOLO KES R0.8'), null); assert.equal(suggestTool('FURATKES 55 FOKOS R0.4').pose, 'bo');
   console.log('OK – esztergaszerszám alakja');
 }
