@@ -2,6 +2,7 @@
 
 A legfrissebb van felül. A letöltés mindig a legújabb változatot adja.
 
+- **0.43.2** (2026-12-28): két új sötétkék színvilág (Éjfél, Azúr); a Windows XP (Luna) rajzának háttere egyszínű tálcakék; a szerszámtábla lenyíló listái a színvilágot követik.
 - **0.43.1** (2026-12-28): az azonos nevű füleken látszik, melyik mappából (gépről) valók; projektből nyitott programnál is látszik, honnan való (a projekt az eredeti mappa végét is megőrzi); az összehasonlítás listájában és fejlécében mindig ott a hely; javítva: több nyitott programnál a választás után nem nyílt meg az összehasonlítás.
 - **0.43.0** (2026-12-28): a szerszámtáblában átírt név a programba is bekerül; esztergán táblázatos szerszámtábla minden szerszámmal; a külön korrekciók (például T0405) saját alakot és helyzetet kaphatnak; a beállítólapról levehető bármelyik szerszám; esztergához is rajzolható alakos lapka.
 - **0.42.0** (2026-12-28): közös fülsor legfelül minden nyitott programmal (eszterga és maró vegyesen), minden nézetben látszik; két revolvernél az összetartozó két program egy fül; a gépváltás csak az elöl lévő programot érinti; megnyitáskor felismeri, eszterga- vagy maróprogram-e; a szerszámok neve, átmérője és lapkaalakja a szerszámhívás zárójeles szövegéből.

@@ -759,3 +759,4 @@ body:is([data-theme="winxp"], [data-theme="win31"]) input[type=checkbox] { borde
 #tabsTop .tw { max-width: 150px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: inline-block; vertical-align: bottom; }
 #tabsTop .tab .tn { max-width: 380px; }
 .cmp-h .cmp-w { display: block; overflow: hidden; text-overflow: ellipsis; direction: rtl; text-align: left; } .cmp-w > span { direction: ltr; unicode-bidi: embed; }
+.mg select { background: var(--c-uiRaise); color: var(--c-uiText); border: 1px solid var(--c-uiBorder); border-radius: 5px; min-height: 26px; }

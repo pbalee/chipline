@@ -449,7 +449,7 @@ A külön kiválasztott alprogram-mappákat az új gépen újra meg kell adni. A
 *Nézet → Stílus és színek*. Minden változás azonnal látszik.
 
 - **Stílus**: ChipLine, GNOME-os, KDE-s vagy Windows 11-es forma, sötét vagy világos változatban.
-- **Színvilág**: kész összeállítások közül választhatsz, például a szemkímélő *Palakék* vagy a gépvezérlők hangulatát idézők.
+- **Színvilág**: kész összeállítások közül választhatsz, például a szemkímélő *Palakék*, a sötétkék *Éjfél* és *Azúr*, vagy a gépvezérlők hangulatát idézők.
 - **Minden szín külön**: a kód, a rajz és a felület színei egyenként is átírhatók, a visszafordító nyíl visszaadja az eredetit.
 - **Mentés saját színvilágként**: névvel elteheted, és később egy kattintással visszaválthatsz rá.
 
