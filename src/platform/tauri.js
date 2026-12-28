@@ -53,6 +53,7 @@ export function makeTauriNative() {
     saveFile: (dir, name) => invoke('save_file', { dir, name }),
     pickFolder: (title) => invoke('pick_folder', { title }),
     requestAccess: (p) => invoke('request_access', { p }),
+    showInFolder: (p) => invoke('show_in_folder', { p }),
     pathForFile: () => '',              // a behúzott fájlok útvonala a Tauri saját eseményéből jön (lent)
     join, basename, dirname,
   };

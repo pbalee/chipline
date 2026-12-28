@@ -1,5 +1,5 @@
 // ChipLine – asztali változat (Windows, Arch Linux)
-const { app, BrowserWindow, ipcMain, dialog, Menu } = require('electron');
+const { app, BrowserWindow, ipcMain, dialog, Menu, shell } = require('electron');
 const path = require('path');
 const fs = require('fs/promises');
 
@@ -147,8 +147,9 @@ ipcMain.handle('readFile', async (_e, p, e) => { await guard(p); return fs.readF
 ipcMain.handle('writeFile', async (_e, p, text, e) => { await guard(p); await fs.mkdir(path.dirname(p), { recursive: true }); await fs.writeFile(p, String(text), enc(e)); });
 ipcMain.handle('mkdirp', async (_e, p) => { await guard(p); return fs.mkdir(p, { recursive: true }); });
 ipcMain.handle('listDir', async (_e, p) => { await guard(p); return (await fs.readdir(p, { withFileTypes: true })).map(d => ({ name: d.name, dir: d.isDirectory() })); });
+// Linuxon nincs szűrő: ott a „Minden fájl” csak a pontot tartalmazó neveket mutatja (*.*), a kiterjesztés nélküli programok (O0001) kimaradnának
 ipcMain.handle('openFile', async (e, dir) => {
-  const r = await dialog.showOpenDialog(BrowserWindow.fromWebContents(e.sender), { defaultPath: dir, properties: ['openFile'], filters: [{ name: 'Minden fájl', extensions: ['*'] }, { name: 'NC programok', extensions: ['nc', 'txt', 'iso', 'prg', 'cnc', 'tap'] }] });
+  const r = await dialog.showOpenDialog(BrowserWindow.fromWebContents(e.sender), { defaultPath: dir, properties: ['openFile'], ...(WIN ? { filters: [{ name: 'Minden fájl', extensions: ['*'] }, { name: 'NC programok', extensions: ['nc', 'txt', 'iso', 'prg', 'cnc', 'tap'] }] } : {}) });
   if (r.canceled) return null; await approve(path.dirname(r.filePaths[0])); return r.filePaths[0];
 });
 ipcMain.handle('openFiles', async (e, dir) => {
@@ -159,6 +160,8 @@ ipcMain.handle('saveFile', async (e, dir, name) => {
   const r = await dialog.showSaveDialog(BrowserWindow.fromWebContents(e.sender), { defaultPath: path.join(dir || app.getPath('documents'), name || 'O0001') });
   if (r.canceled || !r.filePath) return null; await approve(path.dirname(r.filePath)); return r.filePath;
 });
+// a program mappája a fájlkezelőben, a fájl kijelölve (csak engedélyezett mappa)
+ipcMain.handle('showInFolder', async (_e, p) => { await guard(p); shell.showItemInFolder(path.resolve(p)); });
 ipcMain.handle('pickFolder', async (e, title) => {
   const r = await dialog.showOpenDialog(BrowserWindow.fromWebContents(e.sender), { properties: ['openDirectory', 'createDirectory'], title: title || 'Adatmappa (ebben jön létre a CNC-Editor mappa)' });
   if (r.canceled) return null;

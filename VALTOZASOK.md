@@ -2,6 +2,7 @@
 
 A legfrissebb van felül. A letöltés mindig a legújabb változatot adja.
 
+- **0.44.0** (2026-12-28): két revolvernél az alprogramok is egymás mellett nyílnak meg, az üres oldalra az Alprogram… gombbal, másik a ⋯ menüből választható; az útvonalra duplán kattintva a mappa a vágólapra kerül, mellette ikon nyitja meg a fájlkezelőben (Windows, Linux); szűk helyen mindig az útvonal vége látszik; a megnyitás a másik oldal mappájából indul; javítva: Linuxon a megnyitó ablak nem mutatta a kiterjesztés nélküli programokat; önmagában megnyitott alprogramnál nincs téves nullpont-riasztás.
 - **0.43.2** (2026-12-28): két új sötétkék színvilág (Éjfél, Azúr); a Windows XP (Luna) rajzának háttere egyszínű tálcakék; a szerszámtábla lenyíló listái a színvilágot követik.
 - **0.43.1** (2026-12-28): az azonos nevű füleken látszik, melyik mappából (gépről) valók; projektből nyitott programnál is látszik, honnan való (a projekt az eredeti mappa végét is megőrzi); az összehasonlítás listájában és fejlécében mindig ott a hely; javítva: több nyitott programnál a választás után nem nyílt meg az összehasonlítás.
 - **0.43.0** (2026-12-28): a szerszámtáblában átírt név a programba is bekerül; esztergán táblázatos szerszámtábla minden szerszámmal; a külön korrekciók (például T0405) saját alakot és helyzetet kaphatnak; a beállítólapról levehető bármelyik szerszám; esztergához is rajzolható alakos lapka.

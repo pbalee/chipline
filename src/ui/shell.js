@@ -242,6 +242,7 @@ export class Shell {
     const A = this.app, a = x => () => { A.lastEdSide = side; A.action(x + side); };
     return [{ n: 'Megnyitás', run: a('open') }, { n: 'Mentés', run: a('save') }, { n: 'Mentés másként', run: a('saveAs') }, { n: 'Újratöltés a lemezről', run: a('reload') }, { n: 'Új program', run: a('new') },
       { n: 'A rajz ugorjon a kurzorhoz', run: a('jump'), sep: 1 }, { n: 'Sor kiértékelése', run: a('eval') }, { n: 'Makrók', run: a('macro') }, { n: 'Alprogramok', run: a('sub') },
+      ...A.sideSubs(side).map((q, i) => ({ ...q, n: `Itt inkább: ${q.n}`, d: '', sep: i ? 0 : 1 })),
       { n: 'Mondatszámok', run: a('renum'), sep: 1 }, { n: 'Összehasonlítás', run: a('cmp') }, { n: 'Újraszámolás', run: a('refresh') }, { n: 'Bezárás', run: a('close'), sep: 1 }];
   }
   // a nyitott fül menüje. Párnál a közös dolgok; az egyes programoké a kártyájuk fejlécében van
@@ -750,7 +751,7 @@ export class Shell {
         const d = A.docs[s], text = A.docText(d), loc = A.inFileNums(text), called = [...(d.subCalls || [])];
         return `<div>${A.activeSides().length > 1 ? `<h3>${s === 'L' ? 'Bal' : 'Jobb'}</h3>` : ''}${called.length ? called.map(n => { const m = d.manualSubs.get(n), f = d.subs && d.subs.get(n), ok = m || f || loc.has(n), nm = typeof n === 'string' ? `<${n}>` : 'O' + String(n).padStart(4, '0'); return `<button type="button" class="row" data-s="${s}" data-n="${esc(n)}"><b>${esc(nm)}</b><span class="${ok ? '' : 'bad'}">${m ? 'kézzel betöltve' : loc.has(n) ? 'ugyanebben a fájlban' : f ? esc(f.label || 'megvan') : 'hiányzik, a rajzból kimarad'}</span></button>`; }).join('') : `<p>${d.loaded ? 'Ez a program nem hív alprogramot.' : 'Nincs megnyitott program.'}</p>`}<button type="button" class="btn" data-m="${s}">Alprogramok kezelése</button></div>`;
       }).join('')}</div>`;
-      $('#dockSub').querySelectorAll('[data-n]').forEach(b => b.onclick = () => { const n = /^\d+$/.test(b.dataset.n) ? +b.dataset.n : b.dataset.n, d = A.docs[b.dataset.s]; if (b.querySelector('.bad')) A.openSubPanel(b.dataset.s); else { void d; A.openSubForEdit(b.dataset.s, n); } });
+      $('#dockSub').querySelectorAll('[data-n]').forEach(b => b.onclick = () => { const n = /^\d+$/.test(b.dataset.n) ? +b.dataset.n : b.dataset.n, d = A.docs[b.dataset.s]; if (b.querySelector('.bad')) A.openSubPanel(b.dataset.s); else { void d; (this.phone && this.foldDock(), A).openSubForEdit(b.dataset.s, n); } });
       $('#dockSub').querySelectorAll('[data-m]').forEach(b => b.onclick = () => A.openSubPanel(b.dataset.m));
     }
     if (k === 'warn') {

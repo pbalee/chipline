@@ -29,8 +29,8 @@ export class ElectronPlatform {
     await this.n.mkdirp(this.appDir());
     await this.n.writeFile(this.n.join(this.appDir(), SETTINGS_FILE), JSON.stringify(s, null, 2), 'utf8');
   }
-  async openProgram() {
-    const p = await this.n.openFile(this.appDir());
+  async openProgram(_side, dir) {
+    const p = await this.n.openFile(dir || this.appDir());
     if (!p) return null;
     return { name: this.n.basename(p), text: await this.n.readFile(p), ref: { type: 'path', path: p } };
   }
@@ -57,6 +57,7 @@ export class ElectronPlatform {
     return items.filter(i => !i.dir && !i.name.startsWith('.')).map(i => ({ name: i.name, ref: { type: 'path', path: this.n.join(d, i.name) } }))
       .sort((a, b) => a.name.localeCompare(b.name));
   }
+  async showInFolder(ref) { return this.withAccess(ref.path, () => this.n.showInFolder(ref.path)); }
   async readRef(ref) { return this.withAccess(ref.path, () => this.n.readFile(ref.path)); }
   async saveToLibrary(machine, side, name, text) {
     const d = this.libPath(machine, side); await this.n.mkdirp(d);

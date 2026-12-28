@@ -38,7 +38,7 @@ contextBridge.exposeInMainWorld('cncNative', {
   quit: inv('quit'), getConfig: inv('getConfig'), setConfig: inv('setConfig'), defaultFolder: inv('defaultFolder'),
   readAppFile: inv('readAppFile'), readAppFileBin: inv('readAppFileBin'), requestAccess: inv('requestAccess'),
   readFile: inv('readFile'), writeFile: inv('writeFile'), mkdirp: inv('mkdirp'), listDir: inv('listDir'),
-  openFile: inv('openFile'), openFiles: inv('openFiles'), saveFile: inv('saveFile'), pickFolder: inv('pickFolder'),
+  openFile: inv('openFile'), openFiles: inv('openFiles'), saveFile: inv('saveFile'), pickFolder: inv('pickFolder'), showInFolder: inv('showInFolder'),
   // behúzott fájl: a valódi File objektumból kapott útvonalat a fő folyamat is jóváhagyja
   pathForFile: (f) => { try { const p = webUtils.getPathForFile(f) || ''; if (p) ipcRenderer.send('approveDropped', p); return p; } catch { return ''; } },
   join, basename, dirname,

@@ -31,6 +31,22 @@ export const projectMixin = {
     if (!d || !d.loaded) return { dir: '', txt: '' }; const dir = d.ref ? this.refDir(d.ref) : ''; if (dir) return { dir, txt: `${dir}/${d.name || ''}` };
     const f = d.from; return f ? { dir: f.dir || '', txt: `Projektből: ${f.project}${f.dir ? `, eredetileg ${f.dir}/${d.name || ''}` : ''}` } : { dir: '', txt: 'Még nincs fájlba mentve' };
   },
+  // a kód fölötti útvonal: dupla kattintásra a mappa kijelölve és a vágólapon; asztali gépen a mappa ikon a fájlkezelőben nyitja meg
+  bindPaths() {
+    for (const s of SIDES) {
+      const pb = document.querySelector('#path' + s); if (!pb) continue;
+      pb.addEventListener('mousedown', e => { if (e.detail > 1) e.preventDefault(); });
+      pb.addEventListener('dblclick', e => { if (e.target.closest('button')) return; e.preventDefault(); this.copyDir(s); });
+      pb.addEventListener('click', e => { if (e.target.closest('.pb-dir')) this.showFolder(this.docs[s]); });
+    }
+  },
+  async copyDir(s) {
+    const d = this.docs[s], { dir } = this.whereOf(d), t = document.querySelector(`#path${s} .pb-t > span`); if (!t || !dir) return;
+    const r = document.createRange(), n = t.firstChild; r.selectNodeContents(t); if (n && n.nodeType === 3 && n.data.startsWith(dir)) { r.setStart(n, 0); r.setEnd(n, dir.length); } const q = getSelection(); q.removeAllRanges(); q.addRange(r);
+    let ok = true; try { await navigator.clipboard.writeText(dir); } catch { try { ok = document.execCommand('copy'); } catch { ok = false; } }
+    this.status(ok ? `A mappa útvonala a vágólapon: ${dir}` : 'A másolás nem sikerült. Az útvonal ki van jelölve, Ctrl+C-vel másolható.');
+  },
+  async showFolder(d) { try { await this.platform.showInFolder(d.ref); } catch (e) { this.alert('A mappa nem nyitható meg', esc(String((e && e.message) || e))); } },
   // az aktív program(ok) mindennel együtt; missing: hiányzó alprogramok
   buildProject() {
     const m = clone(this.machine()), missing = []; for (const k of ['subDirs', 'macroProfiles', 'macroProfile', 'projSubs', 'project', 'tools', 'latheTools']) delete m[k];

@@ -29,7 +29,7 @@ import { findPivot, pivotHits, tilted } from './cnc/findpivot.js';
 import { openBlankEditor } from './ui/blankedit.js';
 import { useBrowser } from './ui/filebrowser.js';
 import { addRecent } from './ui/recent.js';
-import { toolingMixin } from './ui/tooling.js';
+import { toolingMixin, refKey } from './ui/tooling.js';
 import { toolNotes } from './cnc/toolnames.js';
 import { openInsert } from './ui/insertdraw.js';
 import { tabsMixin, has as hasDoc } from './ui/tabs.js';
@@ -57,7 +57,7 @@ const SIDE_HU = { L: 'Bal', R: 'Jobb' };
 // program címke: szám → O0012, név → <O77>
 const progLabel = n => (typeof n === 'string' ? `<${n}>` : 'O' + String(n).padStart(4, '0'));
 const refKeyOf = r => (r && ((r.tree && r.tree + '|' + r.path) || r.path || r.uri)) || null;
-const VERSION = '0.43.2';
+const VERSION = '0.44.0';
 
 class App {
   constructor() {
@@ -83,6 +83,7 @@ class App {
     this.settings.view.mcut = null; this.settings.view.hidePath = this.settings.view.hideStock = false;   // induláskor a pálya és a darab mindig látszik
     this.shell = new Shell(this);
     this.theme = applyThemeCss(this.settings);
+    this.bindPaths();
 
     // szerkesztők
     for (const s of SIDES) {
@@ -173,7 +174,7 @@ class App {
   async docFrom(s, t) {
     const d = this.newDoc(s);
     d.name = t.name; d.ref = t.ref; d.loaded = true; d.dirty = !!t.dirty; d.machineId = t.machine || null; d.tooling = this.toolingFor(t.ref) || t.tooling || null; d.sheet = t.sheet || this.sheetFor(t.ref); d.blank = t.blank || null; d.from = t.from || null;
-    d.pair = t.pair || null; d.ord = t.ord ?? d.ord; d.homeSide = t.home || null; d.manualSubs = new Map(t.subs || []); d.manualInfo = new Map(t.subInfo || []);
+    d.pair = t.pair || null; d.subOf = t.subOf || null; d.ord = t.ord ?? d.ord; d.homeSide = t.home || null; d.manualSubs = new Map(t.subs || []); d.manualInfo = new Map(t.subInfo || []);
     let text = t.text || '';
     // nem módosított fájl: friss tartalom a lemezről, ha elérhető
     if (!d.dirty && d.ref && ['path', 'uri', 'tree'].includes(d.ref.type) && this.platform.readRef) {
@@ -477,9 +478,11 @@ class App {
   }
 
   // ---------- Fájlok ----------
+  // a tallózás ott kezdődik, ahol a mostani program van; két revolvernél a másik oldal programja mellett
+  dirHint(side) { const p = s => { const d = this.docs[s]; return d && d.loaded && d.ref && d.ref.type === 'path' && d.ref.path ? this.refDir(d.ref) : ''; }; return p(side) || p(side === 'L' ? 'R' : 'L') || undefined; }
   async openProgram(side) {
     if (!this.activeSides().includes(side)) side = this.activeSides()[0];
-    const r = await this.platform.openProgram(side);
+    const r = await this.platform.openProgram(side, this.dirHint(side));
     if (!r) return;
     this.loadDoc(side, r.name, r.text, r.ref);
   }
@@ -630,7 +633,7 @@ class App {
   }
   updateName(side) {
     const d = this.docs[side], pb = $('#path' + side);
-    if (pb) { const { txt } = this.whereOf(d), n = d.ref && txt.endsWith('/' + d.name) ? d.name.length : 0; pb.innerHTML = txt ? `<span>${esc(n ? txt.slice(0, -n) : txt)}${n ? `<b>${esc(d.name)}</b>` : ''}</span>` : ''; pb.title = txt; }
+    if (pb) { const { txt } = this.whereOf(d), n = d.ref && txt.endsWith('/' + d.name) ? d.name.length : 0; const fold = this.platform.showInFolder && d.ref && d.ref.type === 'path'; pb.innerHTML = txt ? `<span class="pb-t"><span>${esc(n ? txt.slice(0, -n) : txt)}${n ? `<b>${esc(d.name)}</b>` : ''}</span></span>${fold ? '<button type="button" class="pb-dir" title="A mappa megnyitása a fájlkezelőben" aria-label="A mappa megnyitása a fájlkezelőben"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M3 6.5h6l2 2.5h10v10H3z"/></svg></button>' : ''}` : ''; pb.title = txt && this.whereOf(d).dir ? `${txt}\nDupla kattintás: a mappa útvonala a vágólapra` : txt; }
     this.renderTabs(side);
     this.shell.updateMachine();
     this.saveSessionSoon();
@@ -970,7 +973,9 @@ class App {
     if (!L || !R || !L.zero || !R.zero) return out;
     const wl = Object.keys(L.zero).map(Number), wr = Object.keys(R.zero).map(Number);
     const fmtW = a => a.map(w => 'G' + w).join(', ') || '—';
-    if (wl.join() !== wr.join()) {
+    // önmagában megnyitott alprogram (M99, nincs M30): a nullpont a főprogramban van, a hiánya nem hiba
+    const alone = s => { const t = this.docText(this.docs[s]).replace(/\([^)]*\)/g, ''); return /M99(?!\d)/i.test(t) && !/M(30|0?2)(?!\d)/i.test(t); };
+    if (wl.join() !== wr.join() && !(!wl.length && alone('L') || !wr.length && alone('R'))) {
       out.push({ msg: `Eltérő koordináta-rendszer: bal ${fmtW(wl)}, jobb ${fmtW(wr)}`, lineL: wl.length ? L.zero[wl[0]].line : null, lineR: wr.length ? R.zero[wr[0]].line : null });
     }
     const srcLine = (ax, z) => ax.src && ax.src.prog === 0 ? ax.src.line : z.line;
@@ -1321,15 +1326,38 @@ class App {
     };
     render();
   }
-  // alprogram megnyitása szerkesztésre (új fülön; ha fájlból jött, oda menthető)
+  // egy hívott alprogram szövege és helye; null: ugyanabban a fájlban van, vagy hiányzik
+  subFile(d, n) {
+    const pn = progLabel(n), inf = d.manualInfo.get(n), f = d.subs && d.subs.get(n);
+    if (d.manualSubs.has(n)) return { name: (inf && inf.name) || pn, text: d.manualSubs.get(n), ref: inf && inf.ref && inf.ref.type !== 'blob' ? inf.ref : { type: 'blob', name: pn } };
+    return f ? { name: f.name || pn, text: f.text, ref: f.ref || { type: 'blob', name: pn } } : null;
+  }
+  // alprogram megnyitása szerkesztésre (új fülön; ha fájlból jött, oda menthető). Két revolvernél a másik oldal azonos számú alprogramja is vele nyílik, így a szinkronjuk együtt látszik
   async openSubForEdit(side, n) {
-    const d = this.docs[side]; const pn = progLabel(n);
-    const inf = d.manualInfo.get(n), fnd = d.subs && d.subs.get(n);
-    if (d.manualSubs.has(n)) return this.loadDoc(side, (inf && inf.name) || pn, d.manualSubs.get(n), inf && inf.ref && inf.ref.type !== 'blob' ? inf.ref : { type: 'blob', name: pn });
-    if (fnd) return this.loadDoc(side, fnd.name || pn, fnd.text, fnd.ref || { type: 'blob', name: pn });
-    // ugyanabban a fájlban: ugrás a sorára
-    const idx = this.docText(d).split('\n').findIndex(l => this.inFileNums(l).has(n));
-    if (idx >= 0) { this.settings.view.codeTab = side; this.applyLayout(); this.editors[side].setPickLine(idx, true); }
+    const d = this.docs[side], o = side === 'L' ? 'R' : 'L', q = this.subFile(d, n);
+    if (!q) {   // ugyanabban a fájlban: ugrás a sorára
+      const idx = this.docText(d).split('\n').findIndex(l => this.inFileNums(l).has(n));
+      if (idx >= 0) { this.settings.view.codeTab = side; this.applyLayout(); this.editors[side].setPickLine(idx, true); } return;
+    }
+    const p = this.mate(d), of = d.pair, two = !!p, mm = this.machine(), w = p && this.subFile(p, n), twin = w && !(w.ref.path && w.ref.path === q.ref.path) ? w : null;
+    await this.loadDoc(side, q.name, q.text, q.ref, { machine: mm }); const a = this.docs[side]; if (two) { a.subOf = of; this.renderTabs(); } if (!twin || this.mate(a)) return;
+    const b = await this.loadBeside(a, twin, of); this._lastLoadMsg = true; this.settings.view.codeTab = this.lastEdSide = side; this.applyLayout();
+    this.status(b ? `${a.name}: a bal és a jobb oldali alprogram együtt nyílt meg.` : `${a.name}: a jobb és a bal oldali közül csak az egyik nyílt meg.`);
+  }
+  // q megnyitása az a program párjaként, a másik oldalon
+  async loadBeside(a, q, of) {
+    const s = a.side === 'L' ? 'R' : 'L', k = refKey(q.ref); let b = k && this.tabs[s].find(x => x.loaded && refKey(x.ref) === k);
+    if (b) { const m = this.mate(b); if (m) m.pair = null; b.pair = null; this.pairDocs(a, b); await this.showUnit(this.unitOf(a), { focus: s }); }
+    else { if (this.docs[a.side] !== a) await this.showUnit(this.unitOf(a)); await this.loadDoc(s, q.name, q.text, q.ref, { machine: this.machine() }); b = this.docs[s]; }
+    if (this.mate(a) !== b) return null; b.subOf = of; this.renderTabs(); return b;
+  }
+  // az s oldalon megnyitható alprogramok, ha a szomszéd egy két revolveres program alprogramja: [{ n, name, run }]
+  sideSubs(s) {
+    const a = this.docs[s === 'L' ? 'R' : 'L'], here = this.docs[s], of = a && a.loaded ? a.subOf : null, par = of && this.tabs[s].find(x => x.loaded && x.pair === of); if (!par || here === par || here.loaded && here.subOf !== of) return [];
+    if (!par.subCalls && !par._subLoad) { par._subLoad = true; Promise.resolve(this.resolveSubsFor(par, s, this.docText(par), false)).catch(() => {}).then(() => this.renderTabs()); }   // visszaállított munkamenet: a főprogram még nem futott le
+    return [...(par.subCalls || [])].map(n => ({ n, q: this.subFile(par, n) })).filter(x => x.q && !(here.loaded && refKey(here.ref) === refKey(x.q.ref))).map(({ n, q }) => ({ n: progLabel(n), d: this.whereOf({ loaded: true, ref: q.ref, name: q.name }).txt, run: async () => {
+      if (here.loaded) { here.pair = a.pair = null; if (!here.dirty) this.removeDoc(here); await this.showUnit(this.unitOf(a)); } await this.loadBeside(a, q, of);
+    } }));
   }
 
   // ---------- Alprogram kézi betöltése ----------

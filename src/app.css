@@ -760,3 +760,5 @@ body:is([data-theme="winxp"], [data-theme="win31"]) input[type=checkbox] { borde
 #tabsTop .tab .tn { max-width: 380px; }
 .cmp-h .cmp-w { display: block; overflow: hidden; text-overflow: ellipsis; direction: rtl; text-align: left; } .cmp-w > span { direction: ltr; unicode-bidi: embed; }
 .mg select { background: var(--c-uiRaise); color: var(--c-uiText); border: 1px solid var(--c-uiBorder); border-radius: 5px; min-height: 26px; }
+.pathbar { display: flex; align-items: center; gap: 4px; direction: ltr; } .pathbar:empty { display: none; } .pathbar > .pb-t { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; direction: rtl; text-align: left; } .pb-t > span { direction: ltr; unicode-bidi: embed; user-select: text; -webkit-user-select: text; } .pb-dir { flex: none; border: 0; background: transparent; color: inherit; min-width: 24px; min-height: 20px; height: 20px; padding: 0 3px; cursor: pointer; border-radius: 4px; display: inline-flex; align-items: center; } .pb-dir:hover { color: var(--c-uiAccent); }
+.no-path .pathbar { display: none; }

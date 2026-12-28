@@ -65,6 +65,7 @@ Minden nyitott program egy közös sorban van, legfelül, akkor is, ha az egyik 
 - **A gép a programhoz tartozik.** Ha fent másik gépet választasz, csak az elöl lévő program gépe változik, és ezt a mentett programnál legközelebb is tudja. Ha a program láthatóan nem arra a gépre való, rákérdez, és üres lapot is ajánl.
 - **Megnyitáskor** a program a tartalmából felismeri, hogy eszterga- vagy maróprogram, és a legutóbb használt ilyen gépedet választja. Ha nem egyértelmű, a mostani gépen nyílik meg.
 - **Azonos nevű programoknál** a fülön az is látszik, amiben a helyük eltér, például a gép mappája. A kód fölött mindkét oldalon ott a teljes útvonal, projektből nyitva a projekt neve és az eredeti mappa vége. Összehasonlításkor is ez áll a két program fölött.
+- **A kód fölötti útvonal**: ha nem fér ki, az eleje rövidül. **Dupla kattintás** rajta: a mappa útvonala kijelölve a vágólapra kerül. Windowson és Linuxon mellette a **mappa ikon** a fájlkezelőben nyitja meg a helyét.
 - **Sok fülnél** a sor húzható vagy görgethető, a végén lévő nyíl pedig listában mutatja mindet a megnevezésükkel. A **+** új programot nyit meg.
 
 ### Szerkesztés
@@ -265,6 +266,7 @@ Rajzolt alaknál és marón a narancs felület nyersen maradt, a kékesszürkét
 - A két program egyszerre fut, és a szinkronkódoknál bevárják egymást. A lejátszócsíkon látod, melyik mennyit vár.
 - A rajz fölötti gombbal (**Két oldalon**) választod ki, hogy a két pálya két oldalon, **egy oldalra tükrözve** vagy külön rajzon legyen.
 - A felső sáv **osztott téglalap** gombjával a két program a rajz **két oldalára** vagy alá kerül. A kártyák közötti rést húzva állítod a szélességüket, dupla kattintásra visszaáll.
+- **Alprogramok egymás mellett**: az *Alprogramok* fülön egy alprogramra kattintva a másik oldal azonos számú alprogramja is megnyílik mellé. Ha a másik oldalon nincs ilyen, az üres kártya **Alprogram…** gombja sorolja fel, amit az az oldal hív. Más számút is mellé tehetsz: kártya **⋯** gombja → *Itt inkább*. Így látszik például, mit csinál a jobb oldal, amíg a bal a lapkacsere-programban van.
 - *Program → Megállás-próba* megmutatja, mi történik, ha az egyik oldal lapkacsere miatt kiáll.
 
 ![Egy oldalra tükrözve, félmetszetben](utmutato/tukrozve.webp)

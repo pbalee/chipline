@@ -168,8 +168,8 @@ export const tabsMixin = {
     }
     row.classList.toggle('none', !U.length); this.tabsFit();
     for (const s of SIDES) {   // két revolvernél a kártya fejlécében csak az oldal programja
-      const d = this.docs[s], el = $('#pn' + s), h = has(d) ? `<span>${esc(d.name || 'Névtelen')}</span>${d.dirty ? '<i class="dot" title="Nem mentett változás"></i>' : ''}` : '<button type="button" class="btn">Megnyitás</button>'; if (!el || el._h === h) continue;
-      el._h = h; el.innerHTML = h; const b = el.querySelector('button'); if (b) b.onclick = () => this.openProgram(s);
+      const d = this.docs[s], el = $('#pn' + s), h = has(d) ? `<span>${esc(d.name || 'Névtelen')}</span>${d.dirty ? '<i class="dot" title="Nem mentett változás"></i>' : ''}` : `<button type="button" class="btn" data-o>Megnyitás</button>${this.sideSubs(s).length ? '<button type="button" class="btn" data-s>Alprogram…</button>' : ''}`; if (!el || el._h === h) continue;
+      el._h = h; el.innerHTML = h; const b = el.querySelector('[data-o]'), c = el.querySelector('[data-s]'); if (b) b.onclick = () => this.openProgram(s); if (c) c.onclick = () => this.shell.popup(c, [{ head: s === 'L' ? 'A bal program alprogramjai' : 'A jobb program alprogramjai' }, ...this.sideSubs(s)]);
     }
   },
   tabsFit() { const b = $('#tabsAll'); if (!b) return; $('#btnTabs').classList.toggle('off', b.scrollWidth <= b.clientWidth + 2); const on = b.querySelector('.tab.on'); if (on && on.scrollIntoView) on.scrollIntoView({ block: 'nearest', inline: 'nearest' }); },
@@ -181,7 +181,7 @@ export const tabsMixin = {
   // ---- munkamenet ----
   serTabs() {
     const out = {};
-    for (const s of SIDES) out[s] = { tabs: this.tabs[s].filter(has).map(d => ({ name: d.name, ref: this.serRef(d.ref), text: this.docText(d), dirty: !!d.dirty, disk: d.disk || undefined, blank: d.blank || undefined, from: d.from || undefined, tooling: d.tooling || undefined, sheet: d.sheet || undefined, subs: [...(d.manualSubs || new Map())], subInfo: [...(d.manualInfo || new Map())].map(([n, i]) => [n, { name: i.name, ref: this.serRef(i.ref) }]), machine: d.machineId || null, pair: this.mate(d) ? d.pair : undefined, ord: d.ord, on: d === this.docs[s] || undefined, home: d.homeSide || undefined })) };
+    for (const s of SIDES) out[s] = { tabs: this.tabs[s].filter(has).map(d => ({ name: d.name, ref: this.serRef(d.ref), text: this.docText(d), dirty: !!d.dirty, disk: d.disk || undefined, blank: d.blank || undefined, from: d.from || undefined, subOf: d.subOf || undefined, tooling: d.tooling || undefined, sheet: d.sheet || undefined, subs: [...(d.manualSubs || new Map())], subInfo: [...(d.manualInfo || new Map())].map(([n, i]) => [n, { name: i.name, ref: this.serRef(i.ref) }]), machine: d.machineId || null, pair: this.mate(d) ? d.pair : undefined, ord: d.ord, on: d === this.docs[s] || undefined, home: d.homeSide || undefined })) };
     return out;
   },
   async restoreSession() {

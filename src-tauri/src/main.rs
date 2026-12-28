@@ -231,6 +231,23 @@ fn start_dir(dir: &Option<String>) -> PathBuf {
         p.to_string_lossy().to_string()
     }))
 }
+/// A program mappája a fájlkezelőben, a fájl kijelölve (csak engedélyezett mappa).
+#[tauri::command] fn show_in_folder(p: String) -> Result<(), String> {
+    guard(&p)?;
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        let q = p.replace('/', "\\");
+        if q.contains('"') { return Err("hibás útvonal".into()); }
+        std::process::Command::new("explorer").raw_arg(format!("/select,\"{q}\"")).spawn().map_err(|e| e.to_string())?;
+    }
+    #[cfg(not(windows))]
+    {
+        let dir = Path::new(&p).parent().unwrap_or(Path::new("/")).to_path_buf();
+        std::process::Command::new("xdg-open").arg(dir).spawn().map_err(|e| e.to_string())?;
+    }
+    Ok(())
+}
 /// A felhasználó natív ablakban engedélyez egy mappát (pl. régi munkamenetből visszatöltött fájl mentésekor).
 #[tauri::command] async fn request_access(app: AppHandle, p: String) -> Result<bool, String> {
     if bad(&p) { return Ok(false); }
@@ -293,7 +310,7 @@ fn main() {
         .plugin(tauri_plugin_dialog::init())
         .invoke_handler(tauri::generate_handler![
             get_config, set_config, default_folder, read_app_file, read_file, write_file, mkdirp, list_dir,
-            open_file, open_files, save_file, pick_folder, request_access, close_confirmed, selftest_enabled, selftest_report
+            open_file, open_files, save_file, pick_folder, show_in_folder, request_access, close_confirmed, selftest_enabled, selftest_report
         ])
         .setup(|app| {
             let mut b = WebviewWindowBuilder::new(app, "main", WebviewUrl::App("index.html".into()))
