@@ -69,7 +69,7 @@ export class Shell {
     $('#btnFit').onclick = () => A.visibleViews().forEach(v => v.fit());
     $('#btnSplit').onclick = e => this.popup(e.currentTarget, this.sideItems());
     $('#btnTilt').onclick = e => this.popup(e.currentTarget, this.tiltItems());
-    $('#btnCut').onclick = e => this.popup(e.currentTarget, this.cutItems());
+    $('#btnCut').onclick = e => this.popup(e.currentTarget, this.app.isMill() ? this.app.mcut.items() : this.cutItems());
     $('#btnLabels').onclick = e => { if (this.v.hidePath) this.hidePath(false); this.popup(e.currentTarget, this.tipItems()); };
     $('#btnPath').onclick = () => this.hidePath(false);
     $('#btnSync').onclick = () => { if (this.v.hidePath) { this.v.showSync = true; return this.hidePath(false); } this.flip('showSync'); };
@@ -200,6 +200,7 @@ export class Shell {
       if (this.phone) this.layItems().forEach((q, i) => add('Nézet', q.n, q.run, { on: q.on, sep: i ? 0 : 1 }));
     }
     if (!this.phone) this.deskItems().forEach((q, i) => add('Nézet', q.n, q.run, { on: q.on, sep: i ? 0 : 1 }));
+    if (mill && A.mcut && A.mcut.can) A.mcut.items().forEach(q => add('Nézet', q.n, q.run, { on: q.on, sep: q.sep || q.n === 'Egész darab' }));
     if (!mill && A.stock()) this.cutItems().forEach((q, i) => add('Nézet', q.n, q.run, { on: q.on, sep: i ? 0 : 1 }));
     this.tipItems().forEach((q, i) => add('Nézet', q.long, q.run, { on: q.on, sep: i ? 0 : 1 }));
     add('Nézet', 'Szinkronkódok', () => this.flip('showSync'), { on: v.showSync !== false, sep: 1 });
@@ -504,7 +505,8 @@ export class Shell {
   updateCube() {
     const A = this.app, el = $('#cube'); if (!el || !A.views.length) return;
     const mill = A.isMill(), view = mill ? A.mview : A.views[0]; if (!view) return;
-    const cuts = !mill && A.stock() && !this.v.hideStock ? this.cutItems() : []; $('#btnCut').classList.toggle('off', !cuts.length); $('#btnCut').classList.toggle('on', cuts.some((q, i) => i && q.on));
+    if (A.mcut && A.mcut.on !== !!A.mcut.el) A.mcut.show();
+    const cuts = mill ? (A.mcut && A.mcut.can ? A.mcut.items() : []) : A.stock() && !this.v.hideStock ? this.cutItems() : []; $('#btnCut').classList.toggle('off', !cuts.length); $('#btnCut').classList.toggle('on', cuts.some((q, i) => i && q.on));
     $('#btnTilt').classList.toggle('off', !this.hasTilt()); $('#btnTilt').classList.toggle('on', (this.v.millFrame || 'part') === 'part');
     const { x, y, z } = this.cubeAxes(), neg = v => v.map(c => -c);
     const lb = VIEW_LABELS[mill && A.mview.mtH ? 'mt' : 'std'];
@@ -654,7 +656,7 @@ export class Shell {
     this.nWarn = nWarn;
     const w = $('#dockTabs [data-k=warn]'), n = nWarn + this.app.missingRefs().length;
     if (w) { w.textContent = n ? `${n} jelzés` : this.phone ? 'Jelzés' : 'Nincs jelzés'; w.classList.toggle('alert', n > 0); }
-    this.renderLanes(); this.dockSig = null; this.renderDock();
+    this.renderLanes(); this.dockSig = null; this.renderDock(); if (this.app.isMill()) this.updateCube();
   }
   // a lejátszócsík: csatornánként a szerszámok, időarányosan, a várakozásokkal és a szinkronpontokkal
   renderLanes() {

@@ -24,6 +24,7 @@ import { evalExpr, exprToString, subExprs } from './cnc/expr.js';
 import { buildSurface } from './cnc/surface.js';
 import { blankStock, parseBlank, blankText, blankFromOutline, latheDef, millDef, isDrawn } from './cnc/blank.js';
 import { millBase, millRemoval, guessMillTool, parseProfile } from './cnc/millstock.js';
+import { MillCut } from './ui/millcut.js';
 import { findPivot, pivotHits, tilted } from './cnc/findpivot.js';
 import { openBlankEditor } from './ui/blankedit.js';
 import { useBrowser } from './ui/filebrowser.js';
@@ -54,7 +55,7 @@ const SIDE_HU = { L: 'Bal', R: 'Jobb' };
 // program címke: szám → O0012, név → <O77>
 const progLabel = n => (typeof n === 'string' ? `<${n}>` : 'O' + String(n).padStart(4, '0'));
 const refKeyOf = r => (r && ((r.tree && r.tree + '|' + r.path) || r.path || r.uri)) || null;
-const VERSION = '0.40.0';
+const VERSION = '0.41.0';
 
 class App {
   constructor() {
@@ -77,7 +78,7 @@ class App {
     try { if (this.platform.init) await this.platform.init(); } catch (e) { console.warn(e); }
     const saved = await this.platform.loadSettings().catch(() => null);
     if (saved) this.settings = mergeSettings(defaultSettings(), saved);
-    this.settings.view.hidePath = this.settings.view.hideStock = false;   // induláskor a pálya és a darab mindig látszik
+    this.settings.view.mcut = null; this.settings.view.hidePath = this.settings.view.hideStock = false;   // induláskor a pálya és a darab mindig látszik
     this.shell = new Shell(this);
     this.theme = applyThemeCss(this.settings);
 
@@ -474,7 +475,7 @@ class App {
     $('#btnEnd').onclick = () => this.toEnd();
     $('#scrub').oninput = e => { this.pause(); this.setTime((this.timeline?.total || 0) * e.target.value / 10000); };
     this.bindMacroPanel();
-    this.cof = new ContourPanel(this); this.pe = new PathEdit(this); for (const f of [onRedraw, onSolidRedraw]) f(() => this.allViews().forEach(v => v.w && v.render()));
+    this.cof = new ContourPanel(this); this.pe = new PathEdit(this); this.mcut = new MillCut(this); for (const f of [onRedraw, onSolidRedraw]) f(() => this.allViews().forEach(v => v.w && v.render()));
     window.addEventListener('wheel', e => this.fontWheel(e), { passive: false, capture: true });
     window.cncBack = () => closeTop(this);   // Android Vissza gomb (MainActivity)
     $('#evClose').onclick = () => $('#evalPanel').classList.add('hidden');

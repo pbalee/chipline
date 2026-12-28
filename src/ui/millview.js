@@ -495,10 +495,10 @@ if (!m) return false; F = this.partToFrame(r, m, st.e.wcs);
     const depth = Math.max(...[0, 1, 2, 3, 4, 5, 6, 7].map(i => V([B[i & 1], B[2 + (i >> 1 & 1)], B[4 + (i >> 2)]])[2])) + 10;
     if (off) return this.drawRings(b, V, C);
     if (b.type === 'rev' && (!b.segs || !b.lite && solidLite())) b.segs = ringSegs(thinTo(b.loops, .005, (b.lite = solidLite()) ? 60 : 200).map(P => P.map(p => [p[0], p[1], p[2] ? 0 : 1])));
-    const P = primsAt(sim, T), key = [M.flat().map(v => v.toFixed(5)), this.k, this.ox, this.oy, this.w, this.h, P.list.length, T].join();
+    const cut = this.app.mcut ? this.app.mcut.planes(b) : [], P = primsAt(sim, T), key = [M.flat().map(v => v.toFixed(5)), this.k, this.ox, this.oy, this.w, this.h, P.list.length, T, cut.flat(2)].join();
     const det = this.app.settings.sim.detail ?? 1, lim = [0.5, 1, 1][det], calm = this.solidKey === key, fast = this.solidFast ??= Math.min(1, this.dpr) * lim, best = Math.min(2.4, this.dpr * (det ? 2 : 1), 3400 / Math.max(this.w, this.h)), scale = calm ? Math.max(fast, Math.min(best, (this.solidAt || fast) * Math.sqrt(1000 / Math.max(1, this.solidMs || 1)))) : fast;
     this.solidKey = key; clearTimeout(this.solidT); if (!calm) this.solidT = setTimeout(() => this.render(), 160);
-    const t0 = performance.now(), im = solidImage(b, b.segs, P.list, { M, b: b0, k: this.k, ox: this.ox, oy: this.oy, w: this.w, h: this.h, scale, depth, sync: !calm, colM: hexRgb(C.simStock), colR: hexRgb(C.simRaw || '#c08a5a') }); if (!im) return b.type === 'rev' && this.drawSoft(b, V, M, sim, T, C);
+    const t0 = performance.now(), im = solidImage(b, b.segs, P.list, { M, b: b0, k: this.k, ox: this.ox, oy: this.oy, w: this.w, h: this.h, scale, depth, cut, sync: !calm, colM: hexRgb(C.simStock), colR: hexRgb(C.simRaw || '#c08a5a') }); this.solidSoft = !im; if (!im) return b.type === 'rev' && this.drawSoft(b, V, M, sim, T, C);
     this.ctx.imageSmoothingEnabled = true; this.ctx.imageSmoothingQuality = 'high'; this.ctx.drawImage(im, 0, 0, im.width, im.height, 0, 0, this.w, this.h);
     if (!calm) { const ms = this.solidMs = performance.now() - t0; this.solidAt = scale; if (ms > 45) this.solidFast = Math.max(0.25, fast * Math.max(0.6, Math.sqrt(30 / ms))); else if (ms < 14 && fast < Math.min(1.5, this.dpr) * lim) this.solidFast = Math.min(Math.min(1.5, this.dpr) * lim, fast * 1.15); }
     return true;

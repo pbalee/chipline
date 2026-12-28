@@ -2,6 +2,7 @@
 
 A legfrissebb van felül. A letöltés mindig a legújabb változatot adja.
 
+- **0.41.0** (2026-12-28): metszet marógépnél: a térbeli darab az XZ, YZ vagy XY sík mentén elmetszhető, a sík eltolható, elforgatható, a következő furat közepére ugrik; negyed kivágás; merőleges ránézés.
 - **0.40.0** (2026-12-28): alakos szerszám profilja: Méretezés gomb: két pont függőleges és vízszintes távolsága beírható, a rajzon méretvonallal.
 - **0.39.0** (2026-12-28): nyersdarab: Átrajzolás gomb: a meglévő alak sablonná válik, a szükséges részek körberajzolhatók rajta (a sarkokra, rádiuszokra ráugrik), a végén a régi alak eltűnik.
 - **0.38.0** (2026-12-28): nyersdarab: a kész alakhoz is adhatók pontok (Pontok hozzáadása), több különálló test vagy üreg is rajzolható (Új test), és a megadott rúdból, csőből, hengerből folytatható a rajz; az alakos szerszám profilja egérrel vagy ujjal rajzolható.

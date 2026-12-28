@@ -848,6 +848,14 @@ M30
   const { blankError } = await import('../src/cnc/blank.js'), sq = (a, b, c, e) => [{ d: a, z: c }, { d: b, z: c }, { d: b, z: e }, { d: a, z: e }]; assert.equal(blankError({ loops: [sq(0, 60, -40, 0), sq(20, 50, 10, 30)] }), null); assert.match(blankError({ loops: [sq(0, 60, -40, 0), sq(20, 80, -20, -10)] }), /Két test/);
   console.log('OK rajzolható profil, több test');
 }
+{   // mart darab metszete: a síkok helye, iránya, ugrás a furatokra
+  const { cutPlanes, cutPos, cutRange, nextHole } = await import('../src/ui/millcut.js'), { millBase } = await import('../src/cnc/millstock.js'), box = millBase(null, { shape: 'box', x0: 0, x1: 120, y0: 0, y1: 80, z: 0, h: 20 }), R = L => L.map(([n, c]) => [...n.map(v => Math.round(v * 1e6) / 1e6 + 0), Math.round(c * 1e6) / 1e6 + 0]);
+  assert.deepEqual(R(cutPlanes({ k: 'xz' }, box)), [[0, -1, 0, -40]]); assert.deepEqual(R(cutPlanes({ k: 'xz', pos: 10, flip: true }, box)), [[0, 1, 0, 10]]); assert.deepEqual(R(cutPlanes({ k: 'yz', pos: 30 }, box)), [[1, 0, 0, 30]]); assert.deepEqual(R(cutPlanes({ k: 'xy' }, box)), [[0, 0, 1, -10]]); assert.deepEqual(R(cutPlanes({ k: 'q' }, box)), [[0, -1, 0, -40], [1, 0, 0, 60]]); assert.deepEqual(cutPlanes(null, box), []);
+  assert.deepEqual(cutRange({ k: 'xz' }, box).map(Math.round), [0, 80]); const h = (x, y) => ({ t1: 0, hole: { p: [x, y, -5], d: [0, 0, 1], r: 4 } }), S = { base: box, items: [h(12, 68), h(108, 12), h(12, 12)] };
+  assert.deepEqual(nextHole({ k: 'xz' }, S), { pos: 68 }); assert.deepEqual(nextHole({ k: 'xz', pos: 68 }, S), { pos: 12 }); assert.deepEqual(nextHole({ k: 'yz' }, S), { pos: 108 }); assert.equal(nextHole({ k: 'xy' }, S), null);
+  const rev = { base: { type: 'rev', c: [0, 0], loops: [], box: [-50, 50, -50, 50, -20, 0] }, items: [h(30, 0), h(0, 30), h(-30, 0)] }; assert.deepEqual(nextHole({ k: 'xz' }, rev), { ang: 90, pos: null }); assert.deepEqual(nextHole({ k: 'yz' }, rev), { ang: 90, pos: null }); assert.deepEqual(nextHole({ k: 'xz', ang: 180 }, rev), { ang: 0, pos: null }); assert.ok(Math.abs(cutPos({ k: 'xz', ang: 37 }, rev.base)) < 1e-9);
+  console.log('OK metszet marón');
+}
 {   // döntött asztal: a forgáspont a furatokból és a darab alakjából (kitalált karima, A forgáspont 150 mm-rel a Z0 alatt, fordított irány)
   const { findPivot, pivotHits, tilted } = await import('../src/cnc/findpivot.js'), { millBase } = await import('../src/cnc/millstock.js'), G = [-300, -200, -400], h = -150, R = Math.PI / 180;
   const base = millBase({ R: 110, z0: -60, z1: 0, loops: [[[30, 0, 0], [60, 0, 0], [110, -28.868, 0], [110, -60, 0], [30, -60, 0]]] });

@@ -199,6 +199,18 @@ Ha van nyersdarab, a rajz fölött megjelenik a **Metszet** gomb. Térben válas
 
 ![Teljes metszet](utmutato/metszet.webp)
 
+**Marón** ugyanez a gomb síkkal metszi el a térbeli darabot:
+
+1. **Metszet**, majd válassz síkot: *elöl (XZ)*, *oldalt (YZ)*, *felül (XY)*, vagy *negyed kivágva*.
+2. A rajz alatti sávban a **csúszkával** eltolod a síkot, vagy beírod a helyét (például Y 12,5).
+3. A **Szög** a Z tengely körül forgatja el a síkot. A nevezetes szögeknél (45, 90…) a csúszka megfogja, bármilyen más szög beírható.
+4. **Köv. furat**: a sík a következő furat közepén megy át. Forgástestnél, például egy tárcsánál a furat szögébe fordul, így a döntött furat is hosszában látszik.
+5. **Másik fele**: a darab túlsó oldalát vágja le. **Szembe**: merőlegesen nézel a metszetre. **Metszet ki** (telefonon ✕): újra az egész darab.
+
+Lejátszás közben is működik, így látod, meddig ér be a szerszám. A metszett felület vonalkázott.
+
+![Döntött furatok metszete marón](utmutato/metszet-maron.webp)
+
 Rajzolt alaknál és marón a narancs felület nyersen maradt, a kékesszürkét már megmunkálta a szerszám. Ha csak a kész darabot néznéd: jobb klikk a rajzon, **Szerszámpálya elrejtése**, aztán ugorj a program végére. Ugyanitt a **Nyersdarab elrejtése** fordítva: csak a pálya marad. Ilyenkor a buborék és a szinkronjelölők sem látszanak, a *Kész kontúr* viszont igen, ha be van kapcsolva; a rajz fölötti **Pálya rejtve** gombbal minden visszajön.
 
 ## 9. Két revolver
