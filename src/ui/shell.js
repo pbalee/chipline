@@ -847,7 +847,7 @@ export class Shell {
       const card = (k, t) => { const c = resolveTheme({ ...S, theme: k, colors: {} }).colors; return `<button type="button" class="th ${k === S.theme ? 'on' : ''}" data-th="${esc(k)}" style="background:${c.uiPanel};color:${c.uiText}"><i style="background:${c.simBg1}"><u style="background:${c.feed}"></u><u style="background:${c.rapid}"></u><u style="background:${c.uiAccent}"></u></i><span>${esc(t.name)}</span></button>`; };
       const grp = (g, inner, on) => `<details data-g="${esc(g)}" ${on ? 'open' : ''}><summary>${esc(g)}</summary>${inner}</details>`, isOpen = g => (P.dataset.ready ? open.includes(g) : /^(ChipLine|Asztali környezetek|Saját színvilágok)$/.test(g));
       P.innerHTML = `<div class="mp-head"><b>Stílus és színek</b><span class="flex"></span><button type="button" class="ib" data-close aria-label="Bezárás">${icon('close')}</button></div><div class="sp-body">
-        <h3>Stílus</h3><div class="sts">${STYLES.map(([k, n, d]) => { const c = THEMES[d].colors; return `<button type="button" class="st st-${k} ${(S.uiStyle || 'chipline') === k ? 'on' : ''}" data-st="${k}" aria-pressed="${(S.uiStyle || 'chipline') === k}"><i style="background:${c.uiBg};--p:${c.uiPanel};--a:${c.uiAccent};--b:${c.uiBorder}"><u></u><u></u><u></u></i><span>${n}</span></button>`; }).join('')}</div>
+        <h3>Stílus</h3><div class="sts">${STYLES.map(([k, n, d]) => { const c = THEMES[d].colors; return `<button type="button" class="st st-${k} ${!cur.ui && (S.uiStyle || 'chipline') === k ? 'on' : ''}" data-st="${k}" aria-pressed="${!cur.ui && (S.uiStyle || 'chipline') === k}"><i style="background:${c.uiBg};--p:${c.uiPanel};--a:${c.uiAccent};--b:${c.uiBorder}"><u></u><u></u><u></u></i><span>${n}</span></button>`; }).join('')}</div>
         <div class="st-l"><button type="button" class="btn" data-sl="">Sötét</button><button type="button" class="btn" data-sl="1">Világos</button></div>
         <h3>Színvilág</h3>
         ${user.length ? grp('Saját színvilágok', `<div class="ths">${user.map(([k, t]) => card(k, t)).join('')}</div>`, isOpen('Saját színvilágok')) : ''}
@@ -868,7 +868,7 @@ export class Shell {
       const q = s => P.querySelector(s);
       q('[data-save]').onclick = async () => {
         const name = await A.prompt('Saját színvilág', 'A színvilág neve', ''); if (!name || !name.trim()) return;
-        const t = resolveTheme(S), k = 'sajat-' + Date.now().toString(36); S.userThemes = { ...(S.userThemes || {}), [k]: { name: name.trim(), lineMode: t.lineMode, font: t.font, colors: { ...t.colors } } };
+        const t = resolveTheme(S), k = 'sajat-' + Date.now().toString(36); S.userThemes = { ...(S.userThemes || {}), [k]: { name: name.trim(), lineMode: t.lineMode, font: t.font, colors: { ...t.colors }, ui: t.ui, xp: t.xp, simLineText: t.simLineText } };
         S.theme = k; S.colors = {}; this.applyColors(); this.save(); draw(); this.toast(`Elmentve: ${name.trim()}`);
       };
       if (q('[data-reset]')) q('[data-reset]').onclick = () => { S.colors = {}; this.applyColors(); this.save(); draw(); };

@@ -1,6 +1,6 @@
 // Maró szerszámpálya: 3D ortografikus nézet (felül / elöl / oldal / 3D), forgatás, zoom, mérés
 import { ctx2d } from './ctx2d.js';
-import { InfoBoxes } from './infobox.js';
+import { InfoBoxes, bubble } from './infobox.js';
 import { Crosshair, kindOf } from './crosshair.js';
 import { stateAt } from '../cnc/timeline.js';
 import { partOf, compMillPos } from '../cnc/comp.js';
@@ -595,8 +595,7 @@ if (!m) return false; F = this.partToFrame(r, m, st.e.wcs);
     const w = Math.max(...lines.map(l => ctx.measureText(l).width)) + padX * 2, h = lines.length * lh + 8;
     let bx = x + 18, by = alt ? y + 14 : y - h - 18;
     bx = Math.max(4, Math.min(this.w - w - 46, bx)); by = Math.max(52, Math.min(this.h - h - 4, by));
-    ctx.globalAlpha = .92; ctx.fillStyle = C.boxBg; ctx.strokeStyle = alt ? C.measure : C.tool; ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(bx, by, w, h, 6); else ctx.rect(bx, by, w, h); ctx.fill(); ctx.stroke();
-    ctx.globalAlpha = .6; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(bx, by + (alt ? 0 : h)); ctx.stroke();
+    bubble(ctx, this.app.theme, bx, by, w, h, { alt, tip: [x, y], line: alt ? 0 : h });
     ctx.globalAlpha = 1; ctx.fillStyle = C.boxText; lines.forEach((l, i) => ctx.fillText(l, bx + padX, by + 4 + lh * (i + .8)));
     ctx.restore();
   }

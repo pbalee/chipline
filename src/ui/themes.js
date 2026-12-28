@@ -390,15 +390,32 @@ Object.assign(THEMES, {
     simText: '#fdf0ff', boxBg: '#2e1f47', boxText: '#fdf0ff', measure: '#fede5d', future: '#3d2a5c', sync: '#ff8b39',
   }),
 });
-THEMES.winxp = mk('Windows XP (Luna)', 'token', 'Consolas, "Lucida Console", "Courier New", monospace', {
-  uiBg: '#ece9d8', uiPanel: '#ece9d8', uiText: '#000000', uiAccent: '#316ac5', uiBorder: '#7f9db9',
+THEMES.winxp = mk('Windows XP (Luna kék)', 'token', 'Consolas, "Lucida Console", "Courier New", monospace', {
+  uiBg: '#ece9d8', uiPanel: '#ece9d8', uiRaise: '#e3dfcb', uiText: '#000000', uiMuted: '#55534a', uiAccent: '#316ac5', uiBorder: '#7f9db9', stripBg: '#ffffff', stripDone: '#58d04f',
   codeBg: '#ffffff', codeText: '#000000', gutterBg: '#ece9d8', gutterText: '#808080', simLine: '#316ac5', selLine: '#c1d2ee',
   n: '#808080', g0: '#c00000', g1: '#007a00', g23: '#0000ff', gref: '#808080', g: '#00007f', m: '#800080', msync: '#ffffff', msyncBg: '#e07b00',
   t: '#007f7f', s: '#7f4f00', f: '#7f4f00', ax: '#000000', p: '#7f4f00', var: '#0000a0', kw: '#0000ff', op: '#000000', cmt: '#808080', num: '#000000', prog: '#c00000',
   simBg1: '#245edb', simBg2: '#245edb', rapid: '#ffa59e', feed: '#ffffff', arc: '#ffe600', ref: '#d8e4f8', axis: '#cfe0ff', zero: '#ffffff', tool: '#ff9a1f',
   simText: '#ffffff', boxBg: '#ffffe1', boxText: '#000000', measure: '#ffe600', future: '#7fa7e0', sync: '#ffb000',
 });
-THEMES.winxp.simLineText = '#ffffff';
+THEMES.winxpezust = mk('Windows XP (Luna ezüst)', 'token', 'Consolas, "Lucida Console", "Courier New", monospace', {
+  uiBg: '#e0dfe3', uiPanel: '#efeef3', uiRaise: '#dcdbe4', uiText: '#000000', uiMuted: '#4e4e5c', uiAccent: '#5a5e8c', uiBorder: '#a5acb2', stripBg: '#ffffff', stripDone: '#58d04f',
+  codeBg: '#ffffff', codeText: '#000000', gutterBg: '#efeef3', gutterText: '#66667a', simLine: '#5a5e8c', selLine: '#d8d9e6',
+  n: '#66667a', g0: '#c00000', g1: '#007a00', g23: '#0000ff', gref: '#66667a', g: '#00007f', m: '#800080', msync: '#ffffff', msyncBg: '#a85400',
+  t: '#007070', s: '#7f4f00', f: '#7f4f00', ax: '#000000', p: '#7f4f00', var: '#0000a0', kw: '#0000ff', op: '#000000', cmt: '#66667a', num: '#000000', prog: '#c00000',
+  simBg1: '#5b5d7c', simBg2: '#5b5d7c', simStock: '#a9abc4', simHolder: '#c6c7d8', rapid: '#ffb3ad', feed: '#ffffff', arc: '#ffe600', ref: '#dcdde8', axis: '#d4d5e4', zero: '#ffffff', tool: '#ffa940',
+  simText: '#ffffff', boxBg: '#ffffe1', boxText: '#000000', measure: '#ffe600', future: '#9799b6', sync: '#ffb000',
+});
+THEMES.winklasszik = mk('Windows XP (klasszikus)', 'token', 'Consolas, "Lucida Console", "Courier New", monospace', {
+  uiBg: '#d4d0c8', uiPanel: '#d4d0c8', uiRaise: '#d4d0c8', uiText: '#000000', uiMuted: '#4a4741', uiAccent: '#0a246a', uiBorder: '#808080', stripBg: '#ffffff', stripDone: '#9db4e0',
+  codeBg: '#ffffff', codeText: '#000000', gutterBg: '#d4d0c8', gutterText: '#55524b', simLine: '#0a246a', selLine: '#d9e0ef',
+  n: '#6b6b6b', g0: '#c00000', g1: '#007a00', g23: '#0000ff', gref: '#6b6b6b', g: '#00007f', m: '#800080', msync: '#ffffff', msyncBg: '#a85400',
+  t: '#007070', s: '#7f4f00', f: '#7f4f00', ax: '#000000', p: '#7f4f00', var: '#0000a0', kw: '#0000ff', op: '#000000', cmt: '#6b6b6b', num: '#000000', prog: '#c00000',
+  simBg1: '#3a6ea5', simBg2: '#3a6ea5', simStock: '#9db8d4', simHolder: '#d4d0c8', rapid: '#ffc4bf', feed: '#ffffff', arc: '#ffe600', ref: '#dbe6f2', axis: '#d3e1f0', zero: '#ffffff', tool: '#ffb75c',
+  simText: '#ffffff', boxBg: '#ffffe1', boxText: '#000000', measure: '#ffe600', future: '#86a8cb', sync: '#ffc030',
+});
+// ui: a színvilág saját felületformát is hoz (app.css, [data-ui=xp]), xp: annak a változata
+for (const [k, xp] of [['winxp', 'kek'], ['winxpezust', 'ezust'], ['winklasszik', 'klasszik']]) Object.assign(THEMES[k], { ui: 'xp', xp, simLineText: '#ffffff' });
 THEMES.win31.simLineText = '#ffffff';
 THEMES.amiga.simLineText = '#000022';
 THEMES.dos.simLineText = '#000000';
@@ -434,7 +451,7 @@ export const THEME_GROUPS = [
   ['Világos', ['alap', 'npp', 'solarLight', 'latte', 'github', 'paper', 'sand', 'ice', 'sakura', 'contrast']],
   ['Sötét', ['dark', 'vscode', 'onedark', 'monokai', 'dracula', 'nord', 'tokyo', 'mocha', 'solarDark', 'gruvbox', 'forest', 'ocean', 'graphite', 'hcDark']],
   ['Gépvezérlő hangulat', ['fanuc', 'mazatrol', 'sinumerik', 'heidenhain', 'okuma', 'haas', 'edgecam']],
-  ['Retró', ['win31', 'winxp', 'amiga', 'c64', 'dos', 'crtGreen', 'crtAmber']],
+  ['Retró', ['win31', 'winklasszik', 'winxp', 'winxpezust', 'amiga', 'c64', 'dos', 'crtGreen', 'crtAmber']],
   ['Különleges', ['cyberpunk', 'sunset', 'blueprint', 'night']],
 ];
 
@@ -527,6 +544,7 @@ export function resolveTheme(settings) {
     font: settings.font || th.font,
     fontSize: settings.fontSize || 14,
     simLineText: th.simLineText || null,
+    ui: th.ui || null, xp: th.xp || null, balloon: th.ui === 'xp',
   };
 }
 
@@ -548,7 +566,7 @@ export function applyThemeCss(settings) {
   }
   document.body.dataset.lineMode = t.lineMode;
   document.body.dataset.theme = settings.theme;
-  document.body.dataset.ui = settings.uiStyle || 'chipline';
+  document.body.dataset.ui = t.ui || settings.uiStyle || 'chipline'; if (t.xp) document.body.dataset.xp = t.xp; else delete document.body.dataset.xp;
   { const [R, G, B] = rgb(t.colors.uiBg); document.documentElement.style.colorScheme = 0.299 * R + 0.587 * G + 0.114 * B > 128 ? 'light' : 'dark'; }
   return t;
 }

@@ -1,6 +1,7 @@
 // Célkereszt méréshez és a kontúr kijelöléséhez (egér, toll): a kéz kurzor helyett vékony, teljes szélességű szálkereszt, külön rétegen,
 // hogy mozgatáskor ne kelljen az egész pályát újrarajzolni. Kattintás előtt mutatja, melyik pontra ugrik.
 import { ctx2d } from './ctx2d.js';
+import { bubble } from './infobox.js';
 export class Crosshair {
   constructor(view) {
     this.v = view; this.p = null; this.free = false;
@@ -50,7 +51,7 @@ export class Crosshair {
     if (s.from) { c.strokeStyle = C.measure; c.lineWidth = 1; c.setLineDash([5, 4]); c.beginPath(); c.moveTo(...s.from); c.lineTo(...s.at); c.stroke(); c.setLineDash([]); }
     c.font = '11px ' + v.app.theme.font; const w = Math.max(...s.lines.map(l => c.measureText(l).width)) + 12, h = s.lines.length * 14 + 6;
     const bx = x + 16 + w > W - 4 ? x - 16 - w : x + 16, by = y - 16 - h < 56 ? y + 16 : y - 16 - h;
-    c.globalAlpha = 0.92; c.fillStyle = C.boxBg; c.fillRect(bx, by, w, h); c.globalAlpha = 1; c.fillStyle = C.boxText; s.lines.forEach((l, i) => c.fillText(l, bx + 6, by + 14 + i * 14));
+    if (v.app.theme.balloon) bubble(c, v.app.theme, bx, by, w, h); else { c.globalAlpha = 0.92; c.fillStyle = C.boxBg; c.fillRect(bx, by, w, h); } c.globalAlpha = 1; c.fillStyle = C.boxText; s.lines.forEach((l, i) => c.fillText(l, bx + 6, by + 14 + i * 14));
   }
 }
 export const kindOf = label => (/^végpont/.test(label) ? 'end' : /^(nullpont|ívközép)/.test(label) ? 'mid' : /^pályán/.test(label) ? 'on' : null);

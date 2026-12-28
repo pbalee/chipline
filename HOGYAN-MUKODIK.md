@@ -2,7 +2,7 @@
 
 Ez a leírás azt mutatja be, mi történik a program belsejében: hogyan lesz egy NC programból kirajzolt pálya, idő és technológiai adat. A használatról a [README](README.md) szól.
 
-Érvényes a **0.44.0**-s verzióra.
+Érvényes a **0.45.0**-s verzióra.
 
 ---
 
@@ -266,7 +266,7 @@ A kijelölés sorokra szól, így a többször lefutó sor minden futása együt
 - **Segédrács** (`src/ui/grid.js`): a rács síkjának pontjait a nézet saját vetítése rajzolja (esztergán a `W2S`, marón a `proj`), így minden nézetben, elforgatva és térben is a pályához illeszkedik. A vonalszín sugárirányú átmenet (a középen 12 / 28 % fedés, a szélen 0), ettől halványul el a kép széle felé. Automatikus osztásnál az a legkisebb 1–2–5-ös lépés, amelyik legalább 32 képpont.
 
 - **Húzható elválasztók**: a munkaterület (`#ws`) rács, az oszlopszélességek CSS változókból jönnek (`--wL`, `--wR`). A szerkesztők szélén egy-egy vékony, abszolút pozíciós csík ül; húzáskor a szélességet a rács tényleges pixelméretére számolja vissza (a felület-nagyítást kiegyenlítve), és a beállításokba menti elrendezésenként külön (egy szerkesztő, két revolver, két revolver szimuláció nélkül). Telefonos szélességen (820 px alatt) a csíkok nem jelennek meg.
-- **Retró témák és egyéni színek**: a Windows 3.1 és XP téma gombjai, címsorai, listái és görgetősávjai a téma színváltozóiból (`--c-uiPanel`, `--c-uiAccent`, `--c-codeBg` …) számolnak, `color-mix()`-szel árnyalva, így az egyedi színek ezekre is hatnak.
+- **Windows XP témák**: a `themes.js`-ben a `winxp`, `winxpezust` és `winklasszik` `ui: 'xp'` jelölést kap, ettől a `body` `data-ui="xp"` és `data-xp` (`kek`, `ezust`, `klasszik`) értéket vesz fel, és az `app.css` végén lévő szabályok adják a formát. A felhasználó választott stílusa (`uiStyle`) közben megmarad. A rajz buborékait a `bubble()` (`src/ui/infobox.js`) rajzolja; ezekben a témákban csücsökkel és árnyékkal.
 
 
 ## Riasztás (#3000) és Megállás-próba

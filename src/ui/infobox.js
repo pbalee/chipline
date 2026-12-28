@@ -1,3 +1,21 @@
+// Az adatdoboz háttere és kerete; az XP-s témákban olyan, mint az értesítési buborék: tömör sárga, fekete keret, árnyék, csücsök a tip pont felé
+export function bubble(ctx, theme, x, y, w, h, { alt, tip, line = 0, round = true } = {}) {
+  const C = theme.colors, body = () => { ctx.beginPath(); if (ctx.roundRect && round) ctx.roundRect(x, y, w, h, 6); else ctx.rect(x, y, w, h); };
+  ctx.lineWidth = 1; ctx.fillStyle = C.boxBg;
+  if (!theme.balloon) {
+    ctx.globalAlpha = .92; ctx.strokeStyle = alt ? C.measure : C.tool; body(); ctx.fill(); ctx.stroke();
+    if (tip) { ctx.globalAlpha = .6; ctx.beginPath(); ctx.moveTo(...tip); ctx.lineTo(x < tip[0] ? x + w : x, y + line); ctx.stroke(); }
+    ctx.globalAlpha = 1; return;
+  }
+  const shade = f => { ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.45)'; ctx.shadowBlur = 4; ctx.shadowOffsetX = ctx.shadowOffsetY = 2; f(); ctx.restore(); };
+  ctx.globalAlpha = 1; ctx.strokeStyle = alt ? C.uiAccent : '#000'; ctx.lineJoin = 'round'; shade(() => { body(); ctx.fill(); }); body(); ctx.stroke();
+  const [tx, ty] = tip || [0, 0]; if (!tip || ty >= y - 3 && ty <= y + h + 3 && tx >= x - 3 && tx <= x + w + 3) return;
+  // a csücsök a doboz ahhoz az oldalához tartozik, amerre a pont van
+  const v = ty > y + h + 3 || ty < y - 3, e = v ? (ty > y ? y + h : y) : tx > x ? x + w : x, a = v ? Math.max(x + 8, Math.min(x + w - 22, tx - 7)) : Math.max(y + 8, Math.min(y + h - 22, ty - 7)), P = (s, t) => (v ? [s, t] : [t, s]);
+  ctx.beginPath(); ctx.moveTo(...P(a, e)); ctx.lineTo(tx, ty); ctx.lineTo(...P(a + 14, e)); ctx.fill(); ctx.stroke();
+  if (v) ctx.fillRect(a + .8, e - 1, 12.4, 2); else ctx.fillRect(e - 1, a + .8, 2, 12.4);   // a csücsök tövénél ne legyen vonal
+}
+
 // Rögzített adatdobozok a rajzon: a szerszám és a kijelölt mondat adatai egy állandó helyen, nem a vizsgált pont mellett.
 // Egérrel vagy ujjal bárhova húzhatók, a helyüket oldalanként megjegyzi; dupla kattintásra visszakerülnek az eredetire.
 export class InfoBoxes {
@@ -43,7 +61,7 @@ export class InfoBoxes {
       bs.forEach((q, i) => {
         if (i) cy = upward ? cy - q.h - 6 : cy + bs[i - 1].h + 6;
         const bx = rightSide ? x + W - q.w : x; this.rects.push({ key, x: bx, y: cy, w: q.w, h: q.h });
-        ctx.globalAlpha = 0.92; ctx.fillStyle = C.boxBg; ctx.strokeStyle = q.alt ? C.measure : C.tool; ctx.beginPath(); if (ctx.roundRect && o.round) ctx.roundRect(bx, cy, q.w, q.h, 6); else ctx.rect(bx, cy, q.w, q.h); ctx.fill(); ctx.stroke();
+        bubble(ctx, v.app.theme, bx, cy, q.w, q.h, { alt: q.alt, round: o.round });
         ctx.globalAlpha = 1; ctx.fillStyle = C.boxText; q.lines.forEach((l, k) => ctx.fillText(l, bx + px, cy + 4 + lh * (k + 0.8)));
       });
     }

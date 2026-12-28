@@ -453,6 +453,7 @@ A külön kiválasztott alprogram-mappákat az új gépen újra meg kell adni. A
 - **Stílus**: ChipLine, GNOME-os, KDE-s vagy Windows 11-es forma, sötét vagy világos változatban.
 - **Színvilág**: kész összeállítások közül választhatsz, például a szemkímélő *Palakék*, a sötétkék *Éjfél* és *Azúr*, vagy a gépvezérlők hangulatát idézők.
 - **Minden szín külön**: a kód, a rajz és a felület színei egyenként is átírhatók, a visszafordító nyíl visszaadja az eredetit.
+- **Windows XP**: a *Retró* csoport *Luna kék*, *Luna ezüst* és *klasszikus* (szürke) színvilága a gombok, címsorok, fülek és buborékok formáját is átállítja. Másik színvilágra váltva a korábbi stílus jön vissza.
 - **Mentés saját színvilágként**: névvel elteheted, és később egy kattintással visszaválthatsz rá.
 
 A betű méretét a kódban Ctrl és görgő, a felület nagyságát a *Beállítások → Megjelenés* állítja.

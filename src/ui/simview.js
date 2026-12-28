@@ -1,6 +1,6 @@
 // Szerszámpálya rajzoló vászon: zoom, mozgatás, mérés, technológia-info
 import { ctx2d, COARSE, onScreen } from './ctx2d.js';
-import { InfoBoxes } from './infobox.js';
+import { InfoBoxes, bubble } from './infobox.js';
 import { Crosshair, kindOf } from './crosshair.js';
 import { toolShape, defOf } from '../cnc/lathetool.js';
 import { revolveImage, ringSegs, cutRange, light } from './revolve.js';
@@ -717,10 +717,7 @@ export class SimView {
     let bx = 0, by = 0, best = 99;
     for (const [px, py] of [[cx(out), cy(up)], [cx(inn), cy(up)], [cx(out), cy(y + 12)], [cx(inn), cy(y + 12)], [cx(x - w / 2), cy(y - h - 48)], ...(this.boxes || []).flatMap(q => [[cx(q[0]), cy(q[1] + q[3] + 4)], [cx(q[0] - w - 4), cy(q[1])]])]) { const n = hits(px, py); if (n < best) { best = n; bx = px; by = py; } if (!n) break; }
     (this.boxes ||= []).push([bx, by, w, h]);
-    ctx.globalAlpha = 0.92; ctx.fillStyle = C.boxBg;
-    ctx.strokeStyle = alt ? C.measure : C.tool; ctx.lineWidth = 1;
-    ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(bx, by, w, h, 6); else ctx.rect(bx, by, w, h); ctx.fill(); ctx.stroke();
-    ctx.globalAlpha = 0.6; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(bx < x ? bx + w : bx, by + (alt ? 0 : h)); ctx.stroke();
+    bubble(ctx, this.app.theme, bx, by, w, h, { alt, tip: [x, y], line: alt ? 0 : h });
     ctx.globalAlpha = 1; ctx.fillStyle = C.boxText;
     lines.forEach((l, i) => ctx.fillText(l, bx + padX, by + 4 + lh * (i + 0.8)));
     ctx.restore();

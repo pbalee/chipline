@@ -951,6 +951,7 @@ M30
 {   // az új színvilágok olvashatósága
   const { THEMES } = await import('../src/ui/themes.js'), lum = h => { const v = [1, 3, 5].map(i => { const c = parseInt(h.slice(i, i + 2), 16) / 255; return c <= .03928 ? c / 12.92 : ((c + .055) / 1.055) ** 2.4; }); return .2126 * v[0] + .7152 * v[1] + .0722 * v[2]; }, cr = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + .05) / (y + .05); };
   for (const k of ['ejfel', 'azur']) { const c = THEMES[k].colors; for (const [a, b] of [['uiText', 'uiRaise'], ['uiMuted', 'uiPanel'], ['uiAccent', 'uiPanel'], ['gutterText', 'codeBg'], ['msync', 'msyncBg'], ...['g0', 'g1', 'g23', 't', 'var', 'kw', 'cmt', 'm'].map(q => [q, 'codeBg']), ...['rapid', 'feed', 'arc', 'tool'].flatMap(q => [[q, 'simBg1'], [q, 'simBg2']])]) assert.ok(cr(c[a], c[b]) >= 4.5, `${k} ${a}/${b} ${cr(c[a], c[b]).toFixed(2)}`); }
-  const x = THEMES.winxp.colors; assert.equal(x.simBg1, x.simBg2); for (const q of ['rapid', 'feed', 'arc']) assert.ok(cr(x[q], x.simBg1) >= 3, `winxp ${q}`);
+  for (const k of ['winxp', 'winxpezust', 'winklasszik']) { const x = THEMES[k].colors; assert.equal(THEMES[k].ui, 'xp'); assert.equal(x.simBg1, x.simBg2); for (const q of ['rapid', 'feed', 'arc']) assert.ok(cr(x[q], x.simBg1) >= 3, `${k} ${q}`); for (const q of ['uiText', 'uiMuted']) assert.ok(cr(x[q], x.uiPanel) >= 4.5, `${k} ${q}`); }
+  { const { resolveTheme } = await import('../src/ui/themes.js'); assert.equal(resolveTheme({ theme: 'winxp' }).balloon, true); assert.equal(resolveTheme({ theme: 'acel' }).balloon, false); }
   console.log('OK új színvilágok');
 }
