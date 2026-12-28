@@ -2,6 +2,7 @@
 
 A legfrissebb van felül. A letöltés mindig a legújabb változatot adja.
 
+- **0.45.1** (2026-12-28): a leírások és az útmutató frissítve: új képek a mostani felületről, kép az egymás mellé nyitott alprogramokról és a Windows XP színvilágról; pontosítva, mi kerül a projektfájlba.
 - **0.45.0** (2026-12-28): a Windows XP (Luna) a felület formáját is hozza: zöld lejátszás gomb, kék tálca és címsorok, sárga értesítési buborékok, XP-s gombok, fülek, pipák és görgetősávok; két új változat: Luna ezüst és klasszikus szürke.
 - **0.44.0** (2026-12-28): két revolvernél az alprogramok is egymás mellett nyílnak meg, az üres oldalra az Alprogram… gombbal, másik a ⋯ menüből választható; az útvonalra duplán kattintva a mappa a vágólapra kerül, mellette ikon nyitja meg a fájlkezelőben (Windows, Linux); szűk helyen mindig az útvonal vége látszik; a megnyitás a másik oldal mappájából indul; javítva: Linuxon a megnyitó ablak nem mutatta a kiterjesztés nélküli programokat; önmagában megnyitott alprogramnál nincs téves nullpont-riasztás.
 - **0.43.2** (2026-12-28): két új sötétkék színvilág (Éjfél, Azúr); a Windows XP (Luna) rajzának háttere egyszínű tálcakék; a szerszámtábla lenyíló listái a színvilágot követik.

@@ -2,7 +2,7 @@
 <h1 align="center">ChipLine</h1>
 <p align="center">CNC-programszerkesztő és szerszámpálya-szimulátor esztergához, marógéphez és esztergamaróhoz.<br>Androidra, Linuxra és Windowsra, internet nélkül is működik.</p>
 <p align="center"><a href="https://github.com/pbalee/chipline/releases/download/legujabb/ChipLine-Android.apk"><img src="docs/letoltes-android.svg" width="360" alt="Letöltés Androidra (APK)"></a></p>
-<p align="center">Verzió: <b>0.45.0</b>, készítő: <b>pbalee</b>, licenc: <a href="LICENSE">MIT</a></p>
+<p align="center">Verzió: <b>0.45.1</b>, készítő: <b>pbalee</b>, licenc: <a href="LICENSE">MIT</a></p>
 
 ![Eszterga térbeli nézetben, mellette a program, alatta a mondat adatai és a lejátszócsík](docs/kepek/eszterga.png)
 
@@ -46,13 +46,14 @@ A ChipLine az [Eszterga CNC Editor](https://github.com/pbalee/Eszterga) újragon
 
 ![Esztergamaró térbeli nézetben](docs/kepek/esztergamaro.png)
 
-**Választható stílusok**: GNOME-os, KDE-s, Windows 11-es, sötétben és világosban:
+**Választható stílusok**: GNOME-os, KDE-s, Windows 11-es, és három Windows XP-s (Luna kék, Luna ezüst, klasszikus):
 
-![Négy stílus egymás mellett](docs/kepek/stilusok.png)
+![Hat stílus egymás mellett](docs/kepek/stilusok.png)
 
 ## A felület
 
 - **Közös fülsor legfelül**: minden nyitott program egy sorban van, eszterga és maró vegyesen, minden nézetben látszik. Kattintásra a gép, a rajz, a szerszámok és a nyersdarab együtt vált. Két revolvernél az összetartozó bal és jobb program egy fül.
+- **Útvonal a kód fölött**: mindig látszik, melyik mappából, melyik gépről való a program, az azonos nevű füleken is. Dupla kattintásra a mappa a vágólapra kerül, Windowson és Linuxon egy ikon a fájlkezelőben nyitja meg.
 - **Gépválasztó** a fejlécben: a gépből jön az üzemmód, a revolverek száma és a nézet. A gép a programhoz tartozik: választáskor csak az elöl lévő program gépe változik. Megnyitáskor a program felismeri, hogy eszterga- vagy maróprogram.
 - **Menüsor**, és ugyanaz **keresővel** (Ctrl+K): elég beírni, mit szeretnél. Telefonon a menü gomb a teljes listát nyitja.
 - **Programok szétválogatása** (Fájl menü): a gépről egyetlen fájlba kimentett összes program O-számonként külön, kiterjesztés nélküli fájlba kerül az eredeti mellé. Előbb listát mutat, a meglévő, eltérő fájlt csak kérésre írja felül, és szól, ha a kimentés vége hiányozhat.
@@ -74,13 +75,14 @@ A ChipLine az [Eszterga CNC Editor](https://github.com/pbalee/Eszterga) újragon
 - **Alsó panel**: mondat adatai, szerszámok, makrók, szerszámtábla, alprogramok, jelzések. Az aktív fülre kattintva összecsukódik. A fülek alul maradnak, a panel fölöttük nyílik; a Bezárás gombbal, telefonon lefelé húzva is záródik.
 - **Metszet**: a nyersdarab térben egészben, félnézet–félmetszetben vagy teljes metszetben, hogy a belsejében is látszódjon a pálya.
 - **Két revolver**: a rajz két oldalon, **egy oldalra tükrözve** (a két pálya külön színnel, ugyanazon a félen) vagy külön rajzon. A kódok a rajz alatt, a két oldalán (húzással állítható szélességgel) vagy egyetlen kártyán, Bal / Jobb váltóval: a felső sáv elrendezés gombja vagy a Nézet menü.
+- **Alprogramok egymás mellett**: két revolvernél a bal és a jobb oldal azonos számú alprogramja együtt nyílik meg, és bármelyik oldalon másik választható. Így a szinkronkódjaik együtt vizsgálhatók.
 - **Pálya szerkesztése a rajzon** (Ctrl+E): vonalak és sarkok kijelölése kattintással vagy AutoCAD-szerű kerettel, húzás, eltolás számmal több tengelyen egyszerre, forgatás, méretezés, törlés, lekerekítés, letörés. A kód követi a rajzot, és csak akkor íródik át, ha az ellenőrzés szerint pontosan a kívánt pálya jön ki.
 - **Kontúr eltolása** (Szerkesztés menü): a kontúr elejét és végét be is írhatod sorszámmal vagy N számmal, vagy kijelölheted a rajzon, illetve a kódban. **Másolással** az eredeti is megmarad: egy vagy több eltolt példány kerül elé vagy utána, köztük kiállással. Simító kontúrból nagyoló fogások is készíthetők: *Másolás*, *Helye: Elé (nagyolás)*; a legjobban eltolt fogással kezd, a végén jön az eredeti. Esztergán az X eltolás átmérőben (Ø) vagy sugárban (R) is megadható.
 - **Buborék**: a futó mondat adatai a szerszám mellett vagy lent, a Mondat fülön látszanak, vagy kikapcsolhatók.
 - **A megnyitott fájl figyelése**: ha a lemezen vagy a pendrive-on megváltozik, szól, megmutatja az eltérést, és egy gombbal frissít.
 - **Megállás-próba** (Program menü): végigpróbálja a makró számlálókhoz (például lapkacsere) kötött `#3000` riasztásokat, és megmutatja, hogy ha az egyik oldal kiáll, a másik vár vagy tovább dolgozik. A makrótáblázat nem változik.
 - **Összehasonlítás**: egymás mellett szerkeszthetően, vagy egy oszlopban, csak az eltérésekkel.
-- **Stílus és színek** (Nézet menü): ChipLine, GNOME-os, KDE-s vagy Windows 11-es forma, sötét és világos változatban; ettől függetlenül kész színvilágok, minden szín külön is átírható, és saját színvilágként elmenthető.
+- **Stílus és színek** (Nézet menü): ChipLine, GNOME-os, KDE-s vagy Windows 11-es forma, sötét és világos változatban; ettől függetlenül kész színvilágok (köztük Windows XP, a hozzá illő gombokkal és buborékokkal), minden szín külön is átírható, és saját színvilágként elmenthető.
 - **Számológép** és vágósebesség-számoló egy ablakban (Eszközök menü).
 - **Telefonon nézetválasztó** a felső sávban: rajz, egy vagy két program, bármilyen párosításban. Állóban a két program a rajz alatt, fektetve a két oldalán van.
 - **Telefonon saját fájltallózó**: a megadott mappákban lapoz, oldalanként megjegyzi, hol jártál, és egy érintéssel bezárható. A telefon tallózója is elérhető belőle.
@@ -202,7 +204,7 @@ A témák **csak színértékeket** tartalmaznak (háttér, betű, kiemelés), s
 | VS Code | a Visual Studio Code „Dark+” témája (Microsoft) | MIT (a VS Code nyílt forrású része) |
 | Notepad++ | a Notepad++ alapértelmezett színezése | csak a színek |
 
-A GNOME-os, KDE-s és Windows 11-es stílus, valamint a vezérlők és programok nevét viselő színvilágok (pl. Fanuc, Mazatrol, Siemens Sinumerik, Heidenhain, Okuma OSP, Haas, EdgeCAM, Notepad++, VS Code) csak hangulatukban idézik az eredetit: logót, képernyőképet, gyári grafikát nem tartalmaznak. Az ikon és az indítókép saját rajz, ugyanez az MIT-licenc vonatkozik rájuk.
+A GNOME-os, KDE-s, Windows 11-es és Windows XP-s stílus, valamint a vezérlők és programok nevét viselő színvilágok (pl. Fanuc, Mazatrol, Siemens Sinumerik, Heidenhain, Okuma OSP, Haas, EdgeCAM, Notepad++, VS Code) csak hangulatukban idézik az eredetit: logót, képernyőképet, gyári grafikát nem tartalmaznak. Az ikon és az indítókép saját rajz, ugyanez az MIT-licenc vonatkozik rájuk.
 
 ### Függetlenség
 

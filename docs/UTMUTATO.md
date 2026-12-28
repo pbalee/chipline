@@ -269,6 +269,8 @@ Rajzolt alaknál és marón a narancs felület nyersen maradt, a kékesszürkét
 - **Alprogramok egymás mellett**: az *Alprogramok* fülön egy alprogramra kattintva a másik oldal azonos számú alprogramja is megnyílik mellé. Ha a másik oldalon nincs ilyen, az üres kártya **Alprogram…** gombja sorolja fel, amit az az oldal hív. Más számút is mellé tehetsz: kártya **⋯** gombja → *Itt inkább*. Így látszik például, mit csinál a jobb oldal, amíg a bal a lapkacsere-programban van.
 - *Program → Megállás-próba* megmutatja, mi történik, ha az egyik oldal lapkacsere miatt kiáll.
 
+![A két oldal azonos számú alprogramja egy fülön, a jobb oldalon másik választható](utmutato/alprogramok.webp)
+
 ![Egy oldalra tükrözve, félmetszetben](utmutato/tukrozve.webp)
 
 Tükrözve a bal és a jobb pálya külön színű, és egy metszeten látod, hol dolgozik a két kés.
@@ -435,7 +437,9 @@ A kolléga *Fájl → Projekt megnyitása* menüponttal nyitja meg, vagy behúzz
 - Frissebb projekt ugyanazzal a névvel a régi helyére kerül.
 - Ha már nem kell, a *Beállítások → Gép* fülön törölheted.
 
-A fájlban a teljes program benne van, ezért csak annak küldd el, akire tartozik.
+A fájlban a teljes program benne van, és az eredeti mappájának utolsó négy neve is, hogy később látszódjon, melyik gépé volt. Ezért csak annak küldd el, akire tartozik.
+
+A korábban mentett projektekben a mappa még nincs benne: nyisd meg a programokat fájlból, és mentsd újra a projektet.
 
 ## 16. Beállítások átvitele másik gépre
 
@@ -455,6 +459,8 @@ A külön kiválasztott alprogram-mappákat az új gépen újra meg kell adni. A
 - **Minden szín külön**: a kód, a rajz és a felület színei egyenként is átírhatók, a visszafordító nyíl visszaadja az eredetit.
 - **Windows XP**: a *Retró* csoport *Luna kék*, *Luna ezüst* és *klasszikus* (szürke) színvilága a gombok, címsorok, fülek és buborékok formáját is átállítja. Másik színvilágra váltva a korábbi stílus jön vissza.
 - **Mentés saját színvilágként**: névvel elteheted, és később egy kattintással visszaválthatsz rá.
+
+![A Windows XP (Luna kék) színvilág](utmutato/xp.webp)
 
 A betű méretét a kódban Ctrl és görgő, a felület nagyságát a *Beállítások → Megjelenés* állítja.
 
