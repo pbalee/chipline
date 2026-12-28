@@ -116,7 +116,9 @@ export class MillView {
     let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
     const corners = b ? [[b.x0, b.y0, b.z0], [b.x1, b.y0, b.z0], [b.x0, b.y1, b.z0], [b.x1, b.y1, b.z0], [b.x0, b.y0, b.z1], [b.x1, b.y0, b.z1], [b.x0, b.y1, b.z1], [b.x1, b.y1, b.z1]] : [[-100, -100, -50], [100, 100, 50]];
     if (this.frame !== 'mach') corners.push([0, 0, 0]);
-    const ms = (this.frame === 'part' || !r) && !this.mt && this.app.millSolid(), sb = ms && (ms.base.wbox || ms.base.box); if (sb) { if (!b) corners.length = 0; for (let i = 0; i < 8; i++) corners.push([sb[i & 1], sb[2 + (i >> 1 & 1)], sb[4 + (i >> 2)]]); }
+    const ms = !this.mt && this.app.millSolid(), sb = ms && (ms.base.wbox || ms.base.box); if (sb && r && this.frame !== 'part') {   // a dőlő darab minden helyzetben férjen a képbe
+      const seen = new Set(); for (const e of r.trace) for (const s of e.segs) { if (s.type !== 'feed' && s.type !== 'arc') continue; const k = [s.from.a, this.frame === 'prog' ? e.wcs : ''].join(); if (seen.has(k) || seen.size > 11) continue; seen.add(k); const F = this.partToFrame(r, s.from, e.wcs); for (let i = 0; i < 8; i++) corners.push(F([sb[i & 1], sb[2 + (i >> 1 & 1)], sb[4 + (i >> 2)]])); }
+    } else if (sb) { if (!b) corners.length = 0; for (let i = 0; i < 8; i++) corners.push([sb[i & 1], sb[2 + (i >> 1 & 1)], sb[4 + (i >> 2)]]); }
     for (const c of corners) { const q = this.rot(c); x0 = Math.min(x0, q[0]); x1 = Math.max(x1, q[0]); y0 = Math.min(y0, q[1]); y1 = Math.max(y1, q[1]); }
     const bw = Math.max(x1 - x0, 10), bh = Math.max(y1 - y0, 10), pad = 0.1, rp = (this.app.shell && this.app.shell.cubeWidth()) || 8, top = 50;
     const W = Math.max(20, this.w - rp), H = Math.max(20, this.h - top - 30);
@@ -477,13 +479,17 @@ export class MillView {
     ctx.beginPath(); ctx.moveTo(c0[0], c0[1]); ctx.lineTo(c1[0], c1[1]); ctx.stroke();
     ctx.restore();
   }
+  // munkadarab-pont → a gépi (vagy program-) nézet pontja az adott döntésnél
+  partToFrame(r, m, wcs) {
+    const at = (x, y, z) => r.toPart({ ...m, x, y, z }), o = at(0, 0, 0), ax = [at(1, 0, 0), at(0, 1, 0), at(0, 0, 1)].map(q => q.map((v, i) => v - o[i])), f = this.frame === 'prog' ? r.offOf(wcs) : { x: 0, y: 0, z: 0 };
+    return p => { const d = p.map((v, i) => v - o[i]); return ax.map((a, i) => a[0] * d[0] + a[1] * d[1] + a[2] * d[2] - f['xyz'[i]]); };
+  }
   // a darab testként, az adott pillanatig levett anyaggal; gépi nézetben az asztallal együtt dől. Mozgatás közben gyorsabb, megállva finomabb kép
   drawSolid(C, r, tl, T) {
     const sim = this.app.millSolid(); if (!sim) return false; const off = this.app.settings.view.solid === false; if (off && !isDrawn(this.app.blankDef().b)) return false;
     const st = r && tl.ch.L ? stateAt(tl.ch.L, T) : null, m = st && st.pos, b = sim.base; let F = p => p;
     if (this.frame !== 'part' && r) {
-      if (!m) return false; const at = (x, y, z) => r.toPart({ ...m, x, y, z }), o = at(0, 0, 0), ax = [at(1, 0, 0), at(0, 1, 0), at(0, 0, 1)].map(q => q.map((v, i) => v - o[i])), f = this.frame === 'prog' ? r.offOf(st.e.wcs) : { x: 0, y: 0, z: 0 };
-      F = p => { const d = p.map((v, i) => v - o[i]); return ax.map((a, i) => a[0] * d[0] + a[1] * d[1] + a[2] * d[2] - f['xyz'[i]]); };
+if (!m) return false; F = this.partToFrame(r, m, st.e.wcs);
     }
     const V = p => this.rot(F(toWorld(b, p))), b0 = V([0, 0, 0]), c = [V([1, 0, 0]), V([0, 1, 0]), V([0, 0, 1])].map(q => q.map((v, i) => v - b0[i])), M = [0, 1, 2].map(i => [c[0][i], c[1][i], c[2][i]]), B = b.box;
     const depth = Math.max(...[0, 1, 2, 3, 4, 5, 6, 7].map(i => V([B[i & 1], B[2 + (i >> 1 & 1)], B[4 + (i >> 2)]])[2])) + 10;
@@ -534,7 +540,7 @@ export class MillView {
   }
   // maró nyersdarab: téglatest vagy függőleges henger, furattal (G54-hez képest; gépi nézetben a G54 eltolásával)
   drawMillStock(C, r) {
-    const s = millDef(this.app.blankDef().b, this.app.machine().kin); if (!s) return;
+    const s = millDef(this.app.blankDef().b, this.app.kinRel()); if (!s) return;
     const H = +s.h, zt = +s.z || 0; if (!(H > 0)) return;
     let off = [0, 0, 0];
     if (this.frame === 'mach') { const z = r && r.zero && (r.zero.G54 || Object.values(r.zero)[0]); if (z && z.off) off = [z.off.x || 0, z.off.y || 0, z.off.z || 0]; }

@@ -2,6 +2,7 @@
 // nézetkocka, helyi menük, színek, számológép, telefonos kezelés. A program logikája: app.js.
 import { stateAt, motionNow } from '../cnc/timeline.js';
 import { techAt } from '../cnc/interp.js';
+import { tilted } from '../cnc/findpivot.js';
 import { describeStop } from '../cnc/stopcheck.js';
 import { LatheTools, isTurning } from './lathetools.js';
 import { THEMES, THEME_GROUPS, COLOR_LABELS, COLOR_GROUPS, applyThemeCss, resolveTheme } from './themes.js';
@@ -67,6 +68,7 @@ export class Shell {
     };
     $('#btnFit').onclick = () => A.visibleViews().forEach(v => v.fit());
     $('#btnSplit').onclick = e => this.popup(e.currentTarget, this.sideItems());
+    $('#btnTilt').onclick = e => this.popup(e.currentTarget, this.tiltItems());
     $('#btnCut').onclick = e => this.popup(e.currentTarget, this.cutItems());
     $('#btnLabels').onclick = e => { if (this.v.hidePath) this.hidePath(false); this.popup(e.currentTarget, this.tipItems()); };
     $('#btnPath').onclick = () => this.hidePath(false);
@@ -191,6 +193,7 @@ export class Shell {
       if (mode === 'mt') { const o = (A.machine().mt || {}).orient === 'v'; add('Nézet', 'Vízszintes kivitel', () => this.setOrient('h'), { on: !o, sep: 1 }); add('Nézet', 'Függőleges kivitel', () => this.setOrient('v'), { on: o }); }
       const fr = v.millFrame || 'part';
       [['part', 'Koordináták: munkadarab'], ['prog', 'Koordináták: program (G54…)'], ['mach', 'Koordináták: gép']].forEach(([k, n], i) => add('Nézet', n, () => { v.millFrame = k; A.mview.clearOverlays(); A.mview.fit(); this.save(); }, { on: fr === k, sep: !i }));
+      if (this.hasTilt()) add('Nézet', 'Forgáspont megkeresése a darabból', () => A.findPivotDialog(), { d: 'döntött asztalnál, ha a furatok nem a darabra esnek' });
     }
     if (dual) {
       this.sideItems().forEach((q, i) => add('Nézet', q.long, q.run, { on: q.on, sep: i ? 0 : 1, d: q.d }));
@@ -438,6 +441,12 @@ export class Shell {
       .map(([k, n, long, d]) => ({ n, long, d, on: cur === k, run: () => { v.layout = k; A.applyLayout(); this.save(); } }));
   }
   // metszet: síkban csak a túlsó fél választható (metszet vagy kívülről), térben a negyed vagy a fél vehető el
+  // döntött asztal: a darabhoz visszaforgatva, vagy ahogy a gép mozog
+  hasTilt() { const A = this.app; return A.isMill() && !A.isMT() && tilted(A.docs.L.res); }
+  tiltItems() {
+    const A = this.app, v = this.v, set = k => () => { v.millFrame = k; A.mview.clearOverlays(); A.mview.fit(); this.updateCube(); this.save(); }, fr = v.millFrame || 'part';
+    return [{ n: 'Döntés beleszámolva', d: 'a darab áll, minden furat a helyén látszik', on: fr === 'part', run: set('part') }, { n: 'Valós mozgás a gépen', d: 'az asztal dől, a szerszám végig függőleges', on: fr === 'mach', run: set('mach') }, { n: 'A program számai (G54…)', on: fr === 'prog', run: set('prog') }, { n: 'Forgáspont megkeresése a darabból', d: 'ha a döntött furatok nem a darabra esnek', sep: 1, run: () => A.findPivotDialog() }];
+  }
   cutItems() {
     const A = this.app, v = this.v, flat = this.isFlat(), cur = v.cut === 'half' || v.cut === 'full' ? v.cut : 'none', set = k => () => { v.cut = k; A.renderViews(); this.updateCube(); this.save(); };
     if (flat) return A.views[0] && A.views[0].oneSided ? [{ n: 'Metszet mindkét felén', on: cur !== 'half', run: set(cur === 'half' ? 'none' : cur) }, { n: 'Félnézet, félmetszet', on: cur === 'half', run: set('half') }] : [];
@@ -496,6 +505,7 @@ export class Shell {
     const A = this.app, el = $('#cube'); if (!el || !A.views.length) return;
     const mill = A.isMill(), view = mill ? A.mview : A.views[0]; if (!view) return;
     const cuts = !mill && A.stock() && !this.v.hideStock ? this.cutItems() : []; $('#btnCut').classList.toggle('off', !cuts.length); $('#btnCut').classList.toggle('on', cuts.some((q, i) => i && q.on));
+    $('#btnTilt').classList.toggle('off', !this.hasTilt()); $('#btnTilt').classList.toggle('on', (this.v.millFrame || 'part') === 'part');
     const { x, y, z } = this.cubeAxes(), neg = v => v.map(c => -c);
     const lb = VIEW_LABELS[mill && A.mview.mtH ? 'mt' : 'std'];
     // lap: felirat, kifelé mutató irány, a felirat jobbra és felfelé iránya, a kattintás nézete

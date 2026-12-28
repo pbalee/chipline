@@ -247,6 +247,22 @@ Ha lent kevés a hely, a panel fejlécén a **Kipattintás** gombbal külön abl
 
 Ha csak szaggatott körvonal látszik, kapcsold be: *Nézet → Megmunkált darab testként*. Ha semmi, nézd meg, nincs-e bekapcsolva a *Nyersdarab elrejtése*. Esztergamaró gépnél rúd vagy cső adható meg, STEP még nem.
 
+**Döntött asztal (A és C tengely):** ha a programban döntött megmunkálás van, a rajz fölött megjelenik a **Döntés** gomb.
+
+- *Döntés beleszámolva*: a darab áll, és minden furat azon a helyen látszik, ahova a darabon kerül.
+- *Valós mozgás a gépen*: az asztal a darabbal együtt dől, a szerszám végig függőleges, ahogy a gépen.
+- *A program számai*: a koordináták a programban beírt nullpontokhoz képest.
+
+![Döntött asztallal fúrt karima](utmutato/dontes.webp)
+
+Ehhez a programnak tudnia kell, hol van az **A tengely forgáspontja**. Ha a furatok a levegőben vagy a darab mellett jelennek meg, ez hiányzik:
+
+1. Add meg a darabot (*Program → Nyersdarab*), például STEP fájlból, a program szerinti Z0-val.
+2. **Döntés → Forgáspont megkeresése a darabból**. A program megkeresi azt a helyet, ahol minden döntött furat a darab felületén kezdődik, és az A irányát is ellenőrzi.
+3. **Beállítás**. Gépenként egyszer kell; ha a program G10-zel beírja a nullpontokat, a gép többi programjánál is jó.
+
+Két különböző döntésből már biztos az eredmény. Egyetlen döntésnél több hely is szóba jöhet, ott nézd meg, jó helyre kerültek-e a furatok. Kézzel a *Beállítások → Gép → A forgáspont* mezőkbe írhatod be. Ez csak a rajzot állítja, a program számaihoz nem nyúl.
+
 **Osztófej az A tengelyen (3 tengelyes gép, C nélkül):** ehhez is a *Maró Fanuc* gép kell, a C egyszerűen nem mozog.
 
 1. *Program → Nyersdarab → Fekvő rúd*: átmérő, furat, és hogy X-ben mettől meddig tart.
@@ -345,6 +361,7 @@ A gépenkénti könyvtár a *CNC-Editor* mappában csak akkor jön létre, amiko
 | Eszterga programot marónak nézett, vagy fordítva | *Program → Átvitel másik üzemmódba vagy oldalra*. |
 | Nem fogy az anyag | Add meg a nyersdarabot és a szerszám átmérőjét vagy lapkáját. |
 | Marón nem látszik az esztergált vagy STEP-ből vett darab | *Nézet* menü: a *Nyersdarab elrejtése* legyen ki-, a *Megmunkált darab testként* bekapcsolva. |
+| A döntött furatok a darab mellett vannak | **Döntés → Forgáspont megkeresése a darabból**. |
 | Lassú a rajz | *Beállítások → Megjelenés → A megmunkált darab rajza*: Gyors. |
 | Elállítottad a nézetet | Dupla kattintás az üres részen, vagy a 3D gomb. |
 

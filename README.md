@@ -2,7 +2,7 @@
 <h1 align="center">ChipLine</h1>
 <p align="center">CNC-programszerkesztő és szerszámpálya-szimulátor esztergához, marógéphez és esztergamaróhoz.<br>Androidra, Linuxra és Windowsra, internet nélkül is működik.</p>
 <p align="center"><a href="https://github.com/pbalee/chipline/releases/download/legujabb/ChipLine-Android.apk"><img src="docs/letoltes-android.svg" width="360" alt="Letöltés Androidra (APK)"></a></p>
-<p align="center">Verzió: <b>0.35.1</b>, készítő: <b>pbalee</b>, licenc: <a href="LICENSE">MIT</a></p>
+<p align="center">Verzió: <b>0.36.0</b>, készítő: <b>pbalee</b>, licenc: <a href="LICENSE">MIT</a></p>
 
 ![Eszterga térbeli nézetben, mellette a program, alatta a mondat adatai és a lejátszócsík](docs/kepek/eszterga.png)
 
@@ -66,6 +66,7 @@ A ChipLine az [Eszterga CNC Editor](https://github.com/pbalee/Eszterga) újragon
 - **Lejátszócsík**: a szerszámok időarányosan, két revolvernél két sávban, a várakozásokkal és a szinkronkódokkal.
 - **Nyersdarab** (Program menü, nem kötelező): esztergán rúd, cső vagy rajzolt alak, marón tégla, henger (furattal), fekvő rúd vagy rajzolt forgástest, a méret a pályából is felvehető. **STEP fájlból** (.stp, .step) is felvehető: a program megkeresi a forgástengelyt, és a metszetből szerkeszthető kontúrt csinál. A rajzolt alakhoz fotó, műszaki rajz vagy PDF lapja tehető a háttérbe, ami kiegyenesíthető, két ismert pontból méretre állítható és körberajzolható. A programhoz tartozik, de a gép alapértelmezettje is lehet. A rajzolt alak sarokrádiusszal, letöréssel, `.alak` fájlba menthető, megfordítható; átvehető egy másik megnyitott program kész darabja is. A nyersen maradt és a megmunkált felület más színű.
 - **Megmunkált darab marón**: téglatest, henger, X irányban fekvő rúd (osztófejhez, A tengellyel) vagy esztergált alak, amiből a szerszámtábla szerinti szerszámok döntött asztallal is anyagot vesznek le (fúrás, marás, letörés és furatmarás körinterpolációval, alakos maró). Gyorsjárat az anyagba: figyelmeztet. Program nélkül is látszik, így STEP-ből vett esztergált darabra is tervezhetsz furatokat.
+- **Döntött asztal** (Döntés gomb): a furatok a darabon a helyükön látszanak, vagy a gép valós mozgása, dőlő asztallal. Az A tengely forgáspontját a program a döntött furatokból és a darab alakjából meg is keresi.
 - **Alsó panel**: mondat adatai, szerszámok, makrók, szerszámtábla, alprogramok, jelzések. Az aktív fülre kattintva összecsukódik. A fülek alul maradnak, a panel fölöttük nyílik; a Bezárás gombbal, telefonon lefelé húzva is záródik.
 - **Metszet**: a nyersdarab térben egészben, félnézet–félmetszetben vagy teljes metszetben, hogy a belsejében is látszódjon a pálya.
 - **Két revolver**: a rajz két oldalon, **egy oldalra tükrözve** (a két pálya külön színnel, ugyanazon a félen) vagy külön rajzon. A kódok a rajz alatt, a két oldalán (húzással állítható szélességgel) vagy egyetlen kártyán, Bal / Jobb váltóval: a felső sáv elrendezés gombja vagy a Nézet menü.
@@ -141,6 +142,7 @@ src/ui/blankedit.js nyersdarab rajzolója · src/ui/blankimg.js  háttérkép a 
 src/ui/stepimport.js, src/cnc/step3d.js  nyersdarab STEP fájlból · src/ui/pdfpick.js  PDF lapja a háttérbe
 src/ui/revolve.js   esztergált darab térben · src/ui/solid.js  mart darab (WebGL2)
 src/cnc/pathedit.js, src/ui/pathedit.js  a pálya szerkesztése a rajzon
+src/cnc/findpivot.js  döntött asztal forgáspontjának keresése
 src/cnc/splitprog.js, src/ui/splitfile.js  egy fájlba kimentett programok szétválogatása
 src/ui/ocr.js, src/cnc/paddle.js, ocrmerge.js, ocrfix.js  program fényképről
 src/ui/diskwatch.js  a megnyitott fájlok figyelése · src/ui/appfile.js  a program saját fájljai

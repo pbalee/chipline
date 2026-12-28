@@ -766,8 +766,9 @@ export function interpretMill(text, opts = {}) {
     if (MT || Object.values(offOf(54)).some(v => Math.abs(v) > 1e-9)) return 54;
     const W = trace.filter(e => e.segs.some(s => s.type !== 'ref')).map(e => e.wcs); return !W.length || W.some(w => wcsName(w) === 'G54') ? 54 : W[0];
   })(), off54 = offOf(refWcs);
-  const pivot = { x: off54.x, y: off54.y + (kin.pivotY || 0), z: off54.z + (kin.pivotZ || 0) };
-  const toPartMill = (m) => {
+  // pivotAbs: a forgáspont gépkoordinátában van megadva, így más G54-nél is érvényes; ha a program nem írja be a nullpontokat, nem használható
+  const pivotOf = K => (K.pivotAbs ? (off54.y || off54.z ? { x: off54.x, y: K.pivotY || 0, z: K.pivotZ || 0 } : { ...off54 }) : { x: off54.x, y: off54.y + (K.pivotY || 0), z: off54.z + (K.pivotZ || 0) });
+  const toPartWith = kin => { const pivot = pivotOf(kin); return (m) => {
     const a = (m.a - off54.a) * RAD * (kin.aSign || 1), c = (m.c - off54.c) * RAD * (kin.cSign || 1);
     // vissza A körül (X tengely), a forgásponthoz képest
     let x = m.x - pivot.x, y = m.y - pivot.y, z = m.z - pivot.z;
@@ -778,7 +779,7 @@ export function interpretMill(text, opts = {}) {
     // vissza C körül (Z tengely, a G54 nullponton át)
     const cc = Math.cos(-c), sc = Math.sin(-c);
     return [x * cc - y * sc, x * sc + y * cc, z];
-  };
+  }; }, toPartMill = toPartWith(kin);
   // esztergamaró: a munkadarab a főorsó G54 nullpontjához rögzítve, C körül visszaforgatva;
   // az ellenorsó koordinátarendszerei tükrözve (Z), a darab hosszával eltolva
   const toPartMT = (m, wcs, subFlag) => {
@@ -838,7 +839,7 @@ export function interpretMill(text, opts = {}) {
     kind: 'mill', trace, warnings, totalTime: total, bounds, lineFirst, alarm, zero,
     initialVars, usedVars: [...usedVars].sort((a, b) => a - b), subsCalled, subsMissing: [...subsMissing], syncLines: [],
     readsEmpty: [...readsEmpty.entries()].map(([n, r]) => ({ n, ...r })).filter(r => !(r.n >= 1 && r.n <= 33)),
-    externals: [...externals.keys()], segPoint: millSegPoint, parsed, toPart, toProg, offOf, toolAxis, partZero: wcsName(refWcs),
+    externals: [...externals.keys()], segPoint: millSegPoint, parsed, toPart, toPartWith, refWcs, pivotRel: { pivotY: pivotOf(kin).y - off54.y, pivotZ: pivotOf(kin).z - off54.z }, toProg, offOf, toolAxis, partZero: wcsName(refWcs),
     kinType: MT ? 'millturn' : 'mill', xScale: xs, axes: AX, partLen,
   };
 }

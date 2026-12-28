@@ -827,6 +827,16 @@ M30
   const C = 'O3\n#1=0\nG0 X50. Z2.\nWHILE[#1LT3]DO1\nG1 X[40-#1] F0.2\nZ-20.\nX52.\nG0 Z2.\n#1=#1+1\nEND1\nM30'; assert.deepEqual(go(C, lat, false, [6], { kind: 'move', d: { x: 1 } }), ['G1 X[40-#1+2] F0.2']); assert.match(go(C, lat, false, [6], { kind: 'chamfer', r: 1 }), /többször is lefut/);
   console.log('OK pálya szerkesztése');
 }
+{   // döntött asztal: a forgáspont a furatokból és a darab alakjából (kitalált karima, A forgáspont 150 mm-rel a Z0 alatt, fordított irány)
+  const { findPivot, pivotHits, tilted } = await import('../src/cnc/findpivot.js'), { millBase } = await import('../src/cnc/millstock.js'), G = [-300, -200, -400], h = -150, R = Math.PI / 180;
+  const base = millBase({ R: 110, z0: -60, z1: 0, loops: [[[30, 0, 0], [60, 0, 0], [110, -28.868, 0], [110, -60, 0], [30, -60, 0]]] });
+  const zero = (y, z, a) => { const t = -a * R, dz = z - h; return [G[1] + y * Math.cos(t) - dz * Math.sin(t), G[2] + h + y * Math.sin(t) + dz * Math.cos(t)].map(v => v.toFixed(3)); };   // darabon (0, y, z) → gépi hely A döntésnél
+  const [y5, z5] = zero(85, -14.434, -30), [y6, z6] = zero(110, -45, -90), P = `G90G10L2P1X${G[0]}.Y${G[1]}.Z${G[2]}.\nG10L2P2X${G[0]}.Y${y5}Z${z5}\nG10L2P3X${G[0]}.Y${y6}Z${z6}\nT1M6\nG90G55G0X0Y0A-30.C0\nG43Z5.H1\nG1Z-20.F200\nG0Z100.\nG56X0Y0A-90.\nZ5.\nG1Z-15.\nG0Z100.\nM30\n`;
+  const run = kin => interpretMill(P, { kin, tools: [{ t: 1, dia: 8, len: 80 }] }), r = run({}), F = findPivot(r, base, {}); assert.ok(tilted(r)); assert.ok(pivotHits(r, base).ok < 2); assert.equal(F.n, 2); assert.equal(F.fits[0].aSign, -1); assert.ok(Math.abs(F.fits[0].z - h) < 0.5, 'forgáspont ' + F.fits[0].z);
+  const q = run({ aSign: -1, pivotAbs: true, pivotY: G[1], pivotZ: G[2] + h }), s = q.trace.flatMap(e => e.segs).filter(x => x.type === 'feed'); assert.equal(pivotHits(q, base).ok, 2); assert.ok(Math.abs(q.pivotRel.pivotZ - h) < 1e-6);
+  const p = q.toPart({ x: G[0], y: +y5, z: +z5, a: -30, c: 0 }); assert.ok(Math.hypot(p[0], p[1] - 85, p[2] + 14.434) < 0.01); assert.equal(s.length, 2); assert.equal(tilted(interpretMill('G90G54G0X0Y0\nG1Z-5.F100\nM30', { kin: {} })), false);
+  console.log('OK döntött asztal forgáspontja');
+}
 {   // projektfájl: ékezetek, hibás és idegen tartalom
   const { isProject, projectText, parseProject, scrub } = await import('../src/ui/project.js');
   const P = { format: 'cnc-projekt', v: 1, name: 'Őrült', machine: { type: 'lathe', name: 'G' }, programs: [{ side: 'L', name: 'a', text: 'O1(ŐŰ)', subs: [{ n: '2000', name: 'b', text: 'M99' }, { n: '<x>', text: 'M99' }] }] }, t = projectText(P);
