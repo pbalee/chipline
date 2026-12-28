@@ -2,6 +2,7 @@
 
 A legfrissebb van felül. A letöltés mindig a legújabb változatot adja.
 
+- **0.39.0** (2026-12-28): nyersdarab: Átrajzolás gomb: a meglévő alak sablonná válik, a szükséges részek körberajzolhatók rajta (a sarkokra, rádiuszokra ráugrik), a végén a régi alak eltűnik.
 - **0.38.0** (2026-12-28): nyersdarab: a kész alakhoz is adhatók pontok (Pontok hozzáadása), több különálló test vagy üreg is rajzolható (Új test), és a megadott rúdból, csőből, hengerből folytatható a rajz; az alakos szerszám profilja egérrel vagy ujjal rajzolható.
 - **0.37.0** (2026-12-28): alakos maró: a megadott profil szerint vesz le anyagot visszahúzva is (T-horony, lépcsős furat, hátoldali sorjázás), és a rajzon is a valódi alakja látszik; külön hosszkorrekció (például T7 mellett H47) figyelembevétele, ha mindkét hossz meg van adva; minden számmezőbe vesszővel és ponttal is írható a tizedes; az útmutatóban: melyik gépparaméterből vehető a döntött asztal forgáspontja.
 - **0.36.0** (2026-12-28): döntött asztal: Döntés gomb a rajz fölött (a furatok a darabon a helyükön, vagy a gép valós mozgása dőlő asztallal); az A tengely forgáspontját a program a döntött furatokból és a darab alakjából megkeresi; szól, ha a döntött furatok nem a darabot érik; a forgáspont gépkoordinátában is megadható; gépi nézetben az egész dőlő darab a képbe fér.

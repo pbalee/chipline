@@ -152,9 +152,10 @@ Ezekből számol az anyagleválasztás, a G41/G42 pálya és a *Nézet → Kész
 
 - **Pontok hozzáadása**: amíg be van kapcsolva, minden kattintás új pontot tesz a legközelebbi vonalba. A pontok közben is húzhatók. Még egy nyomás kikapcsolja.
 - **Új test**: külön testet rajzolsz ugyanebbe a nyersdarabba, akár a darabtól elválva. Az első pontra kattintva zárul be. Ha a meglévő alakon **belül** rajzolod, üreg lesz belőle. Két test vonala nem keresztezheti egymást.
+- **Átrajzolás**: ha a meglévő alakból csak néhány rész kell. Az alak halvány, szaggatott sablon lesz, és arra rajzolod az újat. A sablon sarkaira ráugrik, a rádiuszt és a letörést is átveszi. További részhez nyomd meg az *Új test* gombot. A **Kész** után csak az marad meg, amit rajzoltál, a sablon eltűnik. A *Sablon elvetése* gomb hamarabb is leveszi.
 - **Test törlése**: a *Kontúr* listában kiválasztott testet veszi ki.
 
-![Különálló test rajzolása a darab mellé](utmutato/uj-test.webp)
+![Átrajzolás: a régi alak szaggatott sablon, rajta két új test](utmutato/atrajzolas.webp)
 
 **Rádiusz és letörés:** ne az ív két végét jelöld meg, hanem egyetlen pontot, az **éles sarkot**, ahol a két vonal lekerekítés nélkül találkozna. A sugarat ennek a pontnak a *Sarok* oszlopába írd, az ívet a program rajzolja meg. Három gyakori eset:
 

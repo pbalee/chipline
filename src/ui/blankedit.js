@@ -12,14 +12,14 @@ const FIELDS = { xrod: [['d', 'Átmérő'], ['di', 'Furat átmérő', '0 = töm�
 export function openBlankEditor(app, side, step0 = null) {
   const def = app.blankDef(side), cur0 = def.b, mt = app.isMT(), mill = app.isMill() && !mt, kinds = mill ? ['none', 'box', 'cyl', 'xrod', 'drawn'] : mt ? ['none', 'rod', 'tube'] : ['none', 'rod', 'tube', 'drawn'];
   const doc = app.docs[side], start = isDrawn(cur0) ? cur0 : null, C = () => app.theme.colors;
-  const S = { b: structuredClone(start || emptyBlank()), l: 0, i: -1, draw: !start, step: 1, kind: startKind(cur0, kinds), v: {}, undo: [], redo: [], k: 4, ox: 0, oy: 0, cur: null, up: app.settings.view.blankUp?.[app.machine().id] ?? standing(app) };
+  const S = { b: structuredClone(start || emptyBlank()), l: 0, i: -1, draw: !start, step: 1, kind: startKind(cur0, kinds), v: {}, tpl: null, undo: [], redo: [], k: 4, ox: 0, oy: 0, cur: null, up: app.settings.view.blankUp?.[app.machine().id] ?? standing(app) };
   const piv = [+(app.kinRel()?.pivotY) || 0, +(app.kinRel()?.pivotZ) || 0];   // a fekvő rúd tengelye alapból a gép A forgáspontja
   const path = pathOf(app), flat = path.flatMap(q => q.p), sides = [...new Set(path.map(q => q.s))];
   const rests = app.restList(doc);
   const dlg = app.dialog({
     title: 'Nyersdarab', buttons: [['Mégse', 'cancel'], ['Kész', 'ok', true]],
     body: `<div class="be"><div class="be-l"><div class="be-kind" role="radiogroup" aria-label="Nyersdarab fajtája">${kinds.map(k => `<button type="button" role="radio" data-k="${k}">${KINDS[k]}</button>`).join('')}</div><div class="be-bar be-draw">
-        <button type="button" data-a="draw">Új rajz</button><button type="button" data-a="ring" title="Egy hengerből indul, a pontjai átírhatók">Hengerből</button><button type="button" data-a="pts" aria-pressed="false" title="Minden kattintás új pontot tesz a meglévő kontúrba">Pontok hozzáadása</button><button type="button" data-a="body" title="Különálló test ugyanebben a nyersdarabban. A meglévő alakon belül rajzolva üreg lesz.">Új test</button>
+        <button type="button" data-a="draw">Új rajz</button><button type="button" data-a="ring" title="Egy hengerből indul, a pontjai átírhatók">Hengerből</button><button type="button" data-a="pts" aria-pressed="false" title="Minden kattintás új pontot tesz a meglévő kontúrba">Pontok hozzáadása</button><button type="button" data-a="tpl" title="A mostani alak halvány sablon lesz. Rajzold körbe, ami kell belőle; a sablon a végén nem marad meg.">Átrajzolás</button><button type="button" data-a="body" title="Különálló test ugyanebben a nyersdarabban. A meglévő alakon belül rajzolva üreg lesz.">Új test</button>
         <button type="button" data-a="undo" aria-label="Visszavonás" title="Visszavonás (Ctrl+Z)">↶</button><button type="button" data-a="redo" aria-label="Mégis" title="Mégis (Ctrl+Y)">↷</button><button type="button" data-a="fit">Illesztés</button><button type="button" data-a="img" title="Fotó, rajz vagy PDF a háttérbe, amit körberajzolhatsz. Beilleszthető Ctrl+V-vel, vagy ide húzható.">Háttérkép</button><button type="button" data-a="eye" class="hidden"></button>
         <label class="be-grid">Rács <select data-a="step">${STEPS.map(v => `<option value="${v}" ${v === 1 ? 'selected' : ''}>${v ? v + ' mm' : 'szabad'}</option>`).join('')}</select></label><span class="be-pos"></span></div><div class="be-draw be-img" hidden></div>
       <div class="be-cv"><canvas></canvas><p class="be-hint"></p><button type="button" class="be-rot" data-a="rot" aria-label="Elforgatás 90 fokkal" title="Elforgatás 90°-kal (fekvő vagy függőleges eszterga)"><svg class="ic"><use href="#i-rotr"/></svg>90°</button><p class="be-leg"></p><div class="be-bar be-tool" hidden></div></div></div>
@@ -76,7 +76,7 @@ export function openBlankEditor(app, side, step0 = null) {
     if (!kinds.includes('drawn')) return $('.be-src').textContent = 'STEP fájlt ennél a gépnél még nem lehet nyersdarabnak használni.'; let r; $('.be-err').textContent = '';
     try { r = await importStep(app, { name: f.name, bytes: f instanceof Blob ? new Uint8Array(await f.arrayBuffer()) : f.bytes }, { up: S.up || mill, box: mill }); } catch (e) { $('.be-err').textContent = e.message; $('.be-src').textContent = e.message; app.status(e.message); return; } if (!r || !dlg.isConnected) return;
     if (r.box) { S.kind = 'box'; if (!S.v.box) auto(); const v = S.v.box, cx = ((+v.x0 || 0) + (+v.x1 || 0)) / 2, cy = ((+v.y0 || 0) + (+v.y1 || 0)) / 2, [a, b, h] = r.box; Object.assign(v, { x0: rnd(cx - a / 2), x1: rnd(cx + a / 2), y0: rnd(cy - b / 2), y1: rnd(cy + b / 2), h }); setKind('box'); return $('.be-src').textContent = 'A méret a STEP fájlból van, a helye a pálya közepére került. Ha a nullpont máshol van, írd át az X és Y értékeket.'; }
-    if (S.kind === 'drawn' && S.draw && L().length) { S.undo.push(JSON.stringify([S.b, S.l, S.i, S.draw])); S.b.loops = []; } S.draw = false; if (S.kind !== 'drawn') setKind('drawn'); keep(); S.b = r.b; S.l = 0; S.i = -1; S.draw = false; if (pic.on) pic.mode(false); table(); info(); fit(); $('.be-hint').textContent = 'Átvéve a STEP fájlból. A pontok és a sarkok átírhatók, a ráhagyást az „Egész alak vastagítása” mezővel adhatod hozzá.';
+    if (S.kind === 'drawn' && S.draw && L().length) { S.undo.push(JSON.stringify([S.b, S.l, S.i, S.draw, S.tpl])); S.b.loops = []; } S.draw = false; if (S.kind !== 'drawn') setKind('drawn'); keep(); S.b = r.b; S.l = 0; S.i = -1; S.draw = false; if (pic.on) pic.mode(false); table(); info(); fit(); $('.be-hint').textContent = 'Átvéve a STEP fájlból. A pontok és a sarkok átírhatók, a ráhagyást az „Egész alak vastagítása” mezővel adhatod hozzá.';
   };
   const pickStep = () => { const i = document.createElement('input'); i.type = 'file'; if (!matchMedia('(pointer: coarse)').matches) i.accept = '.stp,.step,.p21'; i.onchange = () => i.files[0] && step3(i.files[0]); i.click(); };   // telefonon szűrő nélkül: a rendszer nem ismeri ezt a fájltípust
   // elvetés előtt kérdez, ha volt változás
@@ -84,8 +84,8 @@ export function openBlankEditor(app, side, step0 = null) {
   dlg.addEventListener('cancel', guard); [...dlg.querySelectorAll('.dlg-foot button')].find(b => b.value === 'cancel').addEventListener('click', guard);
 
   const L = () => S.b.loops[S.l] || (S.b.loops[S.l] = []);
-  const keep = () => { S.undo.push(JSON.stringify([S.b, S.l, S.i, S.draw])); if (S.undo.length > 200) S.undo.shift(); S.redo = []; changed = true; };
-  const step = (from, to) => { if (!from.length) return; to.push(JSON.stringify([S.b, S.l, S.i, S.draw])); [S.b, S.l, S.i, S.draw] = JSON.parse(from.pop()); changed = true; all(); };
+  const keep = () => { S.undo.push(JSON.stringify([S.b, S.l, S.i, S.draw, S.tpl])); if (S.undo.length > 200) S.undo.shift(); S.redo = []; changed = true; };
+  const step = (from, to) => { if (!from.length) return; to.push(JSON.stringify([S.b, S.l, S.i, S.draw, S.tpl])); [S.b, S.l, S.i, S.draw, S.tpl] = JSON.parse(from.pop()); changed = true; all(); };
   const px = (d, z) => (S.up ? [S.ox + d / 2 * S.k, S.oy - z * S.k] : [S.ox + z * S.k, S.oy - d / 2 * S.k]), back = (x, y) => (S.up ? { d: 2 * (x - S.ox) / S.k, z: (S.oy - y) / S.k } : { d: 2 * (S.oy - y) / S.k, z: (x - S.ox) / S.k });
   // felülnézethez: a fekvő rúd téglalapnak látszik
   const plan = () => { const v = S.v[S.kind] || {}; return S.kind === 'xrod' ? { ...v, y0: +(v.cy ?? piv[0]) - v.d / 2, y1: +(v.cy ?? piv[0]) + v.d / 2, hd: 0 } : v; };
@@ -94,7 +94,7 @@ export function openBlankEditor(app, side, step0 = null) {
       const v = plan(), B = S.kind === 'box' || S.kind === 'xrod' ? [[+v.x0 || 0, +v.y0 || 0], [+v.x1 || 0, +v.y1 || 0]] : S.kind === 'none' ? path.flatMap(q => q.xy || []) : [[(+v.cx || 0) - v.d / 2, (+v.cy || 0) - v.d / 2], [(+v.cx || 0) + v.d / 2, (+v.cy || 0) + v.d / 2]], P = [...B.filter(q => q.every(Number.isFinite)), [0, 0]]; if (P.length < 3) P.push([100, 60]);
       const x0 = Math.min(...P.map(p => p[0])), x1 = Math.max(...P.map(p => p[0]), x0 + 5), y0 = Math.min(...P.map(p => p[1])), y1 = Math.max(...P.map(p => p[1]), y0 + 5); S.k = Math.max(0.02, Math.min(200, (W - 90) / (x1 - x0), (H - 80) / (y1 - y0))); S.ox = W / 2 - (x0 + x1) / 2 * S.k; S.oy = H / 2 + (y0 + y1) / 2 * S.k; return draw();
     }
-    const sb = shape(), P = [...blankLoops(sb).flat().map(p => [p[0], p[1]]), ...sb.loops.flat().map(p => [p.d / 2, p.z])], im = S.kind === 'drawn' && (pic.on || P.length < 3) ? pic.bounds() : []; P.push(...im); if (P.length < 3) P.push(...flat.map(p => [p[0], p[1]])); if (!P.length) P.push([0, -60], [40, 5]);
+    const sb = shape(), P = [...blankLoops(sb).flat().map(p => [p[0], p[1]]), ...sb.loops.flat().map(p => [p.d / 2, p.z])], im = S.kind === 'drawn' && (pic.on || P.length < 3) ? pic.bounds() : []; P.push(...im); if (S.tpl && S.kind === 'drawn') P.push(...S.tpl.loops.flat().map(p => [p[0], p[1]])); if (P.length < 3) P.push(...flat.map(p => [p[0], p[1]])); if (!P.length) P.push([0, -60], [40, 5]);
     const z0 = Math.min(...P.map(p => p[1])), z1 = Math.max(...P.map(p => p[1])), r0 = Math.min(...P.map(p => p[0])), r1 = Math.max(...P.map(p => p[0]), r0 + 5), low = im.length ? Math.min(0, r0) : r0 < (r1 - r0) * 1.2 ? 0 : r0;
     const zz = Math.max(5, z1 - z0), rr = r1 - low, zc = (z0 + z1) / 2, rc = (low + r1) / 2; S.k = Math.max(0.05, Math.min(200, S.up ? Math.min((W - 90) / rr, (H - 70) / zz) : Math.min((W - 90) / zz, (H - 70) / rr)));
     if (S.up) { S.ox = W / 2 - rc * S.k; S.oy = H / 2 + zc * S.k; } else { S.ox = W / 2 - zc * S.k; S.oy = H / 2 + rc * S.k; } draw();
@@ -105,6 +105,7 @@ export function openBlankEditor(app, side, step0 = null) {
     const nb = skip >= 0 ? [P[(skip + n - 1) % n], P[(skip + 1) % n]] : S.draw && n ? [P[n - 1], P[0]] : [];
     for (const p of nb) { if (!p) continue; if (Math.abs(p.d - q.d) / 2 * S.k < 7) d = p.d; if (Math.abs(p.z - q.z) * S.k < 7) z = p.z; }
     if (q.d / 2 * S.k < 8) d = 0;
+    if (S.tpl) { let m = 13, t = null; for (const p of S.tpl.pts) { const c = px(p.d, p.z), e = Math.hypot(c[0] - x, c[1] - y); if (e < m) { m = e; t = p; } } if (t) return { d: t.d, z: t.z, ...(t.r ? { r: t.r } : {}), ...(t.c ? { c: t.c } : {}) }; }   // a sablon sarka a rádiuszával, letörésével együtt
     return { d: rnd(d), z: rnd(z) };
   };
   const near = (x, y, r) => { let b = null, m = r; S.b.loops.forEach((P, l) => P.forEach((p, i) => { const q = px(p.d, p.z), e = Math.hypot(q[0] - x, q[1] - y) - (l === S.l ? 1 : 0); if (e < m) { m = e; b = { l, i }; } })); return b; };
@@ -134,6 +135,10 @@ export function openBlankEditor(app, side, step0 = null) {
     for (let z = Math.ceil(Z0 / v) * v; z <= Z1; z += v) { const q = px(0, z); if (S.up) ctx.fillText('Z' + rnd(z), 4, q[1] - 3); else ctx.fillText('Z' + rnd(z), q[0] + 3, H - 6); }
     for (let r = Math.ceil(R0 / v) * v; r <= R1; r += v) { const q = px(2 * r, 0); if (S.up) { if (q[0] > 40) ctx.fillText('Ø' + rnd(2 * r), q[0] + 3, H - 6); } else if (q[1] < H - 20) ctx.fillText('Ø' + rnd(2 * r), 4, q[1] - 3); }
     ctx.globalAlpha = .8; ctx.strokeStyle = c.axis; ctx.setLineDash([12, 4, 2, 4]); ctx.beginPath(); seg(0, Z0, 0, Z1); ctx.stroke(); ctx.setLineDash([2, 4]); ctx.beginPath(); seg(2 * R0, 0, 2 * R1, 0); ctx.stroke(); ctx.setLineDash([]);
+    if (drawn && S.tpl) {   // a sablon: csak körvonal és a sarkai
+      ctx.globalAlpha = .55; ctx.strokeStyle = c.simText; ctx.lineWidth = 1.4; ctx.setLineDash([6, 4]); ctx.beginPath(); for (const P of S.tpl.loops) { P.forEach((p, i) => { const q = px(2 * p[0], p[1]); if (i) ctx.lineTo(q[0], q[1]); else ctx.moveTo(q[0], q[1]); }); ctx.closePath(); } ctx.stroke(); ctx.setLineDash([]); ctx.globalAlpha = .1; ctx.fillStyle = c.simStock; ctx.fill('evenodd');
+      if (S.tpl.pts.length < 220) { ctx.globalAlpha = .7; ctx.fillStyle = c.simText; for (const p of S.tpl.pts) { const q = px(p.d, p.z); ctx.beginPath(); ctx.arc(q[0], q[1], 2.5, 0, 7); ctx.fill(); } }
+    }
     // az alak: kitöltve, lekerekítésekkel; a megmunkált oldalak más színnel
     const pl = blankLoops(shape()), line = P => { P.forEach((p, i) => { const q = px(2 * p[0], p[1]); if (i) ctx.lineTo(q[0], q[1]); else ctx.moveTo(q[0], q[1]); }); };
     if (!D || pl.length) { ctx.globalAlpha = bg ? .15 : D && S.b.loops.length < 2 ? .25 : .5; ctx.fillStyle = c.simStock; ctx.beginPath(); for (const P of pl) { line(P); ctx.closePath(); } ctx.fill('evenodd'); }
@@ -160,11 +165,11 @@ export function openBlankEditor(app, side, step0 = null) {
   }
   function info() {
     if (S.kind !== 'drawn') { const e = FIELDS[S.kind] ? fieldErr() : null; $('.be-err').textContent = ''; $('.be-src').textContent = e || SRC[changed ? '' : def.src] || (S.kind === 'xrod' ? 'A pályából számolt átmérőben a ráállás is benne lehet: írd át a valódira.' : ''); okB.disabled = !!e; $('.be-hint').textContent = S.kind === 'none' ? 'Nincs nyersdarab: csak a szerszámpálya látszik. Megadni nem kötelező.' : S.kind === 'xrod' ? 'Osztófejhez: a rúd az X tengely mentén fekszik, az A forgatja. Felülnézet.' : top() ? 'Felülnézet, a G54 nullponthoz képest.' : ''; return; }
-    const e = !S.draw && S.b.loops.some(l => l.length) ? blankError(S.b) : null; $('.be-err').textContent = e || ''; okB.disabled = !!e || S.draw && L().length > 0; if (S.draw) S.add = false; { const b = $('[data-a=pts]'); b.classList.toggle('on', !!S.add); b.setAttribute('aria-pressed', String(!!S.add)); b.disabled = S.draw || !S.b.loops.some(l => l.length > 2); $('[data-a=body]').disabled = !S.b.loops.some(l => l.length > 2) || S.draw && S.b.loops.length < 2; $('[data-a=body]').classList.toggle('on', S.draw && S.b.loops.length > 1); $('[data-a=delb]').classList.toggle('hidden', S.b.loops.length < 2 || S.draw); } $('[data-a=draw]').classList.toggle('on', S.draw && !pic.on && S.b.loops.length < 2); dlg.classList.toggle('tracing', !pic.on && (S.draw && (pic.shown || S.b.loops.length > 1) || !!S.add));
+    const e = !S.draw && S.b.loops.some(l => l.length) ? blankError(S.b) : null; $('.be-err').textContent = e || ''; okB.disabled = !!e || S.draw && L().length > 0; if (S.draw) S.add = false; { const b = $('[data-a=pts]'); b.classList.toggle('on', !!S.add); b.setAttribute('aria-pressed', String(!!S.add)); b.disabled = S.draw || !S.b.loops.some(l => l.length > 2); const tp = $('[data-a=tpl]'); tp.classList.toggle('on', !!S.tpl); tp.textContent = S.tpl ? 'Sablon elvetése' : 'Átrajzolás'; tp.disabled = !S.tpl && (S.draw || !S.b.loops.some(l => l.length > 2) || !!blankError(S.b)); $('[data-a=body]').disabled = !S.b.loops.some(l => l.length > 2) || S.draw && S.b.loops.length < 2; $('[data-a=body]').classList.toggle('on', S.draw && S.b.loops.length > 1); $('[data-a=delb]').classList.toggle('hidden', S.b.loops.length < 2 || S.draw); } $('[data-a=draw]').classList.toggle('on', S.draw && !pic.on && S.b.loops.length < 2); dlg.classList.toggle('tracing', !pic.on && (S.draw && (pic.shown || !!S.tpl || S.b.loops.length > 1) || !!S.add));
     $('[data-a=undo]').disabled = !(pic.on ? pic.u : S.undo).length; $('[data-a=redo]').disabled = !(pic.on ? pic.r : S.redo).length; $('[data-a=del]').disabled = S.i < 0; $('[data-a=zero]').disabled = S.i < 0 || S.draw; $('[data-a=add]').disabled = S.draw || L().length < 2;
     for (const k of ['save', 'flip']) $(`[data-a=${k}]`).disabled = S.draw || !!blankError(S.b);
     for (const k of ['off', 'dz']) { const i = $(`[data-g=${k}]`); if (document.activeElement !== i) i.value = S.b[k] || ''; }
-    $('.be-hint').textContent = pic.on ? pic.hint() : S.add ? 'Minden kattintás új pontot tesz a legközelebbi vonalba. A meglévő pontok közben is húzhatók.' : S.draw && S.b.loops.length > 1 && L().length < 3 ? 'Új test: kattints sorban a fél metszet sarkaira. A meglévő alakon belül üreg lesz belőle.' : S.draw ? (L().length > 2 ? 'Az első pontra kattintva bezárul az alak.' : 'Kattints sorban a fél metszet sarkaira. Elég nagyjából, a pontos méretet a táblázatban átírhatod.') : S.b.loops.some(l => l.length) ? matchMedia('(pointer: coarse)').matches ? 'Pont: húzd. Új pont: Pontok hozzáadása, vagy dupla koppintás egy vonalra.' : 'A pontok húzhatók. Új pont: Pontok hozzáadása, vagy dupla kattintás egy vonalra.' : '';
+    $('.be-hint').textContent = pic.on ? pic.hint() : S.add ? 'Minden kattintás új pontot tesz a legközelebbi vonalba. A meglévő pontok közben is húzhatók.' : S.draw && S.tpl && L().length < 3 ? 'Rajzold körbe, ami kell a sablonból. A sarkaira ráugrik, a rádiuszt is átveszi. Az első pontra kattintva zárul be.' : S.draw && S.b.loops.length > 1 && L().length < 3 ? 'Új test: kattints sorban a fél metszet sarkaira. A meglévő alakon belül üreg lesz belőle.' : S.draw ? (L().length > 2 ? 'Az első pontra kattintva bezárul az alak.' : 'Kattints sorban a fél metszet sarkaira. Elég nagyjából, a pontos méretet a táblázatban átírhatod.') : S.b.loops.some(l => l.length) ? matchMedia('(pointer: coarse)').matches ? 'Pont: húzd. Új pont: Pontok hozzáadása, vagy dupla koppintás egy vonalra.' : 'A pontok húzhatók. Új pont: Pontok hozzáadása, vagy dupla kattintás egy vonalra.' : '';
   }
   const row = () => { tab.querySelectorAll('tr').forEach(r => r.classList.toggle('on', r.dataset.i === String(S.i))); const r = tab.querySelector('tr.on'); if (r) r.scrollIntoView({ block: 'nearest' }); };
   const all = () => { table(); info(); draw(); row(); };
@@ -193,7 +198,7 @@ export function openBlankEditor(app, side, step0 = null) {
     if (pin && ptr.size === 2) { const n = two(); if (pic.on && !pic.tool && S.kind === 'drawn') { pic.pinch(pin, n); pin = n; return; } S.ox += n[1] - pin[1]; S.oy += n[2] - pin[2]; zoom(n[1], n[2], n[0] / (pin[0] || 1)); pin = n; return; }
     if (!drag) return; if (!drag.moved && Math.hypot(p[0] - drag.x, p[1] - drag.y) < 5) return;
     if (drag.g) pic.drag(drag.g, drag.moved ? o : [drag.x, drag.y], p);
-    else if (drag.h) { if (!drag.kept) { keep(); drag.kept = true; } Object.assign(L()[S.i], snap(p[0], p[1], S.i)); delete L()[S.i].m; const r = tab.querySelector('tr.on'); if (r) { r.querySelector('[data-f=d]').value = L()[S.i].d; r.querySelector('[data-f=z]').value = L()[S.i].z; } info(); draw(); }
+    else if (drag.h) { if (!drag.kept) { keep(); drag.kept = true; } { const n = snap(p[0], p[1], S.i); L()[S.i].d = n.d; L()[S.i].z = n.z; } delete L()[S.i].m; const r = tab.querySelector('tr.on'); if (r) { r.querySelector('[data-f=d]').value = L()[S.i].d; r.querySelector('[data-f=z]').value = L()[S.i].z; } info(); draw(); }
     else { S.ox += p[0] - o[0]; S.oy += p[1] - o[1]; draw(); }
     drag.moved = true;
   };
@@ -243,7 +248,7 @@ export function openBlankEditor(app, side, step0 = null) {
 
   // ---- gombok ----
   // hely az alak körül, ha a rajz kitöltené a képet
-  const room = () => { const Q = blankLoops(S.b).flat().map(p => px(2 * p[0], p[1])); if (Q.some(q => q[0] < 40 || q[0] > W - 40 || q[1] < 60 || q[1] > H - 20) || Q.some(q => q[1] < 80)) zoom(W / 2, H * .55, .72); };
+  const room = () => { const Q = [...blankLoops(S.b), ...(S.tpl ? S.tpl.loops : [])].flat().map(p => px(2 * p[0], p[1])); if (Q.some(q => q[0] < 40 || q[0] > W - 40 || q[1] < 60 || q[1] > H - 20) || Q.some(q => q[1] < 80)) zoom(W / 2, H * .55, .72); };
   const act = async a => {
     if (a === 'img') return pic.p ? pic.mode(!pic.on) : pic.pick(); if (a === 'eye') { pic.p.hide = !pic.p.hide; pic.sync(); return draw(); }
     if (pic.on && (a === 'undo' || a === 'redo')) { pic.undo(a === 'redo'); return info(); } if (pic.on && a !== 'fit' && a !== 'rot') pic.mode(false);
@@ -258,6 +263,11 @@ export function openBlankEditor(app, side, step0 = null) {
     if (a === 'undo') return step(S.undo, S.redo); if (a === 'redo') return step(S.redo, S.undo); if (a === 'fit') return fit();
     if (a === 'add') { const P = L(), i = S.i < 0 ? P.length - 1 : S.i, p = P[i], q = P[(i + 1) % P.length]; keep(); const n = { d: rnd((p.d + q.d) / 2), z: rnd((p.z + q.z) / 2) }; if (p.m) n.m = 1; P.splice(i + 1, 0, n); S.i = i + 1; return all(); }
     if (a === 'del') { if (S.i < 0) return; keep(); L().splice(S.i, 1); if (!L().length && S.b.loops.length > 1) { S.b.loops.splice(S.l, 1); S.l = 0; S.i = -1; S.draw = false; } else S.i = Math.min(S.i, L().length - 1); return all(); }
+    if (a === 'tpl') {
+      if (S.tpl) { keep(); S.tpl = null; if (S.draw && !L().length && S.b.loops.length > 1) { S.b.loops.splice(S.l, 1); S.l = 0; S.draw = false; } return all(); }
+      const flat0 = !(+S.b.off); keep(); const z = +S.b.dz || 0, loops = blankLoops(S.b); S.tpl = { loops, pts: flat0 ? S.b.loops.flat().map(p => ({ d: +p.d, z: rnd(p.z + z), r: p.r, c: p.c })) : loops.flat().map(p => ({ d: rnd(2 * p[0]), z: rnd(p[1]) })) };
+      S.b = { ...emptyBlank(), name: S.b.name }; S.l = 0; S.i = -1; S.draw = true; all(); return room();
+    }
     if (a === 'pts') { S.add = !S.add; if (S.add) room(); return info(); }
     if (a === 'body') { if (S.draw) { if (S.b.loops.length > 1) { keep(); S.b.loops.splice(S.l, 1); S.l = 0; S.i = -1; S.draw = false; all(); } return; } keep(); S.b.loops = S.b.loops.filter(l => l.length > 2); S.b.loops.push([]); S.l = S.b.loops.length - 1; S.i = -1; S.draw = true; room(); return all(); }
     if (a === 'delb') { if (S.b.loops.length < 2) return; keep(); S.b.loops.splice(S.l, 1); S.l = 0; S.i = -1; return all(); }
