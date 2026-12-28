@@ -64,6 +64,7 @@ Minden nyitott program egy közös sorban van, legfelül, akkor is, ha az egyik 
 - **A fül menüjében** (kattintás az aktív fülre) a pár szétválasztható, a két oldal felcserélhető, és csak az egyik is bezárható. Két külön fülön lévő bal és jobb program az *Egy fülre ezzel* ponttal kapcsolható össze.
 - **A gép a programhoz tartozik.** Ha fent másik gépet választasz, csak az elöl lévő program gépe változik, és ezt a mentett programnál legközelebb is tudja. Ha a program láthatóan nem arra a gépre való, rákérdez, és üres lapot is ajánl.
 - **Megnyitáskor** a program a tartalmából felismeri, hogy eszterga- vagy maróprogram, és a legutóbb használt ilyen gépedet választja. Ha nem egyértelmű, a mostani gépen nyílik meg.
+- **Azonos nevű programoknál** a fülön az is látszik, amiben a helyük eltér, például a gép mappája. A kód fölött mindkét oldalon ott a teljes útvonal, projektből nyitva a projekt neve és az eredeti mappa vége. Összehasonlításkor is ez áll a két program fölött.
 - **Sok fülnél** a sor húzható vagy görgethető, a végén lévő nyíl pedig listában mutatja mindet a megnevezésükkel. A **+** új programot nyit meg.
 
 ### Szerkesztés

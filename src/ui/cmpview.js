@@ -63,8 +63,8 @@ export class CompareView {
     document.body.appendChild(root);
     document.body.classList.add('cmp-open');
     const q = s => root.querySelector(s);
-    q('.cmp-h[data-s=a]').innerHTML = `<span class="cmp-tag">A</span> ${a.title}${a.sub ? ` <span class="hint">${a.sub}</span>` : ''}`;
-    q('.cmp-h[data-s=b]').innerHTML = `<span class="cmp-tag">B</span> ${b.title}${b.sub ? ` <span class="hint">${b.sub}</span>` : ''}`;
+    q('.cmp-h[data-s=a]').innerHTML = `<span class="cmp-tag">A</span> ${a.title}${a.sub ? ` <span class="hint cmp-w" title="${a.sub}"><span>${a.sub}</span></span>` : ''}`;
+    q('.cmp-h[data-s=b]').innerHTML = `<span class="cmp-tag">B</span> ${b.title}${b.sub ? ` <span class="hint cmp-w" title="${b.sub}"><span>${b.sub}</span></span>` : ''}`;
     this.sum = q('.cmp-sum'); this.map = q('.cmp-map');
 
     const mk = (side, src) => {

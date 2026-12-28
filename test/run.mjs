@@ -939,3 +939,11 @@ M30
   const F = finishContourPts(await import('../src/cnc/finish.js')); function finishContourPts(m) { return m.finishContour(ch, () => t.insert).L.flat(); } assert.ok(F.some(p => Math.abs(p[0] - 27) < .02 && Math.abs(p[1] + 15) < .02), 'homorú csúcs'); assert.ok(F.every(p => p[0] < 37.1));
   console.log('OK név átírása, külön korrekció, rajzolt lapka');
 }
+
+{   // a projekt megőrzi, honnan való a program, de a felhasználó saját mappája nélkül
+  const { parseProject, projectText, shortDir } = await import('../src/ui/project.js');
+  assert.equal(shortDir('/home/valaki/Munka/G1/2025/BAL'), '…/Munka/G1/2025/BAL'); assert.equal(shortDir('G1/BAL'), 'G1/BAL'); assert.equal(shortDir('C:\\A\\B'), 'C:/A/B'); assert.equal(shortDir(''), '');
+  const P = { format: 'cnc-projekt', v: 1, name: 'x', machine: { type: 'lathe', name: 'g' }, programs: [{ side: 'L', name: 'O1', text: 'M30', from: '…/G1/<b>BAL' }, { side: 'R', name: 'O1', text: 'M30' }] };
+  assert.deepEqual(parseProject(projectText(P)).programs.map(q => q.from), ['…/G1/bBAL', '']);
+  console.log('OK program eredete a projektben');
+}

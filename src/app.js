@@ -57,7 +57,7 @@ const SIDE_HU = { L: 'Bal', R: 'Jobb' };
 // program címke: szám → O0012, név → <O77>
 const progLabel = n => (typeof n === 'string' ? `<${n}>` : 'O' + String(n).padStart(4, '0'));
 const refKeyOf = r => (r && ((r.tree && r.tree + '|' + r.path) || r.path || r.uri)) || null;
-const VERSION = '0.43.0';
+const VERSION = '0.43.1';
 
 class App {
   constructor() {
@@ -172,7 +172,7 @@ class App {
   // egy elmentett program visszaállítása
   async docFrom(s, t) {
     const d = this.newDoc(s);
-    d.name = t.name; d.ref = t.ref; d.loaded = true; d.dirty = !!t.dirty; d.machineId = t.machine || null; d.tooling = this.toolingFor(t.ref) || t.tooling || null; d.sheet = t.sheet || this.sheetFor(t.ref); d.blank = t.blank || null;
+    d.name = t.name; d.ref = t.ref; d.loaded = true; d.dirty = !!t.dirty; d.machineId = t.machine || null; d.tooling = this.toolingFor(t.ref) || t.tooling || null; d.sheet = t.sheet || this.sheetFor(t.ref); d.blank = t.blank || null; d.from = t.from || null;
     d.pair = t.pair || null; d.ord = t.ord ?? d.ord; d.homeSide = t.home || null; d.manualSubs = new Map(t.subs || []); d.manualInfo = new Map(t.subInfo || []);
     let text = t.text || '';
     // nem módosított fájl: friss tartalom a lemezről, ha elérhető
@@ -630,7 +630,7 @@ class App {
   }
   updateName(side) {
     const d = this.docs[side], pb = $('#path' + side);
-    if (pb) { const where = d.loaded ? this.refDir(d.ref) : ''; pb.innerHTML = where ? `<span>${esc(where)}/<b>${esc(d.name || '')}</b></span>` : ''; pb.title = where ? where + '/' + (d.name || '') : ''; }
+    if (pb) { const { txt } = this.whereOf(d), n = d.ref && txt.endsWith('/' + d.name) ? d.name.length : 0; pb.innerHTML = txt ? `<span>${esc(n ? txt.slice(0, -n) : txt)}${n ? `<b>${esc(d.name)}</b>` : ''}</span>` : ''; pb.title = txt; }
     this.renderTabs(side);
     this.shell.updateMachine();
     this.saveSessionSoon();
@@ -1002,10 +1002,10 @@ class App {
       pick = await new Promise(res => {
         const dlg = this.dialog({
           title: `Összehasonlítás: ${A.name}`,
-          body: `<p>Mivel hasonlítsam össze?</p><div class="filelist">${cands.map((c, k) => `<button type="button" data-k="${k}">${this.sidePre(c.s)}${esc(c.d.name)}${c.d.machineId && this.machineName(c.d.machineId) ? ' [' + esc(this.machineName(c.d.machineId)) + ']' : ''}${base(c.d.name) === base(A.name) ? ' ✓ azonos név' : ''}${c.d.ref && c.d.ref.path ? ' — ' + esc(c.d.ref.path) : ''}</button>`).join('')}</div>`,
+          body: `<p>Mivel hasonlítsam össze?</p><div class="filelist">${cands.map((c, k) => `<button type="button" data-k="${k}">${this.sidePre(c.s)}${esc(c.d.name)}${c.d.machineId && this.machineName(c.d.machineId) ? ' [' + esc(this.machineName(c.d.machineId)) + ']' : ''}${base(c.d.name) === base(A.name) ? ' ✓ azonos név' : ''}<small class="fwhere">${esc(this.whereOf(c.d).txt)}</small></button>`).join('')}</div>`,
           buttons: [['Mégse', null]], onClose: () => res(null),
         });
-        dlg.querySelectorAll('[data-k]').forEach(b => b.onclick = () => { const c = cands[+b.dataset.k]; dlg.close(); setTimeout(() => res(c), 0); });
+        dlg.querySelectorAll('[data-k]').forEach(b => b.onclick = () => { res(cands[+b.dataset.k]); dlg.close(); });
       });
       if (!pick) return;
     }
@@ -1025,7 +1025,7 @@ class App {
       const mn = o.d.machineId && this.machineName(o.d.machineId);
       return {
         title: `<b>${esc(o.d.name || 'program')}</b>${mn ? ` <span class="fmach">${esc(mn)}</span>` : ''}${this.machine().sides === 'dual' ? ' · ' + SIDE_HU[o.s] : ''}`,
-        sub: o.d.ref && o.d.ref.path ? esc(o.d.ref.path) : '',
+        sub: esc(this.whereOf(o.d).txt),
         text: this.docText(o.d),
         onText: t => this.applyDocText(o, t),
       };
@@ -1052,7 +1052,7 @@ class App {
   showDiff(X, Y) {
     const opts = this.diffOpts();
     const ta = this.docText(X.d), tb = this.docText(Y.d);
-    const label = o => `${this.sidePre(o.s)}${esc(o.d.name)}${o.d.machineId && this.machineName(o.d.machineId) ? ' · <b>' + esc(this.machineName(o.d.machineId)) + '</b>' : ''}${o.d.ref && o.d.ref.path ? `<br><span class="hint">${esc(o.d.ref.path)}</span>` : ''}`;
+    const label = o => `${this.sidePre(o.s)}${esc(o.d.name)}${o.d.machineId && this.machineName(o.d.machineId) ? ' · <b>' + esc(this.machineName(o.d.machineId)) + '</b>' : ''}<br><span class="hint">${esc(this.whereOf(o.d).txt)}</span>`;
     const dlg = this.dialog({
       title: 'Programok összehasonlítása',
       body: `<details class="diff-more"><summary>Mi ne számítson eltérésnek?</summary><div class="diff-opts">

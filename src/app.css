@@ -755,3 +755,7 @@ body:is([data-theme="winxp"], [data-theme="win31"]) input[type=checkbox] { borde
 .tl-table .bs-x { width: 1px; padding: 1px 3px; } .tl-table .bs-x button, .bs-cx { border: 0; background: transparent; color: inherit; opacity: .6; font-size: 16px; line-height: 1; min-width: 26px; min-height: 26px; padding: 0 6px; cursor: pointer; } .tl-table .bs-x button:hover, .bs-cx:hover { opacity: 1; } .bs-hid { display: flex; align-items: center; gap: 10px; } .bs-hid[hidden] { display: none; } dialog.bs .bs-card > .bs-cx { flex: none; order: 9; margin-left: auto; } dialog.bs .bs-top.two .l .bs-card > .bs-cx { margin: 0 auto 0 0; }
 .lt-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; } .lt-bar .lt-sw { margin: 0; } .lt-bar { margin-bottom: 8px; }
 .lt-tb select[data-k=pose] { width: 200px; } .lt-tb select[data-k=shape] { width: 130px; }
+.filelist button .fwhere { display: block; font-size: 12px; opacity: .75; overflow-wrap: anywhere; white-space: normal; text-align: left; }
+#tabsTop .tw { max-width: 150px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: inline-block; vertical-align: bottom; }
+#tabsTop .tab .tn { max-width: 380px; }
+.cmp-h .cmp-w { display: block; overflow: hidden; text-overflow: ellipsis; direction: rtl; text-align: left; } .cmp-w > span { direction: ltr; unicode-bidi: embed; }

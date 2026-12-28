@@ -138,6 +138,19 @@ export const tabsMixin = {
   },
 
   // ---- a sor kirajzolása ----
+  // azonos nevű füleknél, amiben eltérnek: az útvonaluk különböző mappái (melyik gépé), ha ez nem dönti el, a program megnevezése
+  tellApart(U) {
+    const out = U.map(() => ''), G = new Map(), nm = d => String(d.name || '').replace(/\.[^.]*$/, '').toUpperCase(); U.forEach((u, i) => { for (const n of new Set(this.unitDocs(u).map(nm))) G.set(n, [...(G.get(n) || []), i]); });
+    for (const L of G.values()) {
+      if (L.length < 2) continue;
+      const segs = L.map(i => { const w = this.unitDocs(U[i]).map(d => this.whereOf(d).dir).find(Boolean); return w ? w.split(/[\\/]+/).filter(q => q && q !== '…' && !/^(bal|jobb|left|right)$/i.test(q)) : null; }), S = segs.filter(Boolean);
+      // hátulról az első eltérő mappa; a projektből nyitott programnál csak az út vége ismert, ezért nem elölről számol
+      let b = 0; const min = Math.min(...S.map(q => q.length)); if (S.length > 1) while (b < min && S.every(q => q[q.length - 1 - b] === S[0][S[0].length - 1 - b])) b++;
+      const of = n => segs.map(q => (q && S.length > 1 ? q.slice(0, q.length - b).slice(-n).join('/') : '')), one = of(1), two = of(2), lab = new Set(two).size > new Set(one).size ? two : one, ok = lab.every(Boolean) && new Set(lab).size > 1;
+      L.forEach((i, k) => { if (!out[i]) out[i] = ok ? lab[k] : progTitle(this.docText(this.unitDocs(U[i])[0])) || lab[k]; if (this.unitDocs(U[i]).every(d => !d.ref && d.from)) out[i] += out[i] ? ', projekt' : 'projekt'; });
+    }
+    return out;
+  },
   unitLabel(u) {
     const [a, b] = this.unitDocs(u), m = this.machineOf(a), two = m && m.type !== 'mill' && (m.sides === 'dual' || m.turrets === 2), n = d => esc(d.name || 'Névtelen');
     if (b) return (a.name === b.name ? `${n(a)} <small class="tm">bal + jobb</small>` : `${n(a)} + ${n(b)}`); return n(a) + (two ? ` <small class="tm">${SIDE[a.side]}</small>` : '');
@@ -146,8 +159,8 @@ export const tabsMixin = {
     if (!this.docs || !this.docs.L || !this.docs.R) return; this.diskBars();
     const row = $('#tabsTop'), bar = $('#tabsAll'); if (!bar) return;
     const U = this.units(), at = this.unitIndex(this.curUnit()), md = u => { const m = this.machineOf(this.unitDocs(u)[0]); return m ? this.modeOf(m) : ''; }, mix = new Set(U.map(md)).size > 1;
-    const tip = u => this.unitDocs(u).map(d => { const w = this.refDir(d.ref), t = progTitle(this.docText(d)); return (w ? w + '/' : '') + (d.name || '') + (t ? ` (${t})` : ''); }).concat((this.machineOf(this.unitDocs(u)[0]) || {}).name || []).join('\n');
-    const html = U.map((u, i) => `<span class="tab ${i === at ? 'on' : ''}"><button type="button" class="tn" data-u="${i}" ${i === at ? 'aria-current="true"' : ''} title="${esc(tip(u))}">${this.unitLabel(u)}${mix ? `<small class="tm">${TAG[md(u)] || ''}</small>` : ''}${this.unitDocs(u).some(d => d.dirty) ? '<i class="dot" title="Nem mentett változás"></i>' : ''}</button><button type="button" class="tx" data-x="${i}" aria-label="${esc(this.unitDocs(u).map(d => d.name).join(' és '))} bezárása" title="Bezárás">×</button></span>`).join('');
+    const tip = u => this.unitDocs(u).map(d => { const t = progTitle(this.docText(d)); return this.whereOf(d).txt + (t ? ` (${t})` : ''); }).concat((this.machineOf(this.unitDocs(u)[0]) || {}).name || []).join('\n');
+    const TW = this.tellApart(U), html = U.map((u, i) => `<span class="tab ${i === at ? 'on' : ''}"><button type="button" class="tn" data-u="${i}" ${i === at ? 'aria-current="true"' : ''} title="${esc(tip(u))}">${this.unitLabel(u)}${TW[i] ? `<small class="tm tw">${esc(TW[i])}</small>` : ''}${mix ? `<small class="tm">${TAG[md(u)] || ''}</small>` : ''}${this.unitDocs(u).some(d => d.dirty) ? '<i class="dot" title="Nem mentett változás"></i>' : ''}</button><button type="button" class="tx" data-x="${i}" aria-label="${esc(this.unitDocs(u).map(d => d.name).join(' és '))} bezárása" title="Bezárás">×</button></span>`).join('');
     if (bar._h !== html) {
       bar._h = html; bar.innerHTML = html;
       bar.querySelectorAll('.tn').forEach(b => b.onclick = () => { const u = this.units()[+b.dataset.u]; if (this.unitIndex(this.curUnit()) === +b.dataset.u) this.shell.tabMenu(); else this.showUnit(u); });
@@ -162,13 +175,13 @@ export const tabsMixin = {
   tabsFit() { const b = $('#tabsAll'); if (!b) return; $('#btnTabs').classList.toggle('off', b.scrollWidth <= b.clientWidth + 2); const on = b.querySelector('.tab.on'); if (on && on.scrollIntoView) on.scrollIntoView({ block: 'nearest', inline: 'nearest' }); },
   tabList() {
     const at = this.unitIndex(this.curUnit());
-    return this.units().map((u, i) => { const D = this.unitDocs(u), t = progTitle(this.docText(D[0])); return { n: D.map(d => d.name || 'Névtelen').join(' + '), d: [t, (this.machineOf(D[0]) || {}).name].filter(Boolean).join(' · '), on: i === at, run: () => this.showUnit(u) }; });
+    return this.units().map((u, i) => { const D = this.unitDocs(u), t = progTitle(this.docText(D[0])); return { n: D.map(d => d.name || 'Névtelen').join(' + '), d: [t, (this.machineOf(D[0]) || {}).name, this.whereOf(D[0]).txt].filter(Boolean).join(' · '), on: i === at, run: () => this.showUnit(u) }; });
   },
 
   // ---- munkamenet ----
   serTabs() {
     const out = {};
-    for (const s of SIDES) out[s] = { tabs: this.tabs[s].filter(has).map(d => ({ name: d.name, ref: this.serRef(d.ref), text: this.docText(d), dirty: !!d.dirty, disk: d.disk || undefined, blank: d.blank || undefined, tooling: d.tooling || undefined, sheet: d.sheet || undefined, subs: [...(d.manualSubs || new Map())], subInfo: [...(d.manualInfo || new Map())].map(([n, i]) => [n, { name: i.name, ref: this.serRef(i.ref) }]), machine: d.machineId || null, pair: this.mate(d) ? d.pair : undefined, ord: d.ord, on: d === this.docs[s] || undefined, home: d.homeSide || undefined })) };
+    for (const s of SIDES) out[s] = { tabs: this.tabs[s].filter(has).map(d => ({ name: d.name, ref: this.serRef(d.ref), text: this.docText(d), dirty: !!d.dirty, disk: d.disk || undefined, blank: d.blank || undefined, from: d.from || undefined, tooling: d.tooling || undefined, sheet: d.sheet || undefined, subs: [...(d.manualSubs || new Map())], subInfo: [...(d.manualInfo || new Map())].map(([n, i]) => [n, { name: i.name, ref: this.serRef(i.ref) }]), machine: d.machineId || null, pair: this.mate(d) ? d.pair : undefined, ord: d.ord, on: d === this.docs[s] || undefined, home: d.homeSide || undefined })) };
     return out;
   },
   async restoreSession() {
