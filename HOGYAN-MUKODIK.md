@@ -2,7 +2,7 @@
 
 Ez a leírás azt mutatja be, mi történik a program belsejében: hogyan lesz egy NC programból kirajzolt pálya, idő és technológiai adat. A használatról a [README](README.md) szól.
 
-Érvényes a **0.47.0**-s verzióra.
+Érvényes a **0.48.0**-s verzióra.
 
 ---
 
@@ -255,7 +255,7 @@ Minden jelölőnégyzet az `src/app.css` végén kap csúszókapcsoló formát, 
 3. `rewrite`: soronként átírja a szavakat. Abszolút értéknél az eltérés adódik hozzá (makrókifejezésnél `[… + d]`), növekményesnél (U, W, G91) az új lépés kerül be. Ha egy mondat eddig örökölte a koordinátát, a G kódot vagy az előtolást, és ez megváltozna, bekerül a hiányzó szó.
 4. `verify`: az új programot lefuttatja, és mondatonként összeveti a tervvel (típus, végpont, ív, előtolás). Eltérésnél a szöveg nem változik.
 
-Érintőképernyőn nincs keret: az ujjal húzást a nézet kapja meg, hacsak nem kijelölt elemről indul.
+A kijelölés halmozódik: a kattintás hozzávesz vagy elvesz (`picking`), a mellényomás nem változtat rajta. Kikapcsolt kapcsolónál rögzített; művelet közben a program maga rögzíti (`auto`), és utána visszaengedi. Érintőképernyőn nincs keret: az ujjal húzást a nézet kapja meg, hacsak nem rögzített, kijelölt elemről indul. Ujjnál a találati távolság nagyobb, és a vonal elsőbbséget élvez a sarokkal szemben.
 
 A kijelölés sorokra szól, így a többször lefutó sor minden futása együtt mozog; ha a futások más-más értéket kívánnának, a művelet hibaüzenettel leáll.
 
@@ -272,7 +272,7 @@ A geometria a `src/cnc/offset.js`-ben van (`offsetEls`): minden egyenes és ív 
 - **Segédrács** (`src/ui/grid.js`): a rács síkjának pontjait a nézet saját vetítése rajzolja (esztergán a `W2S`, marón a `proj`), így minden nézetben, elforgatva és térben is a pályához illeszkedik. A vonalszín sugárirányú átmenet (a középen 12 / 28 % fedés, a szélen 0), ettől halványul el a kép széle felé. Automatikus osztásnál az a legkisebb 1–2–5-ös lépés, amelyik legalább 32 képpont.
 
 - **Húzható elválasztók**: a munkaterület (`#ws`) rács, az oszlopszélességek CSS változókból jönnek (`--wL`, `--wR`). A szerkesztők szélén egy-egy vékony, abszolút pozíciós csík ül; húzáskor a szélességet a rács tényleges pixelméretére számolja vissza (a felület-nagyítást kiegyenlítve), és a beállításokba menti elrendezésenként külön (egy szerkesztő, két revolver, két revolver szimuláció nélkül). Telefonos szélességen (820 px alatt) a csíkok nem jelennek meg.
-- **Rendszer szerint**: a `STYLES` lista (`src/ui/themes.js`) minden stílushoz ad egy sötét és egy világos színvilágot. Ha a beállításokban `sys: true` van, az `applyThemeCss` a `prefers-color-scheme` alapján választ közülük, és menet közben is követi a változást. Egy konkrét színvilág választása kikapcsolja. A régebbi beállítások átvétele a `styleUpgrade`: aki már használta a programot, annál marad a korábbi kinézet, csak a klasszikus téma kezdi követni a rendszert. A klasszikus forma színei CSS-változók (`--xf`, `--xw`, `--xg`, `--xl`, `--xd1`, `--xd2`), a sötét változat ezeket írja át (`body[data-dk]`).
+- **Rendszer szerint**: a `STYLES` lista (`src/ui/themes.js`) minden stílushoz ad egy sötét és egy világos színvilágot. Ha a beállításokban `sys: true` van, az `applyThemeCss` a `prefers-color-scheme` alapján választ közülük, és menet közben is követi a változást. Egy konkrét színvilág választása kikapcsolja. Alapból kikapcsolt, az alapkinézet a sötét ChipLine. A `styleUpgrade` a 0.47.0-ban beállított alapértelmezést egyszer visszaállítja erre. A klasszikus forma színei CSS-változók (`--xf`, `--xw`, `--xg`, `--xl`, `--xd1`, `--xd2`), a sötét változat ezeket írja át (`body[data-dk]`).
 - **Windows XP témák**: a `themes.js`-ben a `winxp`, `winxpezust` és `winklasszik` `ui: 'xp'` jelölést kap, ettől a `body` `data-ui="xp"` és `data-xp` (`kek`, `ezust`, `klasszik`) értéket vesz fel, és az `app.css` végén lévő szabályok adják a formát. A felhasználó választott stílusa (`uiStyle`) közben megmarad. A rajz buborékait a `bubble()` (`src/ui/infobox.js`) rajzolja; ezekben a témákban csücsökkel és árnyékkal.
 
 

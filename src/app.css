@@ -833,12 +833,14 @@ body[data-ui=xp][data-xp=klasszik] ::-webkit-scrollbar-thumb { background: var(-
 [data-ui=xp] #lineBar .btn.pri { background: var(--xb); color: var(--xf); } [data-ui=xp] #machineLbl > * { color: inherit; } [data-xp=klasszik] #lineBar .btn.pri { outline: 1px solid var(--xf); }
 .pe-r select { height: 30px; padding: 0 4px; font: inherit; background: var(--c-uiBg); color: var(--c-uiText); border: 1px solid var(--c-uiBorder); border-radius: 5px; } .pe-r button.pe-so { background: #2b8a45; color: #fff; } .pe-r button.pe-si { background: #0a6fd6; color: #fff; } .pe-r button:disabled { opacity: .45; cursor: default; } .pe-r input[data-k=n] { width: 40px; }
 @media (max-width: 700px) { .pe-r select { height: 34px; } }
-.phone.pe-ofs #miniDro { display: none; } .phone.pe-ofs .sim-tl > :not(#btnEdit, .pe-tools) { display: none; }
+.phone.pe-ofs #miniDro { display: none; } .phone.pe-ofs .sim-tl > :not(#btnEdit, #btnPick, .pe-tools) { display: none; }
 .be-ofs { align-items: center; } .be-ofs label { display: inline-flex; gap: 5px; align-items: center; } .be-ofs label.hidden { display: none; } .bedlg .be-ofs { gap: 6px; } .bedlg .be-ofs input { width: 50px; min-width: 0; flex: none; } .bedlg .be-ofs :is(input, select, button) { height: 32px; padding: 0 8px; } @media (min-width: 761px) { .bedlg .be-tab { min-height: 150px; } }
 /* a pálya szerkesztésének eszközei: fix ikonsor a rajz fölött */
 .pe-on #toast { top: 152px; } .pe-on.phone #toast { top: 190px; }
 .pe-tools { display: none; gap: 3px; pointer-events: auto; } .pe-on .pe-tools { display: inline-flex; } .sim-tl .pe-tools .btn { width: 36px; padding: 0; justify-content: center; } .pe-tools .ic { width: 20px; height: 20px; } .sim-tl .pe-tools .btn:disabled { opacity: .5; }
-.pe-on.phone .sim-tl > :not(#btnEdit, .pe-tools) { display: none; } .phone .sim-tl .pe-tools .btn { width: 34px; padding: 0; }
+.pe-on.phone .sim-tl > :not(#btnEdit, #btnPick, .pe-tools) { display: none; } .phone .sim-tl .pe-tools .btn { width: 34px; padding: 0; }
 .pe-r button.pe-pm { width: 44px; padding: 0; font: 700 22px/1 system-ui, sans-serif; } .be-ofs button.pe-pm { width: 38px; padding: 0 !important; font: 700 19px/1 system-ui, sans-serif !important; }
 [data-ui=xp] .pe-r :is(input:not([type=checkbox]), select) { background: var(--xw); color: var(--xf); border-radius: 0; } [data-ui=xp] .pe-r button { border-radius: 3px; } [data-xp=klasszik] .pe-r button { border-radius: 0; box-shadow: var(--up); border: 0; } [data-xp=klasszik] .pe-r :is(input:not([type=checkbox]), select) { box-shadow: var(--dn); border: 0; }
 [data-xp=klasszik][data-dk] .pe-tools .btn.on { color: var(--c-uiAccent); }
+body:not(.pe-on) #btnPick { display: none; }
+.sim-tl #btnPick.on { background: var(--c-uiAccent); color: var(--on-accent, #fff); }

@@ -106,9 +106,12 @@ Kapcsold be a rajz fölött a **Szerkesztés** gombbal, vagy **Ctrl+E**. Amit a 
 
 **Kijelölés**
 
-- Kattints egy vonalra vagy egy sarokra. **Ctrl** vagy **Shift** mellett több elemet is kijelölhetsz.
+- **Kijelölés kapcsoló** (gépen a **K** billentyű is): bekapcsolva minden kattintás vagy koppintás **hozzávesz** egy elemet, a már kijelöltet pedig **leveszi**. Ha mellényomsz, az eddigi kijelölés megmarad. Ha kész vagy, kapcsold ki: a kijelölés rögzül, a rajzot szabadon mozgathatod, nagyíthatod.
+- Vonalakat vagy sarkokat jelölhetsz ki, egyszerre csak az egyik fajtát.
+- **Az összes megszüntetése:** a sávban a darabszám melletti **✕** (például **3 sor ✕**), gépen az **Esc** is.
+- Forgatás, méretezés, offset és szám beírása közben a kijelölés magától rögzül, utána visszaáll.
 - Húzz keretet üres helyről. **Balról jobbra** (kék) azt jelöli ki, ami teljesen benne van, **jobbról balra** (zöld, szaggatott) azt is, amit csak érint.
-- **Telefonon:** koppintással jelölsz ki, a **Több** gombbal egymás után többet is. Az ujjal húzás a rajzot mozgatja, kivéve, ha a már kijelölt elemről indul.
+- **Telefonon** szerkesztés közben a rajzé az egész hely, a kód a **Kész** után jön vissza. Az ujjal húzás a rajzot mozgatja; a kijelölt részt akkor húzhatod arrébb, ha a **Kijelölés** már ki van kapcsolva.
 - A gyorsjárat alapból kimarad a keretből, a sávban lévő kapcsolóval bekapcsolható.
 
 **Mozgatás**
@@ -481,9 +484,9 @@ A külön kiválasztott alprogram-mappákat az új gépen újra meg kell adni. A
 
 *Nézet → Stílus és színek*. Minden változás azonnal látszik.
 
-- **Stílus**: Windows klasszikus (ez az alapértelmezett), ChipLine, GNOME-os, KDE-s vagy Windows 11-es forma.
+- **Stílus**: ChipLine (ez az alapértelmezett), Windows klasszikus, GNOME-os, KDE-s vagy Windows 11-es forma.
 - **Rendszer szerint, Sötét, Világos**: az elsőnél a program azt követi, amit a gépeden vagy a telefonodon beállítottál, menet közben is.
-- Ha egy konkrét színvilágot választasz, az marad, amíg újra a **Rendszer szerint** gombot nem nyomod meg. Az útmutató legtöbb képe a sötét ChipLine stílussal készült.
+- Ha egy konkrét színvilágot választasz, az marad, amíg újra a **Rendszer szerint** gombot nem nyomod meg.
 - **Színvilág**: kész összeállítások közül választhatsz, például a szemkímélő *Palakék*, a sötétkék *Éjfél* és *Azúr*, vagy a gépvezérlők hangulatát idézők.
 - **Minden szín külön**: a kód, a rajz és a felület színei egyenként is átírhatók, a visszafordító nyíl visszaadja az eredetit.
 - **Windows XP**: a *Retró* csoport *Luna kék*, *Luna ezüst* és *klasszikus* (szürke) színvilága a gombok, címsorok, fülek és buborékok formáját is átállítja. Másik színvilágra váltva a korábbi stílus jön vissza.

@@ -60,6 +60,7 @@ export class Shell {
     $('#btnRedo').onclick = () => A.editors[A.focusSide()].redo();
     document.querySelectorAll('.tabsw button').forEach(b => b.onclick = () => { this.v.codeTab = b.dataset.tab; A.lastEdSide = b.dataset.tab; this.layout(); this.save(); });
     document.querySelectorAll('[data-more]').forEach(b => b.onclick = () => this.popup(b, this.progItems(b.dataset.more)));
+    $('#btnPick').onclick = () => A.pe.togglePick();
     $('#btnEdit').onclick = () => A.setMode(A.mode === 'edit' ? 'info' : 'edit');
     $('#btnMeasure').onclick = e => {
       if (A.mode === 'measure' || A.mode === 'zero') return A.setMode('info');
@@ -584,7 +585,7 @@ export class Shell {
     const dual = A.activeSides().length === 2, tab = (ph && kp ? A.lastEdSide : v.codeTab) === 'R' ? 'R' : 'L', single = A.activeSides()[0];
     if (kp) $('#lineBar').classList.add('hidden');
     const kind = !dual ? 'single' : ph ? (kp || v.hideCode || (land ? v.landCode === 'one' : v.portCode !== 'two') ? 'one' : land ? 'side' : 'below') : v.dualCode || 'below';
-    const noSim = !!v.hideSim, noCode = !!v.hideCode || ph && !land && B.classList.contains('pe-ofs'), one = kind === 'single' || kind === 'one', cs = one ? (dual ? tab : single) : tab;
+    const noSim = !!v.hideSim, noCode = !!v.hideCode || ph && !land && B.classList.contains('pe-on'), one = kind === 'single' || kind === 'one', cs = one ? (dual ? tab : single) : tab;
     B.classList.toggle('no-menubar', !this.menubarOn);
     B.classList.toggle('lb', !$('#lineBar').classList.contains('hidden'));
     B.dataset.kind = kind; B.classList.toggle('dock-open', this.dockOpen); if (!this.dockOpen) this.dockMax = false; const out = this.dockFloating || !ph && !!this.dockMax;
@@ -819,7 +820,7 @@ export class Shell {
     btns.forEach(([n, f], i) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn' + (i === btns.length - 1 ? ' pri' : ''); b.textContent = n; b.onclick = () => { f(); if (i === btns.length - 1) B.classList.add('hidden'); }; B.append(b); });
   }
   keysHelp() {
-    const R = [['F5 vagy szóköz', 'lejátszás, megállítás (a szóköz akkor, ha épp nem a kódba írsz)'], ['Shift+F5', 'vissza a program legelejére'], ['F10, Shift+F10', 'következő, előző mondat'], ['F9', 'a kurzor sorának kiértékelése'], ['Ctrl+K', 'művelet keresése'], ['Ctrl+G', 'ugrás sorra vagy N számra'], ['Ctrl+S, Ctrl+O, Ctrl+N', 'mentés, megnyitás, új program'], ['Ctrl+Z, Ctrl+Y', 'visszavonás, újra'], ['Ctrl+F', 'keresés és csere a kódban'], ['Ctrl+E', 'a pálya szerkesztése a rajzon'], ['O', 'szerkesztés közben: offset, nagyobb vagy kisebb kontúr'], ['X, Y, Z', 'szerkesztés közben: a kijelölt rész eltolása számmal'], ['Ctrl+Tab', 'következő fül'], ['Ctrl+W, Ctrl+Q', 'a program, minden program bezárása'], ['Ctrl + és Ctrl −', 'betűméret a kódban'], ['Esc', 'mérés vége, kijelölés törlése']];
+    const R = [['F5 vagy szóköz', 'lejátszás, megállítás (a szóköz akkor, ha épp nem a kódba írsz)'], ['Shift+F5', 'vissza a program legelejére'], ['F10, Shift+F10', 'következő, előző mondat'], ['F9', 'a kurzor sorának kiértékelése'], ['Ctrl+K', 'művelet keresése'], ['Ctrl+G', 'ugrás sorra vagy N számra'], ['Ctrl+S, Ctrl+O, Ctrl+N', 'mentés, megnyitás, új program'], ['Ctrl+Z, Ctrl+Y', 'visszavonás, újra'], ['Ctrl+F', 'keresés és csere a kódban'], ['Ctrl+E', 'a pálya szerkesztése a rajzon'], ['K', 'szerkesztés közben: kijelölés be / ki (kikapcsolva rögzítve van)'], ['O', 'szerkesztés közben: offset, nagyobb vagy kisebb kontúr'], ['X, Y, Z', 'szerkesztés közben: a kijelölt rész eltolása számmal'], ['Ctrl+Tab', 'következő fül'], ['Ctrl+W, Ctrl+Q', 'a program, minden program bezárása'], ['Ctrl + és Ctrl −', 'betűméret a kódban'], ['Esc', 'mérés vége, kijelölés törlése']];
     const M = [['Húzás', 'mozgatás'], ['Görgő, két ujj széthúzása', 'nagyítás'], ['Jobb gombbal húzás, két ujjal húzás', 'térbeli forgatás'], ['Shift + jobb gombbal húzás', 'forgatás a síkban'], ['Kattintás a pályán', 'kijelöli a sort a kódban'], ['Dupla kattintás a pályán', 'a szimuláció és a kód is odaugrik'], ['Dupla kattintás máshol', 'illesztés'], ['Dupla kattintás szerkesztés közben', 'az egész összefüggő kontúr kijelölése'], ['Jobb klikk, hosszú nyomás', 'menü'], ['Dupla kattintás a kódban', 'a szimuláció odaugrik'], ['Két ujj a kódban', 'betűméret'], ['Fájl behúzása az ablakba', 'megnyitás új fülön']];
     const tb = r => `<table class="kbd">${r.map(([a, b]) => `<tr><td>${a}</td><td>${b}</td></tr>`).join('')}</table>`;
     this.app.dialog({ title: 'Billentyűk és mozdulatok', body: `<h4>Billentyűk</h4>${tb(R)}<h4>A rajzon és a kódban</h4>${tb(M)}`, buttons: [['Bezár', 'ok', true]] });

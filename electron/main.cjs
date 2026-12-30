@@ -1,5 +1,5 @@
 // ChipLine – asztali változat (Windows, Arch Linux)
-const { app, BrowserWindow, ipcMain, dialog, Menu, shell, nativeTheme } = require('electron');
+const { app, BrowserWindow, ipcMain, dialog, Menu, shell } = require('electron');
 const path = require('path');
 const fs = require('fs/promises');
 
@@ -112,7 +112,7 @@ ipcMain.handle('requestAccess', async (e, p) => {
 function createWindow() {
   const win = new BrowserWindow({
     width: 1500, height: 900, minWidth: 700, minHeight: 500,
-    title: 'ChipLine', backgroundColor: nativeTheme.shouldUseDarkColors ? '#3d3b37' : '#d4d0c8',
+    title: 'ChipLine', backgroundColor: '#12171b',
     webPreferences: { preload: path.join(__dirname, 'preload.cjs'), contextIsolation: true, nodeIntegration: false, sandbox: true },
   });
   Menu.setApplicationMenu(null);

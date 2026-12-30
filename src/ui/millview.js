@@ -120,7 +120,7 @@ export class MillView {
       const seen = new Set(); for (const e of r.trace) for (const s of e.segs) { if (s.type !== 'feed' && s.type !== 'arc') continue; const k = [s.from.a, this.frame === 'prog' ? e.wcs : ''].join(); if (seen.has(k) || seen.size > 11) continue; seen.add(k); const F = this.partToFrame(r, s.from, e.wcs); for (let i = 0; i < 8; i++) corners.push(F([sb[i & 1], sb[2 + (i >> 1 & 1)], sb[4 + (i >> 2)]])); }
     } else if (sb) { if (!b) corners.length = 0; for (let i = 0; i < 8; i++) corners.push([sb[i & 1], sb[2 + (i >> 1 & 1)], sb[4 + (i >> 2)]]); }
     for (const c of corners) { const q = this.rot(c); x0 = Math.min(x0, q[0]); x1 = Math.max(x1, q[0]); y0 = Math.min(y0, q[1]); y1 = Math.max(y1, q[1]); }
-    const bw = Math.max(x1 - x0, 10), bh = Math.max(y1 - y0, 10), pad = 0.1, rp = (this.app.shell && this.app.shell.cubeWidth()) || 8, top = 50;
+    const bw = Math.max(x1 - x0, 10), bh = Math.max(y1 - y0, 10), pad = 0.1, rp = (this.app.shell && this.app.shell.cubeWidth()) || 8, top = document.body.matches('.pe-on.phone') ? 84 : 50;
     const W = Math.max(20, this.w - rp), H = Math.max(20, this.h - top - 30);
     this.k = Math.min(W / (bw * (1 + 2 * pad)), H / (bh * (1 + 2 * pad)));
     const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;

@@ -116,7 +116,7 @@ export class SimView {
     let b = this.boundsSigned();
     if (!b) b = { x0: -100, x1: 100, z0: -50, z1: 50 };
     const pad = 0.08;
-    const rp = this.rightPad(), top = document.body.classList.contains('phone') ? 42 : 50, bot = 22;
+    const rp = this.rightPad(), top = document.body.classList.contains('phone') ? document.body.classList.contains('pe-on') ? 84 : 42 : 50, bot = 22;
     const W = Math.max(20, this.w - rp), H = Math.max(20, this.h - top - bot);
     // a határoló téglalap sarkai a képernyő irányaiban (k = 1)
     const [a, bb, c, d] = this.M;

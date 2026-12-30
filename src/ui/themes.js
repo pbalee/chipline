@@ -465,19 +465,20 @@ export const THEME_GROUPS = [
 THEMES.edgecam.simLineText = '#ffffff';
 
 // a felület stílusai: kulcs, név, sötét és világos színvilág
-export const STYLES = [['xp', 'Windows klasszikus', 'winklasszikdark', 'winklasszik'], ['chipline', 'ChipLine', 'acel', 'vilagos'], ['gnome', 'GNOME-os', 'gnomesotet', 'gnomevilagos'], ['kde', 'KDE-s', 'breezesotet', 'breezevilagos'], ['win11', 'Windows 11-es', 'win11sotet', 'win11vilagos']];
+export const STYLES = [['chipline', 'ChipLine', 'acel', 'vilagos'], ['xp', 'Windows klasszikus', 'winklasszikdark', 'winklasszik'], ['gnome', 'GNOME-os', 'gnomesotet', 'gnomevilagos'], ['kde', 'KDE-s', 'breezesotet', 'breezevilagos'], ['win11', 'Windows 11-es', 'win11sotet', 'win11vilagos']];
 export const sysDark = () => typeof matchMedia === 'function' && matchMedia('(prefers-color-scheme: dark)').matches;
 export const themeFor = (style, dark) => (STYLES.find(x => x[0] === style) || STYLES[0])[dark ? 2 : 3];
-// régebbi beállítás átvétele: aki már használta a programot, annál marad a megszokott kinézet; a klasszikus téma viszont követi a rendszert
+// régebbi beállítás átvétele: a 0.47.0 a klasszikus Windowst tette alapértelmezetté, ez visszaáll az eredeti kinézetre (utána már a választás számít)
 export function styleUpgrade(out, s) {
-  if (s.sys === undefined) { out.sys = false; out.uiStyle = s.uiStyle || 'chipline'; out.theme = s.theme || 'acel'; if (out.theme === 'winklasszik' && !Object.keys(s.colors || {}).length) { out.sys = true; out.uiStyle = 'xp'; } } return out;
+  if (s.look === undefined) { if (s.sys && s.uiStyle === 'xp') { out.uiStyle = 'chipline'; out.theme = 'acel'; } if (s.sys === undefined || s.uiStyle === 'xp') out.sys = false; } return out;
 }
 export function defaultSettings() {
   return {
     version: 1,
-    theme: 'winklasszik',
-    sys: true,               // a stílus sötét vagy világos színvilága a rendszer beállítását követi
-    uiStyle: 'xp',           // a felület formája: xp, chipline, gnome, kde, win11
+    look: 1,
+    theme: 'acel',
+    sys: false,              // a stílus sötét vagy világos színvilága a rendszer beállítását követi
+    uiStyle: 'chipline',     // a felület formája: chipline, xp, gnome, kde, win11
     userThemes: {},          // saját, elmentett színvilágok: kulcs -> { name, lineMode, font, colors }
     colors: {},              // egyedi felülírások
     lineMode: null,          // null = a téma szerint ('motion' | 'token')

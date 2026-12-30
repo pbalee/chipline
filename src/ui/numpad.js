@@ -31,7 +31,7 @@ export class NumPad {
     const land = innerWidth > innerHeight; R.classList.toggle('wide', land);
     R.innerHTML = (land ? LAND : KEYS).map(k => `<button type="button" tabindex="-1" data-k="${k}" class="${/^\d$/.test(k) ? 'num' : k === 'ok' ? 'pri' : ''}" aria-label="${(FACE[k] || [])[1] || k}">${(FACE[k] || [k])[0]}</button>`).join('');
     R.classList.remove('hidden'); document.documentElement.style.setProperty('--np', R.offsetHeight + 'px'); document.body.classList.add('np-open');
-    setTimeout(() => { if (this.inp !== i) return; try { i.select(); } catch { /* */ } i.scrollIntoView({ block: 'nearest' }); }, 60);
+    setTimeout(() => { if (this.inp !== i || document.activeElement !== i) return; try { i.select(); } catch { /* */ } i.scrollIntoView({ block: 'nearest' }); }, 60);
   }
   hide() { if (!this.inp) return; this.stop(); this.inp = null; this.root.classList.add('hidden'); if (this.root.parentNode !== document.body) document.body.append(this.root); document.body.classList.remove('np-open'); }
   // a gombokkal írt érték után a böngésző nem küld „change” eseményt, ezért itt

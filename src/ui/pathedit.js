@@ -9,7 +9,7 @@ const cross = (a, b, c, d) => { const o = (p, q, r) => (q[0] - p[0]) * (r[1] - p
 
 export class PathEdit {
   constructor(app) {
-    this.app = app; this.multi = false; this.coarse = matchMedia('(pointer: coarse)').matches; this.clear(false); this.rapids = false; this.ofs = { keep: false, n: 1, before: true, d: '' };
+    this.app = app; this.picking = true; this.auto = false; this.coarse = matchMedia('(pointer: coarse)').matches; this.clear(false); this.rapids = false; this.ofs = { keep: false, n: 1, before: true, d: '' };
     for (const v of app.allViews()) {
       const w = v.cv.parentElement, on = (t, f) => w.addEventListener(t, e => { if (e.target === v.cv && this.on) f(v, e); }, true);
       on('pointerdown', (q, e) => this.down(q, e)); on('pointermove', (q, e) => this.move(q, e)); on('pointerup', (q, e) => this.up(q, e)); on('pointercancel', (q, e) => this.up(q, e, true));
@@ -20,7 +20,7 @@ export class PathEdit {
   get mill() { return this.app.isMill(); }
   say(t) { this.app.status(t); }
   modeChanged() {
-    this.clear(false); this.drag = null; this.multi = false; if (this.on) { if (this.app.playing && this.app.togglePlay) this.app.togglePlay(); if (this.app.settings.view.hidePath) this.app.settings.view.hidePath = false; this.app.cof.cancelPick(); }
+    this.clear(false); this.drag = null; if (this.on) { if (this.app.playing && this.app.togglePlay) this.app.togglePlay(); if (this.app.settings.view.hidePath) this.app.settings.view.hidePath = false; this.app.cof.cancelPick(); }
     this.bar();
   }
   // ----- a pálya modellje -----
@@ -37,22 +37,29 @@ export class PathEdit {
   get cur() { return this.v ? this.M(this.res(this.s, this.v)) : null; }
   docOf(side) { return this.app.docs[side].editor.view.state.doc; }
   fresh() { if (this.v && this.doc && this.doc !== this.docOf(this.s)) this.clear(); }   // közben a szövegbe írtak: a sorok elcsúszhattak
-  clear(bar = true) { this.v = null; this.s = null; this.sel = new Set(); this.nodes = new Set(); this.form = null; this.val = {}; this.typed = false; this.doc = null; this.pv = null; this.pvs = null; this.pick = null; if (bar) { this.bar(); this.render(); } }
+  clear(bar = true) { this.v = null; this.s = null; this.sel = new Set(); this.nodes = new Set(); this.form = null; this.val = {}; this.typed = false; this.doc = null; this.pv = null; this.pvs = null; this.pick = null; this.picking = true; this.auto = false; if (bar) { this.bar(); this.render(); } }
+  get has() { return this.sel.size + this.nodes.size > 0; }
+  // Kijelölés kapcsoló: bekapcsolva a kattintás hozzávesz vagy elvesz, kikapcsolva a kijelölés rögzítve van. auto: művelet közben a program rögzíti, utána visszaengedi
+  setPick(on, auto = false) { if (this.picking === on) return; this.picking = on; this.auto = auto && !on; this.showPick(); }
+  showPick() { for (const b of [document.getElementById('btnPick'), this.el && this.el.querySelector('[data-a=select]')]) if (b) { b.classList.toggle(b.id ? 'on' : 'pri', this.picking); b.setAttribute('aria-pressed', String(this.picking)); } }
+  togglePick() { const on = !this.picking; if (on && this.form) this.act('back'); this.setPick(on); this.bar(); this.say(on ? 'Kijelölés bekapcsolva: koppintásra hozzávesz vagy elvesz.' : this.has ? 'A kijelölés rögzítve.' : 'Kijelölés kikapcsolva.'); }
   render() { this.app.allViews().forEach(v => v.w && v.render()); }
   take(v, side) { if (this.v !== v || this.s !== side) { this.clear(false); this.v = v; this.s = side; } this.doc = this.docOf(side); }
-  changed() { this.form = null; this.pvs = null; this.pick = null; this.val = {}; this.typed = false; this.pv = null; const one = this.sel.size === 1 ? [...this.sel][0] : this.nodes.size === 1 && !this.sel.size ? [...this.nodes][0] : null; if (this.s) { this.app.docs[this.s].editor.setPickLine(one, one != null); this.app.lastEdSide = this.s; } this.bar(); this.render(); }
+  changed() { if (this.auto) this.setPick(true); this.form = null; this.pvs = null; this.pick = null; this.val = {}; this.typed = false; this.pv = null; const one = this.sel.size === 1 ? [...this.sel][0] : this.nodes.size === 1 && !this.sel.size ? [...this.nodes][0] : null; if (this.s) { this.app.docs[this.s].editor.setPickLine(one, one != null); this.app.lastEdSide = this.s; } this.bar(); this.render(); }
 
   // ----- találat -----
-  hit(v, x, y, tol) {
-    let best = null, node = null;
+  hit(v, x, y, tol, touch) {
+    let best = null, node = null; const own = this.has && this.v === v, nt = touch ? 14 : tol * .8;   // ujjal a vonal a fontosabb, a sarok csak közelről
     for (const s of this.sidesOf(v)) {
+      if (own && s !== this.s) continue;
       const M = this.M2(v, s); if (!M) continue;
       for (const q of M.Q) {
         if (!q.real || q.type === 'ref') continue; const P = this.pts(v, s, q); if (!P.length) continue;
         let d = Infinity; for (let i = 1; i < P.length; i++) d = Math.min(d, segD([x, y], P[i - 1], P[i])); if (d < tol) { const w = d + (q.type === 'rapid' ? 3 : 0) + (q.rw ? 0 : 3) - (this.sel.has(q.line) && this.s === s ? 1.5 : 0); if (!best || w < best.w) best = { w, s, q }; }
-        if (q.rw && !q.full) { const e = P[P.length - 1], dn = Math.hypot(e[0] - x, e[1] - y), w = dn + (this.corner(M, q.i) ? 0 : 2); if (dn < tol * .8 && (!node || w < node.w)) node = { w, s, q, at: e }; }
+        if (q.rw && !q.full) { const e = P[P.length - 1], dn = Math.hypot(e[0] - x, e[1] - y), w = dn + (this.corner(M, q.i) ? 0 : 2); if (dn < (own && this.nodes.size ? tol : nt) && (!node || w < node.w)) node = { w, s, q, at: e }; }
       }
     }
+    if (own) { if (this.sel.size) node = null; else if (this.nodes.size && !(best && !node)) best = null; }   // ha már van kijelölés, ugyanabból a fajtából bővül
     return { best, node };
   }
   M2(v, s) { const r = this.res(s, v); if (!r) return null; if (this.v === v && this.s === s) return this.M(r); this._o = this._o || new Map(); let m = this._o.get(s); if (!m || m.res !== r) this._o.set(s, m = { res: r, m: model(r, this.mill) }); return m.m; }
@@ -77,16 +84,17 @@ export class PathEdit {
     }
     if (v.pointers.size) return;
     e.stopPropagation(); e.preventDefault(); v.cv.setPointerCapture(e.pointerId);
-    const touch = e.pointerType === 'touch', h = this.hit(v, x, y, touch ? 20 : 8); this.drag = { v, id: e.pointerId, x0: x, y0: y, x, y, h, add: e.ctrlKey || e.metaKey || e.shiftKey || (touch && this.multi), touch, kind: null };
+    const touch = e.pointerType === 'touch', h = this.hit(v, x, y, touch ? 30 : 8, touch); this.drag = { v, id: e.pointerId, x0: x, y0: y, x, y, h, add: e.ctrlKey || e.metaKey || e.shiftKey, touch, type: e.pointerType, kind: null };
   }
   // innentől a nézet kezeli ezt az ujjat
-  handOver(v, g) { this.drag = null; v.pointers.set(g.id, { x: g.x, y: g.y, sx: g.x0, sy: g.y0, moved: true, type: 'touch', btn: 0 }); this.render(); }
+  handOver(v, g) { this.drag = null; v.pointers.set(g.id, { x: g.x, y: g.y, sx: g.x0, sy: g.y0, moved: true, type: g.type, btn: 0 }); this.render(); }
   move(v, e) {
     const g = this.drag; if (!g || g.id !== e.pointerId) return; e.stopPropagation(); [g.x, g.y] = this.xy(v, e);
     if (!g.kind) {
       if (Math.hypot(g.x - g.x0, g.y - g.y0) < (g.touch ? 10 : 5)) return; if (this.form === 'offset' || this.pick) { if (g.touch) return this.handOver(v, g); g.kind = 'none'; return; }
       const { best, node } = g.h, H = node && !(best && this.sel.has(best.q.line) && this.sel.size > 1 && this.s === best.s) ? node : best;
-      if (g.touch && !(H && this.v === v && this.s === H.s && (this.sel.has(H.q.line) || this.nodes.has(H.q.line)))) return this.handOver(v, g);   // ujjal húzva a rajz mozog; csak a már kijelölt elem húzható
+      const mine = H && this.v === v && this.s === H.s && (H === node ? this.nodes : this.sel).has(H.q.line); if (g.touch ? this.picking || !mine : !this.picking && !mine) return this.handOver(v, g);   // ujjal (és rögzített kijelölésnél) húzva a rajz mozog; csak a rögzített kijelölés húzható
+      if (this.has && !mine) g.add = true;
       if (H && H.q.rw && !g.add) {
         const isN = H === node, set = isN ? this.nodes : this.sel; if (this.v !== v || this.s !== H.s || !set.has(H.q.line)) { this.take(v, H.s); this.sel = new Set(isN ? [] : [H.q.line]); this.nodes = new Set(isN ? [H.q.line] : []); this.changed(); }
         else if (this.form) { this.form = null; this.val = {}; this.bar(); }
@@ -114,17 +122,19 @@ export class PathEdit {
     if (g.kind === 'none') return; if (g.kind === 'box') return this.boxSel(g);
     const { best, node } = g.h; if (this.form === 'offset') return this.pickSide(v, g);
     const t = performance.now(), L = best && best.q.rw && best.q.type !== 'rapid' ? best : null, twice = L && this._tap && this._tap.l === L.q.line && this._tap.v === v && t - this._tap.t < 450; this._tap = L ? { l: L.q.line, v, t } : null;
-    const pk = !!this.pick; if (twice) { this.take(v, L.s); return this.setSel(contourAt(this.cur, L.q.i), pk); }
+    const pk = !!this.pick; if (twice && (this.picking || pk)) { const old = !pk && this.v === v && this.s === L.s ? [...this.sel] : []; this.take(v, L.s); return this.setSel(contourAt(this.cur, L.q.i), pk, old); }
     if (this.pick) return this.pickEl(v, L);
+    if (!this.picking) return this.say(this.coarse ? 'A kijelölés rögzítve.' : 'A kijelölés rögzítve van. Módosítani a Kijelölés gombbal vagy a K billentyűvel tudod.');
+    if (this.has && this.v !== v) return this.say('A kijelölés a másik rajzon van. Előbb szüntesd meg.');
     const H = node || best;
-    if (!H) { if (!g.add) { this.clear(); } return; }
+    if (!H) return;   // a mellényomás nem veszi el az eddigi kijelölést
+    if (this.nodes.size && H !== node) return this.say('Most pontok vannak kijelölve. Vonalhoz előbb szüntesd meg a kijelölést.');
     if (!H.q.rw) { this.say(`${H.q.line + 1}. sor: ${H.q.why || 'nem szerkeszthető'}, a kódban tudod módosítani.`); return; }
     if (this.v !== v || this.s !== H.s) this.take(v, H.s); this.doc = this.docOf(this.s); const isN = H === node, set = isN ? this.nodes : this.sel, l = H.q.line, had = set.has(l);
-    if (!g.add) { this.sel = new Set(); this.nodes = new Set(); } else (isN ? this.sel : this.nodes).clear();
-    const S = isN ? this.nodes : this.sel; if (g.add && had) S.delete(l); else S.add(l); if (!this.sel.size && !this.nodes.size) this.clear(); else this.changed();
+    const S = isN ? this.nodes : this.sel; if (had) S.delete(l); else S.add(l); if (!this.sel.size && !this.nodes.size) this.clear(); else this.changed();
   }
   // ----- offset -----
-  setSel(I, form) { const M = this.cur; if (!I.length) return; this.nodes = new Set(); this.sel = new Set(I.map(i => M.Q[i].line)); this.changed(); if (form) this.act('offset'); else this.say(`${this.sel.size} sor kijelölve, az egész összefüggő kontúr.`); }
+  setSel(I, form, old = []) { const M = this.cur; if (!I.length) return; this.nodes = new Set(); this.sel = new Set([...old, ...I.map(i => M.Q[i].line)]); this.changed(); if (form) this.act('offset'); else this.say(`${this.sel.size} sor kijelölve, az egész összefüggő kontúr.`); }
   pickEl(v, L) {   // a szakasz első, majd utolsó eleme
     if (!L) return this.say('Előtolásos vonalra vagy ívre kattints.'); const p = this.pick;
     if (p.i == null || this.v !== v || this.s !== L.s) { this.take(v, L.s); this.sel = new Set([L.q.line]); this.nodes = new Set(); this.pick = { i: L.q.i }; this.bar(); return this.render(); }
@@ -144,9 +154,9 @@ export class PathEdit {
       if (!q.real || q.type === 'ref' || (q.type === 'rapid' && !this.rapids)) continue; const P = this.pts(v, s, q); if (!P.length || P.every(p => Math.hypot(p[0] - P[0][0], p[1] - P[0][1]) < 1.5)) continue;   // felülről nézve a Z irányú fogás csak egy pont
       const ok = win ? P.every(inb) : P.some(inb) || P.some((p, i) => i && C.some((c, k) => cross(P[i - 1], p, c, C[(k + 1) % 4]))); if (!ok) continue; if (!editable(q)) { skip++; continue; } (by[s] = by[s] || new Set()).add(q.line);
     } }
-    const s = g.add && this.s && by[this.s] ? this.s : Object.keys(by).sort((a, b) => by[b].size - by[a].size)[0];
-    if (!s) { if (!g.add) this.clear(); if (skip) this.say('A keretben csak ciklus vagy más, nem szerkeszthető mozgás van.'); return this.render(); }
-    const old = g.add && this.v === v && this.s === s ? this.sel : new Set(); this.take(v, s); this.nodes = new Set(); this.sel = new Set([...old, ...by[s]]); this.changed(); if (skip) this.say(`${skip} mozgás kimaradt, mert ciklusból vagy külön alprogramból jön.`);
+    const s = this.has && this.v === v ? by[this.s] ? this.s : null : Object.keys(by).sort((a, b) => by[b].size - by[a].size)[0];
+    if (!s) { if (skip) this.say('A keretben csak ciklus vagy más, nem szerkeszthető mozgás van.'); return this.render(); }
+    const old = this.v === v && this.s === s ? this.sel : new Set(); this.take(v, s); this.nodes = new Set(); this.sel = new Set([...old, ...by[s]]); this.changed(); if (skip) this.say(`${skip} mozgás kimaradt, mert ciklusból vagy külön alprogramból jön.`);
   }
 
   // ----- billentyűk -----
@@ -154,7 +164,8 @@ export class PathEdit {
     const t = e.target, inBar = this.el && this.el.contains(t), text = !inBar && t.closest && t.closest('input, textarea, select, [contenteditable=true], dialog, [role=menu]'); if (text || document.querySelector('dialog[open]')) return;
     const k = e.key, l = k.toLowerCase(), done = () => { e.preventDefault(); e.stopPropagation(); }, has = this.sel.size || this.nodes.size;
     if ((e.ctrlKey || e.metaKey) && !e.altKey) { if (inBar && t.tagName === 'INPUT' && l !== 'z') return; if (l === 'z') { done(); this.undo(e.shiftKey); } else if (l === 'y') { done(); this.undo(true); } return; }
-    if (k === 'Escape') { done(); if (this.drag || this.form || this.pv || this.pick) { this.drag = null; this.form = null; this.pvs = null; this.pick = null; this.val = {}; this.typed = false; this.pv = null; if (inBar) t.blur(); this.bar(); this.render(); } else if (has) this.clear(); else this.app.setMode('info'); return; }
+    if (k === 'Escape') { done(); if (this.drag || this.form || this.pv || this.pick) { this.drag = null; this.form = null; this.pvs = null; this.pick = null; this.val = {}; this.typed = false; this.pv = null; if (this.auto) this.setPick(true); if (inBar) t.blur(); this.bar(); this.render(); } else if (has) this.clear(); else this.app.setMode('info'); return; }
+    if (!inBar && l === 'k' && !e.altKey) { done(); return this.togglePick(); }
     if (!has && !inBar && l === 'o' && !e.altKey) { done(); return this.act('offset'); }
     if (!has) return; if (this.form === 'offset' && k === 'Enter') { done(); const N = this.names(); return this.offset(/^\s*[-−]/.test(String(this.val.d)) ? -N.o : N.o); }   // az előjel adja az irányt
     if (!inBar && l === 'o' && !e.altKey) { done(); return this.act('offset'); } if (k === 'Enter' && (inBar ? t.tagName === 'INPUT' : this.pv)) { done(); this.apply(); return; }
@@ -188,30 +199,30 @@ export class PathEdit {
     const gone = op.kind === 'offset' ? r.map.filter(l => l == null).length : 0, map = set => new Set([...set].map(l => r.map[l]).filter(l => l != null)), sel = op.kind === 'delete' || op.corners ? new Set() : map(this.sel), nodes = op.corners ? new Set() : map(this.nodes);
     E.dispatch({ changes: { from: a, to: text.length - b, insert: n.slice(a, n.length - b) }, userEvent: 'input.path' }); this.pv = null;
     clearTimeout(app.recalcTimers[s]); await app.recalc(s, false); if (!this.on) return;
-    this.clear(false); if (sel.size || nodes.size) { this.v = v; this.s = s; this.sel = sel; this.nodes = nodes; this.doc = this.docOf(s); } this.changed();
+    const lock = !this.picking && !this.auto; this.clear(false); if (sel.size || nodes.size) { this.picking = !lock; this.v = v; this.s = s; this.sel = sel; this.nodes = nodes; this.doc = this.docOf(s); } this.changed();
     if (op.kind === 'offset') return this.say(`${op.keep ? `${op.n > 1 ? op.n + ' offsetelt fogás' : 'Az offsetelt kontúr'} bekerült ${op.before ? 'az eredeti elé' : 'az eredeti után'}.` : 'Offset kész.'}${gone ? ` ${gone} rövid elem kimaradt, mert már nem fért el.` : ''} Ctrl+Z visszavonja.`);
     this.say({ delete: 'Törölve.', fillet: 'Lekerekítve.', chamfer: 'Letörve.', rotate: 'Elforgatva.', scale: 'Átméretezve.' }[op.kind] || 'Áthelyezve.');
   }
 
   // ----- kezelősáv -----
   bar() {
-    const O = this.on && (this.form === 'offset' || !!this.pick), BC = document.body.classList; if (BC.contains('pe-ofs') !== O) { BC.toggle('pe-ofs', O); if (this.app.shell && this.app.shell.phone) this.app.shell.layout(); }   // telefonon ilyenkor a rajzé az egész hely
-    BC.toggle('pe-on', !!this.on); let el = this.el; if (!this.on) { if (el) { el.remove(); this.el = null; this.fitBar(); } return; }
+    const O = this.on && (this.form === 'offset' || !!this.pick), BC = document.body.classList, was = BC.contains('pe-on'), A = this.app; BC.toggle('pe-ofs', O); BC.toggle('pe-on', !!this.on);
+    if (was !== !!this.on) { if (A.shell) { if (A.shell.phone) A.shell.layout(); } else if (innerWidth <= 700) A.applyLayout(); }   // álló telefonon szerkesztés közben a rajzé az egész hely
+    let el = this.el; if (!this.on) { if (el) { el.remove(); this.el = null; this.fitBar(); } return; }
     const host = document.getElementById('simArea');
-    if (!el) { el = this.el = document.createElement('div'); el.className = 'pe-bar'; el.addEventListener('input', e => { const k = e.target.dataset.k; if (k === 'n') { this.val.n = e.target.value; this.ofs.n = Math.max(1, Math.min(50, Math.round(num(this.val.n)) || 1)); this.preview(); this.render(); } else if (k) { this.val[k] = e.target.value; this.typed = true; this.preview(); this.render(); } }); el.addEventListener('change', e => { const o = e.target.dataset.o; if (o === 'rapids') this.rapids = e.target.checked; if (o === 'keep') { this.ofs.keep = e.target.checked; this.bar(); this.preview(); this.render(); } if (o === 'before') { this.ofs.before = e.target.value === '1'; this.preview(); this.render(); } }); el.addEventListener('click', e => { const b = e.target.closest('button'); if (b && !(performance.now() - (this._up || -999) < 350)) this.act(b.dataset.a); });   // koppintás után az átrendezett sávra ne essen utókattintás
+    if (!el) { el = this.el = document.createElement('div'); el.className = 'pe-bar'; el.addEventListener('input', e => { const k = e.target.dataset.k; if (k === 'n') { this.val.n = e.target.value; this.ofs.n = Math.max(1, Math.min(50, Math.round(num(this.val.n)) || 1)); this.preview(); this.render(); } else if (k) { this.val[k] = e.target.value; this.typed = true; if (this.picking) this.setPick(false, true); this.preview(); this.render(); } }); el.addEventListener('change', e => { const o = e.target.dataset.o; if (o === 'rapids') this.rapids = e.target.checked; if (o === 'keep') { this.ofs.keep = e.target.checked; this.bar(); this.preview(); this.render(); } if (o === 'before') { this.ofs.before = e.target.value === '1'; this.preview(); this.render(); } }); el.addEventListener('click', e => { const b = e.target.closest('button'); if (b && !(performance.now() - (this._up || -999) < 350)) this.act(b.dataset.a); });   // koppintás után az átrendezett sávra ne essen utókattintás
       }
     if (el.previousElementSibling !== host) host.after(el);
     const M = this.cur, n = this.sel.size, p = this.nodes.size, f = this.form, B = (a, t, c = '') => `<button type="button" data-a="${a}" class="${c}">${t}</button>`, I = (k, t, u = '') => `<label>${t}<input data-k="${k}" type="text" inputmode="decimal" autocomplete="off" size="6">${u}</label>`, dia = !this.mill, ax = M ? M.ax : [];
     let h;
-    const MU = this.coarse ? B('multi', 'Több', this.multi ? 'pri' : '') : '';
-    const top = this.tools(), OF = top ? '' : B('offset', 'Offset');
+    const top = this.tools(), MU = top ? '' : B('select', 'Kijelölés', this.picking ? 'pri' : ''), OF = top ? '' : B('offset', 'Offset');
     if (this.pick) h = `<span class="pe-t">${this.pick.i == null ? `${this.coarse ? 'Koppints' : 'Kattints'} a kontúr <b>első</b> elemére. Dupla ${this.coarse ? 'koppintás' : 'kattintás'}: az egész kontúr.` : 'Most az <b>utolsó</b> elemére. Ugyanarra: csak ez az egy.'}</span>${B('back', 'Mégse')}`;
     else if (f === 'offset') { const N = this.names(), o = this.ofs, all = this.more(), O = (v, t, on) => `<option value="${v}" ${on ? 'selected' : ''}>${t}</option>`; h = `${I('d', this.coarse ? '' : 'Offset', ' mm')}${[-N.o, N.o].map(s => `<button type="button" data-a="side${s}" class="pri pe-pm pe-s${s === N.o ? 'o' : 'i'}" title="${N[s]}" aria-label="${N[s]}">${s === N.o ? '+' : '−'}</button>`).join('')}<label class="pe-ck" title="Az eredeti kontúr is megmarad, az új külön fogás lesz"><input type="checkbox" data-o="keep" ${o.keep ? 'checked' : ''}> Másolat</label>${o.keep ? `${I('n', '', ' db')}<select data-o="before" aria-label="Hova kerüljön">${O(1, 'elé', o.before)}${O(0, 'után', !o.before)}</select>` : ''}${all ? B('all', 'Egész kontúr') : ''}${B('back', 'Mégse')}${dia && !this.coarse ? '<span class="pe-t">átmérőben a duplája</span>' : ''}`; }
-    else if (!n && !p) h = this.coarse ? `<span class="pe-t">${this.multi ? 'Koppints sorban a vonalakra' : 'Koppints egy vonalra vagy sarokra'}</span>${MU}${OF}` : `<span class="pe-t">Kattints vonalra, sarokra, vagy húzz keretet (jobbra: ami benne van, balra: amit érint)</span><label class="pe-ck"><input type="checkbox" data-o="rapids" ${this.rapids ? 'checked' : ''}> gyorsjárat is</label>${OF}`;
+    else if (!n && !p) h = this.coarse ? `${MU}<span class="pe-t">${this.picking ? 'Koppints sorban a vonalakra, vagy sarkokra' : 'Kapcsold be a kijelölést'}</span>${OF}` : `${MU}<span class="pe-t">Kattints vonalra, sarokra, vagy húzz keretet (jobbra: ami benne van, balra: amit érint)</span><label class="pe-ck"><input type="checkbox" data-o="rapids" ${this.rapids ? 'checked' : ''}> gyorsjárat is</label>${OF}`;
     else if (f === 'rotate' || f === 'scale') h = `${f === 'rotate' ? I('a', 'Szög', '°') : I('f', 'Szorzó')}<span class="pe-t">Középpont</span>${ax.map(a => I('c' + a, a.toUpperCase())).join('')}${B('ok', f === 'rotate' ? 'Forgatás' : 'Méretezés', 'pri')}${B('back', 'Mégse')}`;
     else if (f) h = `${I('r', f === 'fillet' ? 'Rádiusz' : 'Letörés', ' mm')}${B('ok', f === 'fillet' ? 'Lekerekítés' : 'Letörés', 'pri')}${B('back', 'Mégse')}`;
-    else { const c = this.corners().length; h = `<span class="pe-t">${p ? (p > 1 ? `${p} pont` : `Pont, ${[...this.nodes][0] + 1}. sor vége`) : n > 1 ? `${n} sor` : `${[...this.sel][0] + 1}. sor`}</span>${ax.map(a => I(a, a.toUpperCase() + (a === 'x' && dia ? ' (Ø)' : ''))).join('')}${B('ok', 'Eltolás', 'pri')}${top ? '' : c ? B('fillet', 'Lekerekítés') + B('chamfer', 'Letörés') : ''}${n && !top ? OF + B('rotate', 'Forgatás') + B('scale', 'Méretezés') + B('del', 'Törlés') : ''}`; }
-    el.innerHTML = `<div class="pe-r">${h}${(n || p) && !f ? MU : ''}${this.coarse && f === 'offset' ? '' : `<span class="pe-gap"></span>${top ? '' : B('undo', 'Visszavonás')}${B('end', 'Kész')}`}</div><div class="pe-warn" role="status"></div>`; this.fill(); this.fitBar();
+    else { const c = this.corners().length; h = `${MU}<button type="button" data-a="none" title="A kijelölés megszüntetése (Esc)" aria-label="A kijelölés megszüntetése">${p ? (p > 1 ? `${p} pont` : `${[...this.nodes][0] + 1}. sor vége`) : n > 1 ? `${n} sor` : `${[...this.sel][0] + 1}. sor`} ✕</button>${ax.map(a => I(a, a.toUpperCase() + (a === 'x' && dia ? ' (Ø)' : ''))).join('')}${B('ok', 'Eltolás', 'pri')}${top ? '' : c ? B('fillet', 'Lekerekítés') + B('chamfer', 'Letörés') : ''}${n && !top ? OF + B('rotate', 'Forgatás') + B('scale', 'Méretezés') + B('del', 'Törlés') : ''}`; }
+    el.innerHTML = `<div class="pe-r">${h}${this.coarse && f === 'offset' ? '' : `<span class="pe-gap"></span>${top ? '' : B('undo', 'Visszavonás')}${B('end', 'Kész')}`}</div><div class="pe-warn" role="status"></div>`; this.showPick(); this.fill(); this.fitBar();
   }
   // fix ikonsor a rajz fölött (ha a felületen van helye): mindig ugyanott vannak, és csak az nyomható, aminek van értelme
   tools() {
@@ -224,13 +235,13 @@ export class PathEdit {
   fitBar() { const h = (this.el ? this.el.offsetHeight : 0) + (document.body.classList.contains('pe-ofs') ? .5 : 0); if (h === this.barH) return; this.barH = h; (this.app.visibleViews ? this.app.visibleViews() : this.app.allViews()).forEach(v => v.resize()); }
   fill() { if (this.el) this.el.querySelectorAll('input[data-k]').forEach(i => { const v = this.val[i.dataset.k] ?? ''; if (i !== document.activeElement || i.value !== v) i.value = v; }); }
   act(a) {
-    if (a === 'multi') { this.multi = !this.multi; return this.bar(); }
+    if (a === 'select') return this.togglePick(); if (a === 'none') return this.clear();
     if (a === 'ok') return this.apply(); if (a === 'del') return this.del(); if (a === 'undo') return this.undo(); if (a === 'end') return this.app.setMode('info');
     if (/^side/.test(a)) return this.offset(+a.slice(4)); if (a === 'all') return this.setSel(contourAt(this.cur, this.idx(this.sel)[0]), true);
     if (a === 'offset' && !this.sel.size) { this.nodes = new Set(); this.form = null; this.pick = { i: null }; this.bar(); return this.render(); }
-    if (a === 'offset') { this.pick = null; this.pv = null; this.pvs = null; this.side0 = outSide(this.cur, new Set(this.idx(this.sel))); this.form = 'offset'; this.typed = true; this.val = { d: this.ofs.d, n: String(this.ofs.n) }; this.bar(); this.preview(); this.render(); const i = this.el.querySelector('[data-k=d]'); if (i && !this.coarse) { i.focus(); i.select(); } return; }
-    if (a === 'back') { if (this.pick) return this.clear(); this.pvs = null; this.form = null; this.val = {}; this.typed = false; this.pv = null; this.bar(); return this.render(); }
-    this.form = a; this.val = {}; this.typed = true; this.pv = null;
+    if (a === 'offset') { this.setPick(false, true); this.pick = null; this.pv = null; this.pvs = null; this.side0 = outSide(this.cur, new Set(this.idx(this.sel))); this.form = 'offset'; this.typed = true; this.val = { d: this.ofs.d, n: String(this.ofs.n) }; this.bar(); this.preview(); this.render(); const i = this.el.querySelector('[data-k=d]'); if (i && !this.coarse) { i.focus(); i.select(); } return; }
+    if (a === 'back') { if (this.pick) return this.clear(); if (this.auto) this.setPick(true); this.pvs = null; this.form = null; this.val = {}; this.typed = false; this.pv = null; this.bar(); return this.render(); }
+    this.setPick(false, true); this.form = a; this.val = {}; this.typed = true; this.pv = null;
     if (a === 'rotate' || a === 'scale') { const M = this.cur, S = this.idx(this.sel), P = S.flatMap(i => [M.Q[i].p0, M.Q[i].p1]).filter(Boolean); this.mid = {}; for (const x of M.ax) { const L = P.map(p => p[x]); this.mid[x] = (Math.min(...L) + Math.max(...L)) / 2; this.val['c' + x] = sh((this.mid[x] - this.off(x)) * this.mul(x)); } }
     this.bar(); this.render(); const i = this.el.querySelector('input[data-k]'); if (i) i.focus();
   }
