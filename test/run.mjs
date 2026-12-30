@@ -852,6 +852,8 @@ M30
 {   // nyersdarab offsetje
   const { offsetBlank, emptyBlank } = await import('../src/cnc/blank.js'), b = { ...emptyBlank(), loops: [[{ d: 0, z: 0 }, { d: 40, z: 0, c: 2 }, { d: 40, z: -20, r: 3 }, { d: 60, z: -20, r: 3 }, { d: 60, z: -50 }, { d: 0, z: -50 }]] };
   assert.deepEqual(offsetBlank(b, 1).b.loops[0], [{ d: 0, z: 1 }, { d: 42, z: 1, c: 2.586 }, { d: 42, z: -19, r: 2 }, { d: 62, z: -19, r: 4 }, { d: 62, z: -51 }, { d: 0, z: -51 }]); assert.deepEqual(offsetBlank(b, 2, 0, 1, 2).b.loops[0].map(p => p.d), [0, 44, 44, 60, 60, 0]); assert.ok(offsetBlank(b, -15).error);
+  { const { shiftBlank, blankLoops, parseBlank, blankText, flipBlank } = await import('../src/cnc/blank.js'), q = { ...b, dz: 256.5 }, s = shiftBlank(q), near = (A, B) => assert.ok(A.flat(2).length === B.flat(2).length && A.flat(2).every((v, i) => Math.abs(v - B.flat(2)[i]) < 1e-6)); assert.equal(s.dz, 0); near(blankLoops(s), blankLoops(q)); near(blankLoops(shiftBlank(s, -256.5)), blankLoops(b)); assert.equal(s.loops[0][0].z, 256.5);   // az eltolás a pontokkal megy
+    const F = shiftBlank(flipBlank(parseBlank(blankText(q)), 0), 100); assert.equal(Math.max(...F.loops.flat().map(p => p.z)), 100); assert.equal(Math.max(...blankLoops(F).flat().map(p => p[1])), 100); }
   console.log('OK nyersdarab offsetje');
 }
 {   // alakos maró: T-horony, visszahúzva sorjázás, hosszkorrekció (H) különbsége

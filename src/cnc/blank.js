@@ -13,6 +13,8 @@ export function parseBlank(text) {
   const loops = j.loops.filter(Array.isArray).map(l => l.slice(0, 5000).map(cleanPt)).filter(l => l.length > 2); if (!loops.length) throw new Error('nincs benne alak');
   return { name: String(j.name || ''), loops, off: num(j.off), dz: num(j.dz) };
 }
+// eltolás Z-ben magukon a pontokon; a régebbi fájlok külön tárolt eltolása (dz) is a pontokba kerül
+export const shiftBlank = (b, d = 0) => { const k = num(b.dz) + num(d); return { ...b, dz: 0, loops: k ? b.loops.map(l => l.map(p => ({ ...p, z: rnd(num(p.z) + k) }))) : b.loops }; };
 export function blankText(b) {
   const L = b.loops.filter(l => l.length > 2).map(l => '    [\n' + l.map(p => '      ' + JSON.stringify(cleanPt(p))).join(',\n') + '\n    ]').join(',\n');
   return `{\n  "format": "chipline-alak",\n  "v": 1,\n  "name": ${JSON.stringify(b.name || '')},\n  "off": ${rnd(num(b.off))},\n  "dz": ${rnd(num(b.dz))},\n  "loops": [\n${L}\n  ]\n}\n`;
