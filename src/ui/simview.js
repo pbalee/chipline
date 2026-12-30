@@ -695,7 +695,7 @@ export class SimView {
     }
     ctx.restore();
     // fektetett telefonon, a két kód között nincs hely a buboréknak: az adatok a rajz alatt vannak
-    if (view.showLabels && !(this.sides.length === 2 && this.h < 230 && this.w < 520)) this.drawBox(this.techLines(side, st.e, st.pos, st), x, y, side, C, false);
+    if (view.showLabels && !document.body.matches('.pe-on.phone') && !(this.sides.length === 2 && this.h < 230 && this.w < 520)) this.drawBox(this.techLines(side, st.e, st.pos, st), x, y, side, C, false);
   }
   // a rögzített dobozok alaphelye és a szabad terület
   boxArea() { return { top: this.w < 520 ? 42 : 52, padBelow: 160, round: true, right: k => k === 'R' || this.sides.length === 1, y: (k, h) => this.h - h - (this.sides.length === 2 && this.w < 700 ? 44 : k === 'L' && this.sides.length === 2 ? 44 : 28) }; }

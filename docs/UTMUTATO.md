@@ -120,6 +120,7 @@ Kapcsold be a rajz fölött a **Szerkesztés** gombbal, vagy **Ctrl+E**. Amit a 
 
 - **Delete:** törli a kijelölt sorokat. Ha a sorban más is van (például S vagy M kód), az megmarad.
 - **Lekerekítés, Letörés:** kattints egy sarokra, és add meg a méretet. Több sarok egyszerre is mehet: jelöld ki a vonalakat, amelyek közé kell.
+- **Az eszközök ikonjai a rajz fölött** vannak, mindig ugyanabban a sorrendben: eltolás, offset, forgatás, méretezés, lekerekítés, letörés, törlés. Ami halvány, ahhoz előbb ki kell jelölni valamit. A számokat a rajz alatti sávban adod meg.
 - **Dupla kattintás** egy vonalon: az egész összefüggő kontúr kijelölése.
 - **Offset:** nagyobb vagy kisebb kontúr, lásd lent.
 - **Forgatás, Méretezés:** a megadott középpont körül. A méretezés arányosan nagyít; ha minden oldalon ugyanannyi ráhagyás kell, az offsetet használd.
@@ -133,10 +134,10 @@ Nem húzható a ciklusok pályája (G71, G81 és társai), a külön fájlban l�
 
 Az offset minden elemet a rá merőleges irányban, ugyanannyival tol el. Az ívek sugara is változik, a sarkok élesek maradnak.
 
-1. Nyomd meg az **Offset** gombot (vagy az **O** billentyűt), és kattints a kontúr **első**, majd **utolsó** elemére. **Dupla kattintással** az egész összefüggő kontúr kijelölődik.
+1. Nyomd meg az **Offset** ikont (vagy az **O** billentyűt), és kattints a kontúr **első**, majd **utolsó** elemére. **Dupla kattintással** az egész összefüggő kontúr kijelölődik.
 2. Írd be a távolságot. A rajzon mindkét irány látszik.
-3. Válaszd ki, hogy **átírja az eredetit**, vagy **az eredeti is maradjon**. Az utóbbinál megadhatod, hány fogás legyen, és hogy az eredeti elé vagy után kerüljenek. A fogások közé kiállás és ráállás is kerül.
-4. Nyomd meg az irány gombját (**Nagyobb / Kisebb**, esztergán **Anyagtól el / Anyag felé**), vagy kattints a rajzon a megfelelő vonalra.
+3. Ha az eredeti is kell, kapcsold be a **Másolat** jelölőt: megadhatod, hány fogás legyen, és hogy az eredeti elé vagy után kerüljenek. A fogások közé kiállás és ráállás is kerül. Bekapcsolás nélkül a program az eredetit írja át.
+4. Válassz irányt a **+** vagy a **−** gombbal: a **+** nagyobb kontúr, esztergán az anyagtól el; a **−** kisebb, esztergán az anyag felé. A rajzon a megfelelő vonalra is kattinthatsz. Enterre a beírt szám előjele dönt.
 
 ![Zárt kontúr offsetje, mindkét irány előnézete](utmutato/offset.webp)
 
@@ -265,7 +266,7 @@ A ferdén készült fotó torzít, ezért szemből és távolabbról fényképez
 
 **Második felfogás:** a *Rajzolt alak* alatt az *Átvétel előző megmunkálásból* listában válaszd ki az első oldal programját (legyen nyitva egy másik fülön), majd nyomd meg a **Megfordítás** gombot.
 
-**Offset a rajzolt nyersdarabon:** a ponttáblázat alatt írd be a távolságot, és nyomd meg a **Nagyobb** vagy a **Kisebb** gombot. Az egész alakra vagy egy szakaszra is mehet: utóbbinál jelöld ki az első pontot, és írd be az utolsó pont sorszámát. A lekerekítések sugara és a letörések mérete is igazodik, a tengelyen fekvő oldal marad.
+**Offset a rajzolt nyersdarabon:** a ponttáblázat alatt írd be a távolságot, és nyomd meg a **+** (nagyobb) vagy a **−** (kisebb) gombot. Az egész alakra vagy egy szakaszra is mehet: utóbbinál jelöld ki az első pontot, és írd be az utolsó pont sorszámát. A lekerekítések sugara és a letörések mérete is igazodik, a tengelyen fekvő oldal marad.
 
 ## 8. Nézd meg belülről
 
@@ -480,7 +481,9 @@ A külön kiválasztott alprogram-mappákat az új gépen újra meg kell adni. A
 
 *Nézet → Stílus és színek*. Minden változás azonnal látszik.
 
-- **Stílus**: ChipLine, GNOME-os, KDE-s vagy Windows 11-es forma, sötét vagy világos változatban.
+- **Stílus**: Windows klasszikus (ez az alapértelmezett), ChipLine, GNOME-os, KDE-s vagy Windows 11-es forma.
+- **Rendszer szerint, Sötét, Világos**: az elsőnél a program azt követi, amit a gépeden vagy a telefonodon beállítottál, menet közben is.
+- Ha egy konkrét színvilágot választasz, az marad, amíg újra a **Rendszer szerint** gombot nem nyomod meg. Az útmutató legtöbb képe a sötét ChipLine stílussal készült.
 - **Színvilág**: kész összeállítások közül választhatsz, például a szemkímélő *Palakék*, a sötétkék *Éjfél* és *Azúr*, vagy a gépvezérlők hangulatát idézők.
 - **Minden szín külön**: a kód, a rajz és a felület színei egyenként is átírhatók, a visszafordító nyíl visszaadja az eredetit.
 - **Windows XP**: a *Retró* csoport *Luna kék*, *Luna ezüst* és *klasszikus* (szürke) színvilága a gombok, címsorok, fülek és buborékok formáját is átállítja. Másik színvilágra váltva a korábbi stílus jön vissza.

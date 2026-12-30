@@ -436,7 +436,7 @@ THEMES.homok = { name: 'Homok', lineMode: 'motion', font: UIMONO, colors: { ...b
 THEMES.ejfel = { name: 'Éjfél', lineMode: 'motion', font: UIMONO, colors: { ...base, uiBg: '#050c1e', uiPanel: '#101e3b', uiRaise: '#1c2d58', uiText: '#eaf0ff', uiMuted: '#a9b8e2', uiAccent: '#6e8cff', uiBorder: '#2a3e79', stripBg: '#0a142b', stripDone: '#2a3e79', codeBg: '#0a142b', codeText: '#eaf0ff', gutterBg: '#0a142b', gutterText: '#8b9bc9', simLine: '#2a3e79', selLine: '#1c2d58', n: '#8b9bc9', g0: '#ff929c', g1: '#74dcb0', g23: '#8fd0ff', gref: '#8b9bc9', g: '#eaf0ff', m: '#cfdaf8', msync: '#ffcf7a', msyncBg: '#3a3350', t: '#94abff', s: '#cfdaf8', f: '#cfdaf8', ax: '#eaf0ff', p: '#cfdaf8', var: '#7fe0ec', kw: '#e0b0ff', op: '#eaf0ff', cmt: '#d9c79a', num: '#eaf0ff', prog: '#94abff', err: '#ff929c', simBg1: '#0a142b', simBg2: '#101e3b', simStock: '#7f92c8', simRaw: '#c08a5a', simHolder: '#8b9bc9', rapid: '#ff929c', feed: '#74dcb0', arc: '#8fd0ff', ref: '#8b9bc9', axis: '#a9b8e2', zero: '#ffffff', tool: '#ffcf7a', simText: '#eaf0ff', boxBg: '#101e3b', boxText: '#eaf0ff', measure: '#ffcf7a', future: '#8b9bc9', finish: '#ffc400', sync: '#ffcf7a' } };
 THEMES.azur = { name: 'Azúr', lineMode: 'motion', font: UIMONO, colors: { ...base, uiBg: '#08102e', uiPanel: '#1a2b6b', uiRaise: '#263b88', uiText: '#f2f5ff', uiMuted: '#b9c5f2', uiAccent: '#8ba2f7', uiBorder: '#3a50a4', stripBg: '#0e1a48', stripDone: '#0d58c6', codeBg: '#0e1a48', codeText: '#f2f5ff', gutterBg: '#0e1a48', gutterText: '#97a6dd', simLine: '#0d58c6', selLine: '#263b88', n: '#97a6dd', g0: '#ff929c', g1: '#74dcb0', g23: '#8fd0ff', gref: '#97a6dd', g: '#f2f5ff', m: '#d6dffb', msync: '#ffcf7a', msyncBg: '#4a3d55', t: '#a5b7ff', s: '#d6dffb', f: '#d6dffb', ax: '#f2f5ff', p: '#d6dffb', var: '#7fe0ec', kw: '#e0b0ff', op: '#f2f5ff', cmt: '#d9c79a', num: '#f2f5ff', prog: '#a5b7ff', err: '#ff929c', simBg1: '#0e1a48', simBg2: '#1a2b6b', simStock: '#8b9ddb', simRaw: '#c08a5a', simHolder: '#97a6dd', rapid: '#ff929c', feed: '#74dcb0', arc: '#8fd0ff', ref: '#97a6dd', axis: '#b9c5f2', zero: '#ffffff', tool: '#ffcf7a', simText: '#f2f5ff', boxBg: '#1a2b6b', boxText: '#f2f5ff', measure: '#ffcf7a', future: '#97a6dd', finish: '#ffc400', sync: '#ffcf7a' } };
 THEMES.azur.simLineText = '#ffffff';
-// az asztali környezetek hangulatához (ui/shell.js STYLES)
+// az asztali környezetek hangulatához (STYLES)
 THEMES.gnomesotet = { name: 'GNOME sötét', lineMode: 'motion', font: UIMONO, colors: { ...base, uiBg: '#222226', uiPanel: '#2e2e32', uiRaise: '#3e3e43', uiText: '#ffffff', uiMuted: '#b5b5ba', uiAccent: '#62a0ea', uiBorder: '#3a3a3f', stripBg: '#1d1d20', stripDone: '#2c4f7c', codeBg: '#1d1d20', codeText: '#ffffff', gutterBg: '#1d1d20', gutterText: '#96969d', simLine: '#2b3f5a', selLine: '#3e3e43', n: '#96969d', g0: '#ff938c', g1: '#8ff0a4', g23: '#99c1f1', gref: '#96969d', g: '#ffffff', m: '#deddda', msync: '#62a0ea', msyncBg: '#2b3f5a', t: '#62a0ea', s: '#deddda', f: '#deddda', ax: '#ffffff', p: '#deddda', var: '#93ddc2', kw: '#dc8add', op: '#ffffff', cmt: '#cdab8f', num: '#ffffff', prog: '#62a0ea', err: '#ff938c', simBg1: '#1d1d20', simBg2: '#1d1d20', simStock: '#8d939c', simHolder: '#96969d', rapid: '#ff938c', feed: '#8ff0a4', arc: '#99c1f1', ref: '#96969d', axis: '#b5b5ba', zero: '#ffffff', tool: '#62a0ea', simText: '#ffffff', boxBg: '#36363a', boxText: '#ffffff', measure: '#62a0ea', future: '#96969d', sync: '#62a0ea' } };
 THEMES.gnomevilagos = { name: 'GNOME világos', lineMode: 'motion', font: UIMONO, colors: { ...base, uiBg: '#ebebed', uiPanel: '#fafafb', uiRaise: '#e4e4e7', uiText: '#2b2b30', uiMuted: '#5e5e66', uiAccent: '#1c71d8', uiBorder: '#d5d5d9', stripBg: '#ffffff', stripDone: '#bcd6f5', codeBg: '#ffffff', codeText: '#2b2b30', gutterBg: '#ffffff', gutterText: '#6c6c75', simLine: '#dceafb', selLine: '#e4e4e7', n: '#6c6c75', g0: '#c01c28', g1: '#1f7a43', g23: '#1a5fb4', gref: '#6c6c75', g: '#2b2b30', m: '#3d3846', msync: '#1c71d8', msyncBg: '#dceafb', t: '#1c71d8', s: '#3d3846', f: '#3d3846', ax: '#2b2b30', p: '#3d3846', var: '#0f7285', kw: '#813d9c', op: '#2b2b30', cmt: '#865e3c', num: '#2b2b30', prog: '#1c71d8', err: '#c01c28', simBg1: '#ffffff', simBg2: '#ffffff', simStock: '#b3b9c2', simHolder: '#6c6c75', rapid: '#c01c28', feed: '#1f7a43', arc: '#1a5fb4', ref: '#6c6c75', axis: '#5e5e66', zero: '#2b2b30', tool: '#1c71d8', simText: '#2b2b30', boxBg: '#ffffff', boxText: '#2b2b30', measure: '#1c71d8', future: '#6c6c75', sync: '#1c71d8' } };
 THEMES.breezesotet = { name: 'Breeze sötét', lineMode: 'motion', font: UIMONO, colors: { ...base, uiBg: '#202326', uiPanel: '#292c30', uiRaise: '#31363b', uiText: '#fcfcfc', uiMuted: '#b0b5b9', uiAccent: '#3daee9', uiBorder: '#4c5157', stripBg: '#141618', stripDone: '#1f5876', codeBg: '#141618', codeText: '#fcfcfc', gutterBg: '#141618', gutterText: '#8f989f', simLine: '#23475b', selLine: '#31363b', n: '#8f989f', g0: '#f67b6e', g1: '#3fd08f', g23: '#8cc8f5', gref: '#8f989f', g: '#fcfcfc', m: '#dfe3e6', msync: '#3daee9', msyncBg: '#23475b', t: '#3daee9', s: '#dfe3e6', f: '#dfe3e6', ax: '#fcfcfc', p: '#dfe3e6', var: '#5fd6c4', kw: '#c59be0', op: '#fcfcfc', cmt: '#e0b06a', num: '#fcfcfc', prog: '#3daee9', err: '#f67b6e', simBg1: '#141618', simBg2: '#141618', simStock: '#87929b', simHolder: '#8f989f', rapid: '#f67b6e', feed: '#3fd08f', arc: '#8cc8f5', ref: '#8f989f', axis: '#b0b5b9', zero: '#fcfcfc', tool: '#3daee9', simText: '#fcfcfc', boxBg: '#2a2e32', boxText: '#fcfcfc', measure: '#3daee9', future: '#8f989f', sync: '#3daee9' } };
@@ -445,24 +445,39 @@ THEMES.win11sotet = { name: 'Windows 11 sötét', lineMode: 'motion', font: UIMO
 THEMES.win11vilagos = { name: 'Windows 11 világos', lineMode: 'motion', font: UIMONO, colors: { ...base, uiBg: '#ebeef3', uiPanel: '#fbfbfb', uiRaise: '#eff0f2', uiText: '#1b1b1b', uiMuted: '#5c5c5c', uiAccent: '#005fb8', uiBorder: '#dcdde0', stripBg: '#ffffff', stripDone: '#b5d5ef', codeBg: '#ffffff', codeText: '#1b1b1b', gutterBg: '#ffffff', gutterText: '#6b6b6b', simLine: '#dcebf8', selLine: '#eff0f2', n: '#6b6b6b', g0: '#c42b1c', g1: '#0f7b0f', g23: '#0a5cad', gref: '#6b6b6b', g: '#1b1b1b', m: '#333333', msync: '#005fb8', msyncBg: '#dcebf8', t: '#005fb8', s: '#333333', f: '#333333', ax: '#1b1b1b', p: '#333333', var: '#00707a', kw: '#7f3aa0', op: '#1b1b1b', cmt: '#7a5a00', num: '#1b1b1b', prog: '#005fb8', err: '#c42b1c', simBg1: '#ffffff', simBg2: '#ffffff', simStock: '#b0b8bf', simHolder: '#6b6b6b', rapid: '#c42b1c', feed: '#0f7b0f', arc: '#0a5cad', ref: '#6b6b6b', axis: '#5c5c5c', zero: '#1b1b1b', tool: '#005fb8', simText: '#1b1b1b', boxBg: '#ffffff', boxText: '#1b1b1b', measure: '#005fb8', future: '#6b6b6b', sync: '#005fb8' } };
 
 // csoportok a témaválasztóhoz
+THEMES.winklasszikdark = { ...mk('Windows XP (klasszikus sötét)', 'token', 'Consolas, "Lucida Console", "Courier New", monospace', { ...THEMES.acel.colors,
+  uiBg: '#3d3b37', uiPanel: '#3d3b37', uiRaise: '#4a4843', uiText: '#f1eee7', uiMuted: '#bcb7ac', uiAccent: '#9db9f0', uiBorder: '#6d6a63', stripBg: '#24221f', stripDone: '#3f5f9e',
+  codeBg: '#211f1d', codeText: '#ece8df', gutterBg: '#3d3b37', gutterText: '#aaa59a', simLine: '#33507f', selLine: '#2f2c29',
+  simBg1: '#1b3550', simBg2: '#1b3550', simStock: '#5d7d9c', simHolder: '#a9a59b', rapid: '#ff9d94', feed: '#ffffff', arc: '#ffe34d', ref: '#c3d2e2', axis: '#a9bdd2', zero: '#ffffff', tool: '#ffb75c',
+  simText: '#ffffff', boxBg: '#ffffe1', boxText: '#000000', measure: '#ffe34d', future: '#6483a3', sync: '#ffc030',
+}), ui: 'xp', xp: 'klasszik', simLineText: '#ffffff' };
 export const THEME_GROUPS = [
   ['Asztali környezetek', ['gnomesotet', 'gnomevilagos', 'breezesotet', 'breezevilagos', 'win11sotet', 'win11vilagos']],
   ['ChipLine', ['acel', 'palakek', 'ejkek', 'ejfel', 'azur', 'muhely', 'rez', 'ibolya', 'grafitfeher', 'vilagos', 'homok']],
   ['Világos', ['alap', 'npp', 'solarLight', 'latte', 'github', 'paper', 'sand', 'ice', 'sakura', 'contrast']],
   ['Sötét', ['dark', 'vscode', 'onedark', 'monokai', 'dracula', 'nord', 'tokyo', 'mocha', 'solarDark', 'gruvbox', 'forest', 'ocean', 'graphite', 'hcDark']],
   ['Gépvezérlő hangulat', ['fanuc', 'mazatrol', 'sinumerik', 'heidenhain', 'okuma', 'haas', 'edgecam']],
-  ['Retró', ['win31', 'winklasszik', 'winxp', 'winxpezust', 'amiga', 'c64', 'dos', 'crtGreen', 'crtAmber']],
+  ['Retró', ['win31', 'winklasszik', 'winklasszikdark', 'winxp', 'winxpezust', 'amiga', 'c64', 'dos', 'crtGreen', 'crtAmber']],
   ['Különleges', ['cyberpunk', 'sunset', 'blueprint', 'night']],
 ];
 
 // az EdgeCAM témában a futó sor sötétkék, szöveg fehér
 THEMES.edgecam.simLineText = '#ffffff';
 
+// a felület stílusai: kulcs, név, sötét és világos színvilág
+export const STYLES = [['xp', 'Windows klasszikus', 'winklasszikdark', 'winklasszik'], ['chipline', 'ChipLine', 'acel', 'vilagos'], ['gnome', 'GNOME-os', 'gnomesotet', 'gnomevilagos'], ['kde', 'KDE-s', 'breezesotet', 'breezevilagos'], ['win11', 'Windows 11-es', 'win11sotet', 'win11vilagos']];
+export const sysDark = () => typeof matchMedia === 'function' && matchMedia('(prefers-color-scheme: dark)').matches;
+export const themeFor = (style, dark) => (STYLES.find(x => x[0] === style) || STYLES[0])[dark ? 2 : 3];
+// régebbi beállítás átvétele: aki már használta a programot, annál marad a megszokott kinézet; a klasszikus téma viszont követi a rendszert
+export function styleUpgrade(out, s) {
+  if (s.sys === undefined) { out.sys = false; out.uiStyle = s.uiStyle || 'chipline'; out.theme = s.theme || 'acel'; if (out.theme === 'winklasszik' && !Object.keys(s.colors || {}).length) { out.sys = true; out.uiStyle = 'xp'; } } return out;
+}
 export function defaultSettings() {
   return {
     version: 1,
-    theme: 'acel',
-    uiStyle: 'chipline',     // a felület formája: chipline, gnome, kde, win11 (a színektől független)
+    theme: 'winklasszik',
+    sys: true,               // a stílus sötét vagy világos színvilága a rendszer beállítását követi
+    uiStyle: 'xp',           // a felület formája: xp, chipline, gnome, kde, win11
     userThemes: {},          // saját, elmentett színvilágok: kulcs -> { name, lineMode, font, colors }
     colors: {},              // egyedi felülírások
     lineMode: null,          // null = a téma szerint ('motion' | 'token')
@@ -549,6 +564,7 @@ export function resolveTheme(settings) {
 }
 
 export function applyThemeCss(settings) {
+  if (settings.sys) settings.theme = themeFor(settings.uiStyle, sysDark());
   const t = resolveTheme(settings);
   const r = document.documentElement.style;
   for (const [k, v] of Object.entries(t.colors)) r.setProperty('--c-' + k, v);
@@ -566,7 +582,7 @@ export function applyThemeCss(settings) {
   }
   document.body.dataset.lineMode = t.lineMode;
   document.body.dataset.theme = settings.theme;
-  document.body.dataset.ui = t.ui || settings.uiStyle || 'chipline'; if (t.xp) document.body.dataset.xp = t.xp; else delete document.body.dataset.xp;
-  { const [R, G, B] = rgb(t.colors.uiBg); document.documentElement.style.colorScheme = 0.299 * R + 0.587 * G + 0.114 * B > 128 ? 'light' : 'dark'; }
+  document.body.dataset.ui = t.ui || (settings.uiStyle !== 'xp' && settings.uiStyle) || 'chipline'; if (t.xp) document.body.dataset.xp = t.xp; else delete document.body.dataset.xp;
+  { const [R, G, B] = rgb(t.colors.uiBg); const lt = 0.299 * R + 0.587 * G + 0.114 * B > 128; document.documentElement.style.colorScheme = lt ? 'light' : 'dark'; document.body.toggleAttribute('data-dk', !lt); }
   return t;
 }

@@ -5,7 +5,7 @@ import { techAt } from '../cnc/interp.js';
 import { tilted } from '../cnc/findpivot.js';
 import { describeStop } from '../cnc/stopcheck.js';
 import { LatheTools, isTurning } from './lathetools.js';
-import { THEMES, THEME_GROUPS, COLOR_LABELS, COLOR_GROUPS, applyThemeCss, resolveTheme } from './themes.js';
+import { STYLES, sysDark, themeFor, THEMES, THEME_GROUPS, COLOR_LABELS, COLOR_GROUPS, applyThemeCss, resolveTheme } from './themes.js';
 import { VIEW_LABELS, MILL_PRESETS } from './millview.js';
 import { fmt } from './simview.js';
 import { toolSummary, fmtTime } from './toollist.js';
@@ -24,7 +24,6 @@ const n3 = v => (Math.abs(v) < 5e-4 ? 0 : v).toFixed(3).replace('-', '−');
 const num = v => String(+(+v).toFixed(4));
 const shortT = t => t.replace(/^T(\d{1,2})(\d{2})$/, (_, a) => 'T' + a.padStart(2, '0'));
 // a felület formája és a hozzá illő sötét / világos színvilág
-const STYLES = [['chipline', 'ChipLine', 'acel', 'vilagos'], ['gnome', 'GNOME-os', 'gnomesotet', 'gnomevilagos'], ['kde', 'KDE-s', 'breezesotet', 'breezevilagos'], ['win11', 'Windows 11-es', 'win11sotet', 'win11vilagos']];
 const SPEEDS = [0.25, 0.5, 1, 2, 5, 10, 25, 50, 100];
 const MODE_HU = { lathe: 'Eszterga', mill: 'Marógép', mt: 'Esztergamaró' };
 const VIEWS = [['h', 'Vízszintes eszterga: Z jobbra, X fel'], ['v', 'Függőleges eszterga: Z fel, X oldalra'], ['face', 'Maró felülnézet: a homlok felől'], ['iso', 'Térben (3D)'], ['top', 'Felülről']];
@@ -38,7 +37,7 @@ export class Shell {
   constructor(app) {
     this.app = app;
     this.touch = window.matchMedia('(pointer: coarse)').matches;
-    this.lineTap = { side: null, line: -1 };
+    this.lineTap = { side: null, line: -1 }; this.watchSystem();
   }
   get v() { return this.app.settings.view; }
   save() { this.app.saveSettings(); }
@@ -360,6 +359,7 @@ export class Shell {
     const extra = () => {
       const X = [];
       for (const m of A.settings.machines) if (m.id !== A.settings.machine) X.push({ m: 'Gép', n: m.name, d: MODE_HU[A.modeOf(m)], run: () => this.pickMachine(m.id) });
+      X.push({ m: 'Stílus', n: 'Sötét vagy világos a rendszer szerint', d: 'követi a gép vagy a telefon beállítását', run: () => this.followSystem() });
       for (const [k, n] of STYLES) X.push({ m: 'Stílus', n: `${n} stílus`, d: 'a felület formája', run: () => this.setStyle(k) });
       for (const q of recentFiles()) X.push({ m: 'Fájl', n: q.name, d: A.refDir(q.ref), run: () => openRecent(A, q) });
       for (const k of THEME_GROUPS.flatMap(g => g[1])) X.push({ m: 'Színvilág', n: THEMES[k].name, d: 'színvilág', run: () => this.setTheme(k) });
@@ -836,20 +836,23 @@ export class Shell {
   closeCalcOnPhone() { if (this.phone) $('#calcPanel').classList.add('hidden'); }
 
   // ---------- Színek: élő oldalsó panel ----------
-  setTheme(k) { const S = this.app.settings; S.theme = k; S.lineMode = null; S.font = null; this.applyColors(); this.save(); }
+  setTheme(k, sys = false) { const S = this.app.settings; S.sys = sys; S.theme = k; S.lineMode = null; S.font = null; this.applyColors(); this.save(); }
   // stílus: forma, betű, fejléc; a hozzá illő színvilággal együtt vált, utána a színek külön is cserélhetők
-  setStyle(k, light) { const st = STYLES.find(x => x[0] === k); this.app.settings.uiStyle = k; delete this.v.menubar; this.setTheme(st[light ? 3 : 2]); this.layout(); this.app.views.forEach(v => v.resize()); }
+  setStyle(k, light) { const S = this.app.settings; S.uiStyle = k; delete this.v.menubar; this.setTheme(themeFor(k, S.sys ? sysDark() : !light), S.sys); this.layout(); this.app.views.forEach(v => v.resize()); }
+  // a rendszer sötét vagy világos beállítását követi
+  followSystem() { const S = this.app.settings; if (S.theme && THEMES[S.theme] && THEMES[S.theme].xp === 'klasszik') S.uiStyle = 'xp'; this.setTheme(themeFor(S.uiStyle, sysDark()), true); this.layout(); this.app.views.forEach(v => v.resize()); }
   get menubarOn() { return this.v.menubar ?? this.app.settings.uiStyle !== 'gnome'; }
+  watchSystem() { const m = matchMedia('(prefers-color-scheme: dark)'); m.addEventListener('change', () => { if (this.app.settings.sys) this.applyColors(); }); }
   applyColors() { const A = this.app; A.theme = applyThemeCss(A.settings); A.renderViews(); A.editors.L.refresh(); A.editors.R.refresh(); this.updateCube(); }
   openColors() {
     const P = $('#colorPanel'), A = this.app, S = A.settings; P.classList.remove('hidden'); $('#calcPanel').classList.add('hidden');
     const draw = () => {
-      const top = P.querySelector('.sp-body')?.scrollTop || 0, open = [...P.querySelectorAll('details[open]')].map(d => d.dataset.g), cur = resolveTheme(S), user = Object.entries(S.userThemes || {}), n = Object.keys(S.colors || {}).length;
+      const top = P.querySelector('.sp-body')?.scrollTop || 0, open = [...P.querySelectorAll('details[open]')].map(d => d.dataset.g), cur = resolveTheme(S), st = cur.xp === 'klasszik' ? 'xp' : cur.ui || S.uiStyle === 'xp' ? '' : S.uiStyle || 'chipline', dk = document.documentElement.style.colorScheme === 'dark', user = Object.entries(S.userThemes || {}), n = Object.keys(S.colors || {}).length;
       const card = (k, t) => { const c = resolveTheme({ ...S, theme: k, colors: {} }).colors; return `<button type="button" class="th ${k === S.theme ? 'on' : ''}" data-th="${esc(k)}" style="background:${c.uiPanel};color:${c.uiText}"><i style="background:${c.simBg1}"><u style="background:${c.feed}"></u><u style="background:${c.rapid}"></u><u style="background:${c.uiAccent}"></u></i><span>${esc(t.name)}</span></button>`; };
       const grp = (g, inner, on) => `<details data-g="${esc(g)}" ${on ? 'open' : ''}><summary>${esc(g)}</summary>${inner}</details>`, isOpen = g => (P.dataset.ready ? open.includes(g) : /^(ChipLine|Asztali környezetek|Saját színvilágok)$/.test(g));
       P.innerHTML = `<div class="mp-head"><b>Stílus és színek</b><span class="flex"></span><button type="button" class="ib" data-close aria-label="Bezárás">${icon('close')}</button></div><div class="sp-body">
-        <h3>Stílus</h3><div class="sts">${STYLES.map(([k, n, d]) => { const c = THEMES[d].colors; return `<button type="button" class="st st-${k} ${!cur.ui && (S.uiStyle || 'chipline') === k ? 'on' : ''}" data-st="${k}" aria-pressed="${!cur.ui && (S.uiStyle || 'chipline') === k}"><i style="background:${c.uiBg};--p:${c.uiPanel};--a:${c.uiAccent};--b:${c.uiBorder}"><u></u><u></u><u></u></i><span>${n}</span></button>`; }).join('')}</div>
-        <div class="st-l"><button type="button" class="btn" data-sl="">Sötét</button><button type="button" class="btn" data-sl="1">Világos</button></div>
+        <h3>Stílus</h3><div class="sts">${STYLES.map(([k, n, d, l]) => { const c = THEMES[dk ? d : l].colors; return `<button type="button" class="st st-${k} ${st === k ? 'on' : ''}" data-st="${k}" aria-pressed="${st === k}"><i style="background:${c.uiBg};--p:${c.uiPanel};--a:${c.uiAccent};--b:${c.uiBorder}"><u></u><u></u><u></u></i><span>${n}</span></button>`; }).join('')}</div>
+        <div class="st-l"><button type="button" class="btn ${S.sys ? 'on' : ''}" data-sl="sys" aria-pressed="${!!S.sys}" title="Sötét vagy világos, ahogy a gépeden vagy a telefonodon be van állítva">Rendszer szerint</button><button type="button" class="btn ${!S.sys && dk ? 'on' : ''}" data-sl="">Sötét</button><button type="button" class="btn ${!S.sys && !dk ? 'on' : ''}" data-sl="1">Világos</button></div>
         <h3>Színvilág</h3>
         ${user.length ? grp('Saját színvilágok', `<div class="ths">${user.map(([k, t]) => card(k, t)).join('')}</div>`, isOpen('Saját színvilágok')) : ''}
         ${THEME_GROUPS.map(([g, ks]) => grp(g, `<div class="ths">${ks.filter(k => THEMES[k]).map(k => card(k, THEMES[k])).join('')}</div>`, isOpen(g))).join('')}
@@ -861,7 +864,7 @@ export class Shell {
       this.draggable(P);
       P.querySelector('[data-close]').onclick = () => { P.classList.add('hidden'); delete P.dataset.ready; };
       P.querySelectorAll('[data-st]').forEach(b => b.onclick = () => { this.setStyle(b.dataset.st, document.documentElement.style.colorScheme === 'light'); draw(); });
-      P.querySelectorAll('[data-sl]').forEach(b => b.onclick = () => { this.setTheme(STYLES.find(x => x[0] === (S.uiStyle || 'chipline'))[b.dataset.sl ? 3 : 2]); draw(); });
+      P.querySelectorAll('[data-sl]').forEach(b => b.onclick = () => { const v = b.dataset.sl; if (v === 'sys') this.followSystem(); else this.setTheme(themeFor(st || (cur.xp ? 'xp' : 'chipline'), !v)); draw(); });
       P.querySelectorAll('[data-th]').forEach(b => b.onclick = () => { this.setTheme(b.dataset.th); draw(); });
       P.querySelectorAll('[data-c]').forEach(i => { i.oninput = () => { S.colors[i.dataset.c] = i.value; this.applyColors(); }; i.onchange = () => { this.save(); draw(); }; });
       P.querySelectorAll('[data-r]').forEach(b => b.onclick = () => { delete S.colors[b.dataset.r]; this.applyColors(); this.save(); draw(); });
@@ -870,7 +873,7 @@ export class Shell {
       q('[data-save]').onclick = async () => {
         const name = await A.prompt('Saját színvilág', 'A színvilág neve', ''); if (!name || !name.trim()) return;
         const t = resolveTheme(S), k = 'sajat-' + Date.now().toString(36); S.userThemes = { ...(S.userThemes || {}), [k]: { name: name.trim(), lineMode: t.lineMode, font: t.font, colors: { ...t.colors }, ui: t.ui, xp: t.xp, simLineText: t.simLineText } };
-        S.theme = k; S.colors = {}; this.applyColors(); this.save(); draw(); this.toast(`Elmentve: ${name.trim()}`);
+        S.sys = false; S.theme = k; S.colors = {}; this.applyColors(); this.save(); draw(); this.toast(`Elmentve: ${name.trim()}`);
       };
       if (q('[data-reset]')) q('[data-reset]').onclick = () => { S.colors = {}; this.applyColors(); this.save(); draw(); };
       if (q('[data-del]')) q('[data-del]').onclick = async () => { if (!(await A.confirm('Színvilág törlése', `Törlöd ezt a saját színvilágot: <b>${esc(S.userThemes[S.theme].name)}</b>?`))) return; delete S.userThemes[S.theme]; S.theme = 'acel'; this.applyColors(); this.save(); draw(); };

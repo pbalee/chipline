@@ -4,7 +4,7 @@ import { interpret } from './cnc/interp.js';
 import { buildTimeline, stateAt, nextBoundary, prevBoundary } from './cnc/timeline.js';
 import { NcEditor } from './ui/editor.js';
 import { SimView, fmt } from './ui/simview.js';
-import { THEMES, THEME_GROUPS, COLOR_LABELS, COLOR_GROUPS, defaultSettings, defaultMachine, defaultMillMachine, defaultMillTurnMachine, applyThemeCss, resolveTheme } from './ui/themes.js';
+import { THEMES, THEME_GROUPS, COLOR_LABELS, COLOR_GROUPS, defaultSettings, defaultMachine, defaultMillMachine, defaultMillTurnMachine, applyThemeCss, resolveTheme, styleUpgrade } from './ui/themes.js';
 import { interpretMill } from './cnc/mill.js';
 import { openStopCheck } from './ui/stopview.js';
 import { MillView, MILL_PRESETS, tipLength, VIEW_LABELS, MT_NAMES } from './ui/millview.js';
@@ -57,7 +57,7 @@ const SIDE_HU = { L: 'Bal', R: 'Jobb' };
 // program címke: szám → O0012, név → <O77>
 const progLabel = n => (typeof n === 'string' ? `<${n}>` : 'O' + String(n).padStart(4, '0'));
 const refKeyOf = r => (r && ((r.tree && r.tree + '|' + r.path) || r.path || r.uri)) || null;
-const VERSION = '0.46.1';
+const VERSION = '0.47.0';
 
 class App {
   constructor() {
@@ -1988,7 +1988,7 @@ class App {
       dlg.querySelectorAll('.tabpage').forEach(p => p.classList.toggle('on', p.dataset.page === b.dataset.tab));
     });
     const liveLook = () => {
-      S.theme = form.elements.theme.value; S.lineMode = form.elements.lineMode.value || null;
+      if (S.theme !== form.elements.theme.value) S.sys = false; S.theme = form.elements.theme.value; S.lineMode = form.elements.lineMode.value || null;
       S.font = form.elements.font.value.trim() || null; S.fontSize = parseInt(form.elements.fontSize.value, 10) || 14;
       S.uiScale = Math.min(150, Math.max(60, parseInt(form.elements.uiScale.value, 10) || 100));
       S.view.layout = form.elements.layout.value;
@@ -2223,7 +2223,7 @@ function newPlainLathe(list) {
 }
 
 function mergeSettings(def, s) {
-  const out = { ...def, ...s };
+  const out = styleUpgrade({ ...def, ...s }, s);
   out.view = { ...def.view, ...(s.view || {}) };
   out.sim = { ...def.sim, ...(s.sim || {}) };
   out.colors = { ...(s.colors || {}) }; out.userThemes = { ...(s.userThemes || {}) };

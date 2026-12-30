@@ -2,7 +2,7 @@
 <h1 align="center">ChipLine</h1>
 <p align="center">CNC-programszerkesztő és szerszámpálya-szimulátor esztergához, marógéphez és esztergamaróhoz.<br>Androidra, Linuxra és Windowsra, internet nélkül is működik.</p>
 <p align="center"><a href="https://github.com/pbalee/chipline/releases/download/legujabb/ChipLine-Android.apk"><img src="docs/letoltes-android.svg" width="360" alt="Letöltés Androidra (APK)"></a></p>
-<p align="center">Verzió: <b>0.46.1</b>, készítő: <b>pbalee</b>, licenc: <a href="LICENSE">MIT</a></p>
+<p align="center">Verzió: <b>0.47.0</b>, készítő: <b>pbalee</b>, licenc: <a href="LICENSE">MIT</a></p>
 
 ![Eszterga térbeli nézetben, mellette a program, alatta a mondat adatai és a lejátszócsík](docs/kepek/eszterga.png)
 
@@ -85,7 +85,7 @@ A ChipLine az [Eszterga CNC Editor](https://github.com/pbalee/Eszterga) újragon
 - **A megnyitott fájl figyelése**: ha a lemezen vagy a pendrive-on megváltozik, szól, megmutatja az eltérést, és egy gombbal frissít.
 - **Megállás-próba** (Program menü): végigpróbálja a makró számlálókhoz (például lapkacsere) kötött `#3000` riasztásokat, és megmutatja, hogy ha az egyik oldal kiáll, a másik vár vagy tovább dolgozik. A makrótáblázat nem változik.
 - **Összehasonlítás**: egymás mellett szerkeszthetően, vagy egy oszlopban, csak az eltérésekkel.
-- **Stílus és színek** (Nézet menü): ChipLine, GNOME-os, KDE-s vagy Windows 11-es forma, sötét és világos változatban; ettől függetlenül kész színvilágok (köztük Windows XP, a hozzá illő gombokkal és buborékokkal), minden szín külön is átírható, és saját színvilágként elmenthető.
+- **Stílus és színek** (Nézet menü): alapból Windows klasszikus, a rendszer sötét vagy világos beállításához igazodva; választható ChipLine, GNOME-os, KDE-s vagy Windows 11-es forma, sötét és világos változatban; ettől függetlenül kész színvilágok (köztük Windows XP, a hozzá illő gombokkal és buborékokkal), minden szín külön is átírható, és saját színvilágként elmenthető.
 - **Számológép** és vágósebesség-számoló egy ablakban (Eszközök menü).
 - **Telefonon nézetválasztó** a felső sávban: rajz, egy vagy két program, bármilyen párosításban. Állóban a két program a rajz alatt, fektetve a két oldalán van.
 - **Telefonon saját fájltallózó**: a megadott mappákban lapoz, oldalanként megjegyzi, hol jártál, és egy érintéssel bezárható. A telefon tallózója is elérhető belőle.

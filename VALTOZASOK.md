@@ -2,6 +2,7 @@
 
 A legfrissebb van felül. A letöltés mindig a legújabb változatot adja.
 
+- **0.47.0** (2026-12-30): a pálya szerkesztésének eszközei fix ikonsorban a rajz fölött; az offset iránya + és − gomb (Enterre a beírt szám előjele dönt), a másolat egyetlen jelölő. Az alapértelmezett kinézet Windows klasszikus, új sötét változattal, és a rendszer sötét vagy világos beállítását követi; ez bármelyik stílushoz bekapcsolható. Aki már használta a programot, annál marad a korábbi kinézet.
 - **0.46.1** (2026-12-30): a billentyűk listája, az útmutató és a képei frissítve az offsethez.
 - **0.46.0** (2026-12-30): kontúr offsetje a rajzon (Ctrl+E, Offset): kijelölt szakasz vagy zárt kontúr nagyobbra vagy kisebbre, az eredeti átírásával vagy megtartásával, több fogásban is, mindkét irány előnézetével; offset a rajzolt nyersdarabon is, az egész alakra vagy egy szakaszra; javítva: a fényképről beolvasott program a hozzá való gépen (marón vagy esztergán) nyílik meg; a klasszikus Windows témában olvasható az Írás gomb és a gép neve alatti felirat.
 - **0.45.1** (2026-12-28): a leírások és az útmutató frissítve: új képek a mostani felületről, kép az egymás mellé nyitott alprogramokról és a Windows XP színvilágról; pontosítva, mi kerül a projektfájlba.
