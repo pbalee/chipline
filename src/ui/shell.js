@@ -57,8 +57,7 @@ export class Shell {
     $('#btnLogo').onclick = e => this.logoMenu(e.currentTarget);
     this.bindTabs();
     $('#btnMachine').onclick = e => this.machineMenu(e.currentTarget);
-    $('#btnSave').onclick = e => (this.phone ? this.popup(e.currentTarget, this.saveItems()) : A.action('save' + A.focusSide()));   // telefonon nincs hely két gombnak, ott a lista választ
-    $('#btnSaveMore').onclick = e => this.popup(e.currentTarget, this.saveItems());
+    $('#btnSave').onclick = e => this.popup(e.currentTarget, this.saveItems());   // gépen és telefonon is a lista választ: program vagy projekt
     $('#btnUndo').onclick = () => A.editors[A.focusSide()].undo();
     $('#btnRedo').onclick = () => A.editors[A.focusSide()].redo();
     document.querySelectorAll('.tabsw button').forEach(b => b.onclick = () => { this.v.codeTab = b.dataset.tab; A.lastEdSide = b.dataset.tab; this.layout(); this.save(); });

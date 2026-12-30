@@ -2,6 +2,7 @@
 
 A legfrissebb van felül. A letöltés mindig a legújabb változatot adja.
 
+- **0.52.1** (2026-12-30): a jobb felső Mentés gomb gépen is a telefonos listát nyitja: program vagy projekt mentése.
 - **0.52.0** (2026-12-30): a nyersdarab rajzolójában Méretezés két pont között; telefonon háromszor akkora rajz, a kijelölt pont számai a rajz alatt átírhatók, a táblázat és a többi mező lenyitható.
 - **0.51.0** (2026-12-30): előző megmunkálásból átvett nyersdarabon külön színnel látszik, amit a mostani program munkál meg (síkban, térben, metszetben és marón is); Nézet → A darab és a kés színe: a darab, a friss és a nyers felület, a lapka és a késszár színe egy helyen állítható.
 - **0.50.1** (2026-12-30): a rajzolt nyersdarab Z eltolásával a szerkeszthető pontok és a táblázat értékei is együtt mozognak; a korábban eltolással mentett alakoknál is. Telefonon nyitott számbillentyűzetnél nem vész el az első koppintás a gombokon.

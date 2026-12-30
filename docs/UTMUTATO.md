@@ -72,8 +72,8 @@ Minden nyitott program egy közös sorban van, legfelül, akkor is, ha az egyik 
 
 ### Szerkesztés
 
-- **Program mentése:** Ctrl+S vagy a gomb a jobb felső sarokban. Csak a programot írja ki, G-kódként, ahogy a gépre kerül.
-- **Projekt mentése:** a szerszámokkal, alprogramokkal, makrókkal és nyersdarabbal együtt, egyetlen fájlba, lásd a 15. fejezetet. Mindkettő a **Fájl** menüben és a mentés gomb melletti nyílon is ott van; telefonon a mentés ikon kérdezi meg, melyik kell.
+- **Program mentése:** Ctrl+S, vagy jobb fent a **Mentés** gomb listájából. Csak a programot írja ki, G-kódként, ahogy a gépre kerül.
+- **Projekt mentése:** a szerszámokkal, alprogramokkal, makrókkal és nyersdarabbal együtt, egyetlen fájlba, lásd a 15. fejezetet. Mindkettő a **Fájl** menüben is ott van. A jobb felső **Mentés** gomb gépen és telefonon is ugyanazt a listát nyitja: program, program másként, projekt.
 - Módosított program bezárásakor menteni is lehet, az Enter mentés nélkül zár be. A nem mentett programot a fülön pont jelzi, és kilépés után is megmarad.
 - **Visszavonás:** Ctrl+Z. A program műveleteinél is működik, például a kontúr eltolásánál.
 - **A program menüje:** jobb klikk vagy hosszú nyomás a fülre, vagy kattintás az aktív fülre. Két revolvernél az egyes programoké a kártyájuk fejlécében lévő három pont.
