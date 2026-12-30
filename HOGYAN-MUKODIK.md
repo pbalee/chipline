@@ -2,7 +2,7 @@
 
 Ez a leírás azt mutatja be, mi történik a program belsejében: hogyan lesz egy NC programból kirajzolt pálya, idő és technológiai adat. A használatról a [README](README.md) szól.
 
-Érvényes a **0.48.0**-s verzióra.
+Érvényes a **0.49.0**-s verzióra.
 
 ---
 
@@ -272,6 +272,7 @@ A geometria a `src/cnc/offset.js`-ben van (`offsetEls`): minden egyenes és ív 
 - **Segédrács** (`src/ui/grid.js`): a rács síkjának pontjait a nézet saját vetítése rajzolja (esztergán a `W2S`, marón a `proj`), így minden nézetben, elforgatva és térben is a pályához illeszkedik. A vonalszín sugárirányú átmenet (a középen 12 / 28 % fedés, a szélen 0), ettől halványul el a kép széle felé. Automatikus osztásnál az a legkisebb 1–2–5-ös lépés, amelyik legalább 32 képpont.
 
 - **Húzható elválasztók**: a munkaterület (`#ws`) rács, az oszlopszélességek CSS változókból jönnek (`--wL`, `--wR`). A szerkesztők szélén egy-egy vékony, abszolút pozíciós csík ül; húzáskor a szélességet a rács tényleges pixelméretére számolja vissza (a felület-nagyítást kiegyenlítve), és a beállításokba menti elrendezésenként külön (egy szerkesztő, két revolver, két revolver szimuláció nélkül). Telefonos szélességen (820 px alatt) a csíkok nem jelennek meg.
+- **Menük**: a `commands()` (`src/ui/shell.js`) egyetlen listája adja a menüsort, a telefon ☰ menüjét és a keresőt. `m` a menü, `g` a helyben kinyíló csoport, `h` a cím, `sep` az elválasztás, `on` a mostani állapot; a `menuItems()` rakja össze belőle a menüt.
 - **Rendszer szerint**: a `STYLES` lista (`src/ui/themes.js`) minden stílushoz ad egy sötét és egy világos színvilágot. Ha a beállításokban `sys: true` van, az `applyThemeCss` a `prefers-color-scheme` alapján választ közülük, és menet közben is követi a változást. Egy konkrét színvilág választása kikapcsolja. Alapból kikapcsolt, az alapkinézet a sötét ChipLine. A `styleUpgrade` a 0.47.0-ban beállított alapértelmezést egyszer visszaállítja erre. A klasszikus forma színei CSS-változók (`--xf`, `--xw`, `--xg`, `--xl`, `--xd1`, `--xd2`), a sötét változat ezeket írja át (`body[data-dk]`).
 - **Windows XP témák**: a `themes.js`-ben a `winxp`, `winxpezust` és `winklasszik` `ui: 'xp'` jelölést kap, ettől a `body` `data-ui="xp"` és `data-xp` (`kek`, `ezust`, `klasszik`) értéket vesz fel, és az `app.css` végén lévő szabályok adják a formát. A felhasználó választott stílusa (`uiStyle`) közben megmarad. A rajz buborékait a `bubble()` (`src/ui/infobox.js`) rajzolja; ezekben a témákban csücsökkel és árnyékkal.
 

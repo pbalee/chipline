@@ -2,7 +2,7 @@
 <h1 align="center">ChipLine</h1>
 <p align="center">CNC-programszerkesztő és szerszámpálya-szimulátor esztergához, marógéphez és esztergamaróhoz.<br>Androidra, Linuxra és Windowsra, internet nélkül is működik.</p>
 <p align="center"><a href="https://github.com/pbalee/chipline/releases/download/legujabb/ChipLine-Android.apk"><img src="docs/letoltes-android.svg" width="360" alt="Letöltés Androidra (APK)"></a></p>
-<p align="center">Verzió: <b>0.48.0</b>, készítő: <b>pbalee</b>, licenc: <a href="LICENSE">MIT</a></p>
+<p align="center">Verzió: <b>0.49.0</b>, készítő: <b>pbalee</b>, licenc: <a href="LICENSE">MIT</a></p>
 
 ![Eszterga térbeli nézetben, mellette a program, alatta a mondat adatai és a lejátszócsík](docs/kepek/eszterga.png)
 
@@ -58,7 +58,7 @@ A ChipLine az [Eszterga CNC Editor](https://github.com/pbalee/Eszterga) újragon
 - **Közös fülsor legfelül**: minden nyitott program egy sorban van, eszterga és maró vegyesen, minden nézetben látszik. Kattintásra a gép, a rajz, a szerszámok és a nyersdarab együtt vált. Két revolvernél az összetartozó bal és jobb program egy fül.
 - **Útvonal a kód fölött**: mindig látszik, melyik mappából, melyik gépről való a program, az azonos nevű füleken is. Dupla kattintásra a mappa a vágólapra kerül, Windowson és Linuxon egy ikon a fájlkezelőben nyitja meg.
 - **Gépválasztó** a fejlécben: a gépből jön az üzemmód, a revolverek száma és a nézet. A gép a programhoz tartozik: választáskor csak az elöl lévő program gépe változik. Megnyitáskor a program felismeri, hogy eszterga- vagy maróprogram.
-- **Menüsor**, és ugyanaz **keresővel** (Ctrl+K): elég beírni, mit szeretnél. Telefonon a menü gomb a teljes listát nyitja.
+- **Menüsor** hat menüvel, telefonon ugyanez a ☰ gombbal. **Kereső** (Ctrl+K): elég beírni, mit szeretnél. Külön **Program mentése** (csak a G-kód) és **Projekt mentése** (minden egy fájlban).
 - **Programok szétválogatása** (Fájl menü): a gépről egyetlen fájlba kimentett összes program O-számonként külön, kiterjesztés nélküli fájlba kerül az eredeti mellé. Előbb listát mutat, a meglévő, eltérő fájlt csak kérésre írja felül, és szól, ha a kimentés vége hiányozhat.
 - **Program fényképről** (Fájl menü): papírról vagy a gép képernyőjéről olvas be programot, a készüléken, internet nélkül. A két hasábos képernyőt magától szétszedi, több képnél az átfedő sorokat egyszer veszi be, a bizonytalan sorokat sárgával jelöli.
 - **Legutóbbi fájlok** (Fájl menü): az utolsó 12 megnyitott vagy elmentett program, névvel és mappával. Csak az adott gépen tárolódik.

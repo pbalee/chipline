@@ -31,6 +31,8 @@ import { recentFiles, openRecent, clearRecent } from './recent.js';
 const clock = t => { t = Math.max(0, t); const h = Math.floor(t / 3600), m = Math.floor(t / 60) % 60, s = (t % 60).toFixed(1).padStart(4, '0'); return (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + s; };
 
 // ki-be kapcsolható menüpontok: csúszókapcsolót kapnak, és a menü nyitva marad; a többi megjelölt pont választás, azokat pötty jelöli
+const MENUS = ['Fájl', 'Szerkesztés', 'Nézet', 'Program', 'Eszközök', 'Súgó'];
+const PROJ_D = 'program, alprogramok, szerszámok, nyersdarab';
 const TOGGLES = /^(Szinkronkódok|Szerszámpálya elrejtése|Nyersdarab elrejtése|Hátralévő pálya|Korrekciós pálya|Megmunkált darab testként|Kész kontúr|Segédrács$|A fájl helye|Megállás M0)/;
 const SWITCHES = /^(Menüsor|Csak a (rajz|kód)$)/;   // ezek átrendezik a felületet, a menü bezárul
 export class Shell {
@@ -50,12 +52,13 @@ export class Shell {
     $('#btnLay').onclick = e => this.popup(e.currentTarget, this.phone ? this.layItems() : this.deskItems());
     $('#btnLay').oncontextmenu = e => { e.preventDefault(); const b = $('#btnLay'); this.closePopups(); this.popup(b, this.viewMenu()); };
     this.buildMenubar();
-    $('#btnBurger').onclick = () => this.palette('', false, true);
+    $('#btnBurger').onclick = e => this.mainMenu(e.currentTarget);
     $('#btnSearch').onclick = () => this.palette();
     $('#btnLogo').onclick = e => this.logoMenu(e.currentTarget);
     this.bindTabs();
     $('#btnMachine').onclick = e => this.machineMenu(e.currentTarget);
-    $('#btnSave').onclick = () => A.action('save' + A.focusSide());
+    $('#btnSave').onclick = e => (this.phone ? this.popup(e.currentTarget, this.saveItems()) : A.action('save' + A.focusSide()));   // telefonon nincs hely két gombnak, ott a lista választ
+    $('#btnSaveMore').onclick = e => this.popup(e.currentTarget, this.saveItems());
     $('#btnUndo').onclick = () => A.editors[A.focusSide()].undo();
     $('#btnRedo').onclick = () => A.editors[A.focusSide()].redo();
     document.querySelectorAll('.tabsw button').forEach(b => b.onclick = () => { this.v.codeTab = b.dataset.tab; A.lastEdSide = b.dataset.tab; this.layout(); this.save(); });
@@ -166,17 +169,17 @@ export class Shell {
     const A = this.app, v = this.v, side = A.focusSide(), sides = A.activeSides(), dual = sides.length === 2, mill = A.isMill(), mode = A.modeOf(A.machine());
     const a = x => () => A.action(x + side), L = [];
     const add = (m, n, run, o = {}) => L.push({ m, n, run, ...o });
-    add('Fájl', 'Új program', a('new'), { k: 'Ctrl N' });
+    add('Fájl', 'Új program', a('new'), { k: 'Ctrl N', h: 'Program' });
     if (dual) { add('Fájl', 'Megnyitás a bal oldalra', () => A.action('openL')); add('Fájl', 'Megnyitás a jobb oldalra', () => A.action('openR')); } else add('Fájl', 'Megnyitás', a('open'), { k: 'Ctrl O' });
     add('Fájl', 'Legutóbbi fájlok', () => this.popup({ x: 8, y: 56 }, this.recentItems()), { sub: () => this.recentItems() });
     add('Fájl', 'Könyvtár', () => A.action('lib'), { d: 'a gép programjai az adatmappában' });
-    add('Fájl', 'Mentés', a('save'), { k: 'Ctrl S', sep: 1 }); add('Fájl', 'Mentés másként', a('saveAs')); add('Fájl', 'Mentés a gép könyvtárába', a('toLib'));
+    add('Fájl', 'Program mentése', a('save'), { k: 'Ctrl S', sep: 1, d: 'csak a programot, G-kódként' }); add('Fájl', 'Program mentése másként', a('saveAs')); add('Fájl', 'Program mentése a gép könyvtárába', a('toLib'));
     add('Fájl', 'Újratöltés a lemezről', a('reload'), { sep: 1, d: 'ha a fájl közben megváltozott' }); add('Fájl', 'Szóljon, ha a fájl megváltozik', () => { A.settings.watchFiles = A.settings.watchFiles === false; A.saveSettings(); }, { on: A.settings.watchFiles !== false });
-    add('Fájl', 'Projekt mentése', () => A.saveProject(), { sep: 1, d: 'program, alprogramok, makrók, szerszámok, nyersdarab egyetlen fájlban' }); add('Fájl', 'Projekt megnyitása', () => A.openProjectFile(), { d: 'kollégától kapott projektfájl' });
-    add('Fájl', 'Program beolvasása fényképről', () => A.action('ocr'), { sep: 1, d: 'képernyőről vagy papírról' });
-    add('Fájl', 'Programok szétválogatása egy fájlból', () => A.action('split'), { d: 'a gépről egyben kimentett programok külön fájlokba' });
+    add('Fájl', 'Projekt megnyitása', () => A.openProjectFile(), { sep: 1, h: 'Projekt: minden egy fájlban', d: 'kollégától kapott vagy saját projektfájl' }); add('Fájl', 'Projekt mentése', () => A.saveProject(), { d: PROJ_D });
+    add('Fájl', 'Program beolvasása fényképről', () => A.action('ocr'), { g: 'Beolvasás', sep: 1, d: 'képernyőről vagy papírról' });
+    add('Fájl', 'Programok szétválogatása egy fájlból', () => A.action('split'), { g: 'Beolvasás', d: 'a gépről egyben kimentett programok külön fájlokba' });
+    add('Fájl', 'Példaprogram megnyitása', () => A.action('sample'), { g: 'Beolvasás' });
     add('Fájl', 'Beállítólap, szerszámlista nyomtatása', () => A.action('tools'));
-    add('Fájl', 'Példaprogram megnyitása', () => A.action('sample'));
     add('Fájl', 'Program bezárása', () => A.closeUnit(), { k: 'Ctrl W', sep: 1 }); add('Fájl', 'Minden program bezárása', () => A.closeAllPrograms(), { k: 'Ctrl Q' });
     if (A.platform.quit) add('Fájl', 'Kilépés', () => A.quit(), { sep: 1, ...(A.platform.kind === 'android' ? {} : { k: 'Alt F4' }) });
 
@@ -189,21 +192,21 @@ export class Shell {
     add('Szerkesztés', 'Kontúr eltolása', () => A.action('cof'), { d: 'ráhagyás a kijelölt sorokon' });
     add('Szerkesztés', 'Nagyobb betű a kódban', () => A.setFontSize(1), { k: 'Ctrl + görgő', sep: 1 }); add('Szerkesztés', 'Kisebb betű a kódban', () => A.setFontSize(-1), { k: 'Ctrl −' });
 
-    this.viewItems().forEach(q => add('Nézet', q.n, q.run, { on: q.on, sep: q.sep }));
+    this.viewItems().forEach(q => add('Nézet', q.n, q.run, { g: 'Nézet iránya', on: q.on, sep: q.sep }));
     if (mill) {
-      if (mode === 'mt') { const o = (A.machine().mt || {}).orient === 'v'; add('Nézet', 'Vízszintes kivitel', () => this.setOrient('h'), { on: !o, sep: 1 }); add('Nézet', 'Függőleges kivitel', () => this.setOrient('v'), { on: o }); }
+      if (mode === 'mt') { const o = (A.machine().mt || {}).orient === 'v'; add('Nézet', 'Vízszintes kivitel', () => this.setOrient('h'), { g: 'Nézet iránya', on: !o, sep: 1 }); add('Nézet', 'Függőleges kivitel', () => this.setOrient('v'), { g: 'Nézet iránya', on: o }); }
       const fr = v.millFrame || 'part';
-      [['part', 'Koordináták: munkadarab'], ['prog', 'Koordináták: program (G54…)'], ['mach', 'Koordináták: gép']].forEach(([k, n], i) => add('Nézet', n, () => { v.millFrame = k; A.mview.clearOverlays(); A.mview.fit(); this.save(); }, { on: fr === k, sep: !i }));
-      if (this.hasTilt()) add('Nézet', 'Forgáspont megkeresése a darabból', () => A.findPivotDialog(), { d: 'döntött asztalnál, ha a furatok nem a darabra esnek' });
+      [['part', 'Koordináták: munkadarab'], ['prog', 'Koordináták: program (G54…)'], ['mach', 'Koordináták: gép']].forEach(([k, n], i) => add('Nézet', n, () => { v.millFrame = k; A.mview.clearOverlays(); A.mview.fit(); this.save(); }, { g: 'Koordináták', on: fr === k }));
+      if (this.hasTilt()) add('Nézet', 'Forgáspont megkeresése a darabból', () => A.findPivotDialog(), { g: 'Koordináták', sep: 1, d: 'döntött asztalnál, ha a furatok nem a darabra esnek' });
     }
     if (dual) {
-      this.sideItems().forEach((q, i) => add('Nézet', q.long, q.run, { on: q.on, sep: i ? 0 : 1, d: q.d }));
-      if (this.phone) this.layItems().forEach((q, i) => add('Nézet', q.n, q.run, { on: q.on, sep: i ? 0 : 1 }));
+      this.sideItems().forEach((q, i) => add('Nézet', q.long, q.run, { g: 'Két revolver rajza', on: q.on, d: q.d }));
+      if (this.phone) this.layItems().forEach(q => add('Nézet', q.n, q.run, { g: 'Elrendezés', on: q.on, sep: q.sep }));
     }
-    if (!this.phone) this.deskItems().forEach((q, i) => add('Nézet', q.n, q.run, { on: q.on, sep: i ? 0 : 1 }));
-    if (mill && A.mcut && A.mcut.can) A.mcut.items().forEach(q => add('Nézet', q.n, q.run, { on: q.on, sep: q.sep || q.n === 'Egész darab' }));
-    if (!mill && A.stock()) this.cutItems().forEach((q, i) => add('Nézet', q.n, q.run, { on: q.on, sep: i ? 0 : 1 }));
-    this.tipItems().forEach((q, i) => add('Nézet', q.long, q.run, { on: q.on, sep: i ? 0 : 1 }));
+    if (!this.phone) this.deskItems().forEach(q => add('Nézet', q.n, q.run, { g: 'Elrendezés', on: q.on, sep: q.sep }));
+    if (mill && A.mcut && A.mcut.can) A.mcut.items().forEach(q => add('Nézet', q.n, q.run, { g: 'Metszet', on: q.on, sep: q.sep }));
+    if (!mill && A.stock()) this.cutItems().forEach(q => add('Nézet', q.n, q.run, { g: 'Metszet', on: q.on }));
+    this.tipItems().forEach(q => add('Nézet', q.long, q.run, { g: 'Buborék', on: q.on }));
     add('Nézet', 'Szinkronkódok', () => this.flip('showSync'), { on: v.showSync !== false, sep: 1 });
     add('Nézet', 'Szerszámpálya elrejtése', () => this.hidePath(!v.hidePath), { on: !!v.hidePath, d: 'csak a darab látszik, buborék és szinkronjelölők nélkül' });
     if (this.hasStock()) add('Nézet', 'Nyersdarab elrejtése', () => this.hideStock(), { on: !!v.hideStock });
@@ -213,10 +216,10 @@ export class Shell {
     add('Nézet', 'Kész kontúr', () => A.toggleFinish(), { on: !!v.showFinish, d: 'a programozott út a beállított lapka alakjával (eszterga)' });
     add('Nézet', 'Segédrács', () => A.setGrid(!v.grid), { on: !!v.grid });
     if (v.grid) add('Nézet', 'Segédrács osztása', () => setTimeout(() => this.popup($('#btnFit'), [['auto', 'Automatikus'], ...[1, 5, 10, 25, 50, 100].map(x => [String(x), x + ' mm'])].map(([k, n]) => ({ n, on: String(v.gridStep || 'auto') === k, run: () => A.setGrid(true, k) })))), { d: v.gridStep && v.gridStep !== 'auto' ? v.gridStep + ' mm' : 'automatikus' });
-    if (this.phone && !dual) add('Nézet', 'Csak a rajz', () => { v.hideCode = !v.hideCode; v.hideSim = false; A.applyLayout(); this.save(); }, { on: !!v.hideCode, sep: 1 });
-    if (this.phone && !dual) add('Nézet', 'Csak a kód', () => { v.hideSim = !v.hideSim; v.hideCode = false; A.applyLayout(); this.save(); }, { on: !!v.hideSim });
-    add('Nézet', 'A fájl helye a kód fölött', () => { v.showPath = v.showPath === false; this.layout(); this.save(); }, { on: v.showPath !== false });
-    if (!this.phone) add('Nézet', 'Menüsor', () => { v.menubar = !this.menubarOn; this.layout(); this.save(); }, { on: this.menubarOn });
+    if (this.phone && !dual) add('Nézet', 'Csak a rajz', () => { v.hideCode = !v.hideCode; v.hideSim = false; A.applyLayout(); this.save(); }, { g: 'Elrendezés', on: !!v.hideCode });
+    if (this.phone && !dual) add('Nézet', 'Csak a kód', () => { v.hideSim = !v.hideSim; v.hideCode = false; A.applyLayout(); this.save(); }, { g: 'Elrendezés', on: !!v.hideSim });
+    add('Nézet', 'A fájl helye a kód fölött', () => { v.showPath = v.showPath === false; this.layout(); this.save(); }, { g: 'Elrendezés', sep: 1, on: v.showPath !== false });
+    if (!this.phone) add('Nézet', 'Menüsor', () => { v.menubar = !this.menubarOn; this.layout(); this.save(); }, { g: 'Elrendezés', on: this.menubarOn });
     add('Nézet', 'Stílus és színek', () => this.openColors(), { sep: 1, d: 'GNOME-os, KDE-s, Windows 11-es forma, színvilágok, saját színek' });
 
     add('Program', 'Lejátszás vagy megállítás', () => A.togglePlay(), { k: 'F5' });
@@ -239,9 +242,30 @@ export class Shell {
     add('Súgó', 'Használati útmutató', () => openGuide(A), { d: 'képekkel: mit hogyan lehet megcsinálni' }); add('Súgó', 'Művelet keresése', () => this.palette(), { k: 'Ctrl K' }); add('Súgó', 'Billentyűk és mozdulatok', () => this.keysHelp()); add('Súgó', 'Biztonsági figyelmeztetés', () => A.safetyNotice()); add('Súgó', 'Névjegy', () => A.action('about'));
     return L;
   }
+  // egy menü a közös listából: a g jelű elemek helyben kinyíló csoportba kerülnek, a csoport mellett látszik a mostani választás; h: cím az elem fölött
+  menuItems(m, all = this.commands()) {
+    const L = [], G = {}, sw = /^(Menüsor|A fájl helye)/, short = c => ({ ...c, d: c.m === 'Fájl' && /^(Program mentése$|Projekt)/.test(c.n) ? c.d : '' });
+    for (const c of all) {
+      if (c.m !== m) continue; if (!c.g) { if (c.h) L.push({ head: c.h, sep: c.sep }); L.push({ ...short(c), sep: c.h ? 0 : c.sep }); continue; }
+      let g = G[c.g]; if (!g) { const list = []; g = G[c.g] = { n: c.g, list, sep: c.sep, sub: () => list }; L.push(g); if (m === 'Nézet') g.sep = 0; }
+      if (c.on && !sw.test(c.n)) g.cur = c.n.replace(/^(Buborék( helyett)?|Metszet:|Koordináták:|A két oldal) /, '').replace(/:.*| \(.*/, ''); g.list.push({ ...short(c), sep: g.list.length ? c.sep : 0 });
+    }
+    if (m === 'Nézet') { const i = L.findIndex(q => !q.sub); if (i > 0) L[i] = { ...L[i], sep: 1 }; } return L;
+  }
+  // ☰: ugyanaz a hat menü, egymás alatt, a nevükre nyomva kinyílnak
+  mainMenu(btn) {
+    const all = this.commands(), pick = n => all.filter(c => c.n === n).map(c => ({ ...c, d: '', k: '', sep: n === 'Beállítások' }));
+    this.popup(btn, [...MENUS.map(m => ({ n: m, big: 1, sub: () => this.menuItems(m, all) })), ...pick('Beállítások'), ...pick('Kilépés')], { main: true });
+  }
+  // mentés: mi kerül a fájlba
+  saveItems() {
+    const A = this.app, s = A.focusSide(), d = A.docs[s], both = A.activeSides().filter(x => A.docs[x].loaded).length === 2, nm = d.name || 'névtelen';
+    return [{ head: 'Program: csak a G-kód' }, { n: 'Program mentése', d: both ? `${s === 'L' ? 'bal' : 'jobb'}: ${nm}` : nm, k: this.phone ? '' : 'Ctrl S', run: () => A.action('save' + s) }, ...(both ? [{ n: 'Mindkét program mentése', run: async () => { for (const x of ['L', 'R']) await A.saveProgram(x); } }] : []),
+      { n: 'Program mentése másként', run: () => A.action('saveAs' + s) }, { n: 'Program mentése a gép könyvtárába', run: () => A.action('toLib' + s) }, { head: 'Projekt: minden egy fájlban', sep: 1 }, { n: 'Projekt mentése', d: PROJ_D, run: () => A.saveProject() }];
+  }
   progItems(side) {
     const A = this.app, a = x => () => { A.lastEdSide = side; A.action(x + side); };
-    return [{ n: 'Megnyitás', run: a('open') }, { n: 'Mentés', run: a('save') }, { n: 'Mentés másként', run: a('saveAs') }, { n: 'Újratöltés a lemezről', run: a('reload') }, { n: 'Új program', run: a('new') },
+    return [{ n: 'Megnyitás', run: a('open') }, { n: 'Program mentése', run: a('save') }, { n: 'Program mentése másként', run: a('saveAs') }, { n: 'Újratöltés a lemezről', run: a('reload') }, { n: 'Új program', run: a('new') },
       { n: 'A rajz ugorjon a kurzorhoz', run: a('jump'), sep: 1 }, { n: 'Sor kiértékelése', run: a('eval') }, { n: 'Makrók', run: a('macro') }, { n: 'Alprogramok', run: a('sub') },
       ...A.sideSubs(side).map((q, i) => ({ ...q, n: `Itt inkább: ${q.n}`, d: '', sep: i ? 0 : 1 })),
       { n: 'Mondatszámok', run: a('renum'), sep: 1 }, { n: 'Összehasonlítás', run: a('cmp') }, { n: 'Újraszámolás', run: a('refresh') }, { n: 'Bezárás', run: a('close'), sep: 1 }];
@@ -281,9 +305,9 @@ export class Shell {
     this.popup(btn, [pick('Stílus és színek'), pick('Beállítások'), pick('Használati útmutató', { sep: 1 }), pick('Billentyűk és mozdulatok'), pick('Biztonsági figyelmeztetés'), pick('Névjegy'), pick('Kilépés', { sep: 1 })].filter(Boolean));
   }
   buildMenubar() {
-    const names = ['Fájl', 'Szerkesztés', 'Nézet', 'Program', 'Eszközök', 'Súgó'], bar = $('#menubar');
+    const names = MENUS, bar = $('#menubar');
     bar.innerHTML = names.map(n => `<button type="button" aria-haspopup="menu">${n}</button>`).join('');
-    const bs = [...bar.children], open = i => this.popup(bs[i], this.commands().filter(c => c.m === names[i]), { menu: true, nav: d => open((i + d + bs.length) % bs.length) });
+    const bs = [...bar.children], open = i => this.popup(bs[i], this.menuItems(names[i]), { menu: true, nav: d => open((i + d + bs.length) % bs.length) });
     bs.forEach((b, i) => {
       b.onclick = () => (this.popBtn === b ? this.closePopups() : open(i));
       b.onpointerenter = e => { if (e.pointerType === 'mouse' && this.pop && bs.includes(this.popBtn) && this.popBtn !== b) open(i); };
@@ -294,25 +318,18 @@ export class Shell {
   popup(at, items, o = {}) {
     if (this.popBtn && this.popBtn === at && !o.menu) return this.closePopups();
     this.closePopups();
-    const P = document.createElement('div'); P.className = 'pop'; P.setAttribute('role', 'menu');
+    const P = document.createElement('div'); P.className = 'pop' + (o.main ? ' main' : ''); P.setAttribute('role', 'menu');
     const isSw = i => i.on !== undefined && (TOGGLES.test(i.n) || (i.m && SWITCHES.test(i.n))), anyOn = items.some(i => i.on !== undefined && !isSw(i));
-    for (const it of items) {
-      if (it.head) { const h = document.createElement('div'); h.className = 'pop-h'; h.textContent = it.head; P.append(h); continue; }
-      const b = document.createElement('button'); b.type = 'button'; b.setAttribute('role', isSw(it) ? 'menuitemcheckbox' : it.on !== undefined ? 'menuitemradio' : 'menuitem');
-      if (it.on !== undefined) b.setAttribute('aria-checked', String(!!it.on));
-      b.className = (it.sep ? 'sep ' : '') + (isSw(it) ? 'tg ' : '') + (it.on ? 'on' : '');
-      b.innerHTML = `${anyOn ? '<i class="chk"></i>' : ''}<span>${esc(it.n)}${it.d && !o.menu ? `<small>${esc(it.d)}</small>` : ''}</span>${it.k ? `<kbd>${esc(it.k)}</kbd>` : ''}${it.sub ? '<i class="arr"></i>' : ''}${isSw(it) ? '<i class="sw"></i>' : ''}`;
-      b.onclick = () => { if (!isSw(it) || !TOGGLES.test(it.n)) { this.closePopups(); return it.run(); } it.run(); const on = b.classList.toggle('on'); b.setAttribute('aria-checked', String(on)); };
-      P.append(b); if (it.sub) this.subItems(b, it, () => place());
-    }
+    this.rows(P, items, isSw, anyOn, () => place());
     document.body.append(P); this.pop = P;
     const place = () => {
     const bs = getComputedStyle(document.body), T0 = (parseFloat(bs.paddingTop) || 0) + 8, z = parseFloat(document.documentElement.style.zoom) || 1, W = innerWidth / z, H = innerHeight / z - (this.phone ? parseFloat(bs.paddingBottom) || 0 : 0), w = P.offsetWidth, h = P.offsetHeight;
     let x, y;
     if (at instanceof Element) {
       this.popBtn = at; at.setAttribute('aria-expanded', 'true'); const r = at.getBoundingClientRect();
-      x = r.left / z; y = o.up || r.bottom / z + h > H - 8 && r.top / z > h ? r.top / z - h - 6 : r.bottom / z + 6;
+      x = r.left / z; y = !o.menu && !o.main && (o.up || r.bottom / z + h > H - 8 && r.top / z > h) ? r.top / z - h - 6 : r.bottom / z + 6;
     } else { x = at.x / z; y = at.y / z; if (y + h > H - 8) y = Math.max(8, y - h); }
+    if (o.menu || o.main) { P.style.maxHeight = Math.max(160, H - y - 8) + 'px'; P.style.left = Math.max(8, Math.min(x, W - w - 8)) + 'px'; P.style.top = y + 'px'; return; }   // a menüsort nem takarhatja el, inkább görgethető
     P.style.left = Math.max(8, Math.min(x, W - w - 8)) + 'px'; P.style.top = Math.max(T0, Math.min(y, H - h - 8)) + 'px';
     }; place();
     P.addEventListener('keydown', e => {
@@ -323,18 +340,27 @@ export class Shell {
     });
     if (!this.touch) { const f = P.querySelector('button'); f && f.focus({ preventScroll: true }); }
   }
-  // helyben kinyíló elem: kattintásra vagy a jobbra nyíllal
-  subItems(b, it, place) {
+  rows(P, items, isSw, anyOn, place) {
+    for (const it of items) {
+      if (it.head) { const h = document.createElement('div'); h.className = 'pop-h' + (it.sep ? ' sep' : ''); h.textContent = it.head; P.append(h); continue; }
+      if (it.text) { const p = document.createElement('p'); p.textContent = it.text; P.append(p); continue; }
+      const b = document.createElement('button'), sw = isSw(it); b.type = 'button'; b.setAttribute('role', sw ? 'menuitemcheckbox' : it.on !== undefined ? 'menuitemradio' : 'menuitem');
+      if (it.on !== undefined) b.setAttribute('aria-checked', String(!!it.on));
+      b.className = (it.sep ? 'sep ' : '') + (sw ? 'tg ' : '') + (it.big ? 'big ' : '') + (it.on ? 'on' : '');
+      b.innerHTML = `${anyOn ? '<i class="chk"></i>' : ''}<span>${esc(it.n)}${it.d ? `<small title="${esc(it.d)}">${esc(it.d)}</small>` : ''}</span>${it.cur ? `<em>${esc(it.cur)}</em>` : ''}${it.k ? `<kbd>${esc(it.k)}</kbd>` : ''}${it.sub ? '<i class="arr"></i>' : ''}${sw ? '<i class="sw"></i>' : ''}`;
+      b.onclick = () => { if (!sw || !TOGGLES.test(it.n)) { this.closePopups(); return it.run(); } it.run(); const on = b.classList.toggle('on'); b.setAttribute('aria-checked', String(on)); };
+      P.append(b); if (it.sub) this.subItems(b, it, isSw, place);
+    }
+  }
+  // helyben kinyíló csoport: kattintásra vagy a jobbra nyíllal; a mellette lévő közben becsukódik
+  subItems(b, it, isSw, place) {
     const box = document.createElement('div'); box.className = 'pop-sub off'; b.after(box); b.setAttribute('aria-expanded', 'false');
     const fold = on => {
-      if (on && !box.firstChild) for (const q of it.sub()) {
-        if (q.text) { const p = document.createElement('p'); p.textContent = q.text; box.append(p); continue; }
-        const c = document.createElement('button'); c.type = 'button'; c.setAttribute('role', q.on !== undefined ? 'menuitemcheckbox' : 'menuitem'); c.className = (q.sep ? 'sep ' : '') + (q.on ? 'on' : ''); if (q.on !== undefined) c.setAttribute('aria-checked', String(!!q.on));
-        c.innerHTML = `${q.on !== undefined ? '<i class="chk"></i>' : ''}<span>${esc(q.n)}${q.d ? `<small title="${esc(q.d)}">${esc(q.d)}</small>` : ''}</span>`; c.onclick = () => { this.closePopups(); q.run(); }; box.append(c);
-      }
-      box.classList.toggle('off', !on); b.setAttribute('aria-expanded', String(on)); place(); if (on) box.scrollIntoView({ block: 'nearest' });
+      if (on && !box.firstChild) { const L = it.sub(); this.rows(box, L, isSw, L.some(q => q.on !== undefined && !isSw(q)), place); }
+      if (on) for (const q of b.parentNode.children) if (q.fold && q !== b) q.fold(false);
+      box.classList.toggle('off', !on); b.setAttribute('aria-expanded', String(on)); place(); if (on) { box.scrollIntoView({ block: 'nearest' }); b.scrollIntoView({ block: 'nearest' }); }
     };
-    b.onclick = () => fold(box.classList.contains('off'));
+    b.fold = fold; b.onclick = () => fold(box.classList.contains('off'));
     b.addEventListener('keydown', e => { if ((e.key === 'ArrowRight' && box.classList.contains('off')) || (e.key === 'ArrowLeft' && !box.classList.contains('off'))) { e.preventDefault(); e.stopPropagation(); fold(e.key === 'ArrowRight'); } });
   }
   recentItems() {
@@ -344,19 +370,15 @@ export class Shell {
   closePopups() { if (this.pop) { this.pop.remove(); this.pop = null; } if (this.popBtn) { this.popBtn.removeAttribute('aria-expanded'); this.popBtn = null; } }
 
   // ---------- Kereső ----------
-  palette(q = '', focus = true, menu = false) {
+  palette(q = '') {
     this.closePopups(); if (this.keypad && this.keypad.open) this.keypad.hide();
     document.querySelector('.palette')?.remove();
-    const A = this.app, cmds = this.commands().filter(c => c.n !== 'Művelet keresése'), R = document.createElement('dialog'); R.className = 'palette';
-    R.innerHTML = `<div class="pal-in">${icon('search')}<input aria-label="Művelet keresése" placeholder="Például: újraszámozás, színek, N200" autocomplete="off" spellcheck="false"><button type="button" class="btn">Mégse</button></div><div class="pal-list"></div>`;
-    if (menu) {   // telefon főmenüje: a két gyakori pont mindig látszik alul
-      const f = document.createElement('div'); f.className = 'pal-foot';
-      for (const n of ['Beállítások', 'Kilépés']) { const c = cmds.find(x => x.n === n); if (!c) continue; const b = document.createElement('button'); b.type = 'button'; b.className = 'btn'; b.textContent = n; b.onclick = () => { done(); c.run(); }; f.append(b); }
-      R.append(f);
-    }
+    const A = this.app, cmds = this.commands().filter(c => c.n !== 'Művelet keresése'), R = document.createElement('dialog'); R.className = 'palette'; R.tabIndex = -1; R.autofocus = true;   // a fókuszt mi adjuk a mezőnek, így telefonon a billentyűzet is feljön
+    R.innerHTML = `<div class="pal-in">${icon('search')}<input type="text" enterkeyhint="go" aria-label="Művelet keresése" placeholder="Írd be, mit keresel" autocomplete="off" spellcheck="false"><button type="button" class="btn">Mégse</button></div><div class="pal-list"></div>`;
     document.body.append(R); R.showModal();
     const inp = R.querySelector('input'), list = R.querySelector('.pal-list'); let sel = 0, shown = [];
-    const done = () => { R.close(); R.remove(); };
+    const done = c => { R.close(); R.remove(); if (c) { if (c.m !== 'Ugrás') { this.v.lastCmds = [c.n, ...(this.v.lastCmds || []).filter(n => n !== c.n)].slice(0, 5); this.save(); } c.run(); } };
+    const often = () => [...new Set([...(this.v.lastCmds || []), 'Program mentése', 'Szerszámtábla', 'Nyersdarab', 'Pálya szerkesztése a rajzon', 'Mérés: két pont távolsága', 'Vágósebesség, fordulat, előtolás', 'Összehasonlítás másik programmal'])].map(n => cmds.find(c => c.n === n)).filter(Boolean).slice(0, 8);
     const extra = () => {
       const X = [];
       for (const m of A.settings.machines) if (m.id !== A.settings.machine) X.push({ m: 'Gép', n: m.name, d: MODE_HU[A.modeOf(m)], run: () => this.pickMachine(m.id) });
@@ -377,26 +399,25 @@ export class Shell {
     };
     const draw = () => {
       const t = plain(inp.value.trim());
-      if (!t || t === 'n') shown = cmds;
+      if (!t || t === 'n') shown = t ? [] : often();
       else {
         const ws = t.split(/\s+/), score = c => { const n = plain(c.n), all = plain(`${c.n} ${c.d || ''} ${c.m}`); if (!ws.every(w => all.includes(w))) return 0; return n.startsWith(t) ? 4 : n.split(/[\s,]+/).some(x => x.startsWith(ws[0])) ? 3 : n.includes(ws[0]) ? 2 : 1; };
         shown = [...jump(inp.value), ...[...cmds, ...extra()].map(c => [score(c), c]).filter(x => x[0]).sort((x, y) => y[0] - x[0]).map(x => x[1]).slice(0, 14)];
       }
-      sel = Math.min(sel, Math.max(0, shown.length - 1)); let last = null;
-      list.innerHTML = t === 'n' ? '<p>Írd be a sor számát vagy az N számot, például: 45 vagy N200.</p>' : '';
+      sel = Math.min(sel, Math.max(0, shown.length - 1)); 
+      list.innerHTML = t === 'n' ? '<p>Írd be a sor számát vagy az N számot, például: 45 vagy N200.</p>' : t ? '' : '<p>Minden menüpont megtalálható itt, sorszámra (45) vagy N számra (N200) is ugorhatsz. Gyakori műveletek:</p>';
       shown.forEach((c, i) => {
-        if (!t && c.m !== last) { const h = document.createElement('div'); h.className = 'pop-h'; h.textContent = c.m; list.append(h); last = c.m; }
         const b = document.createElement('button'); b.type = 'button'; b.className = i === sel && !this.touch ? 'sel' : ''; b.tabIndex = -1;
-        b.innerHTML = `<span>${esc(c.n)}${c.d ? `<small>${esc(c.d)}</small>` : ''}</span>${c.on ? '<em>be</em>' : ''}${c.k ? `<kbd>${esc(c.k)}</kbd>` : ''}`;
-        b.onclick = () => { done(); c.run(); }; list.append(b);
+        b.innerHTML = `<span>${esc(c.n)}${c.d ? `<small>${esc(c.d)}</small>` : ''}</span>${c.on ? '<em>be</em>' : ''}<i>${esc(c.m)}${c.g ? ` › ${esc(c.g)}` : ''}</i>${c.k ? `<kbd>${esc(c.k)}</kbd>` : ''}`;
+        b.onclick = () => done(c); list.append(b);
       });
-      if (!shown.length) list.innerHTML = '<p>Nincs ilyen művelet. Próbáld más szóval, vagy töröld a keresést a teljes listához.</p>';
+      if (!shown.length && t !== 'n') list.innerHTML = '<p>Nincs ilyen művelet. Próbáld más szóval, vagy nézd meg a menükben.</p>';
     };
     const mv = d => { sel = (sel + d + shown.length) % Math.max(1, shown.length); draw(); list.querySelector('.sel')?.scrollIntoView({ block: 'nearest' }); };
     inp.oninput = () => { sel = 0; draw(); };
-    inp.onkeydown = e => { if (e.key === 'ArrowDown') { e.preventDefault(); mv(1); } else if (e.key === 'ArrowUp') { e.preventDefault(); mv(-1); } else if (e.key === 'Enter') { e.preventDefault(); const c = shown[sel]; if (c) { done(); c.run(); } } };
-    R.querySelector('.btn').onclick = done; R.oncancel = e => { e.preventDefault(); done(); }; R.onclick = e => { if (e.target === R) done(); };
-    inp.value = q; draw(); if (focus) { inp.focus(); inp.setSelectionRange(q.length, q.length); } else { list.tabIndex = -1; list.focus(); }
+    inp.onkeydown = e => { if (e.key === 'ArrowDown') { e.preventDefault(); mv(1); } else if (e.key === 'ArrowUp') { e.preventDefault(); mv(-1); } else if (e.key === 'Enter') { e.preventDefault(); const c = shown[sel]; if (c) done(c); } };
+    R.querySelector('.btn').onclick = () => done(); R.oncancel = e => { e.preventDefault(); done(); }; R.onclick = e => { if (e.target === R) done(); };
+    inp.value = q; draw(); const foc = () => { if (R.isConnected && document.activeElement !== inp) inp.focus(); }; foc(); inp.setSelectionRange(q.length, q.length); setTimeout(foc, 60); R.addEventListener('keydown', e => { if (e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey) foc(); });
   }
 
   // ---------- Gép ----------
@@ -839,10 +860,10 @@ export class Shell {
   // ---------- Színek: élő oldalsó panel ----------
   setTheme(k, sys = false) { const S = this.app.settings; S.sys = sys; S.theme = k; S.lineMode = null; S.font = null; this.applyColors(); this.save(); }
   // stílus: forma, betű, fejléc; a hozzá illő színvilággal együtt vált, utána a színek külön is cserélhetők
-  setStyle(k, light) { const S = this.app.settings; S.uiStyle = k; delete this.v.menubar; this.setTheme(themeFor(k, S.sys ? sysDark() : !light), S.sys); this.layout(); this.app.views.forEach(v => v.resize()); }
+  setStyle(k, light) { const S = this.app.settings; S.uiStyle = k; this.setTheme(themeFor(k, S.sys ? sysDark() : !light), S.sys); this.layout(); this.app.views.forEach(v => v.resize()); }
   // a rendszer sötét vagy világos beállítását követi
   followSystem() { const S = this.app.settings; if (S.theme && THEMES[S.theme] && THEMES[S.theme].xp === 'klasszik') S.uiStyle = 'xp'; this.setTheme(themeFor(S.uiStyle, sysDark()), true); this.layout(); this.app.views.forEach(v => v.resize()); }
-  get menubarOn() { return this.v.menubar ?? this.app.settings.uiStyle !== 'gnome'; }
+  get menubarOn() { return this.v.menubar !== false; }
   watchSystem() { const m = matchMedia('(prefers-color-scheme: dark)'); m.addEventListener('change', () => { if (this.app.settings.sys) this.applyColors(); }); }
   applyColors() { const A = this.app; A.theme = applyThemeCss(A.settings); A.renderViews(); A.editors.L.refresh(); A.editors.R.refresh(); this.updateCube(); }
   openColors() {

@@ -470,12 +470,12 @@ export const sysDark = () => typeof matchMedia === 'function' && matchMedia('(pr
 export const themeFor = (style, dark) => (STYLES.find(x => x[0] === style) || STYLES[0])[dark ? 2 : 3];
 // régebbi beállítás átvétele: a 0.47.0 a klasszikus Windowst tette alapértelmezetté, ez visszaáll az eredeti kinézetre (utána már a választás számít)
 export function styleUpgrade(out, s) {
-  if (s.look === undefined) { if (s.sys && s.uiStyle === 'xp') { out.uiStyle = 'chipline'; out.theme = 'acel'; } if (s.sys === undefined || s.uiStyle === 'xp') out.sys = false; } return out;
+  if (s.look === undefined) { if (s.sys && s.uiStyle === 'xp') { out.uiStyle = 'chipline'; out.theme = 'acel'; } if (s.sys === undefined || s.uiStyle === 'xp') out.sys = false; } out.look = 2; return out;
 }
 export function defaultSettings() {
   return {
     version: 1,
-    look: 1,
+    look: 2,
     theme: 'acel',
     sys: false,              // a stílus sötét vagy világos színvilága a rendszer beállítását követi
     uiStyle: 'chipline',     // a felület formája: chipline, xp, gnome, kde, win11

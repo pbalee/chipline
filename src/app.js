@@ -57,7 +57,7 @@ const SIDE_HU = { L: 'Bal', R: 'Jobb' };
 // program címke: szám → O0012, név → <O77>
 const progLabel = n => (typeof n === 'string' ? `<${n}>` : 'O' + String(n).padStart(4, '0'));
 const refKeyOf = r => (r && ((r.tree && r.tree + '|' + r.path) || r.path || r.uri)) || null;
-const VERSION = '0.48.0';
+const VERSION = '0.49.0';
 
 class App {
   constructor() {
@@ -694,7 +694,7 @@ class App {
     } finally { d._saving = false; }
     d.dirty = false; this.updateName(side); this.markDisk(d);
     this.syncSubText(d, txt);
-    this.status(`${this.sideProg(side)} mentve: ${d.name}`);
+    this.status(`${this.sideProg(side)} mentve: ${d.name}${d.from ? '. Ez csak a program: a teljes projektet a Projekt mentése teszi el.' : ''}`);
   }
   async saveProgramAs(side) {
     const d = this.docs[side]; if (!d.loaded) return;
@@ -702,7 +702,7 @@ class App {
     if (!r) return;
     d.name = r.name; d.ref = r.ref; d.dirty = false; this.updateName(side); this.markDisk(d); addRecent(d.name, d.ref, side); this.keepTooling(d); this.keepSheet(d); if (d.blank) this.keepBlank(d, d.blank); this.saveSettings();
     this.syncSubText(d, d.editor.getText());
-    this.status(`${this.sideProg(side)} mentve: ${d.name}`);
+    this.status(`${this.sideProg(side)} mentve: ${d.name}${d.from ? '. Ez csak a program: a teljes projektet a Projekt mentése teszi el.' : ''}`);
   }
   async saveToLibrary(side) {
     const d = this.docs[side]; if (!d.loaded) return;
@@ -2224,7 +2224,7 @@ function newPlainLathe(list) {
 
 function mergeSettings(def, s) {
   const out = styleUpgrade({ ...def, ...s }, s);
-  out.view = { ...def.view, ...(s.view || {}) };
+  out.view = { ...def.view, ...(s.view || {}) }; if (!(s.look >= 2)) delete out.view.menubar;   // egyszer mindenkinél visszajön a menüsor
   out.sim = { ...def.sim, ...(s.sim || {}) };
   out.colors = { ...(s.colors || {}) }; out.userThemes = { ...(s.userThemes || {}) };
   out.machines = (s.machines && s.machines.length ? s.machines : def.machines).map(m => (m.type === 'mill' ? (m.kinType === 'millturn' ? { ...defaultMillTurnMachine(m.id), ...m, mt: { ...defaultMillTurnMachine(m.id).mt, ...(m.mt || {}) } } : { ...defaultMillMachine(m.id, m.control), ...m }) : { ...defaultMachine(m.id), ...m }));

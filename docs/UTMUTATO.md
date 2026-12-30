@@ -11,7 +11,9 @@ Rövid bemutató arról, mit hogyan lehet megcsinálni a ChipLine-ban. A képeke
 3. Nyomd meg a **lejátszás** gombot (F5 vagy szóköz).
 4. Kattints a rajzon egy vonalra: a kódban a hozzá tartozó sor lesz kijelölve. Dupla kattintásra a szimuláció is odaugrik.
 
-Ha nem találsz valamit, nyomd meg a **Ctrl+K** billentyűt, és írd be, mit szeretnél: „metszet”, „újraszámozás”, „N200”.
+Felül a **menüsor** hat menüje: Fájl, Szerkesztés, Nézet, Program, Eszközök, Súgó. Telefonon ugyanezt a hat menüt a **☰** nyitja, a nevükre koppintva nyílnak ki. A **Nézet** menüben az összetartozó választások (nézet iránya, elrendezés, metszet, buborék) egy-egy sorba vannak összefogva; a sor végén látszik, mi van most beállítva, rányomva kinyílik.
+
+Ha nem találsz valamit, nyomd meg a **Keresés** gombot (**Ctrl+K**, telefonon a nagyító), és rögtön írhatod is, mit szeretnél: „metszet”, „újraszámozás”, „N200”. A találat mellett látszik, melyik menüben van.
 
 ![A ChipLine felülete](utmutato/felulet.webp)
 
@@ -70,7 +72,9 @@ Minden nyitott program egy közös sorban van, legfelül, akkor is, ha az egyik 
 
 ### Szerkesztés
 
-- **Mentés:** Ctrl+S. Módosított program bezárásakor menteni is lehet, az Enter mentés nélkül zár be. A nem mentett programot a fülön pont jelzi, és kilépés után is megmarad.
+- **Program mentése:** Ctrl+S vagy a gomb a jobb felső sarokban. Csak a programot írja ki, G-kódként, ahogy a gépre kerül.
+- **Projekt mentése:** a szerszámokkal, alprogramokkal, makrókkal és nyersdarabbal együtt, egyetlen fájlba, lásd a 15. fejezetet. Mindkettő a **Fájl** menüben és a mentés gomb melletti nyílon is ott van; telefonon a mentés ikon kérdezi meg, melyik kell.
+- Módosított program bezárásakor menteni is lehet, az Enter mentés nélkül zár be. A nem mentett programot a fülön pont jelzi, és kilépés után is megmarad.
 - **Visszavonás:** Ctrl+Z. A program műveleteinél is működik, például a kontúr eltolásánál.
 - **A program menüje:** jobb klikk vagy hosszú nyomás a fülre, vagy kattintás az aktív fülre. Két revolvernél az egyes programoké a kártyájuk fejlécében lévő három pont.
 - **Mondatszámok:** *Szerkesztés → Mondatszámok újraszámozása vagy törlése*. A GOTO és a P/Q hivatkozásokat is átírja.
@@ -421,7 +425,7 @@ A *Nézet* menüben választhatsz, hogy a koordináták a munkadarabhoz, a progr
 
 ![Telefonon: két program, nézetválasztó, számbillentyűzet](utmutato/telefon.webp)
 
-- **☰** nyitja a teljes menüt, alul ott a Beállítások és a Kilépés.
+- **☰** nyitja a menüt, alul ott a Beállítások és a Kilépés.
 - A felső sáv **osztott téglalap** gombjával választod ki, mi látszódjon: rajz, egy vagy két program.
 - **Megnyitás:** a program saját tallózója nyílik. Egyszer add meg a mappát, amelyikben a programjaid vannak, utána mindig ott folytatod, ahol legutóbb jártál (a bal és a jobb oldal külön jegyzi meg). A *Mégse* vagy a telefon Vissza gombja azonnal bezárja. Ha máshonnan nyitnál meg valamit, ott a *A telefon tallózója* gomb.
 - A kódban egy sorra koppintva a sor műveletei jönnek elő. Ugyanoda még egyszer koppintva, vagy az **Írás** gombbal írni kezdesz, a saját CNC-billentyűzettel.
@@ -463,7 +467,7 @@ A méretek a programhoz tartoznak: újraindítás után is megvannak, és a proj
 A kolléga *Fájl → Projekt megnyitása* menüponttal nyitja meg, vagy behúzza az ablakba. Az Eszterga CNC Editorban készült projektet is megnyitja.
 
 - **Külön gépként** kerül be, például *Projekt O1000* néven. A saját gépei, makrói és szerszámai nem változnak.
-- A programok még nincsenek fájlba mentve: az első *Mentés* kérdezi meg, hova kerüljenek. Az alprogramok a projektben maradnak, ott szerkeszthetők és menthetők.
+- A programok még nincsenek fájlba mentve: az első *Program mentése* kérdezi meg, hova kerüljenek. Az alprogramok a projektben maradnak, ott szerkeszthetők és menthetők.
 - Frissebb projekt ugyanazzal a névvel a régi helyére kerül.
 - Ha már nem kell, a *Beállítások → Gép* fülön törölheted.
 
