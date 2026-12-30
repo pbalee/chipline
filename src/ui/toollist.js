@@ -1,4 +1,5 @@
 // Szerszámlista, ciklusidő szerszámonként és nyomtatható beállítólap
+import { currentBlank, materialRow } from '../cnc/blanktext.js';
 import { sketchSvg, sketchModel, bindSketch, sheetOf } from './sketch.js';
 import { LatheTools, turnToolNum } from './lathetools.js';
 import { SHAPES, hasZp, fullTool, toolKey } from '../cnc/lathetool.js';
@@ -57,6 +58,7 @@ function chName(app, s) {
   return d && d.name ? d.name : '';
 }
 
+const MATS = ['Alumínium', 'C45', '42CrMo4', '16MnCr5', 'S355', 'Rozsdamentes acél', 'Öntöttvas', 'Sárgaréz', 'Bronz'];   // javaslat; a beírtak elé kerülnek
 // a lapról levett szerszámok nélkül (a ciklusidőbe beleszámítanak)
 const shown = (app, sum) => { const H = new Set(sheetOf(app).hide); return H.size ? sum.map(c => ({ ...c, groups: c.groups.filter(g => !H.has(g.k)) })) : sum; };
 
@@ -92,6 +94,7 @@ export function openToolList(app) {
   if (!sum.length) { app.status('Nincs betöltött program.'); return; }
   const total = app.timeline ? app.timeline.total : 0, sk = sketchModel(app), sh = sheetOf(app);
   const vis = shown(app, sum), body = `${topPart(app, vis, sk ? '<div class="sk-ed"></div>' : '', '', true)}
+    <label class="bs-note bs-mat"><span>Alapanyag neve (nem kötelező)</span><input type="text" maxlength="60" list="bsMats" autocomplete="off" placeholder="például 42CrMo4" value="${esc(sh.mat)}"><small></small></label><datalist id="bsMats">${[...new Set([...(app.settings.mats || []), ...MATS])].map(x => `<option value="${esc(x)}"></option>`).join('')}</datalist>
     <label class="bs-note"><span>Megjegyzés a lapra</span><textarea rows="2" maxlength="500" placeholder="Üresen hagyva kézzel írható sorok kerülnek a lap aljára">${esc(sh.note)}</textarea></label>
     <p class="bs-hid" ${sh.hide.length ? '' : 'hidden'}><span></span> <button type="button" class="btn">Vissza mindet</button></p>
     ${tables(app, vis, true)}
@@ -101,7 +104,9 @@ export function openToolList(app) {
     buttons: [['Beállítólap nyomtatása', 'print'], ['Beállítólap mentése (HTML)', 'save'], ['Bezár', null, true]],
   });
   dlg.classList.add('wide', 'bs');
-  const ed = sk ? bindSketch(app, dlg.querySelector('.sk-ed'), o => app.setSheet({ ...o, note: sheetOf(app).note, hide: sheetOf(app).hide }), body.includes(NOINS) ? 'Van szerszám lapka nélkül: ha a Szerszámtáblában megadod a lapkáját, pontosabb lesz a rajz és a mért méret.' : '') : null;
+  const ed = sk ? bindSketch(app, dlg.querySelector('.sk-ed'), o => app.setSheet({ ...o, note: sheetOf(app).note, mat: sheetOf(app).mat, hide: sheetOf(app).hide }), body.includes(NOINS) ? 'Van szerszám lapka nélkül: ha a Szerszámtáblában megadod a lapkáját, pontosabb lesz a rajz és a mért méret.' : '') : null;
+  const mi = dlg.querySelector('.bs-mat input'), mt = () => { const q = materialRow(app, mi.value); dlg.querySelector('.bs-mat small').textContent = (q ? `A lapon: ${q[0]}: ${q[1]}` : '') + (currentBlank(app) ? '' : `${q ? '. ' : ''}A mérete is rákerül, ha megadod a nyersdarabot.`); };
+  mi.oninput = () => { app.setSheet({ ...sheetOf(app), mat: mi.value }); mt(); }; mi.onchange = () => { const x = sheetOf(app).mat.trim(); if (x) { app.settings.mats = [x, ...(app.settings.mats || []).filter(q => q !== x)].slice(0, 12); app.saveSettings(); } }; mt();
   dlg.querySelector('.bs-note textarea').oninput = e => app.setSheet({ ...sheetOf(app), note: e.target.value });
   dlg.addEventListener('keydown', e => { if (ed && ed.key(e)) { e.preventDefault(); e.stopPropagation(); } });
   // szerszám levétele a lapról: csak a lapon tűnik el, a program és a szerszámtábla nem változik
@@ -137,7 +142,7 @@ function simImage(app) {
 }
 
 export function sheetHtml(app, standalone) {
-  const sum = toolSummary(app), vis = shown(app, sum), m = app.machine(), st = app.stock(), o = sheetOf(app), total = app.timeline ? app.timeline.total : 0;
+  const sum = toolSummary(app), vis = shown(app, sum), m = app.machine(), st = app.stock(), o = sheetOf(app), total = app.timeline ? app.timeline.total : 0, mr = materialRow(app, o.mat);
   const sk = sketchSvg(app, o), img = o.pic || !sk ? simImage(app) : null, pre = c => (sum.length > 1 ? esc(c.label) + ' ' : '');
   const names = sum.map(c => c.name).filter((v, i, a) => v && a.indexOf(v) === i).join(' / ');
   const zeroRows = [];
@@ -166,7 +171,7 @@ export function sheetHtml(app, standalone) {
   const I = (k, v) => `<span>${k}: <b>${v}</b></span>`;
   const inner = `<div class="sheet">
     <h1>Beállítólap${names ? ' – ' + esc(names) : ''}</h1>
-    <div class="meta">${I('Gép', esc(m.name))}${I('Dátum', new Date().toLocaleDateString('hu-HU'))}${I('Ciklusidő (becsült)', fmtTime(total))}${st ? I('Nyersdarab', `Ø${num(st.R * 2, 2)}${st.Ri > 0 ? ' / furat Ø' + num(st.Ri * 2, 2) : ''} × ${num(st.z1 - st.z0, 2)} mm, homlok Z${num(st.z1, 2)}`) : ''}${zeroRows.map(z => `<span>${z}</span>`).join('')}</div>
+    <div class="meta">${I('Gép', esc(m.name))}${mr ? I(mr[0], esc(mr[1])) : ''}${I('Dátum', new Date().toLocaleDateString('hu-HU'))}${I('Ciklusidő (becsült)', fmtTime(total))}${st ? I('Homlok', `Z${num(st.z1, 2)}`) : ''}${zeroRows.map(z => `<span>${z}</span>`).join('')}</div>
     ${topPart(app, vis, sk, o.page)}${img ? `<img src="${img}" alt="szerszámpálya">` : ''}
     ${o.note.trim() ? `<div class="note">${esc(o.note)}</div>` : ''}
     ${tables(app, vis, false)}

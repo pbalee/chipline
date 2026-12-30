@@ -809,6 +809,11 @@ M30
   const a = arcAt(m, 21.5, -33.5, 2); assert.ok(a && Math.abs(a.r - 5) < .1, JSON.stringify(a)); assert.equal(arcAt(m, 20, -10, 1), null);
   o.items = [...D, { t: 'd', a: [20, -15], at: 9999, txt: '40 <h6>' }]; const svg = sketchSvg(app, o); assert.ok(svg.includes('40 &lt;h6&gt;') && !/NaN|undefined|9999/.test(svg.replace(/-?999\b|2999/g, '')));
   const bad = cleanSheet({ items: [{ t: 'd', a: ['x"', 1], at: 2 }, { t: 'q', a: [1, 1], at: 2 }, null, { t: 'z', a: [1, 1], at: 1 }, { t: 'n', a: [1, 1], at: [2, 2], txt: 'jó', on: 1 }], size: 'q', note: 5 }); assert.deepEqual(bad.items, [{ t: 'n', a: [1, 1], at: [2, 2], txt: 'jó' }]); assert.equal(bad.size, 'n');
+  { const { blankLabel, materialRow } = await import('../src/cnc/blanktext.js'); const M = (b, t) => { const r = materialRow({ blankDef: () => ({ b }) }, t); return r && r.join(': '); };
+    assert.equal(M({ kind: 'rod', d: 60, l: 100 }, ' Alumínium '), 'Alapanyag: Alumínium, rúd, Ø60 × 100 mm'); assert.equal(M({ kind: 'box', x0: -50, x1: 50, y0: 0, y1: 60, h: 30 }, '42CrMo4'), 'Alapanyag: 42CrMo4, hasáb, 100 × 60 × 30 mm');
+    assert.equal(M({ kind: 'tube', d: 60, di: 20.5, l: 100 }, ''), 'Nyersdarab: cső, Ø60 / Ø20.5 × 100 mm'); assert.equal(M({ kind: 'none' }, ''), null); assert.equal(M(null, 'C45'), 'Alapanyag: C45');
+    assert.equal(M({ off: 0, dz: 0, loops: [[{ d: 0, z: 0 }, { d: 80, z: 0 }, { d: 80, z: -40 }, { d: 0, z: -40 }]] }, 'C45'), 'Alapanyag: C45, alakos előgyártmány, legnagyobb mérete Ø80 × 40 mm'); assert.equal(blankLabel({ kind: 'cyl', d: 80, h: 30, hd: 10 }), 'henger, Ø80 × 30 mm, furat Ø10');
+    assert.equal(cleanSheet({ mat: 5 }).mat, ''); assert.equal(cleanSheet({ mat: 'C45' }).mat, 'C45'); }
   console.log('OK beállítólap skicce');
 }
 {   // a pálya szerkesztése a rajzon: a kód pontosan a kívánt pályát adja

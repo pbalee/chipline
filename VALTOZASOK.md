@@ -2,6 +2,7 @@
 
 A legfrissebb van felül. A letöltés mindig a legújabb változatot adja.
 
+- **0.50.0** (2026-12-30): a beállítólapra beírható az alapanyag neve, mellé a nyersdarab beállításából kerül a fajta és a méret (rúd, cső, hasáb, henger vagy alakos előgyártmány), marón is.
 - **0.49.0** (2026-12-30): a menüsor minden stílusban látszik (GNOME-osban eltűnt); átrendezett menük: a Fájl menüben külön a program és a projekt, a Nézet menüben kinyíló csoportok a mostani választással; a ☰ telefonon a hat menüt nyitja, nem a keresőt; a keresőbe rögtön lehet írni; a mentés gomb megmondja, mit ment, mellette a többi lehetőség.
 - **0.48.0** (2026-12-30): a pálya szerkesztésénél Kijelölés kapcsoló: bekapcsolva a kattintás és a koppintás hozzávesz vagy elvesz, kikapcsolva a kijelölés rögzítve van; a mellényomás többé nem veszi el a kijelölést; telefonon szerkesztés közben a rajzé az egész hely, és ujjal könnyebb eltalálni a vonalakat. Az alapértelmezett kinézet újra az eredeti sötét ChipLine; a Windows klasszikus és a rendszer követése választható.
 - **0.47.0** (2026-12-30): a pálya szerkesztésének eszközei fix ikonsorban a rajz fölött; az offset iránya + és − gomb (Enterre a beírt szám előjele dönt), a másolat egyetlen jelölő. Az alapértelmezett kinézet Windows klasszikus, új sötét változattal, és a rendszer sötét vagy világos beállítását követi; ez bármelyik stílushoz bekapcsolható. Aki már használta a programot, annál marad a korábbi kinézet.

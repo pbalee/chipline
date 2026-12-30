@@ -452,6 +452,8 @@ A méret magától a legközelebbi sarokra vagy élre ugrik. Egérrel a méret a
 
 A mért érték az, amit a megadott lapka a programozott úttal ténylegesen otthagy. Sugárkorrekció nélkül ezért egy R3-as ív belső saroknál R3.4 is lehet. Ha egy szerszámnak nincs lapkája a szerszámtáblában, a rajz pontatlanabb, erre a program figyelmeztet.
 
+Az **Alapanyag neve** mezőbe beírhatod az anyagot, például `42CrMo4`. Nem kötelező. A fajtát és a méretet a program a nyersdarab beállításából teszi mellé: `42CrMo4, hasáb, 100 × 60 × 30 mm`, rúdnál az átmérő és a hossz, rajzolt alaknál `alakos előgyártmány` és a legnagyobb mérete. A mező alatt látszik, mi kerül a lapra. A korábban beírt anyagokat felajánlja, a név a programmal együtt megmarad.
+
 A **Megjegyzés a lapra** mezőbe írt szöveg bekeretezve kerül a lapra. Ha üres, kézzel írható sorok maradnak. Választható a skicc nagysága, a fekvő vagy álló lap, és a szerszámpálya képe is rátehető.
 
 **Nagy darabnál** az *Ábrázolás* listában válaszd a *csak a fél darab, nagyobban* pontot: a tengely egyik oldala kétszer akkorában látszik, az átmérők vonala ilyenkor túlnyúlik a tengelyen, de a teljes átmérőt írja. A *félnézet, félmetszet* az egyik oldalon kívülről mutatja a darabot. A **Nyersdarab** kapcsolóval a nyers alak és a barna méretei elrejthetők. A **Vonalak és betűk** gomb alatt a vonalak vastagsága, színe és a betűméret állítható; a következő új lap is ezekkel indul.

@@ -15,7 +15,7 @@ const N1 = v => typeof v === 'number' && Number.isFinite(v), N2 = v => Array.isA
 export function cleanSheet(q) {
   q = q && typeof q === 'object' ? q : {}; const items = (Array.isArray(q.items) ? q.items : []).filter(i => i && N2(i.a) && (i.t === 'n' ? N2(i.at) : N1(i.at) && (i.t === 'd' || (/^[zx]$/.test(i.t) && N2(i.b))))).slice(0, 200)
     .map(i => ({ t: i.t, a: i.a, ...(i.t === 'z' || i.t === 'x' ? { b: i.b } : {}), at: i.at, ...(i.txt ? { txt: String(i.txt).slice(0, 80) } : {}), ...(i.raw ? { raw: 1 } : {}) }));
-  return { items, size: SIZES[q.size] ? q.size : 'n', page: q.page === 'p' ? 'p' : 'l', view: /^[vf]$/.test(q.view) ? q.view : 't', raw: q.raw !== false, ...cleanStyle(q), diff: q.diff !== false, pic: !!q.pic, note: String(q.note || '').slice(0, 500), hide: (Array.isArray(q.hide) ? q.hide : []).filter(v => typeof v === 'string' && v.length < 40).slice(0, 300) };
+  return { items, size: SIZES[q.size] ? q.size : 'n', page: q.page === 'p' ? 'p' : 'l', view: /^[vf]$/.test(q.view) ? q.view : 't', raw: q.raw !== false, ...cleanStyle(q), diff: q.diff !== false, pic: !!q.pic, note: String(q.note || '').slice(0, 500), mat: typeof q.mat === 'string' ? q.mat.replace(/\s+/g, ' ').slice(0, 60) : '', hide: (Array.isArray(q.hide) ? q.hide : []).filter(v => typeof v === 'string' && v.length < 40).slice(0, 300) };
 }
 export const sheetOf = app => { const S = app.activeSides(), d = S.map(s => app.docs[s]).find(q => q.sheet) || app.docs[S[0]]; return cleanSheet(d.sheet || app.settings.sheetStyle); };   // új lap a legutóbbi vonalakkal indul
 // a beállítólap a programhoz tartozik: a munkamenet, a mentett fájl helye és a projektfájl is őrzi
