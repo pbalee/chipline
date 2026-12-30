@@ -25,6 +25,16 @@ export function setGap(P, a, b, { h, w, opp }) {
   return Q;
 }
 
+// két pont közti méret rajza: A és B jel, méretvonalak jobbra (h) és alul (w); mid: ettől balra a jel is a bal oldalra kerül
+export function drawDim(x, c, W, H, mid, a, b, g) {
+  const mark = (q, l) => { x.globalAlpha = 1; x.strokeStyle = c.zero; x.lineWidth = 2; x.beginPath(); x.arc(q[0], q[1], 10, 0, 7); x.stroke(); x.fillStyle = c.simText; x.font = 'bold 12px sans-serif'; x.fillText(l, q[0] + (q[0] < mid ? -22 : 14), q[1] + 4); }; mark(a, 'A'); if (!b) return;
+  const right = Math.min(W - 26, Math.max(a[0], b[0], mid) + 44), low = Math.min(H - 24, Math.max(a[1], b[1]) + 30), txt = (s, u, v) => { x.font = '12px sans-serif'; const m = x.measureText(s).width + 10; u = Math.max(2, Math.min(W - m - 2, u - m / 2)); x.globalAlpha = .93; x.fillStyle = c.boxBg; x.fillRect(u, v - 9, m, 18); x.globalAlpha = 1; x.fillStyle = c.boxText; x.fillText(s, u + 5, v + 4); }, tip = (u, v, i, j) => { x.moveTo(u + i * 7 - j * 3, v + j * 7 - i * 3); x.lineTo(u, v); x.lineTo(u + i * 7 + j * 3, v + j * 7 + i * 3); };
+  mark(b, 'B'); x.strokeStyle = c.measure; x.lineWidth = 1.2; x.beginPath();
+  if (g.h > 0) { for (const q of [a, b]) { x.moveTo(q[0], q[1]); x.lineTo(right + 5, q[1]); } const u = Math.min(a[1], b[1]), v = Math.max(a[1], b[1]); x.moveTo(right, u); x.lineTo(right, v); tip(right, u, 0, 1); tip(right, v, 0, -1); }
+  if (g.w > 0) { for (const q of [a, b]) { x.moveTo(q[0], q[1]); x.lineTo(q[0], low + 5); } const u = Math.min(a[0], b[0]), v = Math.max(a[0], b[0]); x.moveTo(u, low); x.lineTo(v, low); tip(u, low, 1, 0); tip(v, low, -1, 0); }
+  x.stroke(); const f = v => String(v).replace('.', ','); if (g.h > 0) txt(f(g.h), right, (a[1] + b[1]) / 2); if (g.w > 0) txt(f(g.w), (a[0] + b[0]) / 2, low);
+}
+
 export function openProfile(app, t, done) {
   const D0 = parseFloat(t.dia) || 0, S = { P: (parseProfile(t.param) || (D0 > 0 ? [[0, D0 / 2], [D0 * 2, D0 / 2]] : [[0, 2], [2, 2], [5, 5]])).map(p => [rnd(p[1] * 2), rnd(p[0])]), i: -1, k: 8, ox: 0, oy: 0, step: 0.5, u: [], r: [], cur: null, dim: null };
   const d = app.dialog({
@@ -55,14 +65,7 @@ export function openProfile(app, t, done) {
     // a két kijelölt pont közti méret
     const M = S.dim && S.dim.a >= 0 ? S.dim : null, A = M && P[M.a], Z = M && M.b >= 0 && P[M.b];
     if (A) {
-      const a = px(A[0] * M.sa, A[1]), mark = (q, l) => { x.globalAlpha = 1; x.strokeStyle = c.zero; x.lineWidth = 2; x.beginPath(); x.arc(q[0], q[1], 10, 0, 7); x.stroke(); x.fillStyle = c.simText; x.font = 'bold 12px sans-serif'; x.fillText(l, q[0] + (q[0] < S.ox ? -22 : 14), q[1] + 4); }; mark(a, 'A');
-      if (Z) {
-        const b = px(Z[0] * M.sb, Z[1]), g = gap(P, M.a, M.b, M.sa !== M.sb), right = Math.min(W - 26, Math.max(a[0], b[0], S.ox) + 44), low = Math.min(H - 24, Math.max(a[1], b[1]) + 30), txt = (s, u, v) => { x.font = '12px sans-serif'; const m = x.measureText(s).width + 10; u = Math.max(2, Math.min(W - m - 2, u - m / 2)); x.globalAlpha = .93; x.fillStyle = c.boxBg; x.fillRect(u, v - 9, m, 18); x.globalAlpha = 1; x.fillStyle = c.boxText; x.fillText(s, u + 5, v + 4); }, tip = (u, v, i, j) => { x.moveTo(u + i * 7 - j * 3, v + j * 7 - i * 3); x.lineTo(u, v); x.lineTo(u + i * 7 + j * 3, v + j * 7 + i * 3); };
-        mark(b, 'B'); x.strokeStyle = c.measure; x.lineWidth = 1.2; x.beginPath();
-        if (g.h > 0) { for (const q of [a, b]) { x.moveTo(q[0], q[1]); x.lineTo(right + 5, q[1]); } const u = Math.min(a[1], b[1]), v = Math.max(a[1], b[1]); x.moveTo(right, u); x.lineTo(right, v); tip(right, u, 0, 1); tip(right, v, 0, -1); }
-        if (g.w > 0) { for (const q of [a, b]) { x.moveTo(q[0], q[1]); x.lineTo(q[0], low + 5); } const u = Math.min(a[0], b[0]), v = Math.max(a[0], b[0]); x.moveTo(u, low); x.lineTo(v, low); tip(u, low, 1, 0); tip(v, low, -1, 0); }
-        x.stroke(); const f = v => String(v).replace('.', ','); if (g.h > 0) txt(f(g.h), right, (a[1] + b[1]) / 2); if (g.w > 0) txt(f(g.w), (a[0] + b[0]) / 2, low);
-      }
+      drawDim(x, c, W, H, S.ox, px(A[0] * M.sa, A[1]), Z ? px(Z[0] * M.sb, Z[1]) : null, Z ? gap(P, M.a, M.b, M.sa !== M.sb) : null);
     }
     // az egér alatti új pont és ahova bekötődik
     if (S.cur && near(S.cur.a, S.cur.b, 11) < 0) { const q = addPoint(P, S.cur.n), n = q.P[q.i], sh = q.i === 0 && P.length ? S.cur.n[1] : 0, at = p => px(p[0], p[1] + sh); x.globalAlpha = .9; x.strokeStyle = c.measure; x.lineWidth = 1.3; x.setLineDash([5, 4]); x.beginPath(); for (const o of [q.P[q.i - 1], q.P[q.i + 1]]) if (o) { x.moveTo(...at(o)); x.lineTo(...at(n)); } x.stroke(); x.setLineDash([]); x.beginPath(); x.arc(...at(n), 4, 0, 7); x.stroke(); }

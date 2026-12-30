@@ -1,5 +1,6 @@
 // Nyersdarab alakja: rajzoló és ponttáblázat egy ablakban. Fekvő állásban Z jobbra, a sugár felfelé; állóban (függőleges eszterga) Z felfelé, a sugár jobbra.
-import { isDrawn, blankLoops, offsetBlank, blankError, blankText, parseBlank, flipBlank, ringBlank, emptyBlank, shiftBlank, rnd } from '../cnc/blank.js';
+import { drawDim } from './toolprofile.js';
+import { isDrawn, blankLoops, offsetBlank, blankError, blankText, parseBlank, flipBlank, ringBlank, emptyBlank, shiftBlank, pointGap, setPointGap, rnd } from '../cnc/blank.js';
 import { BlankImage } from './blankimg.js';
 import { isPdf } from './pdfpick.js';
 import { isStep, importStep } from './stepimport.js';
@@ -12,7 +13,7 @@ const FIELDS = { xrod: [['d', 'Átmérő'], ['di', 'Furat átmérő', '0 = töm�
 export function openBlankEditor(app, side, step0 = null) {
   const def = app.blankDef(side), cur0 = def.b, mt = app.isMT(), mill = app.isMill() && !mt, kinds = mill ? ['none', 'box', 'cyl', 'xrod', 'drawn'] : mt ? ['none', 'rod', 'tube'] : ['none', 'rod', 'tube', 'drawn'];
   const doc = app.docs[side], start = isDrawn(cur0) ? cur0 : null, C = () => app.theme.colors;
-  const S = { b: shiftBlank(structuredClone(start || emptyBlank())), l: 0, i: -1, draw: !start, step: 1, kind: startKind(cur0, kinds), v: {}, tpl: null, undo: [], redo: [], k: 4, ox: 0, oy: 0, cur: null, up: app.settings.view.blankUp?.[app.machine().id] ?? standing(app) };
+  const S = { b: shiftBlank(structuredClone(start || emptyBlank())), l: 0, i: -1, draw: !start, step: 1, kind: startKind(cur0, kinds), v: {}, tpl: null, dim: null, undo: [], redo: [], k: 4, ox: 0, oy: 0, cur: null, up: app.settings.view.blankUp?.[app.machine().id] ?? standing(app) };
   const piv = [+(app.kinRel()?.pivotY) || 0, +(app.kinRel()?.pivotZ) || 0];   // a fekvő rúd tengelye alapból a gép A forgáspontja
   const path = pathOf(app), flat = path.flatMap(q => q.p), sides = [...new Set(path.map(q => q.s))];
   const rests = app.restList(doc);
@@ -20,17 +21,19 @@ export function openBlankEditor(app, side, step0 = null) {
     title: 'Nyersdarab', buttons: [['Mégse', 'cancel'], ['Kész', 'ok', true]],
     body: `<div class="be"><div class="be-l"><div class="be-kind" role="radiogroup" aria-label="Nyersdarab fajtája">${kinds.map(k => `<button type="button" role="radio" data-k="${k}">${KINDS[k]}</button>`).join('')}</div><div class="be-bar be-draw">
         <button type="button" data-a="draw">Új rajz</button><button type="button" data-a="ring" title="Egy hengerből indul, a pontjai átírhatók">Hengerből</button><button type="button" data-a="pts" aria-pressed="false" title="Minden kattintás új pontot tesz a meglévő kontúrba">Pontok hozzáadása</button><button type="button" data-a="tpl" title="A mostani alak halvány sablon lesz. Rajzold körbe, ami kell belőle; a sablon a végén nem marad meg.">Átrajzolás</button><button type="button" data-a="body" title="Különálló test ugyanebben a nyersdarabban. A meglévő alakon belül rajzolva üreg lesz.">Új test</button>
-        <button type="button" data-a="undo" aria-label="Visszavonás" title="Visszavonás (Ctrl+Z)">↶</button><button type="button" data-a="redo" aria-label="Mégis" title="Mégis (Ctrl+Y)">↷</button><button type="button" data-a="fit">Illesztés</button><button type="button" data-a="img" title="Fotó, rajz vagy PDF a háttérbe, amit körberajzolhatsz. Beilleszthető Ctrl+V-vel, vagy ide húzható.">Háttérkép</button><button type="button" data-a="eye" class="hidden"></button>
+        <button type="button" data-a="undo" aria-label="Visszavonás" title="Visszavonás (Ctrl+Z)">↶</button><button type="button" data-a="redo" aria-label="Mégis" title="Mégis (Ctrl+Y)">↷</button><button type="button" data-a="fit">Illesztés</button><button type="button" data-a="dim" aria-pressed="false" title="Két pont távolságának beírása">Méretezés</button><button type="button" data-a="img" title="Fotó, rajz vagy PDF a háttérbe, amit körberajzolhatsz. Beilleszthető Ctrl+V-vel, vagy ide húzható.">Háttérkép</button><button type="button" data-a="eye" class="hidden"></button>
         <label class="be-grid">Rács <select data-a="step">${STEPS.map(v => `<option value="${v}" ${v === 1 ? 'selected' : ''}>${v ? v + ' mm' : 'szabad'}</option>`).join('')}</select></label><span class="be-pos"></span></div><div class="be-draw be-img" hidden></div>
-      <div class="be-cv"><canvas></canvas><p class="be-hint"></p><button type="button" class="be-rot" data-a="rot" aria-label="Elforgatás 90 fokkal" title="Elforgatás 90°-kal (fekvő vagy függőleges eszterga)"><svg class="ic"><use href="#i-rotr"/></svg>90°</button><p class="be-leg"></p><div class="be-bar be-tool" hidden></div></div></div>
-      <div class="be-r"><div class="be-form"><div class="fields"></div><div class="be-bar fields2"><button type="button" data-a="auto" title="A program előtoló mozgásaiból">Méret a pályából</button><button type="button" data-a="stp" class="be-stp" title="STEP (.stp, .step) test befoglaló méretéből">Méret STEP fájlból</button></div><label class="row be-defl">Ez legyen a gép alapértelmezettje is<input type="checkbox" data-a2="def"></label><p class="hint be-src"></p></div><div class="be-draw"><div class="be-bar"><button type="button" data-a="open" title="Mentett .alak fájl">Megnyitás</button><button type="button" data-a="stp" title="STEP (.stp, .step) test metszete">STEP fájlból</button><button type="button" data-a="save">Mentés</button><button type="button" data-a="flip" title="A darab átfordítása a második felfogáshoz">Megfordítás</button></div>
+      <div class="be-cv"><canvas></canvas><p class="be-hint"></p><button type="button" class="be-rot" data-a="rot" aria-label="Elforgatás 90 fokkal" title="Elforgatás 90°-kal (fekvő vagy függőleges eszterga)"><svg class="ic"><use href="#i-rotr"/></svg>90°</button><p class="be-leg"></p><div class="be-bar be-tool" hidden></div></div>
+      <div class="be-bar be-draw be-dim" hidden><label>Hossz<input type="text" inputmode="decimal" enterkeyhint="done" data-m="z"></label><label>Sugárban<input type="text" inputmode="decimal" enterkeyhint="done" data-m="r"></label><button type="button" data-a="swap" title="Az A pont mozduljon, ne a B">Másik mozogjon</button></div>
+      <div class="be-bar be-draw be-one"><b></b><span class="be-of"><label>Ø<input type="text" inputmode="decimal" enterkeyhint="done" data-f="d"></label><label>Z<input type="text" inputmode="decimal" enterkeyhint="done" data-f="z"></label><select data-f="t" aria-label="Sarok fajtája"><option value="r">R</option><option value="c">C</option></select><input type="text" inputmode="decimal" enterkeyhint="done" data-f="s" placeholder="éles" aria-label="Sarok mérete"></span></div></div>
+      <div class="be-r"><div class="be-form"><div class="fields"></div><div class="be-bar fields2"><button type="button" data-a="auto" title="A program előtoló mozgásaiból">Méret a pályából</button><button type="button" data-a="stp" class="be-stp" title="STEP (.stp, .step) test befoglaló méretéből">Méret STEP fájlból</button></div><label class="row be-defl">Ez legyen a gép alapértelmezettje is<input type="checkbox" data-a2="def"></label><p class="hint be-src"></p></div><div class="be-draw"><div class="be-tabs" role="tablist"><button type="button" role="tab" data-p="pts" aria-selected="false">Pontok táblázata</button><button type="button" role="tab" data-p="etc" aria-selected="false">Fájl, eltolás, offset</button></div><div class="be-etc"><div class="be-bar"><button type="button" data-a="open" title="Mentett .alak fájl">Megnyitás</button><button type="button" data-a="stp" title="STEP (.stp, .step) test metszete">STEP fájlból</button><button type="button" data-a="save">Mentés</button><button type="button" data-a="flip" title="A darab átfordítása a második felfogáshoz">Megfordítás</button></div>
         ${rests.length ? `<label class="row">Átvétel előző megmunkálásból<select data-a2="rest"><option value="">Válassz programot</option>${rests.map((q, i) => `<option value="${i}">${esc(q.name)}</option>`).join('')}</select></label>` : ''}
-        <div class="be-loops"></div><div class="be-tab"></div>
-        <div class="be-bar"><button type="button" data-a="add">Új pont</button><button type="button" data-a="del">Pont törlése</button><button type="button" data-a="delb" class="hidden">Test törlése</button><button type="button" data-a="zero" title="Az egész alak eltolása úgy, hogy a kijelölt pont a Z0-ra kerüljön">Pont a Z0-ra</button></div>
-        <label class="row">Az egész alak vastagítása (mm)<input type="text" inputmode="decimal" data-g="off"></label>
+        </div><div class="be-pts"><div class="be-loops"></div><div class="be-tab"></div>
+        <div class="be-bar"><button type="button" data-a="add">Új pont</button><button type="button" data-a="del">Pont törlése</button><button type="button" data-a="delb" class="hidden">Test törlése</button><button type="button" data-a="zero" title="Az egész alak eltolása úgy, hogy a kijelölt pont a Z0-ra kerüljön">Pont a Z0-ra</button></div></div>
+        <div class="be-etc">        <label class="row">Az egész alak vastagítása (mm)<input type="text" inputmode="decimal" data-g="off"></label>
         <label class="row">Eltolás Z-ben (mm)<input type="text" inputmode="decimal" data-g="dz"></label>
         <div class="be-bar be-ofs"><label>Offset <input type="text" inputmode="decimal" data-o="d" aria-label="Offset (mm)"> mm</label><select data-o="w" aria-label="Mire vonatkozzon"><option value="all">az egész alak</option><option value="sec">a kijelölt ponttól</option></select><label class="be-to hidden"><input type="text" inputmode="numeric" data-o="to" aria-label="Eddig a pontig"> pontig</label><button type="button" class="pe-pm" data-a="ofs-1" title="Kisebb" aria-label="Kisebb">−</button><button type="button" class="pe-pm" data-a="ofs1" title="Nagyobb" aria-label="Nagyobb">+</button></div>
-        <p class="hint">Vékonyításhoz írj mínusz számot. A „?” azt jelöli, amit nem tudtál pontosan megmérni.</p><p class="be-err" role="alert"></p></div></div></div>`,
+        <p class="hint">Vékonyításhoz írj mínusz számot. A „?” azt jelöli, amit nem tudtál pontosan megmérni.</p></div><p class="be-err" role="alert"></p></div></div></div>`,
     onClose: v => { ro.disconnect(); document.removeEventListener('paste', paste); if (v === 'ok') apply(); },
   });
   dlg.classList.add('wide', 'bedlg');
@@ -56,7 +59,7 @@ export function openBlankEditor(app, side, step0 = null) {
     if (!first) { changed = true; if (FIELDS[k] && !S.v[k]) { const o = S.v[S.kind]; S.kind = k; if (o && (k === 'rod' || k === 'tube') && o.l) { S.v[k] = { d: o.d, l: o.l, z: o.z, di: o.di }; if (k === 'tube' && !(o.di > 0)) S.v[k].di = rnd(Math.floor(o.d / 2)); } else auto(); } }
     // a megadott rúdból, csőből vagy hengerből induljon a rajz, ne üres lapról
     if (!first && k === 'drawn' && !S.b.loops.some(l => l.length)) { const o = conv2(S.kind, S.v[S.kind]); if (o && !fieldErr()) { S.b = ringBlank(o.d, o.di, rnd(o.z - o.l), o.z, S.b.name); S.l = 0; S.i = -1; S.draw = false; } }
-    if (k !== 'drawn' && pic.on) pic.mode(false); S.kind = k; dlg.dataset.kind = k; dlg.querySelectorAll('[data-k]').forEach(b => { b.classList.toggle('on', b.dataset.k === k); b.setAttribute('aria-checked', String(b.dataset.k === k)); });
+    if (k !== 'drawn' && pic.on) pic.mode(false); S.dim = null; S.kind = k; dlg.dataset.kind = k; dlg.querySelectorAll('[data-k]').forEach(b => { b.classList.toggle('on', b.dataset.k === k); b.setAttribute('aria-checked', String(b.dataset.k === k)); });
     $('.be-rot').classList.toggle('hidden', top()); $('.be-defl').classList.toggle('hidden', k === 'drawn'); form(); table(); info(); if (!first) fit();
   };
   const top = () => mill && S.kind !== 'drawn';   // marós tégla és henger: felülnézet
@@ -156,6 +159,7 @@ export function openBlankEditor(app, side, step0 = null) {
       const on = l === S.l && i === S.i; if (!few && !on) return; const q = px(p.d, p.z), s = on ? 6 : 4.5;
       ctx.beginPath(); if (p.q) ctx.arc(q[0], q[1], s, 0, 7); else ctx.rect(q[0] - s, q[1] - s, 2 * s, 2 * s); ctx.fillStyle = on ? c.measure : c.simBg1; ctx.fill(); ctx.lineWidth = 1.6; ctx.strokeStyle = on ? c.simText : c.measure; if (p.q) ctx.setLineDash([3, 2]); ctx.stroke(); ctx.setLineDash([]);
     }));
+    if (S.dim && S.dim.a) { const q = ([l, i]) => { const o = S.b.loops[l][i]; return px(o.d, o.z); }, g = S.dim.b && pointGap(S.b, S.dim.a, S.dim.b); drawDim(ctx, c, W, H, 0, q(S.dim.a), S.dim.b ? q(S.dim.b) : null, g && (S.up ? { h: g.z, w: g.r } : { h: g.r, w: g.z })); return; }
     const p = L()[S.i], t = S.cur && S.draw ? S.cur : p; if (t) { const q = px(t.d, t.z), s = `Ø${t.d}  Z${t.z}`; ctx.font = '12px sans-serif'; const w = ctx.measureText(s).width + 12, x = Math.max(2, Math.min(W - w - 2, q[0] + 12)), y = Math.max(2, q[1] - 30); ctx.fillStyle = c.boxBg; ctx.globalAlpha = .93; ctx.fillRect(x, y, w, 20); ctx.globalAlpha = 1; ctx.fillStyle = c.boxText; ctx.fillText(s, x + 6, y + 14); }
   }
   function table() {
@@ -168,10 +172,23 @@ export function openBlankEditor(app, side, step0 = null) {
     if (S.kind !== 'drawn') { const e = FIELDS[S.kind] ? fieldErr() : null; $('.be-err').textContent = ''; $('.be-src').textContent = e || SRC[changed ? '' : def.src] || (S.kind === 'xrod' ? 'A pályából számolt átmérőben a ráállás is benne lehet: írd át a valódira.' : ''); okB.disabled = !!e; $('.be-hint').textContent = S.kind === 'none' ? 'Nincs nyersdarab: csak a szerszámpálya látszik. Megadni nem kötelező.' : S.kind === 'xrod' ? 'Osztófejhez: a rúd az X tengely mentén fekszik, az A forgatja. Felülnézet.' : top() ? 'Felülnézet, a G54 nullponthoz képest.' : ''; return; }
     const e = !S.draw && S.b.loops.some(l => l.length) ? blankError(S.b) : null; $('.be-err').textContent = e || ''; okB.disabled = !!e || S.draw && L().length > 0; if (S.draw) S.add = false; { const b = $('[data-a=pts]'); b.classList.toggle('on', !!S.add); b.setAttribute('aria-pressed', String(!!S.add)); b.disabled = S.draw || !S.b.loops.some(l => l.length > 2); const tp = $('[data-a=tpl]'); tp.classList.toggle('on', !!S.tpl); tp.textContent = S.tpl ? 'Sablon elvetése' : 'Átrajzolás'; tp.disabled = !S.tpl && (S.draw || !S.b.loops.some(l => l.length > 2) || !!blankError(S.b)); $('[data-a=body]').disabled = !S.b.loops.some(l => l.length > 2) || S.draw && S.b.loops.length < 2; $('[data-a=body]').classList.toggle('on', S.draw && S.b.loops.length > 1); $('[data-a=delb]').classList.toggle('hidden', S.b.loops.length < 2 || S.draw); } $('[data-a=draw]').classList.toggle('on', S.draw && !pic.on && S.b.loops.length < 2); dlg.classList.toggle('tracing', !pic.on && (S.draw && (pic.shown || !!S.tpl || S.b.loops.length > 1) || !!S.add));
     $('[data-a=undo]').disabled = !(pic.on ? pic.u : S.undo).length; $('[data-a=redo]').disabled = !(pic.on ? pic.r : S.redo).length; $('[data-a=del]').disabled = S.i < 0; $('[data-a=zero]').disabled = S.i < 0 || S.draw; $('[data-a=add]').disabled = S.draw || L().length < 2;
+    one(); dims();
     for (const k of ['save', 'flip']) $(`[data-a=${k}]`).disabled = S.draw || !!blankError(S.b);
     for (const k of ['off', 'dz']) { const i = $(`[data-g=${k}]`); if (document.activeElement !== i) i.value = S.b[k === 'dz' ? 'sh' : k] || ''; }
-    $('.be-hint').classList.toggle('seen', !!S.seen && !pic.on && !S.add && !S.draw); $('.be-hint').textContent = pic.on ? pic.hint() : S.add ? 'Minden kattintás új pontot tesz a legközelebbi vonalba. A meglévő pontok közben is húzhatók.' : S.draw && S.tpl && L().length < 3 ? 'Rajzold körbe, ami kell a sablonból. A sarkaira ráugrik, a rádiuszt is átveszi. Az első pontra kattintva zárul be.' : S.draw && S.b.loops.length > 1 && L().length < 3 ? 'Új test: kattints sorban a fél metszet sarkaira. A meglévő alakon belül üreg lesz belőle.' : S.draw ? (L().length > 2 ? 'Az első pontra kattintva bezárul az alak.' : 'Kattints sorban a fél metszet sarkaira. Elég nagyjából, a pontos méretet a táblázatban átírhatod.') : S.b.loops.some(l => l.length) ? matchMedia('(pointer: coarse)').matches ? 'Pont: húzd. Új pont: Pontok hozzáadása, vagy dupla koppintás egy vonalra.' : 'A pontok húzhatók. Új pont: Pontok hozzáadása, vagy dupla kattintás egy vonalra.' : '';
+    $('.be-hint').classList.toggle('seen', !!S.seen && !pic.on && !S.add && !S.draw && !S.dim); $('.be-hint').textContent = pic.on ? pic.hint() : S.dim ? (!S.dim.a ? 'Méretezés: válaszd ki az első pontot (A).' : !S.dim.b ? 'Most a másodikat (B).' : 'Írd be a távolságot. A B pont mozdul, a vele egy vonalban lévőkkel együtt.') : S.add ? 'Minden kattintás új pontot tesz a legközelebbi vonalba. A meglévő pontok közben is húzhatók.' : S.draw && S.tpl && L().length < 3 ? 'Rajzold körbe, ami kell a sablonból. A sarkaira ráugrik, a rádiuszt is átveszi. Az első pontra kattintva zárul be.' : S.draw && S.b.loops.length > 1 && L().length < 3 ? 'Új test: kattints sorban a fél metszet sarkaira. A meglévő alakon belül üreg lesz belőle.' : S.draw ? (L().length > 2 ? 'Az első pontra kattintva bezárul az alak.' : 'Kattints sorban a fél metszet sarkaira. Elég nagyjából, a pontos méretet a táblázatban átírhatod.') : S.b.loops.some(l => l.length) ? matchMedia('(pointer: coarse)').matches ? 'Pont: húzd. Új pont: Pontok hozzáadása, vagy dupla koppintás egy vonalra.' : 'A pontok húzhatók. Új pont: Pontok hozzáadása, vagy dupla kattintás egy vonalra.' : '';
   }
+  // a kijelölt pont adatai a rajz alatt (telefonon), a táblázat nélkül is átírhatók
+  const one = () => {
+    const O = $('.be-one'), p = L()[S.i]; O.classList.toggle('none', !p); O.querySelector('b').textContent = p ? `${S.i + 1}.` : S.draw || !S.b.loops.some(l => l.length) ? '' : 'Koppints egy pontra, itt átírhatod.'; if (!p) return;
+    for (const [f, v] of [['d', p.d], ['z', p.z], ['t', p.c ? 'c' : 'r'], ['s', p.r || p.c || '']]) { const i = O.querySelector(`[data-f=${f}]`); if (document.activeElement !== i) { i.value = v; i.classList.remove('bad'); } }
+  };
+  // méretezés két pont között
+  const dims = () => {
+    const ok = q => q && S.b.loops[q[0]] && S.b.loops[q[0]][q[1]]; if (S.draw || S.dim && (S.dim.a && !ok(S.dim.a) || S.dim.b && !ok(S.dim.b))) S.dim = S.dim && !S.draw ? { a: null, b: null } : null;
+    const D = $('.be-dim'), b = $('[data-a=dim]'), two = !!(S.dim && S.dim.b), g = two && pointGap(S.b, S.dim.a, S.dim.b); D.hidden = !S.dim; D.inert = !two; dlg.classList.toggle('dimming', !!S.dim); b.classList.toggle('on', !!S.dim); b.setAttribute('aria-pressed', String(!!S.dim)); b.disabled = S.draw || S.b.loops.reduce((n, l) => n + l.length, 0) < 2;
+    D.querySelectorAll('input').forEach(i => { if (document.activeElement !== i) { i.value = two ? g[i.dataset.m] : ''; i.classList.remove('bad'); } });
+  };
+  const pickDim = h => { if (!h) return; const m = S.dim, q = [h.l, h.i]; if (!m.a || m.b) S.dim = { a: q, b: null }; else if (m.a[0] !== q[0] || m.a[1] !== q[1]) m.b = q; info(); draw(); };
   const row = () => { tab.querySelectorAll('tr').forEach(r => r.classList.toggle('on', r.dataset.i === String(S.i))); const r = tab.querySelector('tr.on'); if (r) r.scrollIntoView({ block: 'nearest' }); };
   const all = () => { table(); info(); draw(); row(); };
   const pick = (l, i) => { const other = l !== S.l; S.l = l; S.i = i; if (other) table(); info(); draw(); row(); };
@@ -189,13 +206,14 @@ export function openBlankEditor(app, side, step0 = null) {
     const p = at(e); ptr.set(e.pointerId, p); cv.setPointerCapture(e.pointerId);
     if (ptr.size === 2) { pin = two(); if (pic.on && !pic.tool && !(drag && drag.g && drag.g.kept)) pic.keep(); if (drag && drag.kept) step(S.undo, []); drag = null; return; }
     const g = pic.on && S.kind === 'drawn' && !e.button ? pic.grab(p[0], p[1], e.pointerType === 'touch') : null; if (g || pic.on && S.kind === 'drawn') { drag = { x: p[0], y: p[1], g, moved: false, btn: e.button }; return; }
+    if (S.dim && S.kind === 'drawn') { drag = { x: p[0], y: p[1], h: null, dim: e.button ? null : near(p[0], p[1], e.pointerType === 'touch' ? 30 : 12), moved: false, btn: e.button }; return; }
     const h = S.kind === 'drawn' && e.button === 0 && !S.draw ? near(p[0], p[1], e.pointerType === 'touch' ? 24 : 11) : null; drag = { x: p[0], y: p[1], h, moved: false, btn: e.button }; if (h) pick(h.l, h.i);
   };
   const two = () => { const [a, b] = [...ptr.values()]; return [Math.hypot(a[0] - b[0], a[1] - b[1]), (a[0] + b[0]) / 2, (a[1] + b[1]) / 2, Math.atan2(b[1] - a[1], b[0] - a[0])]; };
   cv.onpointermove = e => {
     const p = at(e), q = back(p[0], p[1]); $('.be-pos').textContent = S.kind !== 'drawn' ? '' : `Ø${Math.max(0, q.d).toFixed(1)}  Z${q.z.toFixed(1)}`;
     if (S.kind === 'drawn' && S.draw && !pic.on && e.pointerType !== 'touch') { S.cur = snap(p[0], p[1]); if (!drag) draw(); }
-    if (!drag && !ptr.size) { cv.style.cursor = S.kind !== 'drawn' ? 'default' : pic.on ? pic.cursor(p[0], p[1]) : S.draw ? 'crosshair' : near(p[0], p[1], 11) ? 'move' : S.add ? 'crosshair' : 'default'; return; }
+    if (!drag && !ptr.size) { cv.style.cursor = S.kind !== 'drawn' ? 'default' : pic.on ? pic.cursor(p[0], p[1]) : S.dim ? (near(p[0], p[1], 12) ? 'pointer' : 'default') : S.draw ? 'crosshair' : near(p[0], p[1], 11) ? 'move' : S.add ? 'crosshair' : 'default'; return; }
     const o = ptr.get(e.pointerId); if (!o) return; ptr.set(e.pointerId, p);
     if (pin && ptr.size === 2) { const n = two(); if (pic.on && !pic.tool && S.kind === 'drawn') { pic.pinch(pin, n); pin = n; return; } S.ox += n[1] - pin[1]; S.oy += n[2] - pin[2]; zoom(n[1], n[2], n[0] / (pin[0] || 1)); pin = n; return; }
     if (!drag) return; if (!drag.moved && Math.hypot(p[0] - drag.x, p[1] - drag.y) < 5) return;
@@ -205,7 +223,7 @@ export function openBlankEditor(app, side, step0 = null) {
     drag.moved = true;
   };
   const up = e => {
-    const p = ptr.get(e.pointerId); ptr.delete(e.pointerId); if (ptr.size < 2) pin = null; const d = drag; drag = null; if (!d || !p || e.type === 'pointercancel' || d.moved || d.btn || S.kind !== 'drawn') return; if (pic.on) return pic.tap(p[0], p[1]);
+    const p = ptr.get(e.pointerId); ptr.delete(e.pointerId); if (ptr.size < 2) pin = null; const d = drag; drag = null; if (!d || !p || e.type === 'pointercancel' || d.moved || d.btn || S.kind !== 'drawn') return; if (pic.on) return pic.tap(p[0], p[1]); if (S.dim) return pickDim(d.dim);
     if (S.draw) {
       const P = L(); if (P.length > 2) { const q = px(P[0].d, P[0].z); if (Math.hypot(q[0] - p[0], q[1] - p[1]) < (e.pointerType === 'touch' ? 24 : 12)) return close(); }
       const n = snap(p[0], p[1]), l = P[P.length - 1]; if (l && l.d === n.d && l.z === n.z) return; keep(); P.push(n); S.i = P.length - 1; S.cur = null; return all();
@@ -227,16 +245,24 @@ export function openBlankEditor(app, side, step0 = null) {
   // ---- táblázat ----
   tab.addEventListener('focusin', e => { const r = e.target.closest('tr[data-i]'); if (r && +r.dataset.i !== S.i) pick(S.l, +r.dataset.i); if (e.target.type === 'text') e.target.select(); });
   tab.addEventListener('click', e => { const r = e.target.closest('tr[data-i]'); if (r && !e.target.closest('input, select')) pick(S.l, +r.dataset.i); });
-  tab.addEventListener('change', e => {
-    const f = e.target.dataset.f, r = e.target.closest('tr[data-i]'); if (!f || !r) return; const p = L()[+r.dataset.i]; if (!p) return;
-    if (f === 'q') { keep(); if (e.target.checked) p.q = 1; else delete p.q; } else {
-      const s = r.querySelector('[data-f=s]'), v = val(f === 't' ? s.value : e.target.value), bad = Number.isNaN(v) || (f !== 'z' && v < 0); e.target.classList.toggle('bad', bad); if (bad) return; keep();
+  const edit = (e, p, r) => {
+    const f = e.target.dataset.f; if (f === 'q') { keep(); if (e.target.checked) p.q = 1; else delete p.q; } else {
+      const s = r.querySelector('[data-f=s]'), v = val(f === 't' ? s.value : e.target.value), bad = Number.isNaN(v) || (f !== 'z' && v < 0); e.target.classList.toggle('bad', bad); if (bad) return false; keep();
       if (f === 'd' || f === 'z') { p[f] = rnd(v); e.target.value = p[f]; } else { delete p.r; delete p.c; if (v) p[r.querySelector('[data-f=t]').value] = rnd(v); }
-    }
-    info(); draw();
-  });
+    } return true;
+  };
+  tab.addEventListener('change', e => { const r = e.target.closest('tr[data-i]'), p = r && e.target.dataset.f && L()[+r.dataset.i]; if (p && edit(e, p, r)) { info(); draw(); } });
+  $('.be-one').addEventListener('change', e => { const p = L()[S.i]; if (p && e.target.dataset.f && edit(e, p, $('.be-one'))) all(); }); $('.be-one').addEventListener('focusin', e => { if (e.target.type === 'text') e.target.select(); });
+  $('.be-dim').querySelectorAll('input').forEach(i => { i.onfocus = () => i.select(); i.onchange = () => {
+    const m = S.dim, v = val(i.value); if (!m || !m.b) return; const n = Number.isNaN(v) || i.value.trim() === '' ? null : setPointGap(S.b, m.a, m.b, { [i.dataset.m]: v }), bad = !n || blankError(n) && !blankError(S.b); i.classList.toggle('bad', !!bad);
+    if (bad) { $('.be-err').textContent = 'Ezzel a mérettel az alak nem jöhet ki.'; return; } if (pointGap(S.b, m.a, m.b)[i.dataset.m] === rnd(v)) return; keep(); S.b = n; all(); i.value = pointGap(S.b, m.a, m.b)[i.dataset.m];
+  }; });
+  // telefonon a táblázat és a többi mező lenyitható, hogy a rajzé legyen a hely
+  dlg.querySelectorAll('[data-p]').forEach(b => { b.onclick = () => { const on = dlg.dataset.panel === b.dataset.p ? '' : b.dataset.p; dlg.dataset.panel = on; dlg.querySelectorAll('[data-p]').forEach(q => { q.classList.toggle('on', q.dataset.p === on); q.setAttribute('aria-selected', String(q.dataset.p === on)); }); refit = true; row(); }; });
   dlg.addEventListener('keydown', e => {
     if (e.key === 'Enter' && e.target.matches('input') && e.target.closest('.be-img, .be-tool')) { e.preventDefault(); e.stopPropagation(); return pic.enter(e.target); }
+    if (e.key === 'Enter' && e.target.closest('.be-dim, .be-one') && e.target.matches('input')) { e.preventDefault(); e.stopPropagation(); return e.target.blur(); }
+    if (e.key === 'Escape' && S.dim) { e.preventDefault(); e.stopPropagation(); return act('dim'); }
     const f = e.target.dataset && e.target.dataset.f, inp = e.target.matches('input[type=text], select');
     if (e.target.dataset && e.target.dataset.v && e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); const A = [...$('.fields').querySelectorAll('input')], n = A[A.indexOf(e.target) + (e.shiftKey ? -1 : 1)]; if (n) n.focus(); else e.target.blur(); return; }
     if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); if (e.target.matches('button')) return e.target.click(); if (!f) return e.target.blur(); const A = [...tab.querySelectorAll('input[data-f=d], input[data-f=z], input[data-f=s]')], n = A[A.indexOf(e.target) + (e.shiftKey ? -1 : 1)]; if (n) n.focus(); else e.target.blur(); return; }
@@ -252,6 +278,8 @@ export function openBlankEditor(app, side, step0 = null) {
   // hely az alak körül, ha a rajz kitöltené a képet
   const room = () => { const Q = [...blankLoops(S.b), ...(S.tpl ? S.tpl.loops : [])].flat().map(p => px(2 * p[0], p[1])); if (Q.some(q => q[0] < 40 || q[0] > W - 40 || q[1] < 60 || q[1] > H - 20) || Q.some(q => q[1] < 80)) zoom(W / 2, H * .55, .72); };
   const act = async a => {
+    if (S.dim && !/^(dim|swap|undo|redo|fit|rot|eye)$/.test(a)) S.dim = null;
+    if (a === 'dim') { if (pic.on) pic.mode(false); S.dim = S.dim ? null : { a: null, b: null }; S.add = false; S.i = -1; return all(); } if (a === 'swap') { const m = S.dim; if (m && m.b) S.dim = { a: m.b, b: m.a }; info(); return draw(); }
     if (a === 'img') return pic.p ? pic.mode(!pic.on) : pic.pick(); if (a === 'eye') { pic.p.hide = !pic.p.hide; pic.sync(); return draw(); }
     if (pic.on && (a === 'undo' || a === 'redo')) { pic.undo(a === 'redo'); return info(); } if (pic.on && a !== 'fit' && a !== 'rot') pic.mode(false);
     if (a === 'draw') { if (S.draw) { if (L().length > 2) close(); return; } if (S.b.loops.some(l => l.length) && !(await app.confirm('Új rajz', 'A mostani alak helyett újat rajzolsz? (Visszavonható.)'))) return; keep(); S.b = { ...emptyBlank(), name: S.b.name }; S.l = 0; S.i = -1; S.draw = true; return all(); }

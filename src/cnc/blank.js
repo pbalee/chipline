@@ -19,6 +19,15 @@ export function blankText(b) {
   const L = b.loops.filter(l => l.length > 2).map(l => '    [\n' + l.map(p => '      ' + JSON.stringify(cleanPt(p))).join(',\n') + '\n    ]').join(',\n');
   return `{\n  "format": "chipline-alak",\n  "v": 1,\n  "name": ${JSON.stringify(b.name || '')},\n  "off": ${rnd(num(b.off))},\n  "dz": ${rnd(num(b.dz))},\n  "loops": [\n${L}\n  ]\n}\n`;
 }
+// két pont ([hurok, sorszám]) távolsága: z hosszban, r sugárban (valódi mm)
+export const pointGap = (b, A, B) => { const p = b.loops[A[0]][A[1]], q = b.loops[B[0]][B[1]]; return { z: rnd(Math.abs(p.z - q.z)), r: rnd(Math.abs(p.d - q.d) / 2) }; };
+// új távolság: a B pont mozdul, és vele a mellette lévő, vele egy síkon (hossznál) vagy egy hengeren (sugárnál) fekvő pontok, így az oldalak egyenesek maradnak. null: nem lehet
+export function setPointGap(b, A, B, { z, r }) {
+  const loops = b.loops.map(l => l.map(p => ({ ...p }))), P = loops[B[0]], p = loops[A[0]][A[1]], q = P[B[1]], n = P.length, k = z !== undefined ? 'z' : 'd', v = k === 'z' ? z : 2 * r; if (!(v >= 0)) return null;
+  const s = q[k] < p[k] ? -1 : q[k] > p[k] ? 1 : k === 'z' && p.z >= Math.max(...loops[A[0]].map(o => o.z)) - 1e-9 ? -1 : 1, was = q[k], to = rnd(p[k] + s * v); if (k === 'd' && to < 0) return null;
+  for (const e of [-1, 1]) for (let j = 1; j < n; j++) { const o = P[(B[1] + e * j + n * n) % n]; if (o === p || o === q || Math.abs(o[k] - was) > 1e-6) break; o[k] = to; }
+  q[k] = to; return { ...b, loops };
+}
 const area = P => P.reduce((s, a, i) => { const b = P[(i + 1) % P.length]; return s + a[0] * b[1] - b[0] * a[1]; }, 0) / 2;
 
 // a sarkok (lekerekítés, letörés) kibontása; o > 0: vastagítva. Pont: [r, z, megmunkált-e]

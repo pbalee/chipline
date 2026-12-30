@@ -275,6 +275,10 @@ A ferdén készült fotó torzít, ezért szemből és távolabbról fényképez
 
 **A helyére tolás:** megfordítás után a darab teteje a Z0-n van. Az **Eltolás Z-ben** mezőbe írt értékkel az egész alak elmozdul, a szerkeszthető pontokkal és a táblázat Z értékeivel együtt. Ha tudod, melyik felület a nullpont, még egyszerűbb: jelöld ki egy pontját, és nyomd meg a **Pont a Z0-ra** gombot.
 
+**Méretezés a rajzolt nyersdarabon:** nyomd meg a **Méretezés** gombot, válaszd ki az első (A), majd a második pontot (B), és írd be alul a távolságot. A **Hossz** a Z irányú távolság, a **Sugárban** a falvastagság vagy a váll magassága. A B pont mozdul, a vele egy vonalban lévő szomszédaival együtt, így az oldalak egyenesek maradnak. Ha inkább az A mozduljon, nyomd meg a **Másik mozogjon** gombot. A végén nyomd meg újra a *Méretezés* gombot.
+
+**Telefonon** a rajzé a legtöbb hely. Az eszközök sora oldalra húzható. A kijelölt pont átmérője, Z értéke és sarka a rajz alatt rögtön átírható. A **Pontok táblázata** és a **Fájl, eltolás, offset** gomb nyitja és csukja a többit.
+
 **Offset a rajzolt nyersdarabon:** a ponttáblázat alatt írd be a távolságot, és nyomd meg a **+** (nagyobb) vagy a **−** (kisebb) gombot. Az egész alakra vagy egy szakaszra is mehet: utóbbinál jelöld ki az első pontot, és írd be az utolsó pont sorszámát. A lekerekítések sugara és a letörések mérete is igazodik, a tengelyen fekvő oldal marad.
 
 ## 8. Nézd meg belülről

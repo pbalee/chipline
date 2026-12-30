@@ -860,3 +860,15 @@ dialog.bs .bs-mat input { width: min(340px, 100%); box-sizing: border-box; font:
 .be-hint.seen { display: none; } .be-hint.seen ~ .be-leg { top: 10px; }
 
 .cr-f { display: flex; gap: 10px; align-items: flex-start; padding: 8px 4px; font-size: 13px; color: var(--c-uiMuted); } .cr-f input { flex: none; }
+
+/* nyersdarab rajzolója: méretezés; telefonon a rajzé a hely, a táblázat és a többi mező lenyitható */
+.be-tabs, .be-one { display: none !important; } .be-etc, .be-pts { display: contents; } .be-dim { gap: 10px; } .be-dim[hidden] { display: none; } .be-dim[inert] { opacity: .45; } .be-dim input { width: 84px !important; }
+@media (max-width: 760px) {
+  .bedlg .be { gap: 6px; } .bedlg .be-l { flex: 1 1 auto; min-height: 0; gap: 6px; } .bedlg .be-r { flex: 0 0 auto; max-height: 58%; overflow: visible; } .bedlg .be-r > .be-draw { flex: none; min-height: 0; gap: 6px; }
+  .bedlg .be-kind { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; padding: 3px; } .bedlg .be-kind button { min-height: 36px; padding: 0 12px; }
+  .bedlg .be-l > .be-draw.be-bar:not(.be-dim, .be-one) { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; } .bedlg .be-l > .be-bar:not(.be-dim, .be-one) > * { flex: none; } .bedlg .be-l > .be-bar > :is([data-a=undo], [data-a=redo]) { order: -4; } .bedlg .be-l > .be-bar > [data-a=dim] { order: -3; } .bedlg .be-l > .be-bar > [data-a=pts] { order: -2; } .bedlg .be-l > .be-bar > [data-a=fit] { order: -1; } .np-open .bedlg:is(:not([data-panel]), [data-panel='']) .be-tabs { display: none !important; } .be-l > .be-bar::-webkit-scrollbar, .be-kind::-webkit-scrollbar { display: none; }
+  .bedlg[data-kind=drawn] .be-tabs { display: flex !important; gap: 6px; } .be-tabs button { flex: 1; min-height: 38px; padding: 0 8px; } .be-tabs button.on { background: var(--c-uiAccent) !important; color: var(--on-accent, #fff); }
+  .bedlg :is(.be-etc, .be-pts) { display: none; } .bedlg[data-panel=pts] .be-pts, .bedlg[data-panel=etc] .be-etc { display: flex; flex-direction: column; gap: 6px; } .bedlg .be-tab { max-height: 27dvh; } .bedlg .be-err { min-height: 0; } .bedlg .be-err:empty { display: none; }
+  .bedlg[data-kind=drawn]:not(.imgmode, .dimming) .be-one { display: flex !important; flex-wrap: nowrap; height: 40px; } .bedlg.tracing .be-one.none, .bedlg.imgmode .be-tabs { display: none !important; } .be-one b { flex: none; font-weight: 500; font-size: 14px; color: var(--c-uiMuted); } .be-one .be-of { display: flex; flex: 1; gap: 6px; align-items: center; min-width: 0; } .be-one.none .be-of { display: none; } .be-one label { flex: 1 1 30%; min-width: 0; overflow: hidden; } .be-one input { width: 100% !important; min-width: 0; } .be-one > .be-of > input { flex: 1 1 18%; } .be-one select { flex: none; padding: 4px 2px !important; }
+  .bedlg .be-dim:not([hidden]) { flex-wrap: nowrap; height: 40px; gap: 6px; font-size: 13px; } .be-dim label { gap: 4px; } .be-dim input { width: 62px !important; } .be-dim button { padding: 0 8px; min-width: 0; } .bedlg .be-r .be-ofs { flex-wrap: nowrap; }
+}
