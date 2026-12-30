@@ -2,7 +2,7 @@
 <h1 align="center">ChipLine</h1>
 <p align="center">CNC-programszerkesztő és szerszámpálya-szimulátor esztergához, marógéphez és esztergamaróhoz.<br>Androidra, Linuxra és Windowsra, internet nélkül is működik.</p>
 <p align="center"><a href="https://github.com/pbalee/chipline/releases/download/legujabb/ChipLine-Android.apk"><img src="docs/letoltes-android.svg" width="360" alt="Letöltés Androidra (APK)"></a></p>
-<p align="center">Verzió: <b>0.45.1</b>, készítő: <b>pbalee</b>, licenc: <a href="LICENSE">MIT</a></p>
+<p align="center">Verzió: <b>0.46.0</b>, készítő: <b>pbalee</b>, licenc: <a href="LICENSE">MIT</a></p>
 
 ![Eszterga térbeli nézetben, mellette a program, alatta a mondat adatai és a lejátszócsík](docs/kepek/eszterga.png)
 
@@ -79,7 +79,7 @@ A ChipLine az [Eszterga CNC Editor](https://github.com/pbalee/Eszterga) újragon
 - **Metszet**: a nyersdarab térben egészben, félnézet–félmetszetben vagy teljes metszetben, hogy a belsejében is látszódjon a pálya.
 - **Két revolver**: a rajz két oldalon, **egy oldalra tükrözve** (a két pálya külön színnel, ugyanazon a félen) vagy külön rajzon. A kódok a rajz alatt, a két oldalán (húzással állítható szélességgel) vagy egyetlen kártyán, Bal / Jobb váltóval: a felső sáv elrendezés gombja vagy a Nézet menü.
 - **Alprogramok egymás mellett**: két revolvernél a bal és a jobb oldal azonos számú alprogramja együtt nyílik meg, és bármelyik oldalon másik választható. Így a szinkronkódjaik együtt vizsgálhatók.
-- **Pálya szerkesztése a rajzon** (Ctrl+E): vonalak és sarkok kijelölése kattintással vagy AutoCAD-szerű kerettel, húzás, eltolás számmal több tengelyen egyszerre, forgatás, méretezés, törlés, lekerekítés, letörés. A kód követi a rajzot, és csak akkor íródik át, ha az ellenőrzés szerint pontosan a kívánt pálya jön ki.
+- **Pálya szerkesztése a rajzon** (Ctrl+E): vonalak és sarkok kijelölése kattintással vagy AutoCAD-szerű kerettel, húzás, eltolás számmal több tengelyen egyszerre, forgatás, méretezés, törlés, lekerekítés, letörés. A kód követi a rajzot, és csak akkor íródik át, ha az ellenőrzés szerint pontosan a kívánt pálya jön ki. **Offset** ugyanitt: kijelölt szakasz vagy zárt kontúr nagyítása, kicsinyítése adott távolsággal, az eredeti átírásával vagy megtartásával, több fogásban is.
 - **Kontúr eltolása** (Szerkesztés menü): a kontúr elejét és végét be is írhatod sorszámmal vagy N számmal, vagy kijelölheted a rajzon, illetve a kódban. **Másolással** az eredeti is megmarad: egy vagy több eltolt példány kerül elé vagy utána, köztük kiállással. Simító kontúrból nagyoló fogások is készíthetők: *Másolás*, *Helye: Elé (nagyolás)*; a legjobban eltolt fogással kezd, a végén jön az eredeti. Esztergán az X eltolás átmérőben (Ø) vagy sugárban (R) is megadható.
 - **Buborék**: a futó mondat adatai a szerszám mellett vagy lent, a Mondat fülön látszanak, vagy kikapcsolhatók.
 - **A megnyitott fájl figyelése**: ha a lemezen vagy a pendrive-on megváltozik, szól, megmutatja az eltérést, és egy gombbal frissít.

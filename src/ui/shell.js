@@ -185,6 +185,7 @@ export class Shell {
     add('Szerkesztés', 'Ugrás sorra vagy N számra', () => this.palette('N'), { k: 'Ctrl G' });
     add('Szerkesztés', 'Mondatszámok újraszámozása vagy törlése', a('renum'), { sep: 1, d: 'a GOTO és P/Q hivatkozásokat követi' });
     add('Szerkesztés', 'Pálya szerkesztése a rajzon', () => A.setMode(A.mode === 'edit' ? 'info' : 'edit'), { k: 'Ctrl E', d: 'vonalak húzása, törlése, letörés, lekerekítés' });
+    add('Szerkesztés', 'Kontúr offsetje', () => A.action('pathOfs'), { d: 'párhuzamos kontúr: nagyobb vagy kisebb, az eredeti átírásával vagy megtartásával' });
     add('Szerkesztés', 'Kontúr eltolása', () => A.action('cof'), { d: 'ráhagyás a kijelölt sorokon' });
     add('Szerkesztés', 'Nagyobb betű a kódban', () => A.setFontSize(1), { k: 'Ctrl + görgő', sep: 1 }); add('Szerkesztés', 'Kisebb betű a kódban', () => A.setFontSize(-1), { k: 'Ctrl −' });
 
@@ -583,7 +584,7 @@ export class Shell {
     const dual = A.activeSides().length === 2, tab = (ph && kp ? A.lastEdSide : v.codeTab) === 'R' ? 'R' : 'L', single = A.activeSides()[0];
     if (kp) $('#lineBar').classList.add('hidden');
     const kind = !dual ? 'single' : ph ? (kp || v.hideCode || (land ? v.landCode === 'one' : v.portCode !== 'two') ? 'one' : land ? 'side' : 'below') : v.dualCode || 'below';
-    const noSim = !!v.hideSim, noCode = !!v.hideCode, one = kind === 'single' || kind === 'one', cs = one ? (dual ? tab : single) : tab;
+    const noSim = !!v.hideSim, noCode = !!v.hideCode || ph && !land && B.classList.contains('pe-ofs'), one = kind === 'single' || kind === 'one', cs = one ? (dual ? tab : single) : tab;
     B.classList.toggle('no-menubar', !this.menubarOn);
     B.classList.toggle('lb', !$('#lineBar').classList.contains('hidden'));
     B.dataset.kind = kind; B.classList.toggle('dock-open', this.dockOpen); if (!this.dockOpen) this.dockMax = false; const out = this.dockFloating || !ph && !!this.dockMax;

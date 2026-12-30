@@ -89,7 +89,7 @@ Minden nyitott program egy közös sorban van, legfelül, akkor is, ha az egyik 
 - Ha egy szám kétszer szerepel, a második `_2` végződést kap.
 - Ha a fájl végéről hiányzik a `%`, a program figyelmeztet: a kimentés félbeszakadhatott, és az utolsó program hiányos lehet.
 
-**Program fényképről.** *Fájl → Program beolvasása fényképről*: papírról vagy a gép képernyőjéről olvas be programot, internet nélkül.
+**Program fényképről.** *Fájl → Program beolvasása fényképről*: papírról vagy a gép képernyőjéről olvas be programot, internet nélkül. Ha marós programot olvasol be esztergán, vagy fordítva, a megfelelő gépen nyílik meg.
 
 1. Válassz egy vagy több képet. A két hasábos képernyőt nem kell szétvágni, és ami két képen átfed, az csak egyszer kerül be.
 2. Várj, amíg dolgozik. Egy sűrű, két hasábos képernyőfotó számítógépen nagyjából fél perc, telefonon több.
@@ -126,6 +126,28 @@ Kapcsold be a rajz fölött a **Szerkesztés** gombbal, vagy **Ctrl+E**. Amit a 
 A kijelölt rész szomszédai a helyükön maradnak, és a mozgatott véghez igazodnak. A ráállás és a kiállás együtt megy a kontúrral. A program minden lépés után újraszámolja a pályát, és ha nem pontosan a kívánt mozgás jönne ki, **nem nyúl a kódhoz**, hanem kiírja, miért.
 
 Nem húzható a ciklusok pályája (G71, G81 és társai), a külön fájlban lévő alprogram és a G68-cal elforgatott rész. Ezeket a kódban kell átírni. Ha egy sor ciklusban többször lefut, a módosítás minden futására érvényes.
+
+**Offset: nagyobb vagy kisebb kontúr**
+
+Az offset minden elemet a rá merőleges irányban, ugyanannyival tol el. Az ívek sugara is változik, a sarkok élesek maradnak.
+
+1. Nyomd meg az **Offset** gombot (vagy az **O** billentyűt), és kattints a kontúr **első**, majd **utolsó** elemére. **Dupla kattintással** az egész összefüggő kontúr kijelölődik.
+2. Írd be a távolságot. A rajzon mindkét irány látszik.
+3. Válaszd ki, hogy **átírja az eredetit**, vagy **az eredeti is maradjon**. Az utóbbinál megadhatod, hány fogás legyen, és hogy az eredeti elé vagy után kerüljenek. A fogások közé kiállás és ráállás is kerül.
+4. Nyomd meg az irány gombját (**Nagyobb / Kisebb**, esztergán **Anyagtól el / Anyag felé**), vagy kattints a rajzon a megfelelő vonalra.
+
+![Zárt kontúr offsetje, mindkét irány előnézete](utmutato/offset.webp)
+
+![Három nagyoló fogás a simító kontúrból](utmutato/offset-eszterga.webp)
+
+Jó tudni:
+
+- **Esztergán** a távolság a felületre merőleges: 0,5 mm offset átmérőben 1 mm.
+- Ha egy rövid elem vagy kis belső ív már nem fér el, kimarad, a szomszédai érnek össze. Ha az egész nem fér el, a program kiírja a legnagyobb lehetséges értéket.
+- Zárt kontúrnál a rá- és a kiállás változatlan alakkal megy a kontúrral.
+- **G41 / G42** alatt a vezérlő is eltol, a kettő összeadódik. Erre figyelmeztet, és ott csak az átírás működik.
+- Hurokban vagy alprogramban többször lefutó kontúrnál is csak az átírás működik.
+- A másolatok lejátszása után ellenőrizd a kiállást, főleg ha szorító vagy váll van a közelben.
 
 ## 6. Szerszámok
 
@@ -240,6 +262,8 @@ A kép kézzel is húzható, a sarkainál méretezhető, a felső körnél forga
 A ferdén készült fotó torzít, ezért szemből és távolabbról fényképezz. **PDF-nél** a program megkérdezi, melyik lap kell, és mi a rajz léptéke; a lap ezután valódi méretben kerül a háttérbe, csak a helyére kell tenni. Szkennelt vagy kicsinyítve nyomtatott lapnál a *Méretre* gombbal ellenőrizd. A kép csak a program bezárásáig marad meg, az alakkal és a projekttel nem mentődik.
 
 **Második felfogás:** a *Rajzolt alak* alatt az *Átvétel előző megmunkálásból* listában válaszd ki az első oldal programját (legyen nyitva egy másik fülön), majd nyomd meg a **Megfordítás** gombot.
+
+**Offset a rajzolt nyersdarabon:** a ponttáblázat alatt írd be a távolságot, és nyomd meg a **Nagyobb** vagy a **Kisebb** gombot. Az egész alakra vagy egy szakaszra is mehet: utóbbinál jelöld ki az első pontot, és írd be az utolsó pont sorszámát. A lekerekítések sugara és a letörések mérete is igazodik, a tengelyen fekvő oldal marad.
 
 ## 8. Nézd meg belülről
 

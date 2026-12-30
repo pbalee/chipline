@@ -1,5 +1,5 @@
 // Nyersdarab alakja: rajzoló és ponttáblázat egy ablakban. Fekvő állásban Z jobbra, a sugár felfelé; állóban (függőleges eszterga) Z felfelé, a sugár jobbra.
-import { isDrawn, blankLoops, blankError, blankText, parseBlank, flipBlank, ringBlank, emptyBlank, rnd } from '../cnc/blank.js';
+import { isDrawn, blankLoops, offsetBlank, blankError, blankText, parseBlank, flipBlank, ringBlank, emptyBlank, rnd } from '../cnc/blank.js';
 import { BlankImage } from './blankimg.js';
 import { isPdf } from './pdfpick.js';
 import { isStep, importStep } from './stepimport.js';
@@ -29,6 +29,7 @@ export function openBlankEditor(app, side, step0 = null) {
         <div class="be-bar"><button type="button" data-a="add">Új pont</button><button type="button" data-a="del">Pont törlése</button><button type="button" data-a="delb" class="hidden">Test törlése</button><button type="button" data-a="zero" title="Az egész alak eltolása úgy, hogy a kijelölt pont a Z0-ra kerüljön">Pont a Z0-ra</button></div>
         <label class="row">Az egész alak vastagítása (mm)<input type="text" inputmode="decimal" data-g="off"></label>
         <label class="row">Eltolás Z-ben (mm)<input type="text" inputmode="decimal" data-g="dz"></label>
+        <div class="be-bar be-ofs"><label>Offset <input type="text" inputmode="decimal" data-o="d" aria-label="Offset (mm)"> mm</label><select data-o="w" aria-label="Mire vonatkozzon"><option value="all">az egész alak</option><option value="sec">a kijelölt ponttól</option></select><label class="be-to hidden"><input type="text" inputmode="numeric" data-o="to" aria-label="Eddig a pontig"> pontig</label><button type="button" data-a="ofs1">Nagyobb</button><button type="button" data-a="ofs-1">Kisebb</button></div>
         <p class="hint">Vékonyításhoz írj mínusz számot. A „?” azt jelöli, amit nem tudtál pontosan megmérni.</p><p class="be-err" role="alert"></p></div></div></div>`,
     onClose: v => { ro.disconnect(); document.removeEventListener('paste', paste); if (v === 'ok') apply(); },
   });
@@ -271,6 +272,11 @@ export function openBlankEditor(app, side, step0 = null) {
     if (a === 'pts') { S.add = !S.add; if (S.add) room(); return info(); }
     if (a === 'body') { if (S.draw) { if (S.b.loops.length > 1) { keep(); S.b.loops.splice(S.l, 1); S.l = 0; S.i = -1; S.draw = false; all(); } return; } keep(); S.b.loops = S.b.loops.filter(l => l.length > 2); S.b.loops.push([]); S.l = S.b.loops.length - 1; S.i = -1; S.draw = true; room(); return all(); }
     if (a === 'delb') { if (S.b.loops.length < 2) return; keep(); S.b.loops.splice(S.l, 1); S.l = 0; S.i = -1; return all(); }
+    if (/^ofs/.test(a)) {
+      const E = $('.be-err'), d = Math.abs(val($('[data-o=d]').value.trim())) || 0, sec = $('[data-o=w]').value === 'sec', to = Math.round(val($('[data-o=to]').value.trim())) - 1; if (S.draw) return E.textContent = 'Előbb zárd be a megkezdett rajzot.'; if (!(d > 0)) return E.textContent = 'Írd be az offset távolságát.';
+      if (sec && (S.i < 0 || !(to >= 0 && to < L().length) || to === S.i)) return E.textContent = S.i < 0 ? 'Jelöld ki a szakasz első pontját, és írd be az utolsó pont sorszámát.' : 'Írd be a szakasz utolsó pontjának sorszámát (a táblázat első oszlopa).';
+      const r = offsetBlank(S.b, d * +a.slice(3), sec ? S.l : null, sec ? S.i : null, sec ? to : null); if (r.error) return E.textContent = r.error; keep(); S.b = r.b; if (S.i >= L().length) S.i = -1; return all();
+    }
     if (a === 'zero') { const p = L()[S.i]; if (!p) return; keep(); const z = p.z; for (const P of S.b.loops) for (const q of P) q.z = rnd(q.z - z); S.b.dz = 0; table(); info(); fit(); return; }
     if (a === 'flip') { keep(); S.b = flipBlank(S.b, 0); S.i = -1; table(); info(); fit(); $('.be-hint').textContent = 'Megfordítva: a legnagyobb Z most 0. Az „Eltolás Z-ben” mezővel állíthatod át.'; return; }
     if (a === 'save') { const n = (S.b.name || (doc.name || 'nyersdarab').replace(/\.[^.]*$/, '')).replace(/[^\p{L}\p{N}._ -]+/gu, '_') + '.alak'; try { const r = await app.platform.saveProgramAs(n, blankText({ ...S.b, name: S.b.name || n.replace(/\.alak$/, '') })); if (r) { S.b.name = String(r.name || n).replace(/\.alak$/i, ''); app.status('Alak mentve: ' + (r.name || n)); } } catch (e) { app.status('Mentési hiba: ' + (e.message || e)); } return; }
@@ -278,6 +284,7 @@ export function openBlankEditor(app, side, step0 = null) {
   };
   dlg.querySelectorAll('button[data-a]').forEach(b => { b.onclick = () => act(b.dataset.a); }); $('select[data-a=step]').onchange = e => { S.step = +e.target.value; };
   dlg.querySelectorAll('[data-k]').forEach(b => { b.onclick = () => setKind(b.dataset.k); }); $('[data-a2=def]').onchange = () => { changed = true; };
+  $('[data-o=w]').onchange = e => $('.be-to').classList.toggle('hidden', e.target.value !== 'sec');
   const rs = $('[data-a2=rest]'); if (rs) rs.onchange = () => { const q = rests[+rs.value]; if (rs.value === '' || !q) return; const b = q.get(); rs.value = ''; if (!b.loops.length) return $('.be-err').textContent = 'Abból a darabból nem maradt semmi.'; keep(); S.b = b; S.l = 0; S.i = -1; S.draw = false; table(); info(); fit(); $('.be-hint').textContent = 'Átvéve. Ha a másik oldaláról fogod meg, nyomd meg a Megfordítás gombot.'; };
   let first = true; const ro = new ResizeObserver(() => { const q = cv.parentElement, w = q.clientWidth, h = q.clientHeight; if (!w || !h) return; const dpr = devicePixelRatio || 1; const re = refit && !S.draw; refit = false; if (!first) { S.ox += (w - W) / 2; S.oy += (h - H) / 2; } W = w; H = h; cv.width = w * dpr; cv.height = h * dpr; if (first) { first = false; fit(); } else if (re) fit(); else draw(); }); ro.observe(cv.parentElement);
   if (sides.length > 1) { const c = C(); $('.be-leg').innerHTML = `<span style="color:${c.feed}">Bal revolver pályája</span><span style="color:${c.arc !== c.feed ? c.arc : c.sync}">Jobb revolver pályája</span>`; }

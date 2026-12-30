@@ -213,7 +213,7 @@ function reviewDialog(app, pages) {
     onClose: (v, f) => {
       if (!v) return;
       const text = pages.map((p, pi) => p.lines.map((l, li) => (f.querySelector(`input[data-p="${pi}"][data-l="${li}"]`)?.value ?? l.t).trim()).filter(Boolean).join('\n')).join('\n');
-      if (v === 'new') app.loadDoc(side, 'Fényképről.nc', text, null).then(() => { const d = app.docs[side]; d.dirty = true; d.loaded = true; app.updateName(side); app.status('A fényképről beolvasott program megnyitva – mentsd el (mentés).'); app.offerModeSwitch(side, text, { type: 'photo' }); });
+      if (v === 'new') { const M = app.machineFor(side, text, { type: 'photo' }); app.loadDoc(side, 'Fényképről.nc', text, null, { machine: M.m, why: M.why }).then(() => { const s = app.focusSide(), d = app.docs[s]; d.dirty = true; d.loaded = true; app.updateName(s); app.renderTabs(); app.status(`A fényképről beolvasott program megnyitva${M.why ? `, ${M.why} látszik, ezért itt: ${M.m.name}` : ''}. Mentsd el.`); }); }
       else {
         const ed = app.docs[side].editor, v2 = ed.view, pos = v2.state.selection.main.head;
         v2.dispatch({ changes: { from: pos, insert: text + '\n' } }); app.status('Beszúrva a kurzorhoz.');

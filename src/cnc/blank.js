@@ -49,6 +49,27 @@ function expand(pts, o, sg) {
   });
   return out;
 }
+// Offset a rajzolt pontokon: a kiválasztott oldalak merőlegesen o mm-rel kifelé (o < 0: befelé) mozdulnak, a lekerekítések sugara és a letörések mérete igazodik.
+// l: hurok, vagy null: az egész alak; from, to: az első és az utolsó pont a szakaszon (nélkülük az egész hurok). A tengelyen fekvő oldal marad.
+export function offsetBlank(b, o, l = null, from = null, to = null) {
+  const raw = b.loops.map(P => P.map(p => [num(p.d) / 2, num(p.z)])), big = { error: 'Ekkora offset itt nem fér el, egy oldal eltűnne vagy megfordulna. Adj meg kisebb távolságot, vagy töröld előbb a rövid oldalt.' }, out = [];
+  for (let k = 0; k < b.loops.length; k++) {
+    const P = b.loops[k], X = raw[k], n = P.length; if ((l != null && l !== k) || n < 3) { out.push(P); continue; }
+    const hole = raw.reduce((c, Q, j) => c + (j !== k && Q.length > 2 && inPoly(Q, (X[0][0] + X[1][0]) / 2, (X[0][1] + X[1][1]) / 2) ? 1 : 0), 0) % 2, w = (area(X) > 0 ? 1 : -1) * (hole ? -1 : 1);
+    const inR = i => from == null || (from < to ? i >= from && i < to : i >= from || i < to), E = X.map((p, i) => { const q = X[(i + 1) % n], L = hyp(q[0] - p[0], q[1] - p[1]) || 1; return [(q[0] - p[0]) / L, (q[1] - p[1]) / L]; }), sh = X.map((p, i) => (!inR(i) || (p[0] < 1e-6 && X[(i + 1) % n][0] < 1e-6) ? 0 : o * w));
+    const N = [], at = [];   // at[i]: az i. oldal kezdő- és végpontja az új pontok közt
+    for (let i = 0; i < n; i++) {
+      const j = (i + n - 1) % n, A = E[j], B = E[i], sa = sh[j], sb = sh[i], p = X[i], D = A[0] * B[1] - A[1] * B[0], co = A[0] * B[0] + A[1] * B[1], qa = [p[0] + A[1] * sa, p[1] - A[0] * sa], qb = [p[0] + B[1] * sb, p[1] - B[0] * sb], put = (x, y, q) => N.push({ ...q, d: rnd(2 * Math.max(0, x)), z: rnd(y) }) - 1;
+      if (Math.abs(D) < 1e-3) { if (Math.abs(sa - sb) < 1e-9) { const m = put((qa[0] + qb[0]) / 2, (qa[1] + qb[1]) / 2, P[i]); (at[j] ||= {}).b = m; (at[i] ||= {}).a = m; } else { const { r, c, m: mk, ...q } = P[i]; (at[j] ||= {}).b = put(...qa, q); (at[i] ||= {}).a = put(...qb, mk ? { ...q, m: 1 } : q); } continue; }
+      const t = ((qb[0] - qa[0]) * B[1] - (qb[1] - qa[1]) * B[0]) / D, q = { ...P[i] };
+      if (sa === sb && sa) { const s = Math.sign(D) * sa, h = Math.acos(Math.max(-1, Math.min(1, co))) / 2; if (num(q.r)) { q.r = rnd(Math.max(0, num(q.r) + s)); if (!q.r) delete q.r; } else if (num(q.c)) { q.c = rnd(Math.max(0, num(q.c) + s * (1 / Math.cos(h) - 1) / Math.sin(h))); if (!q.c) delete q.c; } }
+      const m = put(qa[0] + A[0] * t, qa[1] + A[1] * t, q); (at[j] ||= {}).b = m; (at[i] ||= {}).a = m;
+    }
+    for (let i = 0; i < n; i++) { const a = N[at[i].a], c = N[at[i].b]; if ((c.d - a.d) / 2 * E[i][0] + (c.z - a.z) * E[i][1] < 1e-3) return big; }
+    out.push(N);
+  }
+  const r = { ...b, loops: out }, e = blankError(r); return e && !blankError(b) ? big : { b: r };
+}
 // a számoláshoz és a rajzhoz: hurkok [r, z, megmunkált]; az elsőnél (külső) az anyag belül, a benne lévőknél kívül
 const inPoly = (P, x, y) => { let c = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) if ((P[i][1] > y) !== (P[j][1] > y) && x < (P[j][0] - P[i][0]) * (y - P[i][1]) / (P[j][1] - P[i][1]) + P[i][0]) c = !c; return c; };
 export function blankLoops(b) {

@@ -3,6 +3,7 @@
 // ellenőrzése. A nem érintett pontok a helyükön maradnak: ha egy szomszédos mondat örökölt koordinátája ettől megváltozna, bekerül a hiányzó szó.
 // Hosszak: x a sugár (esztergán), a gép koordinátájában; a szavak értéke = hossz * mul.
 import { wordsOf, fmtLike } from './contouroff.js';
+import { offsetEls, maxOffset, dirAt, isClosed, areaOf, EDGE } from './offset.js';
 
 const EPS = 1e-6, BAD_L = new Set([4, 10, 28, 30, 50, 52, 53, 65, 66, 68, 70, 71, 72, 73, 74, 75, 76, 90, 92, 94]), BAD_M = new Set([4, 10, 28, 30, 50, 52, 53, 65, 66, 68, 68.2, 92, 73, 74, 76, 81, 82, 83, 84, 85, 86, 87, 88, 89]);
 const near = (a, b, t = EPS) => Math.abs(a - b) < t, copy = p => p && { ...p };
@@ -30,11 +31,12 @@ export const editable = q => q.rw && q.real;
 const rot2 = (p, c, u, v, a) => ({ ...p, [u]: c[u] + (p[u] - c[u]) * Math.cos(a) - (p[v] - c[v]) * Math.sin(a), [v]: c[v] + (p[u] - c[u]) * Math.sin(a) + (p[v] - c[v]) * Math.cos(a) });
 
 /** op: { kind: 'move', sel:[idx], d:{x,y,z} } | { kind:'node', nodes:[idx], d } | { kind:'rotate', sel, c, u, v, a (radián) } | { kind:'scale', sel, c, f }
- *     | { kind:'delete', sel } | { kind:'fillet'|'chamfer', corners:[idx], r }
+ *     | { kind:'offset', sel, d (előjeles: + a haladási irány bal oldala), keep, n, before } | { kind:'delete', sel } | { kind:'fillet'|'chamfer', corners:[idx], r }
  *  -> { error } | { end, del, ins, arcs, changed } */
 export function plan(M, op) {
-  const { Q, ax } = M, n = Q.length, end = Q.map(q => copy(q.p1)), sel = new Set((op.sel || []).filter(i => Q[i] && editable(Q[i]))), del = new Set(), ins = new Map(), T0 = p => p;
-  if (/^(move|rotate|scale|delete)$/.test(op.kind) && !sel.size) return { error: 'Nincs kijelölve szerkeszthető szakasz.' };
+  if (op.kind === 'offset' && op.keep) return planCopies(M, op);
+  const { Q, ax } = M, n = Q.length, end = Q.map(q => copy(q.p1)), sel = new Set((op.sel || []).filter(i => Q[i] && editable(Q[i]))), del = new Set(), ins = new Map(), offA = new Map(), T0 = p => p;
+  if (/^(move|rotate|scale|delete|offset)$/.test(op.kind) && !sel.size) return { error: 'Nincs kijelölve szerkeszthető szakasz.' };
   const T = op.kind === 'move' || op.kind === 'node' ? p => { const r = { ...p }; for (const a of ax) r[a] += op.d[a] || 0; return r; } : op.kind === 'rotate' ? p => rot2(p, op.c, op.u, op.v, op.a) : op.kind === 'scale' ? p => { const r = { ...p }; for (const a of ax) r[a] = op.c[a] + (p[a] - op.c[a]) * op.f; return r; } : T0;
   const live = q => q.real || q.first, back = i => { let j = i; while (j >= 0 && !live(Q[j])) j--; return j; }, fwd = i => { let j = i; while (j < n && !live(Q[j])) j++; return j; };
   // a mondat nem mozdítja az adott tengelyt, és nem forgácsoló kontúr: együtt megy a szomszédjával (gyorsjárat, ráállás, kiállás, ciklus)
@@ -53,6 +55,43 @@ export function plan(M, op) {
     if (op.kind !== 'node') for (const i of L) { const j = back(i - 1); if (j < 0 || sel.has(j) || !Q[j].rw || !Q[i].p0) continue; const p = T(Q[i].p0); spread(j, p); for (const a of ax) if (!near(p[a], Q[i].p0[a])) pull(j, a, p[a]); }
     else for (const i of L) for (const a of ax) if (!near(end[i][a], Q[i].p1[a])) pull(i, a, end[i][a], at);
     for (const i of L) for (const a of ax) if (!near(end[i][a], Q[i].p1[a])) push(i, a);
+  } else if (op.kind === 'offset') {
+    const Ch = chains(M, sel); if (Ch.error) return Ch; const a0 = Ch[0].closed ? areaOf(Ch[0].E) : 0;
+    for (const c of Ch) {
+      const k = op.d * (a0 && c.closed && areaOf(c.E) * a0 < 0 ? -1 : 1), A = c.idx[0], B = c.idx[c.idx.length - 1], { u, v } = c, flat = p => [p[u], p[v]], lift = (p, at) => ({ ...at, [u]: p[0], [v]: p[1] }), ends = {}, how = {};
+      for (const z of ['a', 'b']) {   // z: 'a' a kontúr eleje, 'b' a vége
+        const s = z === 'a' ? back(A - 1) : fwd(B + 1), q = Q[s]; if (!q || !live(q)) { how[z] = null; continue; }
+        if (sel.has(s) || !inPlane(M, q, c)) { if (!q.rw && !sel.has(s) && q.real && q.type !== 'rapid') return { error: `A kontúr ${z === 'a' ? 'előtt' : 'után'} ciklus vagy különleges mozgás van, ehhez nem tudok igazodni.` }; how[z] = { free: s }; continue; }
+        const lead = []; let j = s, whole; while (Q[j] && lead.length < 4 && !sel.has(j) && inPlane(M, Q[j], c)) { lead.push(j); j = z === 'a' ? back(j - 1) : fwd(j + 1); }
+        const ne = el(q, u, v), me = c.E[z === 'a' ? 0 : c.E.length - 1], t1 = dirAt(ne, z === 'a' ? 1 : 0), t2 = dirAt(me, z === 'a' ? 0 : 1), tang = Math.abs(t1[0] * t2[1] - t1[1] * t2[0]) < .02;
+        whole = lead.length < 4 && !(Q[j] && (sel.has(j) || (z === 'a' && !Q[j].rw && !Q[j].first))) ? { lead, base: j } : null;
+        if (whole && (c.closed || ne.c || tang)) { how[z] = whole; continue; }   // rá- vagy kiállás: változatlan alakkal megy arrébb
+        how[z] = { step: s }; if (!c.closed && !tang) { ends[z] = ne.c ? { c: ne.c, r: ne.r } : { p: ne.a, t: dirAt(ne) }; how[z] = { on: s, ne, whole }; }
+      }
+      let r = offsetEls(c.E, k, ends); if (r.error === EDGE && c.E.length > 1 && !op.cut) for (const x of [B, A]) { const P = plan(M, { ...op, cut: true, sel: [...sel].filter(i => Q[i].line !== Q[x].line) }); if (!P.error) return P; }
+      if (r.error) return tooBig(r, c.E, k, ends);
+      for (const z of ['a', 'b']) if (how[z] && how[z].ne) {   // a szomszéd a saját egyenesén nyúljon meg vagy rövidüljön; ha így nem megy, merőleges lépcső lesz
+        const { ne } = how[z], P = z === 'a' ? r.els[0].a : r.els[r.els.length - 1].b, V = z === 'a' ? ne.b : ne.a, d = Math.hypot(P[0] - V[0], P[1] - V[1]);
+        const onIt = ne.c ? near(Math.hypot(P[0] - ne.c[0], P[1] - ne.c[1]), ne.r, 1e-4) && d < Math.min(ne.r, 4 * Math.abs(k)) : (() => { const t = dirAt(ne), w = [P[0] - (z === 'a' ? ne.a : ne.b)[0], P[1] - (z === 'a' ? ne.a : ne.b)[1]]; return Math.abs(w[0] * t[1] - w[1] * t[0]) < 1e-4 && (w[0] * t[0] + w[1] * t[1]) * (z === 'a' ? 1 : -1) > 1e-4 && d < 8 * Math.abs(k); })();
+        if (!onIt) { ends[z] = null; how[z] = how[z].whole || { step: how[z].on }; r = offsetEls(c.E, k, ends); if (r.error) return tooBig(r, c.E, k, ends); }
+      }
+      const first = r.els[0].a, last = r.els[r.els.length - 1].b, h0 = Q[A].p0, h1 = Q[B].p1, d0 = [first[0] - h0[u], first[1] - h0[v]], d1 = [last[0] - h1[u], last[1] - h1[v]];
+      for (const e of r.els) { const i = c.idx[e.i]; spread(i, lift(e.b, Q[i].p1)); if (e.c) offA.set(i, { rad: e.r, sweep: e.sw, cu: e.c[0], cv: e.c[1] }); }
+      for (const e of r.caps) { const i = c.idx[e.after]; ins.set(i, { i, type: 'arc', start: lift(e.a, Q[i].p1), end: lift(e.b, Q[i].p1), arc: { u, v, cu: e.c[0], cv: e.c[1], rad: e.r, sweep: e.sw } }); }
+      for (const g of r.gone) { const i = c.idx[g]; del.add(i); const p = g ? end[c.idx[g - 1]] : lift(first, h0); spread(i, ins.has(c.idx[g - 1]) ? ins.get(c.idx[g - 1]).end : p); }
+      const S = how.a, Z = how.b, shift = (L, d) => { for (const j of L) if (end[j]) spread(j, { ...end[j], [u]: Q[j].p1[u] + d[0], [v]: Q[j].p1[v] + d[1] }); };
+      if (S) {
+        const j = S.lead ? S.base : S.free ?? S.on; if (S.lead) shift(S.lead, d0);
+        if (S.step != null) { if (Math.hypot(...d0) > EPS) ins.set(S.step, { i: S.step, type: 'feed', start: copy(h0), end: lift(first, h0) }); }
+        else if (S.on != null) spread(j, lift(first, h0));
+        else if (j >= 0 && Q[j] && !sel.has(j)) { const b = Q[j].p1; if (!Q[j].rw && !Q[j].first) return { error: 'A kontúr kezdőpontja nem írható át, mert előtte különleges mozgás van.' }; spread(j, { ...end[j], [u]: b[u] + d0[0], [v]: b[v] + d0[1] }); for (const [a, x] of [[u, d0[0]], [v, d0[1]]]) if (!near(x, 0)) pull(j, a, b[a] + x); }
+      }
+      if (Z) {
+        if (Z.lead) { shift(Z.lead, d1); const j = Z.lead[Z.lead.length - 1]; for (const [a, x] of [[u, d1[0]], [v, d1[1]]]) if (!near(x, 0)) push(j, a); }
+        else if (Z.step != null) { if (Math.hypot(...d1) > EPS) ins.set(B, { i: B, type: 'feed', start: lift(last, h1), end: copy(h1) }); }
+        else if (Z.free != null) for (const [a, x] of [[u, d1[0]], [v, d1[1]]]) if (!near(x, 0)) push(B, a);
+      }
+    }
   } else if (op.kind === 'delete') {
     for (const i of sel) del.add(i);
     let last = null;
@@ -81,7 +120,8 @@ export function plan(M, op) {
     const m0 = ax.map(a => s[a] - q.p0[a]), m1 = ax.map(a => t[a] - q.p1[a]), mv = [...m0, ...m1].some(d => Math.abs(d) > EPS); let A = q.arc;
     if (mv && A && q.rw) {
       const c0 = { x: 0, y: 0, z: 0, ...q.p0, [A.u]: A.cu, [A.v]: A.cv }, Ts = T(q.p0), whole = sel.has(i) && ax.every(a => near(Ts[a], s[a], 1e-5));
-      if (whole) { const c = T(c0); A = { ...A, cu: c[A.u], cv: c[A.v], rad: A.rad * (op.kind === 'scale' ? Math.abs(op.f) : 1) }; }
+      if (offA.has(i)) A = { ...A, ...offA.get(i) };
+      else if (op.kind !== 'offset' && whole) { const c = T(c0); A = { ...A, cu: c[A.u], cv: c[A.v], rad: A.rad * (op.kind === 'scale' ? Math.abs(op.f) : 1) }; }
       else if (m0.every((d, k) => near(d, m1[k], 1e-5))) A = { ...A, cu: A.cu + m0[ax.indexOf(A.u)], cv: A.cv + m0[ax.indexOf(A.v)] };
       else {
         const du = t[A.u] - s[A.u], dv = t[A.v] - s[A.v], c = Math.hypot(du, dv); if (c < 1e-6) return { error: `A ${q.line + 1}. sor íve nullára zsugorodna.` }; if (c > 2 * A.rad * (1 + 1e-6)) return { error: `A ${q.line + 1}. sor R${fm(A.rad)} íve nem éri át az új távolságot. ${op.kind === 'delete' ? 'Töröld az ívet is.' : 'Jelöld ki az ívet is, vagy mozdítsd kevesebbel.'}` };
@@ -95,6 +135,78 @@ export function plan(M, op) {
   return { end, start, del, ins, arcs, changed };
 }
 const fm = v => String(+v.toFixed(3));
+
+// ----- offset -----
+function tooBig(r, E, k, ends) { if (r.error === EDGE || E.length > 300) return r; const m = maxOffset(E, k, ends); return { error: m > .01 ? `Ekkora offset ide nem fér el, legfeljebb ${fm(m)} mm.` : r.error }; }
+const el = (q, u, v) => ({ a: [q.p0[u], q.p0[v]], b: [q.p1[u], q.p1[v]], ...(q.arc ? { c: [q.arc.cu, q.arc.cv], r: q.arc.rad, sw: q.arc.sweep } : {}) });
+const planeOf = (M, q) => { const [u, v, h] = M.plane(q); return { u, v, h }; };
+// a munkasíkban haladó, átírható előtolásos mozgás
+function inPlane(M, q, pl = planeOf(M, q)) { const { u, v, h } = pl; if (!editable(q) || q.type === 'rapid' || q.turn || !q.p0 || M.plane(q)[0] !== u) return false; if (h && !near(q.p0[h], q.p1[h], 1e-5)) return false; return q.full || Math.hypot(q.p1[u] - q.p0[u], q.p1[v] - q.p0[v]) > 1e-5; }
+const nextLive = (M, i, s) => { let j = i + s; while (M.Q[j] && !M.Q[j].real) j += s; return j; };
+// a kijelölés összefüggő, egy síkban haladó darabjai
+export function chains(M, sel) {
+  const L = [...sel].sort((a, b) => a - b).filter(i => inPlane(M, M.Q[i])), out = []; if (!L.length) return { error: M.mill ? 'Offsethez a munkasíkban haladó előtolásos kontúrt jelölj ki.' : 'Offsethez előtolásos kontúrt jelölj ki.' };
+  for (const i of L) { const c = out[out.length - 1], q = M.Q[i], p = c && M.Q[c.idx[c.idx.length - 1]]; if (c && nextLive(M, p.i, 1) === i && inPlane(M, q, c) && M.ax.every(a => near(p.p1[a], q.p0[a], 1e-4))) c.idx.push(i); else out.push({ ...planeOf(M, q), idx: [i] }); }
+  for (const c of out) { c.E = c.idx.map(i => el(M.Q[i], c.u, c.v)); c.closed = isClosed(c.E); } return out;
+}
+// az i. mozgással összefüggő teljes kontúr; ha zárt hurok része, csak a hurok (rá- és kiállás nélkül)
+export function contourAt(M, i) {
+  const q = M.Q[i]; if (!q || !inPlane(M, q)) return []; const pl = planeOf(M, q), L = [i]; for (const s of [-1, 1]) { let j = nextLive(M, i, s); while (M.Q[j] && inPlane(M, M.Q[j], pl)) { s < 0 ? L.unshift(j) : L.push(j); j = nextLive(M, j, s); } }
+  const at = L.indexOf(i); let best = null; for (let a = 0; a <= at; a++) for (let b = L.length - 1; b >= at; b--) if ((!best || b - a > best[1] - best[0]) && (b > a || q.full) && M.ax.every(x => near(M.Q[L[a]].p0[x], M.Q[L[b]].p1[x], 1e-4))) best = [a, b]; return best ? L.slice(best[0], best[1] + 1) : L;
+}
+// a két mozgás közti teljes szakasz
+export const rangeOf = (M, a, b) => M.Q.filter(q => q.i >= Math.min(a, b) && q.i <= Math.max(a, b) && inPlane(M, q)).map(q => q.i);
+// melyik oldal melyik: zárt kontúrnál kifelé (+1 / -1 a bal oldalhoz képest), esztergán az anyagtól el
+export function outSide(M, sel) {
+  const Ch = chains(M, sel); if (Ch.error) return { side: 0 }; const c = Ch[0]; if (c.closed) return { side: areaOf(c.E) > 0 ? -1 : 1, closed: true, cc: ccOf(M, Ch) }; if (M.mill) return { side: 0, cc: ccOf(M, Ch) };
+  const B = c.idx[c.idx.length - 1], z = M.Q[B].p1, s = M.Q[c.idx[0]].p0, inner = boreSide(M, c); let N = [0, 0]; for (const e of c.E) { N[0] -= e.b[1] - e.a[1]; N[1] += e.b[0] - e.a[0]; }
+  const n = M.Q[nextLive(M, B, 1)], w = [inner ? -1 : 1, 0]; if (n && n.p1 && n.type === 'rapid') w[1] = Math.sign(+(n.p1.z - z.z).toFixed(3)) * .3; if (Math.abs(N[0]) < Math.abs(N[1]) * .2) w[1] = s.z >= z.z || Math.abs(s.z - z.z) < 1 ? 1 : -1; return { side: N[0] * w[0] + N[1] * w[1] >= 0 ? 1 : -1, cc: ccOf(M, Ch) };
+}
+const ccOf = (M, Ch) => Ch.some(c => c.idx.some(i => (M.Q[i].e.segs[0].cc || 40) !== 40));
+// esztergán: furatban dolgozik? (befelé áll ki, vagy kisebb átmérőről érkezett)
+function boreSide(M, c) { const l = c.E[c.E.length - 1]; if (c.E.length > 1 && !l.c && Math.abs(l.b[1] - l.a[1]) < .01) return l.b[0] < l.a[0]; for (const [i, s] of [[c.idx[c.idx.length - 1], 1], [c.idx[0], -1]]) for (let j = nextLive(M, i, s), n = 0; M.Q[j] && n < 6 && M.Q[j].p0; j = nextLive(M, j, s), n++) { const q = M.Q[j], d = (q.p1.x - q.p0.x) * s; if (Math.abs(d) > .01) return d < 0; } return false; }
+
+// az eredeti megtartása: a kontúr offsetelt példányai külön fogásként, kiállással és ráállással
+function planCopies(M, op) {
+  const { Q } = M, Ch = chains(M, new Set((op.sel || []).filter(i => Q[i] && editable(Q[i])))); if (Ch.error) return Ch; if (Ch.length > 1) return { error: Ch[0].idx.some(i => Q.some(q => q.i !== i && q.line === Q[i].line)) ? 'Ez a kontúr többször is lefut (hurok vagy alprogram). Az eredeti megtartásával nem másolható, csak átírható.' : 'Másolathoz egyetlen összefüggő kontúrt jelölj ki.' };
+  const c = Ch[0], { u, v, idx, E } = c, A = Q[idx[0]], B = Q[idx[idx.length - 1]], n = Math.max(1, Math.min(50, Math.round(op.n || 1)));
+  if (idx.some(i => Q.some(q => q.i !== i && q.line === Q[i].line)) || idx.some(i => Q[i].e.prog !== 0 || Q[i].e.subLocal)) return { error: 'Ez a kontúr többször is lefut, vagy alprogramban van. Az eredeti megtartásával nem másolható, csak átírható.' };
+  if (idx.some(i => Q[i].inc)) return { error: 'A kontúr növekményes (G91) módban van, másolni nem tudom biztonságosan.' }; if (ccOf(M, Ch)) return { error: 'A kontúr G41 / G42 alatt van. Másolatot ide nem tudok tenni, az átírás viszont működik.' }; if (M.mt && c.h !== 'z') return { error: 'Itt csak az eredeti átírása működik, másolat nem.' };
+  const passes = []; for (let k = 1; k <= n; k++) { const r = offsetEls(E, op.d * k); if (r.error === EDGE && !op.cut) for (const x of [B, A]) { const P = planCopies(M, { ...op, cut: true, sel: idx.filter(i => i !== x.i) }); if (!P.error) return P; }
+    if (r.error) return { error: n > 1 ? `A ${k}. másolat (${fm(Math.abs(op.d) * k)} mm) már nem fér el. ${r.error}` : r.error }; const L = []; for (const e of r.els) { L.push({ ...e, F: Q[idx[e.i]].e.F, src: idx[e.i] }); const cap = r.caps.find(x => x.after === e.i); if (cap) L.push({ ...cap, F: Q[idx[e.i]].e.F, src: idx[e.i] }); } passes.push({ k, L }); }
+  const X = M.mill ? c.h : 'x', lv = i => nextLive(M, i, -1), pr = Q[lv(A.i)], F0 = A.e.F; let safe, low = null, pf = F0;
+  if (M.mill) {
+    const h = A.p0[X]; let j = lv(A.i), top = null, zs = []; while (Q[j] && Q[j].real) { const q = Q[j]; if (q.type === 'feed' && q.p1[X] < q.p0[X] - 1e-6 && near(q.p1[X], h, 1e-4)) pf = q.e.F || pf; if (q.type === 'rapid') { if (low == null) low = q.p1[X]; if (q.p0 && !(near(q.p0[u], q.p1[u]) && near(q.p0[v], q.p1[v])) || !q.p0) { top = zs.length ? Math.max(...zs) : q.p1[X]; break; } zs.push(q.p1[X]); } j = lv(j); }
+    if (top == null && zs.length) top = Math.max(...zs); if (top == null || top <= h + 1e-6) return { error: 'Nem találom a kontúr előtt a kiállási magasságot (gyorsjáratot az anyag felett), ezért másolatot nem tudok írni.' }; safe = top; if (low <= h + 1e-6 || low >= top - 1e-6) low = null;
+  } else { const inner = boreSide(M, c), R = [A.p0.x, B.p1.x, ...passes.flatMap(p => p.L.flatMap(e => [e.a, e.b])).map(p => p[0]), ...E.flatMap(e => [e.a[0], e.b[0]])]; safe = inner ? Math.max(0, Math.min(...R) - 1) : Math.max(...R) + 1; if (pr && pr.type === 'rapid') pf = null; }
+  const nx = Q[nextLive(M, B.i, 1)]; if (!op.before && nx && (nx.type !== 'rapid' || nx.e.prog !== 0 || !nx.rw)) return { error: 'A kontúr után nem gyorsjárat jön. Tedd a másolatokat az eredeti elé.' };
+  const mv = [], cur = { ...(op.before || !nx ? (op.before ? A.p0 : B.p1) : nx.p1) }, go = (t, to, F) => { const p = { ...cur, ...to }; if (M.ax.some(a => !near(p[a], cur[a], 5e-6))) mv.push({ i: A.i, type: t, start: { ...cur }, end: p, F }); Object.assign(cur, p); };
+  const approach = p => { go('rapid', { [X]: safe }); if (M.mill) { go('rapid', { [u]: p[0], [v]: p[1] }); if (low != null) go('rapid', { [X]: low }); go('feed', { [X]: A.p0[X] }, pf); } else { go('rapid', { z: p[1] }); go(pf == null ? 'rapid' : 'feed', { x: p[0] }, pf); } };
+  for (const { k, L } of op.before ? [...passes].reverse() : passes) { mv.push({ note: `OFFSET ${fmtLike(Math.abs(op.d) * k, '.')}` }); approach(L[0].a); for (const e of L) { const to = { ...cur, [u]: e.b[0], [v]: e.b[1] }; mv.push({ i: e.src, type: e.c ? 'arc' : 'feed', start: { ...cur }, end: to, F: e.F, arc: e.c ? { u, v, cu: e.c[0], cv: e.c[1], rad: e.r, sweep: e.sw } : null }); Object.assign(cur, to); } }
+  if (op.before) { mv.push({ note: 'EREDETI' }); approach([A.p0[u], A.p0[v]]); } else { const p = nx ? nx.p1 : B.p1; go('rapid', { [X]: safe }); if (M.mill) { go('rapid', { [u]: p[u], [v]: p[v] }); go('rapid', { [X]: p[X] }); } else { go('rapid', { z: p.z }); go('rapid', { x: p.x }); } }
+  return { copies: mv, changed: mv.filter(q => q.end), del: new Set(), at: op.before ? A.line : (nx || B).line + 1, before: !!op.before, first: A, prevF: (nx && !op.before ? nx : A).e.F };
+}
+function writeCopies(text, M, P, flip) {
+  const nl = text.includes('\r\n') ? '\r\n' : '\n', L = text.split(/\r?\n/), sl = L.filter(spaced).length > L.length / 4 ? ' ' : '', out = [], off = P.first.off, mul = P.first.mul; let g = null, F = null;
+  for (const m of P.copies) {
+    if (m.note) { out.push(`(${m.note})`); continue; }
+    const t = m.type === 'rapid' ? 0 : m.type === 'feed' ? 1 : (m.arc.sweep > 0) === (M.mill !== flip) ? 3 : 2, W = []; if (t !== g || t > 1) W.push('G' + t); g = t;
+    for (const a of M.ax) if (!near(m.end[a], m.start[a], 5e-5)) W.push(NAME[a] + fmtLike((m.end[a] - off[a]) * mul[a], '.'));
+    if (m.arc) { const A = m.arc; if (Math.abs(A.sweep) < 3.1) W.push('R' + fmtLike(A.rad, '.')); else for (const [a, c] of [[A.u, A.cu], [A.v, A.cv]]) { const d = c - m.start[a]; if (!near(d, 0, 5e-5)) W.push(OFF[a] + fmtLike(d, '.')); } }
+    if (t && m.F > 0 && (F == null || !near(m.F, F))) { W.push('F' + fmtLike(m.F, '.')); F = m.F; } if (W.length > (t !== 0 || W[0][0] === 'G' ? 0 : -1) && W.some(w => w[0] !== 'G' && w[0] !== 'F' || t > 1)) out.push(W.join(sl));
+  }
+  if (P.before) { const s = L[P.at], ws = wordsOf(s), hasG = ws.some(w => w.a === 'G' && gOf(w) >= 0 && gOf(w) <= 3); let c = s; if (!hasG && g !== P.first.e.motion) c = put(c, 'G', String(P.first.e.motion), !!sl); if (F != null && !near(F, P.prevF) && !ws.some(w => w.a === 'F') && P.prevF > 0) c = put(c, 'F', fmtLike(P.prevF, '.'), !!sl); L[P.at] = c; }
+  else if (F != null && P.prevF > 0 && !near(F, P.prevF)) out.push('F' + fmtLike(P.prevF, '.'));
+  L.splice(P.at, 0, ...out); return { text: L.join(nl), map: text.split(/\r?\n/).map((_, i) => (i < P.at ? i : i + out.length)) };
+}
+function verifyCopies(M, P, M2) {
+  const live = m => m.Q.filter(q => q.real && (q.full || q.turn || q.type === 'multi' || q.type === 'ref' || !q.p0 || m.ax.some(a => Math.abs(q.p0[a] - q.p1[a]) > 5e-5))), A = live(M), B = live(M2), want = P.changed.filter(m => m.type === 'arc' || M.ax.some(a => Math.abs(m.start[a] - m.end[a]) > 5e-5)), n0 = A.filter(q => (P.before ? q.i < P.first.i : q.e.prog !== 0 || q.line < P.at)).length, same = (p, q) => !p || !q || M.ax.every(a => near(p[a], q[a], .003)), tail = A.slice(n0);
+  if (B.length !== A.length + want.length) return 'A másolat mozgásai nem a várt módon futnának le.';
+  for (let i = 0; i < n0; i++) if (!same(A[i].p1, B[i].p1) || A[i].type !== B[i].type) return 'Az eredeti program is megváltozna.';
+  for (let i = 0; i < want.length; i++) { const w = want[i], q = B[n0 + i]; if (q.type !== w.type || !same(q.p1, w.end) || (w.arc && (!q.arc || !near(q.arc.rad, w.arc.rad, .003) || !near(q.arc.sweep, w.arc.sweep, .02))) || (w.type !== 'rapid' && w.F > 0 && !near(q.e.F, w.F, 1e-4))) return 'A másolat nem a várt helyre kerülne.'; }
+  for (let i = 0; i < tail.length; i++) { const a = tail[i], b = B[n0 + want.length + i]; if (a.type !== b.type || !same(a.p1, b.p1) || (a.type !== 'rapid' && !near(a.e.F || 0, b.e.F || 0, 1e-4))) return 'Az eredeti program is megváltozna.'; }
+  return '';
+}
 
 const RANK = { N: 0, G: 1, X: 2, U: 2, Y: 3, V: 3, Z: 4, W: 4, A: 5, B: 5, C: 5, I: 6, J: 6, K: 6, R: 6, F: 7, S: 8, D: 8, H: 8, T: 9, M: 10 };
 const NAME = { x: 'X', y: 'Y', z: 'Z' }, INC = { x: 'U', y: 'V', z: 'W' }, OFF = { x: 'I', y: 'J', z: 'K' };
@@ -158,6 +270,7 @@ export function verify(M, P, M2) {
 /** run(text) -> az interpreter eredménye. -> { error } | { text, map } */
 export function editPath(text, res, mill, op, run) {
   const M = model(res, mill), P = plan(M, op); if (P.error) return P; if (!P.changed.length && !P.del.size) return { error: 'Nincs változás.' };
+  if (P.copies) { let e = ''; for (const flip of [false, true]) { const r = writeCopies(text, M, P, flip); e = verifyCopies(M, P, model(run(r.text), mill)); if (!e) return r; } return { error: `${e} A program nem változott.` }; }
   let why = ''; for (const flip of P.ins.size ? [false, true] : [false]) { const r = rewrite(text, M, P, flip); if (r.error) return r; why = verify(M, P, model(run(r.text), mill)); if (!why) return { text: r.text, map: r.map }; }
   return { error: `${why} A program nem változott, ezt a kódban kell átírni.` };
 }

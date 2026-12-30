@@ -57,7 +57,7 @@ const SIDE_HU = { L: 'Bal', R: 'Jobb' };
 // program címke: szám → O0012, név → <O77>
 const progLabel = n => (typeof n === 'string' ? `<${n}>` : 'O' + String(n).padStart(4, '0'));
 const refKeyOf = r => (r && ((r.tree && r.tree + '|' + r.path) || r.path || r.uri)) || null;
-const VERSION = '0.45.1';
+const VERSION = '0.46.0';
 
 class App {
   constructor() {
@@ -461,6 +461,7 @@ class App {
       if (a === 'calc') return openCutCalc(this);
       if (a === 'tools') return openToolList(this);
       if (a === 'cof') return this.cof.open();
+      if (a === 'pathOfs') { if (this.mode !== 'edit') this.setMode('edit'); return this.pe.act('offset'); }
       if (a === 'moveMode') return this.moveDialog();
       if (a === 'quit') return this.quit();
       if (a === 'ocr') return openPhotoImport(this);
@@ -580,7 +581,7 @@ class App {
     if (/\.(stp|step|p21)$/i.test(name || '')) { if (!this.activeSides().includes(side)) side = this.activeSides()[0]; this._lastLoadMsg = true; return void openBlankEditor(this, side, { name, bytes: new TextEncoder().encode(text) }); }   // STEP test: a nyitott program nyersdarabja
     if (/\.alak$/i.test(name || '')) return this.loadBlank(side, text, name);   // nyersdarab-alak: a nyitott programhoz
     addRecent(name, ref, side);
-    const pick = opt.machine ? { m: opt.machine } : this.machineFor(side, text, ref), M = pick.m, ok = this.activeSides(M); if (!ok.includes(side)) side = ok[0];
+    const pick = opt.machine ? { m: opt.machine, why: opt.why } : this.machineFor(side, text, ref), M = pick.m, ok = this.activeSides(M); if (!ok.includes(side)) side = ok[0];
     const k = refKeyOf(ref), same = k && (this.tabs[side].find(t => refKeyOf(t.ref) === k) || (ok.length < 2 && SIDES.flatMap(s => this.tabs[s]).find(t => refKeyOf(t.ref) === k)));
     let d = same || null, moved = false;
     if (same) {

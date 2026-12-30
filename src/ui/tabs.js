@@ -9,7 +9,7 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': 
 export const has = d => !!d && (d.loaded || d.dirty);
 const TAG = { lathe: 'eszt.', mill: 'maró', mt: 'eszt.-maró' }, SIDE = { L: 'bal', R: 'jobb' };
 // a program megnevezése az első sorok valamelyikéből: O0101(TENGELY)
-export const progTitle = text => { for (const l of String(text || '').split('\n', 6)) { const m = /^\s*(?:O\d+|<[^>]*>)?\s*\(([^()]+)\)/i.exec(l); if (m) return m[1].trim(); } return ''; };
+export const progTitle = text => { for (const l of String(text || '').split('\n', 6)) { const m = /^\s*(?:O\d+|<[^>]*>)?\s*\(([^()]+)\)/i.exec(l); if (m && !/^(OFFSET|MASOLAT) [\d.]|^EREDETI$/.test(m[1].trim())) return m[1].trim(); } return ''; };
 
 export const tabsMixin = {
   // ---- a fülek ----
