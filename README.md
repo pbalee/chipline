@@ -2,7 +2,7 @@
 <h1 align="center">ChipLine</h1>
 <p align="center">CNC-programszerkesztő és szerszámpálya-szimulátor esztergához, marógéphez és esztergamaróhoz.<br>Androidra, Linuxra és Windowsra, internet nélkül is működik.</p>
 <p align="center"><a href="https://github.com/pbalee/chipline/releases/download/legujabb/ChipLine-Android.apk"><img src="docs/letoltes-android.svg" width="360" alt="Letöltés Androidra (APK)"></a></p>
-<p align="center">Verzió: <b>0.52.1</b>, készítő: <b>pbalee</b>, licenc: <a href="LICENSE">MIT</a></p>
+<p align="center">Verzió: <b>0.53.0</b>, készítő: <b>pbalee</b>, licenc: <a href="LICENSE">MIT</a></p>
 
 ![Eszterga térbeli nézetben, mellette a program, alatta a mondat adatai és a lejátszócsík](docs/kepek/eszterga.png)
 
@@ -65,7 +65,7 @@ A ChipLine az [Eszterga CNC Editor](https://github.com/pbalee/Eszterga) újragon
 - **Elrendezés**: a program a rajz mellett vagy alatt, minden üzemmódban; a gombján jobb klikkre a nézetek. A nézetkocka lapjai síkbeli, a sarkai térbeli nézetet adnak.
 - **Minden visszaállítása** (Beállítások, Adatmappa fül): tiszta lap, mint az első indításkor. A programfájlok megmaradnak, az előző állapot egy gombbal visszatölthető.
 - **Beállítólap** (Fájl menü): nyomtatható lap a darab méretezhető skiccével, a nyersdarab és a kész darab különbségével, az alapanyaggal, a lapkák beállított állásával és a szerszámlistával. A méreteket te rakod fel, és kézzel át is írhatod. Nagy darabnál elég a fele, a nyersdarab elrejthető, a vonalak vastagsága és színe állítható.
-- **Projektfájl** (Fájl menü): egy teljesen beállított megmunkálás egyetlen `.cncproj` fájlban, programokkal, alprogramokkal, makrókkal, szerszámokkal, nyersdarabbal. A fogadó félnél külön gépként jelenik meg.
+- **Projektfájl** (Fájl menü): egy teljesen beállított megmunkálás egyetlen `.cncproj` fájlban, programokkal, alprogramokkal, makrókkal, szerszámokkal, nyersdarabbal. A Ctrl+S ugyanabba a fájlba menti vissza, bezáráskor a géplistából is eltűnik.
 - **Kipattintható alsó panel**: a makrók, a szerszámtábla és a többi fül külön, húzható és méretezhető ablakban vagy teljes képernyőn.
 - **Kártyák**: a köztük lévő rés húzható, dupla kattintásra visszaáll az alapméret.
 - **Lejátszócsík**: a szerszámok időarányosan, két revolvernél két sávban, a várakozásokkal és a szinkronkódokkal.

@@ -72,28 +72,34 @@ export const tabsMixin = {
   // ---- bezárás ----
   async closeDocs(L) {
     L = L.filter(has); if (!L.length) return;
-    for (const d of L) if (d.dirty) {   // Enter: bezárás mentés nélkül; elvetett mentésnél nyitva marad
+    // a projekt egy egység: ha a programja bezárul, vele megy minden, ami hozzá tartozik
+    const PM = [...new Set(L.map(d => this.projMain(d)).filter(Boolean))]; for (const m of PM) L = [...new Set([...this.projDocs(m).filter(d => d.ref), ...L, ...this.projDocs(m)])];
+    for (const d of L) if (d.dirty && !this.projMain(d)) {   // Enter: bezárás mentés nélkül; elvetett mentésnél nyitva marad
       if (this.docs[d.side] !== d) await this.showUnit(this.unitOf(d), { focus: d.side });
       const v = await this.askClose(d); if (!v) return;
       if (v !== 'drop') { try { await (v === 'as' ? this.saveProgramAs(d.side) : this.saveProgram(d.side)); } catch (e) { return this.alert('A mentés nem sikerült', esc(e.message || String(e)) + ' A program nyitva maradt.'); } if (d.dirty) return; }
     }
+    for (const m of PM) if (this.projChanged(m)) {
+      await this.showProject(m); const v = await this.askClose({ name: m.name }, 1); if (!v || (v !== 'drop' && !(await this.saveProject(v === 'as')))) return;
+    }
     const front = L.some(d => this.docs[d.side] === d), at = this.unitIndex(this.unitOf(L[0])), rest = L.map(d => this.mate(d)).find(d => d && !L.includes(d));
     if (front) this.pause(); for (const d of L) { this.removeDoc(d); d.dirty = false; } if (rest) rest.pair = null;
     this.subVer = (this.subVer || 0) + 1;
-    if (front) { const U = this.units(); await this.showUnit(rest ? this.unitOf(rest) : U[Math.min(at, U.length - 1)] || null); }
+    if (front) { const U = this.units(); const q = rest ? this.unitOf(rest) : U[Math.min(at, U.length - 1)] || null; await this.showUnit(q, q ? {} : { machine: this.ownMachine() }); }
+    PM.forEach(m => this.dropProject(m));
     for (const s of this.activeSides()) if (this.docs[s].loaded) await this.recalc(s, false);   // ha a bezárt fül egy alprogram volt, a lemezen lévő szövege érvényes
     for (const s of SIDES) this.updateName(s);
-    this.status(`${L.map(d => d.name || 'program').join(' és ')} bezárva.`);
+    this.status(PM.length ? `${PM.map(m => m.name).join(', ')} projekt bezárva.` : `${L.map(d => d.name || 'program').join(' és ')} bezárva.`);
   },
   closeProgram(side) { return this.closeDocs([this.docs[side]]); },
   closeUnit(u = this.curUnit()) { return this.closeDocs(this.unitDocs(u)); },
   // Ctrl+Q: minden nyitott program bezárása (nem mentettnél egyszer kérdez)
   async closeAllPrograms() {
     const open = SIDES.flatMap(s => this.tabs[s]).filter(has); if (!open.length) return this.status('Nincs nyitott program.');
-    const dirty = open.filter(d => d.dirty);
+    const PM = this.settings.machines.filter(m => m.project && this.projDocs(m).length), dirty = [...open.filter(d => d.dirty && !this.projMain(d)), ...PM.filter(m => this.projChanged(m))];
     if (dirty.length && !(await this.confirm('Nem mentett változás', `Nem mentett: ${dirty.map(d => esc(d.name || 'program')).join(', ')}. Mindent bezársz mentés nélkül?`))) return;
     if (!dirty.length && !(await this.confirm('Minden bezárása', `Bezárod mind a(z) ${open.length} nyitott programot?`))) return;
-    this.pause(); for (const d of open) { this.removeDoc(d); d.dirty = false; } await this.showUnit(null); this.status(`Minden program bezárva (${open.length}).`);
+    this.pause(); for (const d of open) { this.removeDoc(d); d.dirty = false; } await this.showUnit(null, { machine: this.ownMachine() }); PM.forEach(m => this.dropProject(m)); this.status(`Minden program bezárva (${open.length}).`);
   },
 
   // ---- párok ----
@@ -109,7 +115,10 @@ export const tabsMixin = {
   // ---- gép ----
   // a gép kiválasztása: csak annak a fülnek a gépe változik, amelyik elöl van
   async useMachine(id, side) {
-    const cur = this.machine(), next = this.settings.machines.find(x => x.id === id), u = this.curUnit(); if (!next) return;
+    const cur = this.machine(), next = this.settings.machines.find(x => x.id === id), u = this.curUnit(); if (!next) return; if (next.project) return this.showProject(next);
+    if (cur.project && next.id !== cur.id) {   // a projekt a sajátja marad: a másik gép legutóbbi füle vagy üres lapja jön
+      const d = [...this.units()].reverse().flatMap(q => this.unitDocs(q)).find(q => q.machineId === next.id); await this.showUnit(d ? this.unitOf(d) : null, { machine: next }); return this.status(`${next.name}. A(z) ${cur.name} projekt a saját fülén nyitva maradt.`);
+    }
     if (!u) { if (next.id !== cur.id) await this.showUnit(null, { machine: next }); else this.fillMachineSel(); return; }
     const d = u[side || this.focusSide()] || u.L || u.R, k = this.modeOf(next), cross = k !== this.modeOf(cur), g = cross && k !== 'mt' ? guessProgMode(this.docText(d)) : null;
     if (g && g.mode !== k) {
@@ -131,7 +140,7 @@ export const tabsMixin = {
   keepMachine(d) { const k = refKeyOf(d.ref); if (!k) return; const m = { ...(this.settings.progMachine || {}) }; delete m[k]; m[k] = d.machineId; const K = Object.keys(m); while (K.length > 300) delete m[K.shift()]; this.settings.progMachine = m; this.saveSettings(); },
   // melyik gépen nyíljon meg a program: { m, why }
   machineFor(side, text, ref) {
-    const S = this.settings, now = this.machine(), cur = this.modeOf(now), kept = ref && S.machines.find(x => x.id === (S.progMachine || {})[refKeyOf(ref)]);
+    const S = this.settings, now = ref && ref.type === 'proj' ? this.machine() : this.ownMachine(), cur = this.modeOf(now), kept = ref && S.machines.find(x => x.id === (S.progMachine || {})[refKeyOf(ref)]);
     if (kept) return { m: kept }; if (!ref || ref.type === 'sample') return { m: now };
     const g = guessProgMode(text); if (!g || g.mode === cur || cur === 'mt' && (g.mode !== 'lathe' || !isPureTurning(text, now))) return { m: now };
     return { m: this.machineOfMode(g.mode, { side, text, loaded: true }), why: g.mode === 'mill' ? 'marógépes programnak' : 'esztergaprogramnak' };

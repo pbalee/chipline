@@ -905,6 +905,7 @@ M30
   assert.ok(isProject(t) && !isProject('O1\nG0X1.') && /^[\x00-\x7e]*$/.test(t)); const q = parseProject(t); assert.equal(q.name, 'Őrült'); assert.equal(q.programs[0].text, 'O1(ŐŰ)'); assert.equal(q.programs[0].subs.length, 1);
   assert.throws(() => parseProject(t.slice(0, 80))); assert.throws(() => parseProject(t.replace('"v": 1', '"v": 2')), /újabb/); assert.throws(() => parseProject('{"format":"cnc-projekt","machine":{"type":"x"},"programs":[]}'));
   const z = scrub(JSON.parse('{"a":"<img onerror=1>","__proto__":{"b":1},"c":[1,null,"\\"x"]}')); assert.deepEqual(z, { a: 'img onerror=1', c: [1, null, 'x'] });
+  { const { projName } = await import('../src/ui/project.js'); assert.equal(projName('Eszterga 1', 'O1000.nc'), 'Eszterga 1 O1000'); assert.equal(projName('', 'O1'), 'O1'); assert.equal(projName('G1', 'g1 O5'), 'g1 O5'); }
   console.log('OK projektfájl');
 }
 

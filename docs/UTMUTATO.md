@@ -6,7 +6,7 @@ Rövid bemutató arról, mit hogyan lehet megcsinálni a ChipLine-ban. A képeke
 
 ## 1. Az első öt perc
 
-1. Fent, a **gépválasztóban** válaszd ki a gépet: sima eszterga, két revolveres eszterga, maró vagy esztergamaró. Ebből tudja a program, hogyan olvassa a kódot, és milyen állásban rajzoljon.
+1. Fent, a **gépválasztóban** válaszd ki a gépet: sima eszterga, két revolveres eszterga, maró vagy esztergamaró. Nyolcnál több gépnél a lista tetején kereső van: írd be a nevének egy részét, és Enter. Ebből tudja a program, hogyan olvassa a kódot, és milyen állásban rajzoljon.
 2. Nyiss meg egy programot: **Fájl → Megnyitás**, vagy húzd a fájlt az ablakba. Ha csak nézelődnél: **Fájl → Példaprogram megnyitása**. Amit egyszer már megnyitottál, a **Fájl → Legutóbbi fájlok** alatt névvel és mappával megtalálod.
 3. Nyomd meg a **lejátszás** gombot (F5 vagy szóköz).
 4. Kattints a rajzon egy vonalra: a kódban a hozzá tartozó sor lesz kijelölve. Dupla kattintásra a szimuláció is odaugrik.
@@ -73,7 +73,7 @@ Minden nyitott program egy közös sorban van, legfelül, akkor is, ha az egyik 
 ### Szerkesztés
 
 - **Program mentése:** Ctrl+S, vagy jobb fent a **Mentés** gomb listájából. Csak a programot írja ki, G-kódként, ahogy a gépre kerül.
-- **Projekt mentése:** a szerszámokkal, alprogramokkal, makrókkal és nyersdarabbal együtt, egyetlen fájlba, lásd a 15. fejezetet. Mindkettő a **Fájl** menüben is ott van. A jobb felső **Mentés** gomb gépen és telefonon is ugyanazt a listát nyitja: program, program másként, projekt.
+- **Projekt mentése:** a szerszámokkal, alprogramokkal, makrókkal és nyersdarabbal együtt, egyetlen fájlba, lásd a 15. fejezetet. Mindkettő a **Fájl** menüben is ott van. A jobb felső **Mentés** gomb gépen és telefonon is ugyanazt a listát nyitja: program, program másként, projekt. Projektből nyitott programnál a Ctrl+S a projektet menti.
 - Módosított program bezárásakor menteni is lehet, az Enter mentés nélkül zár be. A nem mentett programot a fülön pont jelzi, és kilépés után is megmarad.
 - **Visszavonás:** Ctrl+Z. A program műveleteinél is működik, például a kontúr eltolásánál.
 - **A program menüje:** jobb klikk vagy hosszú nyomás a fülre, vagy kattintás az aktív fülre. Két revolvernél az egyes programoké a kártyájuk fejlécében lévő három pont.
@@ -208,7 +208,7 @@ A nyersdarabból pontosan ilyen alak válik le, a homorú rész is megmarad a da
 - névvel elmentheted a mostanit, hogy máskor is betölthesd,
 - a mostanit megteheted a gép alapjának, vagy üres táblával kezdhetsz.
 
-Ezekből számol az anyagleválasztás, a G41/G42 pálya és a *Nézet → Kész kontúr*. 
+Ezekből számol az anyagleválasztás, a G41/G42 pálya és a *Nézet → Mi látsszon a rajzon → Kész kontúr*. 
 
 ## 7. Nyersdarab
 
@@ -278,6 +278,14 @@ A ferdén készült fotó torzít, ezért szemből és távolabbról fényképez
 **Méretezés a rajzolt nyersdarabon:** nyomd meg a **Méretezés** gombot, válaszd ki az első (A), majd a második pontot (B), és írd be alul a távolságot. A **Hossz** a Z irányú távolság, a **Sugárban** a falvastagság vagy a váll magassága. A B pont mozdul, a vele egy vonalban lévő szomszédaival együtt, így az oldalak egyenesek maradnak. Ha inkább az A mozduljon, nyomd meg a **Másik mozogjon** gombot. A végén nyomd meg újra a *Méretezés* gombot.
 
 **Telefonon** a rajzé a legtöbb hely. Az eszközök sora oldalra húzható. A kijelölt pont átmérője, Z értéke és sarka a rajz alatt rögtön átírható. A **Pontok táblázata** és a **Fájl, eltolás, offset** gomb nyitja és csukja a többit.
+
+**Több pont egyszerre:** nyomd meg a **Kijelölés** gombot (**K**), és kattints vagy koppints sorban a pontokra; egérrel keretet is húzhatsz. A gomb nélkül: **Ctrl + kattintás** egy-egy pontra, **Shift + húzás** a kerethez, **Ctrl+A** mindre. A táblázat sorain is működik, ott a Shift + kattintás tartományt jelöl.
+
+- Bármelyik kijelölt pontot húzod, a többi vele megy.
+- A megjelenő sávban számmal is megadható: **Ø eltolás**, **Z eltolás**, közös **Sarok** (R vagy C), **Törlés**.
+- **Esc** vagy a **✕** megszünteti a kijelölést.
+
+**Teljes képernyő:** gépen az ablak jobb felső gombjával vagy az **F** billentyűvel a rajzoló kitölti a képernyőt. Az állását megjegyzi.
 
 **Offset a rajzolt nyersdarabon:** a ponttáblázat alatt írd be a távolságot, és nyomd meg a **+** (nagyobb) vagy a **−** (kisebb) gombot. Az egész alakra vagy egy szakaszra is mehet: utóbbinál jelöld ki az első pontot, és írd be az utolsó pont sorszámát. A lekerekítések sugara és a letörések mérete is igazodik, a tengelyen fekvő oldal marad.
 
@@ -357,7 +365,7 @@ Ha lent kevés a hely, a panel fejlécén a **Kipattintás** gombbal külön abl
 
 ![Esztergált darab marógépen, furatokkal](utmutato/karima.webp)
 
-Ha csak szaggatott körvonal látszik, kapcsold be: *Nézet → Megmunkált darab testként*. Ha semmi, nézd meg, nincs-e bekapcsolva a *Nyersdarab elrejtése*. Esztergamaró gépnél rúd vagy cső adható meg, STEP még nem.
+Ha csak szaggatott körvonal látszik, kapcsold be: *Nézet → Mi látsszon a rajzon → Megmunkált darab testként*. Ha semmi, nézd meg, nincs-e bekapcsolva a *Nyersdarab elrejtése*. Esztergamaró gépnél rúd vagy cső adható meg, STEP még nem.
 
 **Alakos szerszám:** olyan alakot vág, amilyet megadsz, legyen az T-horonymaró, lépcsős fúró vagy visszahúzva sorjázó.
 
@@ -474,10 +482,11 @@ A méretek a programhoz tartoznak: újraindítás után is megvannak, és a proj
 
 A kolléga *Fájl → Projekt megnyitása* menüponttal nyitja meg, vagy behúzza az ablakba. Az Eszterga CNC Editorban készült projektet is megnyitja.
 
-- **Külön gépként** kerül be, például *Projekt O1000* néven. A saját gépei, makrói és szerszámai nem változnak.
-- A programok még nincsenek fájlba mentve: az első *Program mentése* kérdezi meg, hova kerüljenek. Az alprogramok a projektben maradnak, ott szerkeszthetők és menthetők.
-- Frissebb projekt ugyanazzal a névvel a régi helyére kerül.
-- Ha már nem kell, a *Beállítások → Gép* fülön törölheted.
+- A nyitott projekt a saját fülén van, és a gépválasztó tetején, a *Nyitott projektek* között is látszik. A géplistát nem növeli: **bezáráskor eltűnik onnan**, mert minden benne van a fájljában. A saját gépeid, makróid és szerszámaid nem változnak.
+- **Mentés:** a projektből nyitott programnál a Ctrl+S a projektet menti vissza a saját fájljába, kérdés nélkül. Másik néven vagy helyre: *Projekt mentése másként*. Ha csak a G-kód kell, *Program kimentése külön fájlba*. Az alprogramok a projektben maradnak, ott szerkeszthetők és menthetők.
+- **Bezáráskor** szól, ha bármi változott benne, a makró vagy a szerszám is. A két oldal programja és az alprogramok együtt záródnak.
+- **Sok gép, sok munka:** a felajánlott név a gép és a program neve, például *Eszterga 1 O1000*. Érdemes gépenként egy mappát tartani. A tallózó abból a mappából indul, ahol a nyitott program vagy projekt van, ha ilyen nincs, a legutóbb használtból.
+- Ha egy régebbi változatból maradt projekt a listában, a gépválasztóban a *Régi projektek a listában* pontnál egyszerre törölhetők.
 
 A fájlban a teljes program benne van, és az eredeti mappájának utolsó négy neve is, hogy később látszódjon, melyik gépé volt. Ezért csak annak küldd el, akire tartozik.
 

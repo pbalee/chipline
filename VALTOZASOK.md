@@ -2,6 +2,7 @@
 
 A legfrissebb van felül. A letöltés mindig a legújabb változatot adja.
 
+- **0.53.0** (2026-12-30): a projekt csak addig szerepel a gépek listájában, amíg nyitva van; a Ctrl+S a megnyitott projektfájlba ment vissza, bezáráskor szól, ha változott; a tallózó a nyitott fájl mappájából indul. A géplista kereshető. A nyersdarab rajzolójában több pont is kijelölhető és együtt mozgatható, az ablak teljes képernyősre tehető. A Nézet menü rövidebb, a csoportok gépen oldalra nyílnak.
 - **0.52.1** (2026-12-30): a jobb felső Mentés gomb gépen is a telefonos listát nyitja: program vagy projekt mentése.
 - **0.52.0** (2026-12-30): a nyersdarab rajzolójában Méretezés két pont között; telefonon háromszor akkora rajz, a kijelölt pont számai a rajz alatt átírhatók, a táblázat és a többi mező lenyitható.
 - **0.51.0** (2026-12-30): előző megmunkálásból átvett nyersdarabon külön színnel látszik, amit a mostani program munkál meg (síkban, térben, metszetben és marón is); Nézet → A darab és a kés színe: a darab, a friss és a nyers felület, a lapka és a késszár színe egy helyen állítható.

@@ -17,7 +17,7 @@ export class BrowserPlatform {
   async openProgram() {
     if (window.showOpenFilePicker) {
       try {
-        const [h] = await window.showOpenFilePicker({ multiple: false });
+        const [h] = await window.showOpenFilePicker({ multiple: false, ...(this.lastH ? { startIn: this.lastH } : {}) }); this.lastH = h;
         const f = await h.getFile();
         return { name: f.name, text: await f.text(), ref: { type: 'fsa', handle: h } };
       } catch (e) { if (e.name === 'AbortError') return null; }
@@ -40,7 +40,7 @@ export class BrowserPlatform {
   async saveProgramAs(name, text) {
     if (window.showSaveFilePicker) {
       try {
-        const h = await window.showSaveFilePicker({ suggestedName: name });
+        const h = await window.showSaveFilePicker({ suggestedName: name, ...(this.lastH ? { startIn: this.lastH } : {}) }); this.lastH = h;
         await writeHandle(h, text);
         return { name: h.name, ref: { type: 'fsa', handle: h } };
       } catch (e) { if (e.name === 'AbortError') return null; throw e; }

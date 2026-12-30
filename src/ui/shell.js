@@ -172,9 +172,10 @@ export class Shell {
     if (dual) { add('Fájl', 'Megnyitás a bal oldalra', () => A.action('openL')); add('Fájl', 'Megnyitás a jobb oldalra', () => A.action('openR')); } else add('Fájl', 'Megnyitás', a('open'), { k: 'Ctrl O' });
     add('Fájl', 'Legutóbbi fájlok', () => this.popup({ x: 8, y: 56 }, this.recentItems()), { sub: () => this.recentItems() });
     add('Fájl', 'Könyvtár', () => A.action('lib'), { d: 'a gép programjai az adatmappában' });
-    add('Fájl', 'Program mentése', a('save'), { k: 'Ctrl S', sep: 1, d: 'csak a programot, G-kódként' }); add('Fájl', 'Program mentése másként', a('saveAs')); add('Fájl', 'Program mentése a gép könyvtárába', a('toLib'));
+    const pj = A.projMain(A.docs[side]);   // projektből nyitott program: a Ctrl+S a projektet menti
+    if (pj) add('Fájl', 'Program kimentése külön fájlba', a('saveAs'), { sep: 1 }); else { add('Fájl', 'Program mentése', a('save'), { k: 'Ctrl S', sep: 1, d: 'csak a programot, G-kódként' }); add('Fájl', 'Program mentése másként', a('saveAs')); } add('Fájl', 'Program mentése a gép könyvtárába', a('toLib'));
     add('Fájl', 'Újratöltés a lemezről', a('reload'), { sep: 1, d: 'ha a fájl közben megváltozott' }); add('Fájl', 'Szóljon, ha a fájl megváltozik', () => { A.settings.watchFiles = A.settings.watchFiles === false; A.saveSettings(); }, { on: A.settings.watchFiles !== false });
-    add('Fájl', 'Projekt megnyitása', () => A.openProjectFile(), { sep: 1, h: 'Projekt: minden egy fájlban', d: 'kollégától kapott vagy saját projektfájl' }); add('Fájl', 'Projekt mentése', () => A.saveProject(), { d: PROJ_D });
+    add('Fájl', 'Projekt megnyitása', () => A.openProjectFile(), { sep: 1, h: 'Projekt: minden egy fájlban', d: 'kollégától kapott vagy saját projektfájl' }); add('Fájl', 'Projekt mentése', () => A.saveProject(), pj ? { k: 'Ctrl S', d: pj.name } : { d: PROJ_D }); if (pj) add('Fájl', 'Projekt mentése másként', () => A.saveProject(1));
     add('Fájl', 'Program beolvasása fényképről', () => A.action('ocr'), { g: 'Beolvasás', sep: 1, d: 'képernyőről vagy papírról' });
     add('Fájl', 'Programok szétválogatása egy fájlból', () => A.action('split'), { g: 'Beolvasás', d: 'a gépről egyben kimentett programok külön fájlokba' });
     add('Fájl', 'Példaprogram megnyitása', () => A.action('sample'), { g: 'Beolvasás' });
@@ -206,15 +207,16 @@ export class Shell {
     if (mill && A.mcut && A.mcut.can) A.mcut.items().forEach(q => add('Nézet', q.n, q.run, { g: 'Metszet', on: q.on, sep: q.sep }));
     if (!mill && A.stock()) this.cutItems().forEach(q => add('Nézet', q.n, q.run, { g: 'Metszet', on: q.on }));
     this.tipItems().forEach(q => add('Nézet', q.long, q.run, { g: 'Buborék', on: q.on }));
-    add('Nézet', 'Szinkronkódok', () => this.flip('showSync'), { on: v.showSync !== false, sep: 1 });
-    add('Nézet', 'Szerszámpálya elrejtése', () => this.hidePath(!v.hidePath), { on: !!v.hidePath, d: 'csak a darab látszik, buborék és szinkronjelölők nélkül' });
-    if (this.hasStock()) add('Nézet', 'Nyersdarab elrejtése', () => this.hideStock(), { on: !!v.hideStock });
-    add('Nézet', 'Hátralévő pálya halványan', () => this.flip('showFuture'), { on: !!v.showFuture });
-    add('Nézet', 'Korrekciós pálya (G41/G42)', () => this.flip('showComp'), { on: v.showComp !== false, d: 'a szerszám tényleges, sugárral eltolt útja' });
-    if (mill && !A.isMT()) add('Nézet', 'Megmunkált darab testként', () => { A.settings.view.solid = A.settings.view.solid === false; this.save(); A.renderViews(); }, { on: A.settings.view.solid !== false, d: 'ha van megadva nyersdarab' });
-    add('Nézet', 'Kész kontúr', () => A.toggleFinish(), { on: !!v.showFinish, d: 'a programozott út a beállított lapka alakjával (eszterga)' });
-    add('Nézet', 'Segédrács', () => A.setGrid(!v.grid), { on: !!v.grid });
-    if (v.grid) add('Nézet', 'Segédrács osztása', () => setTimeout(() => this.popup($('#btnFit'), [['auto', 'Automatikus'], ...[1, 5, 10, 25, 50, 100].map(x => [String(x), x + ' mm'])].map(([k, n]) => ({ n, on: String(v.gridStep || 'auto') === k, run: () => A.setGrid(true, k) })))), { d: v.gridStep && v.gridStep !== 'auto' ? v.gridStep + ' mm' : 'automatikus' });
+    const SHOW = 'Mi látsszon a rajzon';
+    add('Nézet', 'Szinkronkódok', () => this.flip('showSync'), { g: SHOW, on: v.showSync !== false });
+    add('Nézet', 'Szerszámpálya elrejtése', () => this.hidePath(!v.hidePath), { g: SHOW, on: !!v.hidePath, d: 'csak a darab látszik, buborék és szinkronjelölők nélkül' });
+    if (this.hasStock()) add('Nézet', 'Nyersdarab elrejtése', () => this.hideStock(), { g: SHOW, on: !!v.hideStock });
+    add('Nézet', 'Hátralévő pálya halványan', () => this.flip('showFuture'), { g: SHOW, on: !!v.showFuture });
+    add('Nézet', 'Korrekciós pálya (G41/G42)', () => this.flip('showComp'), { g: SHOW, on: v.showComp !== false, d: 'a szerszám tényleges, sugárral eltolt útja' });
+    if (mill && !A.isMT()) add('Nézet', 'Megmunkált darab testként', () => { A.settings.view.solid = A.settings.view.solid === false; this.save(); A.renderViews(); }, { g: SHOW, on: A.settings.view.solid !== false, d: 'ha van megadva nyersdarab' });
+    add('Nézet', 'Kész kontúr', () => A.toggleFinish(), { g: SHOW, on: !!v.showFinish, d: 'a programozott út a beállított lapka alakjával (eszterga)' });
+    add('Nézet', 'Segédrács', () => A.setGrid(!v.grid), { g: SHOW, on: !!v.grid });
+    if (v.grid) add('Nézet', 'Segédrács osztása', () => setTimeout(() => this.popup($('#btnFit'), [['auto', 'Automatikus'], ...[1, 5, 10, 25, 50, 100].map(x => [String(x), x + ' mm'])].map(([k, n]) => ({ n, on: String(v.gridStep || 'auto') === k, run: () => A.setGrid(true, k) })))), { g: SHOW, d: v.gridStep && v.gridStep !== 'auto' ? v.gridStep + ' mm' : 'automatikus' });
     if (this.phone && !dual) add('Nézet', 'Csak a rajz', () => { v.hideCode = !v.hideCode; v.hideSim = false; A.applyLayout(); this.save(); }, { g: 'Elrendezés', on: !!v.hideCode });
     if (this.phone && !dual) add('Nézet', 'Csak a kód', () => { v.hideSim = !v.hideSim; v.hideCode = false; A.applyLayout(); this.save(); }, { g: 'Elrendezés', on: !!v.hideSim });
     add('Nézet', 'A fájl helye a kód fölött', () => { v.showPath = v.showPath === false; this.layout(); this.save(); }, { g: 'Elrendezés', sep: 1, on: v.showPath !== false });
@@ -247,8 +249,8 @@ export class Shell {
     const L = [], G = {}, sw = /^(Menüsor|A fájl helye)/, short = c => ({ ...c, d: c.m === 'Fájl' && /^(Program mentése$|Projekt)/.test(c.n) ? c.d : '' });
     for (const c of all) {
       if (c.m !== m) continue; if (!c.g) { if (c.h) L.push({ head: c.h, sep: c.sep }); L.push({ ...short(c), sep: c.h ? 0 : c.sep }); continue; }
-      let g = G[c.g]; if (!g) { const list = []; g = G[c.g] = { n: c.g, list, sep: c.sep, sub: () => list }; L.push(g); if (m === 'Nézet') g.sep = 0; }
-      if (c.on && !sw.test(c.n)) g.cur = c.n.replace(/^(Buborék( helyett)?|Metszet:|Koordináták:|A két oldal) /, '').replace(/:.*| \(.*/, ''); g.list.push({ ...short(c), sep: g.list.length ? c.sep : 0 });
+      let g = G[c.g]; if (!g) { const list = []; g = G[c.g] = { n: c.g, list, sep: c.sep, sub: () => list }; L.push(g); if (m === 'Nézet') g.sep = c.g === 'Mi látsszon a rajzon'; }
+      if (c.on && !sw.test(c.n) && c.g !== 'Mi látsszon a rajzon') g.cur = c.n.replace(/^(Buborék( helyett)?|Metszet:|Koordináták:|A két oldal) /, '').replace(/:.*| \(.*/, ''); g.list.push({ ...short(c), sep: g.list.length ? c.sep : 0 });
     }
     if (m === 'Nézet') { const i = L.findIndex(q => !q.sub); if (i > 0) L[i] = { ...L[i], sep: 1 }; } return L;
   }
@@ -259,13 +261,14 @@ export class Shell {
   }
   // mentés: mi kerül a fájlba
   saveItems() {
-    const A = this.app, s = A.focusSide(), d = A.docs[s], both = A.activeSides().filter(x => A.docs[x].loaded).length === 2, nm = d.name || 'névtelen';
+    const A = this.app, s = A.focusSide(), d = A.docs[s], both = A.activeSides().filter(x => A.docs[x].loaded).length === 2, nm = d.name || 'névtelen', pj = A.projMain(d);
+    if (pj) return [{ head: 'Projekt: minden egy fájlban' }, { n: 'Projekt mentése', d: pj.name, k: this.phone ? '' : 'Ctrl S', run: () => A.saveProject() }, { n: 'Projekt mentése másként', run: () => A.saveProject(1) }, { head: 'Program: csak a G-kód', sep: 1 }, { n: 'Program kimentése külön fájlba', d: both ? `${s === 'L' ? 'bal' : 'jobb'}: ${nm}` : nm, run: () => A.action('saveAs' + s) }, { n: 'Program mentése a gép könyvtárába', run: () => A.action('toLib' + s) }];
     return [{ head: 'Program: csak a G-kód' }, { n: 'Program mentése', d: both ? `${s === 'L' ? 'bal' : 'jobb'}: ${nm}` : nm, k: this.phone ? '' : 'Ctrl S', run: () => A.action('save' + s) }, ...(both ? [{ n: 'Mindkét program mentése', run: async () => { for (const x of ['L', 'R']) await A.saveProgram(x); } }] : []),
       { n: 'Program mentése másként', run: () => A.action('saveAs' + s) }, { n: 'Program mentése a gép könyvtárába', run: () => A.action('toLib' + s) }, { head: 'Projekt: minden egy fájlban', sep: 1 }, { n: 'Projekt mentése', d: PROJ_D, run: () => A.saveProject() }];
   }
   progItems(side) {
     const A = this.app, a = x => () => { A.lastEdSide = side; A.action(x + side); };
-    return [{ n: 'Megnyitás', run: a('open') }, { n: 'Program mentése', run: a('save') }, { n: 'Program mentése másként', run: a('saveAs') }, { n: 'Újratöltés a lemezről', run: a('reload') }, { n: 'Új program', run: a('new') },
+    return [{ n: 'Megnyitás', run: a('open') }, ...(A.projMain(A.docs[side]) ? [{ n: 'Projekt mentése', run: () => A.saveProject() }, { n: 'Program kimentése külön fájlba', run: a('saveAs') }] : [{ n: 'Program mentése', run: a('save') }, { n: 'Program mentése másként', run: a('saveAs') }]), { n: 'Újratöltés a lemezről', run: a('reload') }, { n: 'Új program', run: a('new') },
       { n: 'A rajz ugorjon a kurzorhoz', run: a('jump'), sep: 1 }, { n: 'Sor kiértékelése', run: a('eval') }, { n: 'Makrók', run: a('macro') }, { n: 'Alprogramok', run: a('sub') },
       ...A.sideSubs(side).map((q, i) => ({ ...q, n: `Itt inkább: ${q.n}`, d: '', sep: i ? 0 : 1 })),
       { n: 'Mondatszámok', run: a('renum'), sep: 1 }, { n: 'Összehasonlítás', run: a('cmp') }, { n: 'Újraszámolás', run: a('refresh') }, { n: 'Bezárás', run: a('close'), sep: 1 }];
@@ -319,7 +322,7 @@ export class Shell {
     if (this.popBtn && this.popBtn === at && !o.menu) return this.closePopups();
     this.closePopups();
     const P = document.createElement('div'); P.className = 'pop' + (o.main ? ' main' : ''); P.setAttribute('role', 'menu');
-    const isSw = i => i.on !== undefined && (TOGGLES.test(i.n) || (i.m && SWITCHES.test(i.n))), anyOn = items.some(i => i.on !== undefined && !isSw(i));
+    const isSw = i => i.on !== undefined && (this.phone || i.n !== 'Csak a rajz') && (TOGGLES.test(i.n) || (i.m && SWITCHES.test(i.n))), anyOn = items.some(i => i.on !== undefined && !isSw(i));
     this.rows(P, items, isSw, anyOn, () => place());
     document.body.append(P); this.pop = P;
     const place = () => {
@@ -327,41 +330,55 @@ export class Shell {
     let x, y;
     if (at instanceof Element) {
       this.popBtn = at; at.setAttribute('aria-expanded', 'true'); const r = at.getBoundingClientRect();
-      x = r.left / z; y = !o.menu && !o.main && (o.up || r.bottom / z + h > H - 8 && r.top / z > h) ? r.top / z - h - 6 : r.bottom / z + 6;
+      x = r.left / z; y = !o.menu && !o.main && !o.below && (o.up || r.bottom / z + h > H - 8 && r.top / z > h) ? r.top / z - h - 6 : r.bottom / z + 6;
     } else { x = at.x / z; y = at.y / z; if (y + h > H - 8) y = Math.max(8, y - h); }
-    if (o.menu || o.main) { P.style.maxHeight = Math.max(160, H - y - 8) + 'px'; P.style.left = Math.max(8, Math.min(x, W - w - 8)) + 'px'; P.style.top = y + 'px'; return; }   // a menüsort nem takarhatja el, inkább görgethető
+    if (o.menu || o.main || o.below) { P.style.maxHeight = Math.max(160, H - y - 8) + 'px'; P.style.left = Math.max(8, Math.min(x, W - w - 8)) + 'px'; P.style.top = y + 'px'; return; }   // a menüsort nem takarhatja el, inkább görgethető
     P.style.left = Math.max(8, Math.min(x, W - w - 8)) + 'px'; P.style.top = Math.max(T0, Math.min(y, H - h - 8)) + 'px';
     }; place();
     P.addEventListener('keydown', e => {
-      const bs = [...P.querySelectorAll('button')].filter(b => b.offsetParent), i = bs.indexOf(document.activeElement);
+      const C = document.activeElement.closest && document.activeElement.closest('.pop-sub.fly') || P, bs = [...C.querySelectorAll('button, .pop-find')].filter(b => b.getClientRects().length && (b.closest('.pop-sub.fly') || P) === C), i = bs.indexOf(document.activeElement);
       if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); bs[(i + (e.key === 'ArrowDown' ? 1 : -1) + bs.length) % bs.length].focus(); }
       else if (o.nav && (e.key === 'ArrowRight' || e.key === 'ArrowLeft')) { e.preventDefault(); o.nav(e.key === 'ArrowRight' ? 1 : -1); }
       else if (e.key === 'Escape') { e.stopPropagation(); const b = this.popBtn; this.closePopups(); b && b.focus(); }
     });
-    if (!this.touch) { const f = P.querySelector('button'); f && f.focus({ preventScroll: true }); }
+    if (!this.touch) { const f = P.querySelector('.pop-find') || P.querySelector('button'); f && f.focus({ preventScroll: true }); }
   }
   rows(P, items, isSw, anyOn, place) {
     for (const it of items) {
-      if (it.head) { const h = document.createElement('div'); h.className = 'pop-h' + (it.sep ? ' sep' : ''); h.textContent = it.head; P.append(h); continue; }
+      if (it.find) {   // szűrő a hosszú listához: gépelésre csak a találatok maradnak, Enter az elsőt választja
+        const f = document.createElement('input'); f.type = 'text'; f.className = 'pop-find'; f.placeholder = it.find; f.setAttribute('aria-label', it.find); f.autocomplete = 'off'; f.spellcheck = false; P.append(f);
+        const norm = t => t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+        f.oninput = () => { const w = norm(f.value).split(/\s+/).filter(Boolean); let h = null; for (const e of P.querySelectorAll('[data-q]')) { if (e.classList.contains('pop-h')) { h = e; h.classList.toggle('off', !!w.length); continue; } const ok = w.every(x => norm(e.textContent).includes(x)); e.classList.toggle('off', !ok); if (ok && h) h.classList.remove('off'); } };
+        f.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); const b = P.querySelector('button[data-q]:not(.off)'); if (b) b.click(); } else if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') e.stopPropagation(); }); continue;
+      }
+      if (it.head) { const h = document.createElement('div'); h.className = 'pop-h' + (it.sep ? ' sep' : ''); h.textContent = it.head; if (it.q) h.dataset.q = ''; P.append(h); continue; }
       if (it.text) { const p = document.createElement('p'); p.textContent = it.text; P.append(p); continue; }
       const b = document.createElement('button'), sw = isSw(it); b.type = 'button'; b.setAttribute('role', sw ? 'menuitemcheckbox' : it.on !== undefined ? 'menuitemradio' : 'menuitem');
       if (it.on !== undefined) b.setAttribute('aria-checked', String(!!it.on));
       b.className = (it.sep ? 'sep ' : '') + (sw ? 'tg ' : '') + (it.big ? 'big ' : '') + (it.on ? 'on' : '');
       b.innerHTML = `${anyOn ? '<i class="chk"></i>' : ''}<span>${esc(it.n)}${it.d ? `<small title="${esc(it.d)}">${esc(it.d)}</small>` : ''}</span>${it.cur ? `<em>${esc(it.cur)}</em>` : ''}${it.k ? `<kbd>${esc(it.k)}</kbd>` : ''}${it.sub ? '<i class="arr"></i>' : ''}${sw ? '<i class="sw"></i>' : ''}`;
       b.onclick = () => { if (!sw || !TOGGLES.test(it.n)) { this.closePopups(); return it.run(); } it.run(); const on = b.classList.toggle('on'); b.setAttribute('aria-checked', String(on)); };
-      P.append(b); if (it.sub) this.subItems(b, it, isSw, place);
+      if (it.q) b.dataset.q = ''; P.append(b); if (it.sub) this.subItems(b, it, isSw, place);
+      // gépen az almenü oldalra nyílik, rámutatásra is; a kis késleltetés miatt ferdén is át lehet menni rá
+      if (!this.phone) b.addEventListener('pointerenter', e => { if (e.pointerType !== 'mouse') return; clearTimeout(this.flyT); this.flyT = setTimeout(() => { if (!b.isConnected) return; for (const q of b.parentNode.children) if (q.fold && q !== b) q.fold(false); if (b.fold) b.fold(true); }, 170); });
     }
   }
   // helyben kinyíló csoport: kattintásra vagy a jobbra nyíllal; a mellette lévő közben becsukódik
   subItems(b, it, isSw, place) {
-    const box = document.createElement('div'); box.className = 'pop-sub off'; b.after(box); b.setAttribute('aria-expanded', 'false');
-    const fold = on => {
-      if (on && !box.firstChild) { const L = it.sub(); this.rows(box, L, isSw, L.some(q => q.on !== undefined && !isSw(q)), place); }
-      if (on) for (const q of b.parentNode.children) if (q.fold && q !== b) q.fold(false);
-      box.classList.toggle('off', !on); b.setAttribute('aria-expanded', String(on)); place(); if (on) { box.scrollIntoView({ block: 'nearest' }); b.scrollIntoView({ block: 'nearest' }); }
+    const fly = !this.phone, box = document.createElement('div'); box.className = 'pop-sub off' + (fly ? ' fly' : ''); b.after(box); b.setAttribute('aria-expanded', 'false'); b.setAttribute('aria-haspopup', 'menu');
+    const put = () => {   // a sor mellé, jobbra; ha ott nem fér el, balra
+      const P = b.closest('.pop-sub.fly') || b.closest('.pop'), z = parseFloat(document.documentElement.style.zoom) || 1, r = b.getBoundingClientRect(), p = P.getBoundingClientRect(), W = innerWidth / z, H = innerHeight / z, T0 = (parseFloat(getComputedStyle(document.body).paddingTop) || 0) + 8;
+      box.style.maxHeight = H - T0 - 8 + 'px'; const w = box.offsetWidth, h = box.offsetHeight; let x = p.right / z + 3; if (x + w > W - 6) x = p.left / z - w - 3; if (x < 6) x = W - w - 6; box.style.left = Math.max(6, x) + 'px'; box.style.top = Math.max(T0, Math.min(r.top / z - 6, H - h - 8)) + 'px';
     };
-    b.fold = fold; b.onclick = () => fold(box.classList.contains('off'));
-    b.addEventListener('keydown', e => { if ((e.key === 'ArrowRight' && box.classList.contains('off')) || (e.key === 'ArrowLeft' && !box.classList.contains('off'))) { e.preventDefault(); e.stopPropagation(); fold(e.key === 'ArrowRight'); } });
+    const fold = on => {
+      if (on === !box.classList.contains('off')) return; if (on && !box.firstChild) { const L = it.sub(); this.rows(box, L, isSw, L.some(q => q.on !== undefined && !isSw(q)), place); }
+      if (on) for (const q of b.parentNode.children) if (q.fold && q !== b) q.fold(false);
+      box.classList.toggle('off', !on); b.setAttribute('aria-expanded', String(on)); if (fly) return on && put(); place(); if (on) { box.scrollIntoView({ block: 'nearest' }); b.scrollIntoView({ block: 'nearest' }); }
+    };
+    b.fold = fold; b.onclick = () => fold(fly || box.classList.contains('off')); if (fly) box.addEventListener('pointerenter', () => clearTimeout(this.flyT));
+    const isOn = () => !box.classList.contains('off');
+    b.addEventListener('keydown', e => { if ((e.key === 'ArrowRight' && (fly || !isOn())) || (e.key === 'ArrowLeft' && isOn())) { e.preventDefault(); e.stopPropagation(); fold(e.key === 'ArrowRight'); if (fly && isOn()) { const f = box.querySelector('button'); f && f.focus(); } } });
+    if (fly) box.addEventListener('keydown', e => { if (e.key === 'ArrowLeft') { e.preventDefault(); e.stopPropagation(); fold(false); b.focus(); } });
   }
   recentItems() {
     const A = this.app, L = recentFiles(); if (!L.length) return [{ n: 'Még nincs', text: 'Még nincs. Amit megnyitsz vagy elmentesz, itt jelenik meg.', run() {} }];
@@ -381,7 +398,7 @@ export class Shell {
     const often = () => [...new Set([...(this.v.lastCmds || []), 'Program mentése', 'Szerszámtábla', 'Nyersdarab', 'Pálya szerkesztése a rajzon', 'Mérés: két pont távolsága', 'Vágósebesség, fordulat, előtolás', 'Összehasonlítás másik programmal'])].map(n => cmds.find(c => c.n === n)).filter(Boolean).slice(0, 8);
     const extra = () => {
       const X = [];
-      for (const m of A.settings.machines) if (m.id !== A.settings.machine) X.push({ m: 'Gép', n: m.name, d: MODE_HU[A.modeOf(m)], run: () => this.pickMachine(m.id) });
+      for (const m of A.settings.machines) if (m.id !== A.settings.machine && (!m.project || A.projDocs(m).length)) X.push({ m: m.project ? 'Projekt' : 'Gép', n: m.name, d: MODE_HU[A.modeOf(m)], run: () => this.pickMachine(m.id) });
       X.push({ m: 'Stílus', n: 'Sötét vagy világos a rendszer szerint', d: 'követi a gép vagy a telefon beállítását', run: () => this.followSystem() });
       for (const [k, n] of STYLES) X.push({ m: 'Stílus', n: `${n} stílus`, d: 'a felület formája', run: () => this.setStyle(k) });
       for (const q of recentFiles()) X.push({ m: 'Fájl', n: q.name, d: A.refDir(q.ref), run: () => openRecent(A, q) });
@@ -437,20 +454,24 @@ export class Shell {
     return this.app.useMachine(id);
   }
   machineMenu(btn) {
-    const A = this.app, cur = A.machine(), items = [];
+    const A = this.app, cur = A.machine(), items = [], P = A.settings.machines.filter(m => m.project), open = P.filter(m => A.projDocs(m).length), old = P.filter(m => !open.includes(m)), own = A.settings.machines.filter(m => !m.project), many = own.length > 8;
+    // projektek: csak ami nyitva van; a többi a fájljában van meg, a listát nem hizlalja
+    items.push({ head: open.length ? 'Nyitott projektek' : 'Projekt' }); for (const m of open) items.push({ n: m.name, cur: m.projBase, on: m.id === cur.id, run: () => A.showProject(m) });
+    items.push({ n: 'Projekt megnyitása', on: false, run: () => A.openProjectFile() });
+    if (old.length) items.push({ n: 'Régi projektek a listában', on: false, cur: String(old.length), sub: () => [...old.map(m => ({ n: m.name, run: () => A.showProject(m) })), { n: 'Mind törlése a listából', sep: 1, run: async () => { if (await A.confirm('Régi projektek', `Kiveszem a listából: ${old.map(m => esc(m.name)).join(', ')}? A lemezre mentett projektfájljaid megmaradnak.`)) { if (old.includes(A.machine())) await A.showUnit(null, { machine: A.ownMachine() }); old.forEach(m => A.dropProject(m)); } } }] });
+    if (many) items.push({ find: 'Gép keresése' });
     for (const mode of ['lathe', 'mill', 'mt']) {
-      items.push({ head: MODE_HU[mode] });
-      for (const m of A.settings.machines.filter(x => A.modeOf(x) === mode)) items.push({ n: m.name, d: this.turretsOf(m, true), on: m.id === cur.id, run: () => this.pickMachine(m.id) });
+      const L = own.filter(x => A.modeOf(x) === mode); if (!L.length) continue; items.push({ head: MODE_HU[mode], q: 1 });
+      for (const m of L) items.push({ n: m.name, cur: this.turretsOf(m, true), q: 1, on: m.id === cur.id, run: () => this.pickMachine(m.id) });
     }
     if (A.modeOf(cur) === 'lathe') {
-      items.push({ head: 'Revolverek ezen a gépen' });
-      const now = cur.sides === 'dual' ? 'D' : cur.turrets === 2 ? cur.sides : 'S';
-      for (const [k, n] of [['S', 'Egy revolver'], ['D', 'Két revolver'], ['L', 'Kettőből csak a bal'], ['R', 'Kettőből csak a jobb']]) items.push({ n, on: now === k, run: () => A.action('layout' + k) });
+      const now = cur.sides === 'dual' ? 'D' : cur.turrets === 2 ? cur.sides : 'S', K = [['S', 'Egy revolver'], ['D', 'Két revolver'], ['L', 'Kettőből csak a bal'], ['R', 'Kettőből csak a jobb']];
+      items.push({ n: 'Revolverek ezen a gépen', on: false, sep: 1, cur: K.find(q => q[0] === now)[1], sub: () => K.map(([k, n]) => ({ n, on: now === k, run: () => A.action('layout' + k) })) });
     }
-    items.push({ n: 'Új gép a mostani beállításaival', on: false, sep: 1, run: async () => { const n = await A.prompt('Új gép', 'A gép neve', ''); if (n && n.trim()) A.applyMachineName(n); } });
-    items.push({ n: 'Gép átnevezése', on: false, run: async () => { const n = await A.prompt('Gép átnevezése', 'A gép neve (a könyvtárban a mappáját is ez jelöli)', cur.name); if (n && n.trim() && n.trim() !== cur.name) { cur.name = n.trim(); A.saveSettings(); A.fillMachineSel(); this.updateMachine(); } } });
+    items.push({ n: 'Új gép a mostani beállításaival', on: false, sep: A.modeOf(cur) !== 'lathe', run: async () => { const n = await A.prompt('Új gép', 'A gép neve', ''); if (n && n.trim()) A.applyMachineName(n); } });
+    if (!cur.project) items.push({ n: 'Gép átnevezése', on: false, run: async () => { const n = await A.prompt('Gép átnevezése', 'A gép neve (a könyvtárban a mappáját is ez jelöli)', cur.name); if (n && n.trim() && n.trim() !== cur.name) { cur.name = n.trim(); A.saveSettings(); A.fillMachineSel(); this.updateMachine(); } } });
     items.push({ n: 'Gép beállításai', on: false, run: () => A.action('settings') });
-    this.popup(btn, items);
+    this.popup(btn, items, { below: 1 });
   }
   setOrient(o) { const A = this.app, m = A.machine(); m.mt = { ...(m.mt || {}), orient: o }; A.mview.setPreset(m.viewPreset || (o === 'v' ? 'iso' : 'lathe')); A.afterMachineChange(); }
 
@@ -841,7 +862,7 @@ export class Shell {
     btns.forEach(([n, f], i) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn' + (i === btns.length - 1 ? ' pri' : ''); b.textContent = n; b.onclick = () => { f(); if (i === btns.length - 1) B.classList.add('hidden'); }; B.append(b); });
   }
   keysHelp() {
-    const R = [['F5 vagy szóköz', 'lejátszás, megállítás (a szóköz akkor, ha épp nem a kódba írsz)'], ['Shift+F5', 'vissza a program legelejére'], ['F10, Shift+F10', 'következő, előző mondat'], ['F9', 'a kurzor sorának kiértékelése'], ['Ctrl+K', 'művelet keresése'], ['Ctrl+G', 'ugrás sorra vagy N számra'], ['Ctrl+S, Ctrl+O, Ctrl+N', 'mentés, megnyitás, új program'], ['Ctrl+Z, Ctrl+Y', 'visszavonás, újra'], ['Ctrl+F', 'keresés és csere a kódban'], ['Ctrl+E', 'a pálya szerkesztése a rajzon'], ['K', 'szerkesztés közben: kijelölés be / ki (kikapcsolva rögzítve van)'], ['O', 'szerkesztés közben: offset, nagyobb vagy kisebb kontúr'], ['X, Y, Z', 'szerkesztés közben: a kijelölt rész eltolása számmal'], ['Ctrl+Tab', 'következő fül'], ['Ctrl+W, Ctrl+Q', 'a program, minden program bezárása'], ['Ctrl + és Ctrl −', 'betűméret a kódban'], ['Esc', 'mérés vége, kijelölés törlése']];
+    const R = [['F5 vagy szóköz', 'lejátszás, megállítás (a szóköz akkor, ha épp nem a kódba írsz)'], ['Shift+F5', 'vissza a program legelejére'], ['F10, Shift+F10', 'következő, előző mondat'], ['F9', 'a kurzor sorának kiértékelése'], ['Ctrl+K', 'művelet keresése'], ['Ctrl+G', 'ugrás sorra vagy N számra'], ['Ctrl+S, Ctrl+O, Ctrl+N', 'mentés, megnyitás, új program'], ['Ctrl+Z, Ctrl+Y', 'visszavonás, újra'], ['Ctrl+F', 'keresés és csere a kódban'], ['Ctrl+E', 'a pálya szerkesztése a rajzon'], ['K', 'szerkesztés közben: kijelölés be / ki (kikapcsolva rögzítve van)'], ['Ctrl+A, Ctrl + kattintás, F', 'a nyersdarab rajzolójában: minden pont, több pont kijelölése, teljes képernyő'], ['O', 'szerkesztés közben: offset, nagyobb vagy kisebb kontúr'], ['X, Y, Z', 'szerkesztés közben: a kijelölt rész eltolása számmal'], ['Ctrl+Tab', 'következő fül'], ['Ctrl+W, Ctrl+Q', 'a program, minden program bezárása'], ['Ctrl + és Ctrl −', 'betűméret a kódban'], ['Esc', 'mérés vége, kijelölés törlése']];
     const M = [['Húzás', 'mozgatás'], ['Görgő, két ujj széthúzása', 'nagyítás'], ['Jobb gombbal húzás, két ujjal húzás', 'térbeli forgatás'], ['Shift + jobb gombbal húzás', 'forgatás a síkban'], ['Kattintás a pályán', 'kijelöli a sort a kódban'], ['Dupla kattintás a pályán', 'a szimuláció és a kód is odaugrik'], ['Dupla kattintás máshol', 'illesztés'], ['Dupla kattintás szerkesztés közben', 'az egész összefüggő kontúr kijelölése'], ['Jobb klikk, hosszú nyomás', 'menü'], ['Dupla kattintás a kódban', 'a szimuláció odaugrik'], ['Két ujj a kódban', 'betűméret'], ['Fájl behúzása az ablakba', 'megnyitás új fülön']];
     const tb = r => `<table class="kbd">${r.map(([a, b]) => `<tr><td>${a}</td><td>${b}</td></tr>`).join('')}</table>`;
     this.app.dialog({ title: 'Billentyűk és mozdulatok', body: `<h4>Billentyűk</h4>${tb(R)}<h4>A rajzon és a kódban</h4>${tb(M)}`, buttons: [['Bezár', 'ok', true]] });

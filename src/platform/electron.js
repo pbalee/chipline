@@ -29,9 +29,12 @@ export class ElectronPlatform {
     await this.n.mkdirp(this.appDir());
     await this.n.writeFile(this.n.join(this.appDir(), SETTINGS_FILE), JSON.stringify(s, null, 2), 'utf8');
   }
+  // a tallózó onnan indul, ahol a nyitott program vagy projekt van; ha ilyen nincs, a legutóbb használt mappából
+  startDir(side) { return (this.hintDir && this.hintDir(side)) || this.appDir(); }
+  went(p) { if (this.onDir) this.onDir(this.n.dirname(p)); }
   async openProgram(_side, dir) {
-    const p = await this.n.openFile(dir || this.appDir());
-    if (!p) return null;
+    const p = await this.n.openFile(dir || this.startDir(_side));
+    if (!p) return null; this.went(p);
     return { name: this.n.basename(p), text: await this.n.readFile(p), ref: { type: 'path', path: p } };
   }
   // ha a mappához még nincs engedély (pl. régi munkamenetből visszatöltött fájl), a fő folyamat natív ablakban kér
@@ -45,8 +48,8 @@ export class ElectronPlatform {
   }
   async saveProgram(ref, text) { await this.withAccess(ref.path, () => this.n.writeFile(ref.path, text)); return ref; }
   async saveProgramAs(name, text, dir) {
-    const p = await this.n.saveFile(dir && dir.length > 1 ? dir : this.appDir(), name);
-    if (!p) return null;
+    const p = await this.n.saveFile(dir && dir.length > 1 ? dir : this.startDir(dir), name);
+    if (!p) return null; this.went(p);
     await this.n.writeFile(p, text);
     return { name: this.n.basename(p), ref: { type: 'path', path: p } };
   }
@@ -93,7 +96,7 @@ export class ElectronPlatform {
   }
   async pickSubFolder() { const p = await this.n.pickFolder('Alprogram-mappa kiválasztása'); return p ? { id: p, label: p } : null; }
   async openPrograms() {
-    const ps = await this.n.openFiles(this.appDir()); const out = [];
+    const ps = await this.n.openFiles(this.startDir()); const out = [];
     for (const p of ps || []) { try { out.push({ name: this.n.basename(p), text: await this.n.readFile(p), ref: { type: 'path', path: p } }); } catch { /* */ } }
     return out;
   }

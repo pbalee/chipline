@@ -1,5 +1,7 @@
 // Projektfájl (.cncproj): egy teljesen beállított megmunkálás egyetlen fájlban: programok, alprogramok, makrók, szerszámozás, nyersdarab, gépbeállítás.
 // Megnyitáskor külön gépként kerül be, így a fogadó fél saját gépeihez, makróihoz nem nyúl. A Chipline és az Eszterga CNC Editor közös formátuma.
+import { refKey } from './tooling.js';
+import { addRecent } from './recent.js';
 import { defaultMachine, defaultMillMachine, defaultMillTurnMachine } from './themes.js';
 const FORMAT = 'cnc-projekt', SIDES = ['L', 'R'], esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const lbl = n => (/^\d+$/.test(String(n)) ? 'O' + String(n).padStart(4, '0') : `<${n}>`), clone = x => JSON.parse(JSON.stringify(x));
@@ -25,6 +27,9 @@ export function parseProject(text) {
 // a mappa utolsó négy tagja: ebből látszik, melyik gépé, de a felhasználó saját mappája nem kerül a fájlba
 export const shortDir = s => { const p = String(s || '').split(/[\\/]+/).filter(Boolean); return (p.length > 4 ? '…/' : '') + p.slice(-4).join('/'); };
 
+// új projekt ajánlott neve: melyik gép, melyik program
+export const projName = (mach, prog) => { const p = String(prog || 'projekt').replace(/\.[a-z0-9]{1,5}$/i, ''), g = String(mach || '').trim(); return !g || p.toLowerCase().startsWith(g.toLowerCase()) ? p : `${g} ${p}`; };
+
 export const projectMixin = {
   // honnan való a program: { dir: mappa, txt: kiírható szöveg }; projektből nyitva a projekt neve és az eredeti mappa
   whereOf(d) {
@@ -49,40 +54,63 @@ export const projectMixin = {
   async showFolder(d) { try { await this.platform.showInFolder(d.ref); } catch (e) { this.alert('A mappa nem nyitható meg', esc(String((e && e.message) || e))); } },
   // az aktív program(ok) mindennel együtt; missing: hiányzó alprogramok
   buildProject() {
-    const m = clone(this.machine()), missing = []; for (const k of ['subDirs', 'macroProfiles', 'macroProfile', 'projSubs', 'project', 'tools', 'latheTools']) delete m[k];
+    const m = clone(this.machine()), missing = []; for (const k of ['subDirs', 'macroProfiles', 'macroProfile', 'projSubs', 'project', 'projRef', 'projPrev', 'projSig', 'tools', 'latheTools']) delete m[k]; const pj = this.machine().project ? m.name : ''; if (m.projBase) m.name = m.projBase; delete m.projBase; m.id = m.name;
     const programs = this.activeSides().filter(s => this.docs[s].loaded).map(s => {
       const d = this.docs[s], text = this.docText(d), local = this.inFileNums(text), subs = [];
       for (const n of d.subCalls || []) { if (local.has(n)) continue; const t = this.subTextOf(s, n), i = (d.manualInfo && d.manualInfo.get(n)) || (d.subs && d.subs.get(n)) || {}; if (t) subs.push({ n: String(n), name: i.name || lbl(n), text: t }); else missing.push(lbl(n)); }
       return { side: s, name: d.name || 'program', text, from: d.ref ? shortDir(this.refDir(d.ref)) : d.from ? d.from.dir : '', subs, tooling: clone(this.ownTooling(s) || this.baseTooling(s)), blank: clone(this.projBlank(s) || null), sheet: clone(d.sheet || null) };
     });
-    return { P: { format: FORMAT, v: 1, name: String((programs[0] || {}).name || 'projekt').replace(/\.[a-z0-9]{1,5}$/i, ''), machine: m, programs }, missing };
+    return { P: { format: FORMAT, v: 1, name: pj || projName(m.name, (programs[0] || {}).name), machine: m, programs }, missing };
   },
   // a gép beállításaiban lévő egyszerű nyersdarab is a programhoz kerül
   projBlank(s) {
     if (this.blankDef) return s === this.activeSides()[0] ? this.blankDef(s).b : null; const m = this.machine(), q = m.stock || {}, z = m.mstock || {}; if (s !== this.activeSides()[0] || this.isMT()) return null;
     if (this.isMill()) { if (!z.shape || z.shape === 'none') return null; const { shape, ...o } = z; return { ...o, kind: shape }; } return q.on && +q.d > 0 && +q.l > 0 ? { kind: +q.di > 0 ? 'tube' : 'rod', d: +q.d, l: +q.l, di: +q.di || 0, z: +q.z || 0 } : null;
   },
-  async saveProject() {
-    if (!this.activeSides().some(s => this.docs[s].loaded)) return this.alert('Projekt mentése', 'Előbb nyiss meg egy programot.');
-    const { P, missing } = this.buildProject(), m = P.machine, nM = ['macrosL', 'macrosR'].reduce((a, k) => a + Object.keys(m[k] || {}).length, 0), nT = P.programs.reduce((a, q) => a + Object.keys(q.tooling.lt || {}).length + (q.tooling.tools || []).length, 0), subs = P.programs.flatMap(q => q.subs);
-    const ok = await new Promise(r => this.dialog({ title: 'Projekt mentése', buttons: [['Mégse', null], ['Mentés…', 'ok', true]], onClose: v => r(v === 'ok'), body: `<p>Egyetlen fájlba kerül minden, ami ehhez a megmunkáláshoz be van állítva. A kolléga megnyitja vagy behúzza, és ugyanezt látja.</p><ul class="pj">
-      ${P.programs.map(q => `<li><b>${esc(q.name)}</b>${P.programs.length > 1 ? (q.side === 'L' ? ' (bal)' : ' (jobb)') : ''}</li>`).join('')}<li>${subs.length ? `${subs.length} alprogram: ${subs.slice(0, 8).map(q => esc(lbl(q.n))).join(', ')}${subs.length > 8 ? '…' : ''}` : 'nincs külön alprogram'}</li><li>${nM} makróérték</li><li>${nT} szerszám</li><li>${P.programs.some(q => q.blank && q.blank.kind !== 'none') ? 'nyersdarab' : 'nincs nyersdarab megadva'}</li><li>gép: ${esc(m.name)}, referenciaponttal és nézettel</li></ul>
+  // ---- nyitott projektek: belül külön gép tartja őket, de csak addig, amíg a fülük nyitva van
+  projMain(d) { const m = d && !d.ref && d.loaded && this.settings.machines.find(x => x.id === d.machineId); return m && m.project ? m : null; },
+  projDocs(m) { return SIDES.flatMap(s => this.tabs[s]).filter(d => (d.loaded || d.dirty) && d.machineId === m.id); },
+  projRefOf(m) { return (this._projH && this._projH[m.id]) || m.projRef || null; },
+  setProjRef(m, ref) { const ok = ref && /^(path|tree|uri)$/.test(ref.type); if (ok) m.projRef = clone(ref); else delete m.projRef; (this._projH ||= {})[m.id] = !ok && ref && ref.type === 'fsa' ? ref : null; },
+  // mi van benne: ebből látszik bezáráskor, hogy van-e mit menteni
+  projSig(m) { const D = this.projDocs(m).filter(d => !d.ref).sort((a, b) => (a.side < b.side ? -1 : 1)).map(d => [d.side, d.name, this.docText(d), (d.tooling && d.tooling[m.id]) || null, d.blank || null, d.sheet || null]), t = JSON.stringify([D, m.macrosL, m.macrosR, m.projSubs]); let h = 5381; for (let i = 0; i < t.length; i++) h = (h * 33 ^ t.charCodeAt(i)) >>> 0; return `${t.length}-${h}`; },
+  projChanged(m) { return m.projSig ? m.projSig !== this.projSig(m) : this.projDocs(m).some(d => d.dirty); },
+  async showProject(m) { const d = this.projDocs(m).find(q => !q.ref) || this.projDocs(m)[0]; return this.showUnit(d ? this.unitOf(d) : null, { machine: m }); },
+  // a saját gép: projekt közben az, amelyikről a projekt nyílt
+  ownMachine(m = this.machine()) {
+    const L = this.settings.machines.filter(x => !x.project); if (!m.project) return m;
+    return L.find(x => x.id === m.projPrev) || L.find(x => x.name === m.projBase && this.modeOf(x) === this.modeOf(m)) || L.find(x => this.modeOf(x) === this.modeOf(m)) || L[0] || this.machineOfMode(this.modeOf(m));
+  },
+  dropProject(m) {
+    if (!m.project || this.projDocs(m).length) return; const S = this.settings; if (S.machine === m.id) S.machine = this.ownMachine(m).id;
+    S.machines = S.machines.filter(x => x !== m); if (this._projH) delete this._projH[m.id]; this.saveSettings(); this.fillMachineSel();
+  },
+  // mentés: a megnyitott projekt a saját fájljába, kérdés nélkül; új projektnél, vagy ha as: név és hely
+  async saveProject(as) {
+    if (!this.activeSides().some(s => this.docs[s].loaded)) { await this.alert('Projekt mentése', 'Előbb nyiss meg egy programot.'); return false; }
+    const { P, missing } = this.buildProject(), m = this.machine(), pm = m.project ? m : null, ref = pm && this.projRefOf(m), done = (name, r) => {
+      if (pm) { m.name = name.replace(/\.cncproj$/i, ''); this.setProjRef(m, r); m.projSig = this.projSig(m); } for (const s of this.activeSides()) if (!this.docs[s].ref) this.docs[s].dirty = false;
+      addRecent(name, r, this.activeSides()[0]); this.saveSettings(); this.saveSessionSoon(); for (const s of SIDES) this.updateName(s); this.status(`Projekt mentve: ${name}${missing.length ? `. Hiányzó alprogram: ${missing.join(', ')}` : ''}`); return true;
+    };
+    if (ref && !as) { try { const r = await this.platform.saveProgram(ref, projectText(P)); return done(ref.name || (ref.handle && ref.handle.name) || String(ref.path || '').split(/[\\/]/).pop() || P.name, r || ref); } catch (e) { await this.alert('A projekt nem menthető a helyére', `${esc(String((e && e.message) || e))}<br>Válassz neki másik helyet.`); } }
+    const mc = P.machine, nM = ['macrosL', 'macrosR'].reduce((a, k) => a + Object.keys(mc[k] || {}).length, 0), nT = P.programs.reduce((a, q) => a + Object.keys(q.tooling.lt || {}).length + (q.tooling.tools || []).length, 0), subs = P.programs.flatMap(q => q.subs);
+    const nm = await new Promise(r => this.dialog({ title: 'Projekt mentése', buttons: [['Mégse', null], ['Mentés…', 'ok', true]], onClose: (v, f) => r(v === 'ok' ? f.elements.pn.value.trim() || P.name : null), body: `<label class="row">A projekt neve<input type="text" name="pn" value="${esc(P.name)}" autocomplete="off"></label><p class="hint">Egyetlen fájlba kerül minden, ami ehhez a megmunkáláshoz be van állítva:</p><ul class="pj">
+      ${P.programs.map(q => `<li><b>${esc(q.name)}</b>${P.programs.length > 1 ? (q.side === 'L' ? ' (bal)' : ' (jobb)') : ''}</li>`).join('')}<li>${subs.length ? `${subs.length} alprogram: ${subs.slice(0, 8).map(q => esc(lbl(q.n))).join(', ')}${subs.length > 8 ? '…' : ''}` : 'nincs külön alprogram'}</li><li>${nM} makróérték</li><li>${nT} szerszám</li><li>${P.programs.some(q => q.blank && q.blank.kind !== 'none') ? 'nyersdarab' : 'nincs nyersdarab megadva'}</li><li>a gép beállításai: ${esc(P.machine.name)}</li></ul>
       ${missing.length ? `<p class="pj-w"><b>Hiányzó alprogram: ${missing.map(esc).join(', ')}.</b> Nélküle a kollégánál is hiányozni fog.</p>` : ''}` }));
-    if (!ok) return; const r = await this.platform.saveProgramAs(P.name.replace(/[^\p{L}\p{N}._ -]+/gu, '_') + '.cncproj', projectText(P), this.platform.kind === 'android' ? this.activeSides()[0] : undefined); if (r) this.status(`Projekt mentve: ${r.name}`);
+    if (!nm) return false; P.name = scrub(nm); const s0 = this.activeSides()[0], r = await this.platform.saveProgramAs(nm.replace(/\.cncproj$/i, '').replace(/[^\p{L}\p{N}._ -]+/gu, '_') + '.cncproj', projectText(P), this.platform.kind === 'android' ? s0 : this.dirHint(s0));
+    return r ? done(r.name, r.ref) : false;
   },
   async openProjectFile() {
     const r = await this.platform.openProgram(this.activeSides()[0]); if (!r) return; if (!isProject(r.text)) return this.alert('Projekt megnyitása', `A(z) ${esc(r.name)} nem projektfájl. Programot a Megnyitás menüponttal nyiss meg.`);
     return this.loadDoc(this.activeSides()[0], r.name, r.text, r.ref);
   },
-  async openProject(text) {
+  async openProject(text, ref, file) {
     let P; try { P = parseProject(text); } catch (e) { return this.alert('Projekt megnyitása', esc(e.message)); }
-    const S = this.settings, m0 = P.machine, base = m0.type === 'lathe' ? defaultMachine('x') : m0.kinType === 'millturn' ? defaultMillTurnMachine('x') : defaultMillMachine('x'), names = new Set(S.machines.map(m => m.id)), nT = P.programs.reduce((a, q) => a + q.subs.length, 0);
-    let free = `Projekt ${P.name}`; const old = S.machines.find(m => m.project && m.id === free); if (!old) for (let i = 2; names.has(free); i++) free = `Projekt ${P.name} (${i})`;
-    const v = await new Promise(r => this.dialog({ title: 'Projekt megnyitása', buttons: [['Mégse', null], ['Megnyitás', 'ok', true]], onClose: (x, f) => r(x === 'ok' ? f.elements.pn.value.trim() || free : null), body: `<p><b>${esc(P.name)}</b>: ${P.programs.map(q => esc(q.name)).join(' és ')}${nT ? `, ${nT} alprogrammal` : ''}, a makrókkal, szerszámokkal és a nyersdarabbal együtt.</p>
-      <label class="row">Külön gépként kerül be, ezen a néven<input type="text" name="pn" value="${esc(free)}"></label><p class="hint">${old ? 'Ilyen nevű projekt már van nálad: ha marad a név, ez a frissebb kerül a helyére.' : 'A saját gépeid, makróid és szerszámaid nem változnak.'} Ha már nem kell, a Beállítások Gép fülén törölheted.</p>` }));
-    if (!v) return; const name = scrub(v), had = S.machines.find(m => m.id === name);
-    if (had && !had.project) return this.alert('Projekt megnyitása', `Már van ${esc(name)} nevű saját géped. Nyisd meg újra a projektet, és adj neki más nevet.`);
-    const m = { ...base, ...m0, ...(base.mt ? { mt: { ...base.mt, ...(m0.mt || {}) } } : {}), ...(base.kin ? { kin: { ...base.kin, ...(m0.kin || {}) } } : {}), id: name, name, project: 1, macroProfiles: {}, macroProfile: null, projSubs: {}, tools: [], latheTools: {} }; for (const k of ['macrosL', 'macrosR', 'macroNames']) m[k] = m[k] && typeof m[k] === 'object' ? m[k] : {};
+    const S = this.settings, m0 = P.machine, base = m0.type === 'lathe' ? defaultMachine('x') : m0.kinType === 'millturn' ? defaultMillTurnMachine('x') : defaultMillMachine('x'), nS = P.programs.reduce((a, q) => a + q.subs.length, 0);
+    const rk = ref && refKey(ref), open = rk && S.machines.find(m => m.project && refKey(this.projRefOf(m)) === rk && this.projDocs(m).length); if (open) { await this.showProject(open); return this.status(`${open.name}: ez a projekt már nyitva van.`); }
+    const shown = scrub(String(file || '').replace(/\.cncproj$/i, '')) || P.name, own = this.ownMachine(); let name = shown, had = null;   // a projekt neve a fájl neve
+    for (let i = 2; (had = S.machines.find(m => m.id === name)) && (!had.project || this.projDocs(had).length); i++) name = `${shown} (${i})`;
+    const m = { ...base, ...m0, ...(base.mt ? { mt: { ...base.mt, ...(m0.mt || {}) } } : {}), ...(base.kin ? { kin: { ...base.kin, ...(m0.kin || {}) } } : {}), id: name, name: shown, project: 1, projBase: m0.name || '', projPrev: own.id, macroProfiles: {}, macroProfile: null, projSubs: {}, tools: [], latheTools: {} }; for (const k of ['macrosL', 'macrosR', 'macroNames']) m[k] = m[k] && typeof m[k] === 'object' ? m[k] : {};
     if (m.type === 'mill') m.sides = 'L'; else if (!['dual', 'L', 'R'].includes(m.sides)) m.sides = 'dual';
     const act = this.activeSides(m), notes = []; for (const q of P.programs) if (q.subs.length) (m.projSubs[this.projSide(m, q.side)] = Object.fromEntries(q.subs.map(x => [x.n, { name: x.name, text: x.text }])));
     if (!this.blankDef) for (const q of P.programs) if (q.blank && q.blank.kind !== 'none') {   // itt a nyersdarab a gépé
@@ -91,11 +119,11 @@ export const projectMixin = {
     this.pause(); this.time = 0; if (had) S.machines[S.machines.indexOf(had)] = m; else S.machines.push(m); this._draft = null; const u = { L: null, R: null };
     for (const s of act) {
       const q = P.programs.find(x => x.side === s); if (!q) continue; const d = this.newDoc(s);
-      Object.assign(d, { name: q.name, from: { project: P.name, dir: q.from || '' }, loaded: true, dirty: true, machineId: name, tooling: q.tooling && q.tooling.k ? { [name]: q.tooling } : null, blank: q.blank, sheet: q.sheet, dynCalls: new Set(), dynTried: new Set() }); d.state = d.editor.makeState(q.text.replace(/\r\n/g, '\n')); this.tabs[s].push(d); u[s] = d;
+      Object.assign(d, { name: q.name, from: { project: shown, dir: q.from || '' }, loaded: true, dirty: false, machineId: name, tooling: q.tooling && q.tooling.k ? { [name]: q.tooling } : null, blank: q.blank, sheet: q.sheet, dynCalls: new Set(), dynTried: new Set() }); d.state = d.editor.makeState(q.text.replace(/\r\n/g, '\n')); this.tabs[s].push(d); u[s] = d;
     }
     S.view.codeTab = act.includes(P.programs[0].side) ? P.programs[0].side : act[0]; if (S.view.hideCode && S.view.hideSim) S.view.hideCode = false;
-    if (u.L && u.R) this.pairDocs(u.L, u.R); await this.showUnit(u, { force: 1, focus: S.view.codeTab }); this.setTime(0); this.saveSettings();
-    this.status(`Projekt megnyitva: ${P.name}. ${notes.join(' ')} A programok még nincsenek fájlba mentve, a Program mentése kérdezi meg, hova kerüljenek.`);
+    if (u.L && u.R) this.pairDocs(u.L, u.R); await this.showUnit(u, { force: 1, focus: S.view.codeTab }); this.setTime(0); this.setProjRef(m, ref); m.projSig = this.projSig(m); this.saveSettings(); this.saveSessionSoon();
+    this.status(`Projekt megnyitva: ${shown} (${P.programs.map(q => q.name).join(' és ')}${nS ? `, ${nS} alprogram` : ''}). ${notes.join(' ')}`);
   },
   projSide(m, s) { return m.type === 'mill' ? 'P' : s; },
   // a projekttel kapott alprogram; saját hivatkozása van, így szerkeszthető és visszamenthető a projektbe

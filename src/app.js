@@ -57,11 +57,11 @@ const SIDE_HU = { L: 'Bal', R: 'Jobb' };
 // program címke: szám → O0012, név → <O77>
 const progLabel = n => (typeof n === 'string' ? `<${n}>` : 'O' + String(n).padStart(4, '0'));
 const refKeyOf = r => (r && ((r.tree && r.tree + '|' + r.path) || r.path || r.uri)) || null;
-const VERSION = '0.52.1';
+const VERSION = '0.53.0';
 
 class App {
   constructor() {
-    this.platform = createPlatform(); useBrowser(this);
+    this.platform = createPlatform(); useBrowser(this); this.platform.hintDir = s => this.dirHint(s); this.platform.onDir = p => { if (p && this.settings.lastDir !== p) { this.settings.lastDir = p; this.saveSettings(); } };
     this.settings = defaultSettings();
     // fülek oldalanként; this.docs.L / this.docs.R mindig az aktív fül
     this.editors = {}; this.subEd = {}; this.subView = {};
@@ -208,20 +208,20 @@ class App {
   isMT() { const m = this.machine(); return m.type === 'mill' && m.kinType === 'millturn'; }
   // sima (egy revolveres) eszterga: ez az alap; ha nincs a gépek között, létrejön
   plainLathe() {
-    const S = this.settings, one = S.machines.filter(isPlainLathe), last = one.find(x => x.id === (S.lastMachine || {}).lathe);
+    const S = this.settings, one = S.machines.filter(x => !x.project && isPlainLathe(x)), last = one.find(x => x.id === (S.lastMachine || {}).lathe);
     let m = last || one.find(x => x.orient === 'h') || one[0]; if (!m) { m = newPlainLathe(S.machines); S.machines.unshift(m); }
     return m;
   }
   // melyik esztergára való a program: szinkronkóddal (vagy ha a jobb oldalról jött) két revolveresre; egyébként a sima esztergára
   latheFor(d) {
-    const S = this.settings, L = S.machines.filter(x => this.modeOf(x) === 'lathe'), last = L.find(x => x.id === (S.lastMachine || {}).lathe);
+    const S = this.settings, L = S.machines.filter(x => !x.project && this.modeOf(x) === 'lathe'), last = L.find(x => x.id === (S.lastMachine || {}).lathe);
     const codes = [...String(d.text ?? this.docText(d)).replace(/\([^)]*\)?/g, ' ').matchAll(/M(\d{3})(?!\d)/gi)].map(q => +q[1]);
     const dual = [last, ...L].find(m => m && m.sides === 'dual' && (d.homeSide === 'R' || codes.some(c => c >= (m.syncMin ?? 500) && c <= (m.syncMax ?? 599))));
     return dual || this.plainLathe();
   }
   // az üzemmód legutóbb használt gépe; ha még nincs ilyen gép, létrejön
   machineOfMode(mode, d) {
-    const S = this.settings, L = S.machines.filter(x => this.modeOf(x) === mode); let m = mode === 'lathe' && d ? this.latheFor(d) : L.find(x => x.id === (S.lastMachine || {})[mode]) || L[0];
+    const S = this.settings, L = S.machines.filter(x => !x.project && this.modeOf(x) === mode); let m = mode === 'lathe' && d ? this.latheFor(d) : L.find(x => x.id === (S.lastMachine || {})[mode]) || L[0];
     if (!m) { m = mode === 'mt' ? defaultMillTurnMachine('Esztergamaró') : mode === 'mill' ? defaultMillMachine('Marógép') : defaultMachine('Eszterga'); S.machines.push(m); }
     return m;
   }
@@ -302,11 +302,11 @@ class App {
     const cur = this.machine();
     if (!name || name === cur.name) { this.fillMachineSel(); return; }
     const mode = this.modeOf(cur);
-    let m = this.settings.machines.find(x => this.modeOf(x) === mode && x.name.toLowerCase() === name.toLowerCase());
+    let m = this.settings.machines.find(x => !x.project && this.modeOf(x) === mode && x.name.toLowerCase() === name.toLowerCase());
     if (!m) {
       let id = name.replace(/[\\/:*?"<>|]/g, '_'); let k = 2;
       while (this.settings.machines.some(x => x.id === id)) id = name.replace(/[\\/:*?"<>|]/g, '_') + '-' + k++;
-      m = JSON.parse(JSON.stringify(cur)); m.id = id; m.name = name; m.macroProfile = null;
+      m = JSON.parse(JSON.stringify(cur)); m.id = id; m.name = name; m.macroProfile = null; for (const k of ['project', 'projRef', 'projPrev', 'projBase', 'projSig', 'projSubs']) delete m[k];
       this.settings.machines.push(m);
       this.status(`Új gép: „${name}” – a(z) ${cur.name} beállításait (referenciapontok, makrók, szerszámok) átvette. A ⚙ Beállításokban módosítható.`);
     }
@@ -480,7 +480,7 @@ class App {
 
   // ---------- Fájlok ----------
   // a tallózás ott kezdődik, ahol a mostani program van; két revolvernél a másik oldal programja mellett
-  dirHint(side) { const p = s => { const d = this.docs[s]; return d && d.loaded && d.ref && d.ref.type === 'path' && d.ref.path ? this.refDir(d.ref) : ''; }; return p(side) || p(side === 'L' ? 'R' : 'L') || undefined; }
+  dirHint(side) { const p = s => { const d = this.docs[s]; return d && d.loaded && d.ref && d.ref.type === 'path' && d.ref.path ? this.refDir(d.ref) : ''; }; const m = this.machine(), r = m.project && this.projRefOf(m); return p(side) || p(side === 'L' ? 'R' : 'L') || (r && r.type === 'path' && this.refDir(r)) || this.settings.lastDir || undefined; }
   async openProgram(side) {
     if (!this.activeSides().includes(side)) side = this.activeSides()[0];
     const r = await this.platform.openProgram(side, this.dirHint(side));
@@ -577,7 +577,7 @@ class App {
   // Megnyitás új fülön (az üres fület újrahasznosítja; ugyanaz a fájl már nyitva: oda vált)
   // A gépet a program tartalma vagy a legutóbbi választásod adja; két revolvernél a szomszéd oldalra nyitott program a mostani párja lesz
   async loadDoc(side, name, text, ref, opt = {}) {
-    if (isProject(text)) { addRecent(name, ref, side); return this.openProject(text); }
+    if (isProject(text)) { addRecent(name, ref, side); this._lastLoadMsg = true; return this.openProject(text, ref, name); }
     if (/\.(stp|step|p21)$/i.test(name || '')) { if (!this.activeSides().includes(side)) side = this.activeSides()[0]; this._lastLoadMsg = true; return void openBlankEditor(this, side, { name, bytes: new TextEncoder().encode(text) }); }   // STEP test: a nyitott program nyersdarabja
     if (/\.alak$/i.test(name || '')) return this.loadBlank(side, text, name);   // nyersdarab-alak: a nyitott programhoz
     addRecent(name, ref, side);
@@ -626,9 +626,9 @@ class App {
       onClose: (v) => { if (v === 'side') this.swapSide(side); else if (v) this.moveToMode(side, v); },
     });
   }
-  askClose(d) {
+  askClose(d, proj) {
     return new Promise(r => {
-      const g = this.dialog({ title: 'Nem mentett változás', body: `<p>A(z) ${esc(d.name || 'program')} módosult.</p>`, buttons: [['Mentés', 'save'], ['Mentés másként…', 'as'], ['Mégse', null], ['Bezárás mentés nélkül', 'drop', true]], onClose: v => r(v) });
+      const g = this.dialog({ title: 'Nem mentett változás', body: `<p>A(z) ${esc(d.name || 'program')} ${proj ? 'projekt ' : ''}módosult.</p>`, buttons: [['Mentés', 'save'], ['Mentés másként…', 'as'], ['Mégse', null], ['Bezárás mentés nélkül', 'drop', true]], onClose: v => r(v) });
       g.classList.add('askclose'); g.querySelector('button.primary').focus();
     });
   }
@@ -644,7 +644,7 @@ class App {
     if (!this.activeSides().includes(side)) side = this.activeSides()[0];
     const used = new Set(SIDES.flatMap(s => this.tabs[s].map(d => d.name)).filter(Boolean));
     let num = 1; while (used.has('O' + String(num).padStart(4, '0'))) num++;
-    const S = this.settings, now = this.machine(), mode0 = this.modeOf(now), of = m => S.machines.filter(x => this.modeOf(x) === m), names = { lathe: 'Eszterga', mill: 'Maró', mt: 'Esztergamaró' };
+    const S = this.settings, now = this.ownMachine(), mode0 = this.modeOf(now), of = m => S.machines.filter(x => !x.project && this.modeOf(x) === m), names = { lathe: 'Eszterga', mill: 'Maró', mt: 'Esztergamaró' };
     const body = `<div class="row np-row np-mode">${['lathe', 'mill', 'mt'].filter(m => of(m).length).map(m => `<label><input type="radio" name="mode" value="${m}" ${m === mode0 ? 'checked' : ''}> ${names[m]}</label>`).join('')}</div>
       <label class="row">Gép <select name="mach"></select></label>
       <div class="row np-row np-side"><label><input type="radio" name="side" value="L" ${side === 'L' ? 'checked' : ''}> Bal revolver</label><label><input type="radio" name="side" value="R" ${side === 'R' ? 'checked' : ''}> Jobb revolver</label></div>
@@ -686,7 +686,7 @@ class App {
   }
   async saveProgram(side) {
     const d = this.docs[side];
-    if (!d.loaded) return;
+    if (!d.loaded) return; if (this.projMain(d)) return this.saveProject();   // projektből nyitott program: a projekt fájlja a helye
     if (!d.ref || d.ref.type === 'blob' || d.ref.type === 'sample') return this.saveProgramAs(side);
     const txt = d.editor.getText(); if (!(await this.maySave(d, txt))) return this.status('Nem mentettem: a lemezen újabb változat van.');
     d._saving = true; try {
@@ -694,19 +694,20 @@ class App {
     } finally { d._saving = false; }
     d.dirty = false; this.updateName(side); this.markDisk(d);
     this.syncSubText(d, txt);
-    this.status(`${this.sideProg(side)} mentve: ${d.name}${d.from ? '. Ez csak a program: a teljes projektet a Projekt mentése teszi el.' : ''}`);
+    this.status(`${this.sideProg(side)} mentve: ${d.name}`);
   }
   async saveProgramAs(side) {
     const d = this.docs[side]; if (!d.loaded) return;
     const r = await this.platform.saveProgramAs(d.name || 'O0001', d.editor.getText(), side);
-    if (!r) return;
+    if (!r) return; if (this.projMain(d)) { addRecent(r.name, r.ref, side); return this.status(`Kimentve külön fájlba: ${r.name}. A program itt továbbra is a projekt része.`); }
     d.name = r.name; d.ref = r.ref; d.dirty = false; this.updateName(side); this.markDisk(d); addRecent(d.name, d.ref, side); this.keepTooling(d); this.keepSheet(d); if (d.blank) this.keepBlank(d, d.blank); this.saveSettings();
     this.syncSubText(d, d.editor.getText());
-    this.status(`${this.sideProg(side)} mentve: ${d.name}${d.from ? '. Ez csak a program: a teljes projektet a Projekt mentése teszi el.' : ''}`);
+    this.status(`${this.sideProg(side)} mentve: ${d.name}`);
   }
   async saveToLibrary(side) {
     const d = this.docs[side]; if (!d.loaded) return;
-    const m = this.machine();
+    const m = this.projMain(d) ? this.ownMachine() : this.machine();
+    if (this.projMain(d)) { await this.platform.saveToLibrary(m.id, this.libSide(side), d.name || 'O0001', d.editor.getText()); return this.status(`Kimentve a könyvtárba: ${m.name}/${d.name}. A program itt továbbra is a projekt része.`); }
     d.ref = await this.platform.saveToLibrary(m.id, this.libSide(side), d.name || 'O0001', d.editor.getText());
     d.dirty = false; this.markDisk(d); this.keepTooling(d); this.keepSheet(d); if (d.blank) this.keepBlank(d, d.blank); this.saveSettings(); this.updateName(side);
     this.status(`Mentve a könyvtárba: ${m.name}${this.lone() ? '' : side === 'L' ? '/bal' : '/jobb'}/${d.name}`);
@@ -715,7 +716,7 @@ class App {
     if (this.isMT()) {
       return this.loadDoc('L', 'O2000 (példa, esztergamaró)', SAMPLES.MT, { type: 'sample', name: 'O2000' });
     }
-    if (this.isMill()) { const lt = this.settings.machines.find(x => x.type !== 'mill'); if (lt) await this.showUnit(null, { machine: lt }); }
+    if (this.isMill()) { const lt = this.settings.machines.find(x => !x.project && x.type !== 'mill'); if (lt) await this.showUnit(null, { machine: lt }); }
     const m = this.machine();
     // egyrevolveres gépen egy tengely-mintaprogram, a gép beállítása nem változik
     if (m.sides !== 'dual') { this.applyLayout(); const sd = this.activeSides()[0]; return this.loadDoc(sd, 'O1100 (példa, tengely)', SAMPLES.H, { type: 'sample', name: 'O1100' }); }
@@ -1934,7 +1935,7 @@ class App {
         <button type="button" data-tab="mappa">Adatmappa</button>
       </div>
       <div class="tabpage on" data-page="gep">
-        <label class="row">Gép <span style="display:flex;gap:4px"><select name="machine">${S.machines.map(x => opt(x.id, m.id, x.name)).join('')}</select><button type="button" id="mAdd">Új</button><button type="button" id="mDel">Töröl</button></span></label>
+        <label class="row">Gép <span style="display:flex;gap:4px"><select name="machine">${S.machines.filter(x => !x.project || x === m).map(x => opt(x.id, m.id, x.project ? `Projekt: ${x.name}` : x.name)).join('')}</select><button type="button" id="mAdd">Új</button><button type="button" id="mDel">Töröl</button></span></label>
         <label class="row">Gép neve (mappanév is)<input type="text" name="mName" value="${esc(m.name)}"></label>
         <label class="row">Gép típusa <select name="mType">${opt('lathe', this.modeOf(m), 'Eszterga (1 vagy 2 revolver)')}${opt('mill', this.modeOf(m), 'Marógép / megmunkálóközpont (5 tengely, A/C)')}${opt('mt', this.modeOf(m), 'Esztergamaró (X Y Z, B fej, C orsó)')}</select></label>
         ${m.type === 'mill' ? this.millSettingsHtml(m, opt) : `
@@ -2034,9 +2035,9 @@ class App {
       dlg.close('reopen'); this.fillMachineSel(); this.openSettings();
     };
     dlg.querySelector('#mDel').onclick = async () => {
-      if (S.machines.length < 2) return;
+      if (S.machines.filter(x => !x.project).length < (m.project ? 1 : 2)) return;
       if (!(await this.confirm('Gép törlése', `Törlöd a(z) ${esc(m.name)} gép beállításait? (A programfájlok megmaradnak.)`))) return;
-      S.machines = S.machines.filter(x => x.id !== m.id); S.machine = S.machines[0].id;
+      S.machines = S.machines.filter(x => x.id !== m.id); S.machine = (S.machines.find(x => !x.project) || S.machines[0]).id;
       dlg.close('reopen'); this.fillMachineSel(); this.openSettings();
     };
   }

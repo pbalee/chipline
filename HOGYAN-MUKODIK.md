@@ -2,7 +2,7 @@
 
 Ez a leírás azt mutatja be, mi történik a program belsejében: hogyan lesz egy NC programból kirajzolt pálya, idő és technológiai adat. A használatról a [README](README.md) szól.
 
-Érvényes a **0.52.1**-s verzióra.
+Érvényes a **0.53.0**-s verzióra.
 
 ---
 
@@ -192,7 +192,7 @@ A lejátszás ezután csak annyi: egy adott időpontra kikeresi (bináris keres�
 - **Szerszámnév vissza a programba** (`renameTool` a `src/cnc/toolnames.js`-ben): ugyanaz a sorfelismerés keresi meg a cserélendő zárójeleket, mint ami a neveket olvassa; csak az azonos szövegűeket írja át, a műveletet leíró megjegyzések maradnak.
 - **Külön korrekció** (`toolKey`, `defAt` a `src/cnc/lathetool.js`-ben): a T0405 kulcsa 405; ha ehhez nincs megadva alak, a 4-es szerszámé érvényes.
 - **Rajzolt lapka** (`src/ui/insertdraw.js`): zárt sokszög a programozott ponthoz képest, a sarkok ívvel lekerekítve (`roundPoly`). A kész kontúrnál a homorú sokszöget domború darabokra bontja, és ahol a lapka megáll vagy irányt vált, ott a teljes élét otthagyja.
-- **Projektfájl** (`src/ui/project.js`): a `.cncproj` egy szöveges JSON fájl a programokkal, alprogramokkal, makrókkal, szerszámozással, nyersdarabbal és a gép beállításával. A programok mellé csak az eredeti mappájuk utolsó négy tagja kerül (`from`), a teljes útvonal nem. Megnyitáskor külön gép lesz belőle, a meglévőkhöz nem nyúl; az idegen fájl szövegeiből a jelölőnyelvi jeleket kiszűri. A ChipLine és az Eszterga CNC Editor közös formátuma.
+- **Projektfájl** (`src/ui/project.js`): a `.cncproj` egy szöveges JSON fájl a programokkal, alprogramokkal, makrókkal, szerszámozással, nyersdarabbal és a gép beállításával. A programok mellé csak az eredeti mappájuk utolsó négy tagja kerül (`from`), a teljes útvonal nem. Megnyitva belül külön gép tartja, a meglévőkhöz nem nyúl, és az utolsó fülével együtt megszűnik (`dropProject`). A változást a tartalom ellenőrző összege jelzi (`projSig`), a mentés a megnyitott fájlba megy vissza; az idegen fájl szövegeiből a jelölőnyelvi jeleket kiszűri. A ChipLine és az Eszterga CNC Editor közös formátuma.
 - **Programok szétválogatása** (`src/cnc/splitprog.js`, `src/ui/splitfile.js`): új program a sor eleji O-számnál, `:szám` vagy `<NÉV>` sornál kezdődik; a `%` lezárja. A soros átvitel vezérlőkaraktereit kihagyja, a kétszer szereplő szám `_2` végződést kap. Minden kimentett fájl `%` jellel kezdődik és végződik, hogy a vezérlő visszaolvashassa. Mentés előtt összeveti a mappában lévőkkel: azonosat nem ír újra, eltérőt csak kérésre, az eredeti fájlt soha.
 - **Mondatszámok** (`src/cnc/renumber.js`): soronként cseréli az N-t, és egy régi→új táblázattal átírja a hivatkozásokat (GOTO, G70–G73 P/Q, M99 P) – a zárójeles megjegyzésekhez nem nyúl.
 - **Betöltési szabály** (CSP, az `src/index.html` elején): csak a program saját fájljai futhatnak, beágyazott parancs és külső webcím nem. Így egy idegen program- vagy projektfájl szövege akkor sem tud kódot futtatni, ha hibásan kerülne a felületre. A `blob:` és a WebAssembly a fényképes és a STEP-beolvasáshoz, az `ipc:` a Windows-változathoz kell. A `tauri.conf.json` `csp` mezője szándékosan üres: a szabály egy helyen van, és minden változatra érvényes.
