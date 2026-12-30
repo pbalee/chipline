@@ -2,6 +2,7 @@
 
 A legfrissebb van felül. A letöltés mindig a legújabb változatot adja.
 
+- **0.51.0** (2026-12-30): előző megmunkálásból átvett nyersdarabon külön színnel látszik, amit a mostani program munkál meg (síkban, térben, metszetben és marón is); Nézet → A darab és a kés színe: a darab, a friss és a nyers felület, a lapka és a késszár színe egy helyen állítható.
 - **0.50.1** (2026-12-30): a rajzolt nyersdarab Z eltolásával a szerkeszthető pontok és a táblázat értékei is együtt mozognak; a korábban eltolással mentett alakoknál is. Telefonon nyitott számbillentyűzetnél nem vész el az első koppintás a gombokon.
 - **0.50.0** (2026-12-30): a beállítólapra beírható az alapanyag neve, mellé a nyersdarab beállításából kerül a fajta és a méret (rúd, cső, hasáb, henger vagy alakos előgyártmány), marón is.
 - **0.49.0** (2026-12-30): a menüsor minden stílusban látszik (GNOME-osban eltűnt); átrendezett menük: a Fájl menüben külön a program és a projekt, a Nézet menüben kinyíló csoportok a mostani választással; a ☰ telefonon a hat menüt nyitja, nem a keresőt; a keresőbe rögtön lehet írni; a mentés gomb megmondja, mit ment, mellette a többi lehetőség.

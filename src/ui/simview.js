@@ -748,11 +748,13 @@ export class SimView {
         ctx.beginPath();
         const cur = light(sim.surface.outline(T), 0.2 / (this.k * this.dpr), 1200); for (const o of cur) { o.forEach(([r, z], i) => { const a = this.P(s, sgn * r, z); if (i) ctx.lineTo(a[0], a[1]); else ctx.moveTo(a[0], a[1]); }); ctx.closePath(); }
         ctx.fill(); this.hatch(C, cur, s, sgn, al * 0.55);
-        if (st.loops) {   // alakos nyersdarabnál a nyersen maradt felület külön színnel: látszik, hol visz és hol nem
-          ctx.beginPath(); ctx.strokeStyle = C.simRaw || '#c08a5a'; ctx.lineWidth = 2.4; ctx.lineJoin = 'round'; ctx.globalAlpha = sgn > 0 ? 0.95 : 0.45;
-          for (const o of cur) o.forEach((a, i) => { const b = o[(i + 1) % o.length]; if (!a[2] || (a[0] < 1e-6 && b[0] < 1e-6)) return; const v = onScreen(this.P(s, sgn * a[0], a[1]), this.P(s, sgn * b[0], b[1]), this.w, this.h); if (v) { ctx.moveTo(...v[0]); ctx.lineTo(...v[1]); } });
+        // a felületek külön színnel: mi maradt nyersen, és mit munkál meg ez a program
+        const edge = (col, ok) => {
+          ctx.beginPath(); ctx.strokeStyle = col; ctx.lineWidth = 2.4; ctx.lineJoin = 'round'; ctx.globalAlpha = sgn > 0 ? 0.95 : 0.45;
+          for (const o of cur) o.forEach((a, i) => { const b = o[(i + 1) % o.length]; if (!ok(a) || (a[0] < 1e-6 && b[0] < 1e-6)) return; const v = onScreen(this.P(s, sgn * a[0], a[1]), this.P(s, sgn * b[0], b[1]), this.w, this.h); if (v) { ctx.moveTo(...v[0]); ctx.lineTo(...v[1]); } });
           ctx.stroke();
-        }
+        };
+        if (st.loops) edge(C.simRaw || '#c08a5a', a => a[2]); if (this.app.freshOn(st.loops)) edge(C.simNew, a => a[3] && !a[2]);
       }
       if (st.loops) { ctx.beginPath(); for (const o of st.loops) { o.forEach(([r, z], i) => { const a = this.P(s, sgn * r, z); if (i) ctx.lineTo(a[0], a[1]); else ctx.moveTo(a[0], a[1]); }); ctx.closePath(); } }
       const q = st.loops ? [] : [this.P(s, sgn * st.Ri, st.z0), this.P(s, sgn * st.R, st.z0), this.P(s, sgn * st.R, st.z1), this.P(s, sgn * st.Ri, st.z1)];
@@ -770,7 +772,7 @@ export class SimView {
     const loops = sim ? sim.surface.outline(this.app.time) : st.loops ? st.loops.map(P => P.map(p => [p[0], p[1], p[2] ? 0 : 1])) : [[[st.Ri, st.z0], [st.R, st.z0], [st.R, st.z1], [st.Ri, st.z1]]], [m0, m1, m2, m3, m4, m5] = this.M3;
     // metszet: a sík a szerszámpályák síkja, így a pálya a metszetlapon fut. Két oldalnál a negyed a néző felőli oldalon nyílik ki
     const cut = this.app.settings.view.cut, side = this.oneSided ? this.sg(this.sides[0]) : this._D3[0] < -0.02 ? -1 : 1;
-    const im = revolveImage(loops, { cut, side, M: [m0, m1, m2, m3, m4, m5], M0: this._M0, D: this._D3, k: this.k, ox: this.ox, oy: this.oy, w: this.w, h: this.h, dpr: this.cv.width / this.w, color: hexRgb(C.simStock), raw: st.loops ? hexRgb(C.simRaw || '#c08a5a') : null, detail: this.app.settings.sim.detail ?? 1, small: COARSE });
+    const im = revolveImage(loops, { cut, side, M: [m0, m1, m2, m3, m4, m5], M0: this._M0, D: this._D3, k: this.k, ox: this.ox, oy: this.oy, w: this.w, h: this.h, dpr: this.cv.width / this.w, color: hexRgb(C.simStock), raw: st.loops ? hexRgb(C.simRaw || '#c08a5a') : null, fresh: this.app.freshOn(st.loops) ? hexRgb(C.simNew) : null, detail: this.app.settings.sim.detail ?? 1, small: COARSE });
     if (im) { this.ctx.drawImage(im, 0, 0, im.width, im.height, 0, 0, this.w, this.h); return; }
     const ctx = this.ctx, [a, b, e, c, d, f] = this.M3, D = this._D3, N = 40, thinL = light(loops, 0.5 / this.k, 90), [A0, AL] = cutRange(cut, side, D[2]), an = i => A0 + i / N * AL, cs = [...Array(N + 1)].map((_, i) => [Math.cos(an(i)), Math.sin(an(i))]), mid = cs.slice(0, N).map((_, i) => [Math.cos(an(i + 0.5)), Math.sin(an(i + 0.5))]), fy = D[2] >= 0 ? 1 : -1;
     const P = (r, z, i) => { const x = r * cs[i][0], y = r * cs[i][1]; return [this.ox + this.k * (a * x + b * z + e * y), this.oy + this.k * (c * x + d * z + f * y), D[0] * x + D[1] * z + D[2] * y]; };
@@ -787,7 +789,7 @@ export class SimView {
       }
     }
     quads.sort((x, y) => x[0] - y[0]);
-    const cols = [hexRgb(C.simStock), hexRgb(st.loops ? C.simRaw || '#c08a5a' : C.simStock)], sh = (v, w) => { const m = 0.35 + v * 0.85; return `rgb(${cols[w].map(x => Math.round(Math.min(255, m <= 1 ? x * m : x + (255 - x) * (m - 1) * 1.6))).join(',')})`; };
+    const cols = [hexRgb(C.simStock), hexRgb(st.loops ? C.simRaw || '#c08a5a' : C.simStock), hexRgb(this.app.freshOn(st.loops) ? C.simNew : C.simStock)], sh = (v, w) => { const m = 0.35 + v * 0.85; return `rgb(${cols[w].map(x => Math.round(Math.min(255, m <= 1 ? x * m : x + (255 - x) * (m - 1) * 1.6))).join(',')})`; };
     ctx.save(); ctx.lineWidth = 0.7; ctx.lineJoin = 'round';
     // metszetlap: a hátsó rész után; az első negyed már eléje kerül
     const cap = i => { ctx.beginPath(); for (const o of thinL) { o.forEach(([r, z], k) => { const p = P(r, z, i); if (k) ctx.lineTo(p[0], p[1]); else ctx.moveTo(p[0], p[1]); }); ctx.closePath(); } ctx.fillStyle = `rgb(${cols[0].map(x => Math.round(x * 0.62)).join(',')})`; ctx.fill(); ctx.strokeStyle = `rgb(${cols[0].join(',')})`; ctx.stroke(); };

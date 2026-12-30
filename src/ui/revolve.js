@@ -10,7 +10,7 @@ export function thin(loops, tol) {
   const out = [];
   for (const P of loops) {
     const n = P.length; let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; for (const p of P) { x0 = Math.min(x0, p[0]); x1 = Math.max(x1, p[0]); y0 = Math.min(y0, p[1]); y1 = Math.max(y1, p[1]); } if (loops.length > 1 && Math.max(x1 - x0, y1 - y0) < 3 * tol) continue; if (n < 8) { out.push(P); continue; }
-    const keep = new Uint8Array(n); let far = 0, d0 = -1; for (let i = 0; i < n; i++) { if (!P[i][2] !== !P[(i + n - 1) % n][2]) keep[i] = 1; const d = Math.hypot(P[i][0] - P[0][0], P[i][1] - P[0][1]); if (d > d0) { d0 = d; far = i; } } keep[0] = keep[far] = 1;
+    const keep = new Uint8Array(n); let far = 0, d0 = -1; for (let i = 0; i < n; i++) { if (!P[i][2] !== !P[(i + n - 1) % n][2] || !P[i][3] !== !P[(i + n - 1) % n][3]) keep[i] = 1; const d = Math.hypot(P[i][0] - P[0][0], P[i][1] - P[0][1]); if (d > d0) { d0 = d; far = i; } } keep[0] = keep[far] = 1;
     const K = []; for (let i = 0; i < n; i++) if (keep[i]) K.push(i); const st = K.map((a, i) => [a, i + 1 < K.length ? K[i + 1] : n]);
     while (st.length) { const [a, b] = st.pop(); if (b - a < 2) continue; const A = P[a], B = P[b % n], dx = B[0] - A[0], dy = B[1] - A[1], l = Math.hypot(dx, dy); let m = tol, w = -1; for (let i = a + 1; i < b; i++) { const e = l > 1e-9 ? Math.abs((P[i][0] - A[0]) * dy - (P[i][1] - A[1]) * dx) / l : Math.hypot(P[i][0] - A[0], P[i][1] - A[1]); if (e > m) { m = e; w = i; } } if (w > 0) { keep[w] = 1; st.push([a, w], [w, b]); } }
     const Q = P.filter((_, i) => keep[i]); out.push(Q.length > 2 ? Q : P);
@@ -32,19 +32,19 @@ void main() { rw = raw; float t = A.x + q.y * A.y, c = cos(t), s = sin(t); vec2 
   vec3 w = X * (p.x * c) + Z * p.y + Y * (p.x * s); n = X * (m.x * c) + Z * m.y + Y * (m.x * s);
   gl_Position = vec4((w.x * V.z + V.x), (w.y * V.w + V.y), -w.z * dz, 1.0); }`;
 const FS = `#version 300 es
-precision highp float; in vec3 n; flat in float rw; uniform vec3 colM, colR; out vec4 o;
-void main() { vec3 col = rw > 0.5 ? colR : colM; vec3 m = normalize(n); m.y = -m.y; if (m.z < 0.02) m = normalize(vec3(m.xy, 0.02));
+precision highp float; in vec3 n; flat in float rw; uniform vec3 colM, colR, colN; out vec4 o;
+void main() { vec3 col = rw > 1.5 ? colN : rw > 0.5 ? colR : colM; vec3 m = normalize(n); m.y = -m.y; if (m.z < 0.02) m = normalize(vec3(m.xy, 0.02));
   float d1 = max(0.0, dot(m, normalize(vec3(-0.35, 0.75, 0.6)))), d2 = max(0.0, dot(m, normalize(vec3(0.85, 0.05, 0.5)))), sp = pow(max(0.0, dot(m, normalize(vec3(-0.18, 0.42, 0.89)))), 38.0), rim = pow(1.0 - m.z, 3.0);
-  vec3 c = col * (0.30 + 0.16 * m.y + 0.78 * d1 + 0.22 * d2) + vec3((rw > 0.5 ? 0.04 : 0.20) * sp) + col * 0.10 * rim;
+  vec3 c = col * (0.30 + 0.16 * m.y + 0.78 * d1 + 0.22 * d2) + vec3((rw > 0.5 && rw < 1.5 ? 0.04 : 0.20) * sp) + col * 0.10 * rim;
   o = vec4(min(c, vec3(1.0)), 1.0); }`;
 // metszetlap: a körvonal kitöltve, vonalkázva; a szélén a felület vonala
 const VC = `#version 300 es
 layout(location=0) in vec3 p; uniform vec3 X, Z, Y; uniform vec4 V; uniform float dz, bias; uniform vec2 cs; out vec2 q; flat out float kind;
 void main() { q = p.xy; kind = p.z; vec3 w = X * (p.x * cs.x) + Z * p.y + Y * (p.x * cs.y); gl_Position = vec4((w.x * V.z + V.x), (w.y * V.w + V.y), -w.z * dz - bias, 1.0); }`;
 const FC = `#version 300 es
-precision highp float; in vec2 q; flat in float kind; uniform vec3 colM, colR; uniform float hs; uniform vec2 hd; out vec4 o;
+precision highp float; in vec2 q; flat in float kind; uniform vec3 colM, colR, colN; uniform float hs; uniform vec2 hd; out vec4 o;
 void main() { if (kind > 1.5) { float t = dot(q, hd) / hs + 0.5, d = abs(fract(t) - 0.5), a = fwidth(t); o = vec4(colM * mix(0.60, 0.82, (1.0 - smoothstep(0.05, 0.05 + a, d)) * clamp(1.4 - 2.0 * a, 0.0, 1.0)), 1.0); }
-  else o = vec4(kind > 0.5 ? colR : min(colM * 1.25, vec3(1.0)), 1.0); }`;
+  else o = vec4(kind > 1.1 ? min(colN * 1.15, vec3(1.0)) : kind > 0.5 ? colR : min(colM * 1.25, vec3(1.0)), 1.0); }`;
 // mi marad meg körben: [kezdőszög, szög]. cut: 'full' = a néző felőli fél elvéve, 'half' = csak a negyede, a side oldalon (+1 / -1). fy: a néző felé eső Y irány
 export function cutRange(cut, side, fy) {
   const h = Math.PI / 2, f = fy >= 0;
@@ -56,7 +56,7 @@ function init() {
   const cv = document.createElement('canvas'), gl = cv.getContext('webgl2', { antialias: !lite, alpha: true, stencil: true, preserveDrawingBuffer: true }); if (!gl) return null;
   const sh = (t, s) => { const x = gl.createShader(t); gl.shaderSource(x, s); gl.compileShader(x); if (!gl.getShaderParameter(x, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(x)); return x; };
   const link = (vs, fs, names) => { const pr = gl.createProgram(); gl.attachShader(pr, sh(gl.VERTEX_SHADER, vs)); gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, fs)); gl.linkProgram(pr); if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(pr)); const u = {}; for (const k of names) u[k] = gl.getUniformLocation(pr, k); return [pr, u]; };
-  const base = ['X', 'Z', 'Y', 'V', 'dz', 'colM', 'colR'], [pr, u] = link(VS, FS, [...base, 'A']), [prC, uC] = link(VC, FC, [...base, 'cs', 'bias', 'hs', 'hd']);
+  const base = ['X', 'Z', 'Y', 'V', 'dz', 'colM', 'colR', 'colN'], [pr, u] = link(VS, FS, [...base, 'A']), [prC, uC] = link(VC, FC, [...base, 'cs', 'bias', 'hs', 'hd']);
   cv.addEventListener('webglcontextlost', e => { e.preventDefault(); if (G && G.cv === cv) lost(); });
   return { cv, gl, pr, u, prC, uC, cap: gl.createBuffer(), ring: gl.createBuffer(), inst: gl.createBuffer(), N: 0 };
 }
@@ -67,7 +67,7 @@ export function ringSegs(loops) {
     const n = P.length, N = P.map((a, i) => { const b = P[(i + 1) % n], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return [(b[1] - a[1]) / l, -(b[0] - a[0]) / l, l]; });
     // közös normális a szomszéd szakaszokkal, a rövidebbik szava kevesebbet ér
     const mix = (a, b) => { if (a[0] * b[0] + a[1] * b[1] < 0.82) return a; const x = a[0] * b[2] + b[0] * a[2], y = a[1] * b[2] + b[1] * a[2], l = Math.hypot(x, y) || 1; return [x / l, y / l]; };
-    for (let i = 0; i < n; i++) { const a = P[i], b = P[(i + 1) % n]; if (a[0] < 1e-6 && b[0] < 1e-6) continue; const p = mix(N[i], N[(i + n - 1) % n]), q = mix(N[i], N[(i + 1) % n]); out.push(a[0], a[1], b[0], b[1], p[0], p[1], q[0], q[1], a[2] ? 1 : 0); }
+    for (let i = 0; i < n; i++) { const a = P[i], b = P[(i + 1) % n]; if (a[0] < 1e-6 && b[0] < 1e-6) continue; const p = mix(N[i], N[(i + n - 1) % n]), q = mix(N[i], N[(i + 1) % n]); out.push(a[0], a[1], b[0], b[1], p[0], p[1], q[0], q[1], a[2] ? 1 : a[3] ? 2 : 0); }
   }
   return new Float32Array(out);
 }
@@ -75,7 +75,7 @@ export function revolveImage(loops, o) {
   if (dead || performance.now() < wait) return null;
   try {
     if (!G) G = init(); if (!G) { dead = true; return null; }
-    const px = lite ? Math.min(o.dpr, lite > 1 ? 1 : 1.5) : o.dpr, key = [o.cut, o.side, o.M, o.D, o.k, o.ox, o.oy, o.w, o.h, px, o.color, o.raw, o.detail].join(); if (G.key === key && G.src === loops) return G.cv;   // semmi nem változott: a kész kép újra felhasználható
+    const px = lite ? Math.min(o.dpr, lite > 1 ? 1 : 1.5) : o.dpr, key = [o.cut, o.side, o.M, o.D, o.k, o.ox, o.oy, o.w, o.h, px, o.color, o.raw, o.fresh, o.detail].join(); if (G.key === key && G.src === loops) return G.cv;   // semmi nem változott: a kész kép újra felhasználható
     const { cv, gl } = G, w = Math.max(1, Math.round(o.w * px)), h = Math.max(1, Math.round(o.h * px)), A = cutRange(o.cut, o.side, o.D[2]), lim = o.small ? [48, 128, 192] : [72, 160, 288]; G.key = null;
     // körben és a körvonal mentén is csak annyi pont, amennyi a képen látszik
     let R = 1; for (const P of loops) for (const p of P) R = Math.max(R, p[0]); const need = Math.ceil(Math.PI / Math.sqrt(0.5 / Math.max(4, R * o.k * px)) * A[1] / Math.PI / 2 / 8) * 8, N = Math.max(24, Math.min((lim[o.detail] || lim[1]) >> lite, need)), src = loops; loops = light(loops, 0.2 / (o.k * px), (o.small ? 260 : 1600) >> lite);
@@ -89,7 +89,7 @@ export function revolveImage(loops, o) {
     const [a, b, e, c, d, f] = o.M, D = o.D;
     const use = (pr, u) => { gl.useProgram(pr); gl.uniform3f(u.X, a, c, D[0]); gl.uniform3f(u.Z, b, d, D[1]); gl.uniform3f(u.Y, e, f, D[2]);
       gl.uniform4f(u.V, 2 * o.ox / o.w - 1, 1 - 2 * o.oy / o.h, 2 * o.k / o.w, -2 * o.k / o.h); gl.uniform1f(u.dz, 0.95 / ext);
-      gl.uniform3f(u.colM, ...o.color.map(v => v / 255)); gl.uniform3f(u.colR, ...(o.raw || o.color).map(v => v / 255)); };
+      gl.uniform3f(u.colM, ...o.color.map(v => v / 255)); gl.uniform3f(u.colR, ...(o.raw || o.color).map(v => v / 255)); gl.uniform3f(u.colN, ...(o.fresh || o.color).map(v => v / 255)); };
     use(G.pr, G.u); gl.uniform2f(G.u.A, A[0], A[1]); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, (N + 1) * 2, S.length / 9);
     if (o.cut === 'full' || o.cut === 'half') caps(loops, o, A, use);
     if (gl.isContextLost()) { if (G) lost(); return null; } G.key = key; G.src = src; return cv;
@@ -104,7 +104,7 @@ function caps(loops, o, A, use) {
   const edge = V.length / 3, w = 1.1 / o.k;
   for (const P of loops) P.forEach((a, i) => {
     const b = P[(i + 1) % P.length]; if (a[0] < 1e-6 && b[0] < 1e-6) return;
-    const l = Math.hypot(b[0] - a[0], b[1] - a[1]); if (!l) return; const x = (b[0] - a[0]) / l * w, y = (b[1] - a[1]) / l * w, k = a[2] ? 1 : 0, e = x * 0.5, g = y * 0.5;
+    const l = Math.hypot(b[0] - a[0], b[1] - a[1]); if (!l) return; const x = (b[0] - a[0]) / l * w, y = (b[1] - a[1]) / l * w, k = a[2] ? 1 : a[3] ? 1.25 : 0, e = x * 0.5, g = y * 0.5;
     const p = [a[0] - e - y, a[1] - g + x, k], q = [a[0] - e + y, a[1] - g - x, k], s = [b[0] + e - y, b[1] + g + x, k], t = [b[0] + e + y, b[1] + g - x, k]; V.push(...p, ...q, ...s, ...s, ...q, ...t);
   });
   use(prC, uC); gl.uniform1f(uC.hs, 11 / o.k);

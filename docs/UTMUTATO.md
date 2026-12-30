@@ -295,7 +295,7 @@ Lejátszás közben is működik, így látod, meddig ér be a szerszám. A mets
 
 ![Döntött furatok metszete marón](utmutato/metszet-maron.webp)
 
-Rajzolt alaknál és marón a narancs felület nyersen maradt, a kékesszürkét már megmunkálta a szerszám. Ha csak a kész darabot néznéd: jobb klikk a rajzon, **Szerszámpálya elrejtése**, aztán ugorj a program végére. Ugyanitt a **Nyersdarab elrejtése** fordítva: csak a pálya marad. Ilyenkor a buborék és a szinkronjelölők sem látszanak, a *Kész kontúr* viszont igen, ha be van kapcsolva; a rajz fölötti **Pálya rejtve** gombbal minden visszajön.
+Rajzolt alaknál és marón a narancs felület nyersen maradt, a kékesszürkét már megmunkálta a szerszám. Ha a nyersdarab előző megmunkálásból való, a **zöld** felület az, amit ez a program munkál meg, a kékesszürke az előző felfogásból jött. A színek átírhatók: *Nézet → A darab és a kés színe*. Ha csak a kész darabot néznéd: jobb klikk a rajzon, **Szerszámpálya elrejtése**, aztán ugorj a program végére. Ugyanitt a **Nyersdarab elrejtése** fordítva: csak a pálya marad. Ilyenkor a buborék és a szinkronjelölők sem látszanak, a *Kész kontúr* viszont igen, ha be van kapcsolva; a rajz fölötti **Pálya rejtve** gombbal minden visszajön.
 
 ## 9. Két revolver
 
@@ -496,6 +496,7 @@ A külön kiválasztott alprogram-mappákat az új gépen újra meg kell adni. A
 - **Rendszer szerint, Sötét, Világos**: az elsőnél a program azt követi, amit a gépeden vagy a telefonodon beállítottál, menet közben is.
 - Ha egy konkrét színvilágot választasz, az marad, amíg újra a **Rendszer szerint** gombot nem nyomod meg.
 - **Színvilág**: kész összeállítások közül választhatsz, például a szemkímélő *Palakék*, a sötétkék *Éjfél* és *Azúr*, vagy a gépvezérlők hangulatát idézők.
+- **A darab és a kés színei** (közvetlenül is: *Nézet → A darab és a kés színe*): a darab, a most megmunkált felület, a nyersen maradt felület, a lapka és a késszár. Egy kapcsolóval a most megmunkált felület rúdnál és csőnél is mindig külön színt kap.
 - **Minden szín külön**: a kód, a rajz és a felület színei egyenként is átírhatók, a visszafordító nyíl visszaadja az eredetit.
 - **Windows XP**: a *Retró* csoport *Luna kék*, *Luna ezüst* és *klasszikus* (szürke) színvilága a gombok, címsorok, fülek és buborékok formáját is átállítja. Másik színvilágra váltva a korábbi stílus jön vissza.
 - **Mentés saját színvilágként**: névvel elteheted, és később egy kattintással visszaválthatsz rá.

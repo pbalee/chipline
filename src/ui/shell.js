@@ -220,7 +220,8 @@ export class Shell {
     if (this.phone && !dual) add('Nézet', 'Csak a kód', () => { v.hideSim = !v.hideSim; v.hideCode = false; A.applyLayout(); this.save(); }, { g: 'Elrendezés', on: !!v.hideSim });
     add('Nézet', 'A fájl helye a kód fölött', () => { v.showPath = v.showPath === false; this.layout(); this.save(); }, { g: 'Elrendezés', sep: 1, on: v.showPath !== false });
     if (!this.phone) add('Nézet', 'Menüsor', () => { v.menubar = !this.menubarOn; this.layout(); this.save(); }, { g: 'Elrendezés', on: this.menubarOn });
-    add('Nézet', 'Stílus és színek', () => this.openColors(), { sep: 1, d: 'GNOME-os, KDE-s, Windows 11-es forma, színvilágok, saját színek' });
+    add('Nézet', 'A darab és a kés színe', () => this.openColors('A darab és a kés színei'), { sep: 1, d: 'nyersdarab, most megmunkált felület, lapka, késszár' });
+    add('Nézet', 'Stílus és színek', () => this.openColors(), { d: 'GNOME-os, KDE-s, Windows 11-es forma, színvilágok, saját színek' });
 
     add('Program', 'Lejátszás vagy megállítás', () => A.togglePlay(), { k: 'F5' });
     add('Program', 'Vissza a program elejére', () => A.toStart(), { k: 'Shift+F5', d: 'két revolvernél mindkét oldal' });
@@ -866,12 +867,12 @@ export class Shell {
   get menubarOn() { return this.v.menubar !== false; }
   watchSystem() { const m = matchMedia('(prefers-color-scheme: dark)'); m.addEventListener('change', () => { if (this.app.settings.sys) this.applyColors(); }); }
   applyColors() { const A = this.app; A.theme = applyThemeCss(A.settings); A.renderViews(); A.editors.L.refresh(); A.editors.R.refresh(); this.updateCube(); }
-  openColors() {
+  openColors(only = '') {
     const P = $('#colorPanel'), A = this.app, S = A.settings; P.classList.remove('hidden'); $('#calcPanel').classList.add('hidden');
     const draw = () => {
-      const top = P.querySelector('.sp-body')?.scrollTop || 0, open = [...P.querySelectorAll('details[open]')].map(d => d.dataset.g), cur = resolveTheme(S), st = cur.xp === 'klasszik' ? 'xp' : cur.ui || S.uiStyle === 'xp' ? '' : S.uiStyle || 'chipline', dk = document.documentElement.style.colorScheme === 'dark', user = Object.entries(S.userThemes || {}), n = Object.keys(S.colors || {}).length;
+      const top = P.querySelector('.sp-body')?.scrollTop || 0, open = only ? [only] : [...P.querySelectorAll('details[open]')].map(d => d.dataset.g), cur = resolveTheme(S), st = cur.xp === 'klasszik' ? 'xp' : cur.ui || S.uiStyle === 'xp' ? '' : S.uiStyle || 'chipline', dk = document.documentElement.style.colorScheme === 'dark', user = Object.entries(S.userThemes || {}), n = Object.keys(S.colors || {}).length;
       const card = (k, t) => { const c = resolveTheme({ ...S, theme: k, colors: {} }).colors; return `<button type="button" class="th ${k === S.theme ? 'on' : ''}" data-th="${esc(k)}" style="background:${c.uiPanel};color:${c.uiText}"><i style="background:${c.simBg1}"><u style="background:${c.feed}"></u><u style="background:${c.rapid}"></u><u style="background:${c.uiAccent}"></u></i><span>${esc(t.name)}</span></button>`; };
-      const grp = (g, inner, on) => `<details data-g="${esc(g)}" ${on ? 'open' : ''}><summary>${esc(g)}</summary>${inner}</details>`, isOpen = g => (P.dataset.ready ? open.includes(g) : /^(ChipLine|Asztali környezetek|Saját színvilágok)$/.test(g));
+      const grp = (g, inner, on) => `<details data-g="${esc(g)}" ${on ? 'open' : ''}><summary>${esc(g)}</summary>${inner}</details>`, isOpen = g => (P.dataset.ready || only ? open.includes(g) : /^(ChipLine|Asztali környezetek|Saját színvilágok)$/.test(g));
       P.innerHTML = `<div class="mp-head"><b>Stílus és színek</b><span class="flex"></span><button type="button" class="ib" data-close aria-label="Bezárás">${icon('close')}</button></div><div class="sp-body">
         <h3>Stílus</h3><div class="sts">${STYLES.map(([k, n, d, l]) => { const c = THEMES[dk ? d : l].colors; return `<button type="button" class="st st-${k} ${st === k ? 'on' : ''}" data-st="${k}" aria-pressed="${st === k}"><i style="background:${c.uiBg};--p:${c.uiPanel};--a:${c.uiAccent};--b:${c.uiBorder}"><u></u><u></u><u></u></i><span>${n}</span></button>`; }).join('')}</div>
         <div class="st-l"><button type="button" class="btn ${S.sys ? 'on' : ''}" data-sl="sys" aria-pressed="${!!S.sys}" title="Sötét vagy világos, ahogy a gépeden vagy a telefonodon be van állítva">Rendszer szerint</button><button type="button" class="btn ${!S.sys && dk ? 'on' : ''}" data-sl="">Sötét</button><button type="button" class="btn ${!S.sys && !dk ? 'on' : ''}" data-sl="1">Világos</button></div>
@@ -879,10 +880,11 @@ export class Shell {
         ${user.length ? grp('Saját színvilágok', `<div class="ths">${user.map(([k, t]) => card(k, t)).join('')}</div>`, isOpen('Saját színvilágok')) : ''}
         ${THEME_GROUPS.map(([g, ks]) => grp(g, `<div class="ths">${ks.filter(k => THEMES[k]).map(k => card(k, THEMES[k])).join('')}</div>`, isOpen(g))).join('')}
         <h3>Minden szín külön</h3><p>${n ? `${n} szín saját értéken van. Ezek színvilág-váltáskor is megmaradnak.` : 'Bármelyik színt átírhatod, azonnal látszik az eredmény.'}</p>
-        ${Object.entries(COLOR_GROUPS).map(([g, ks]) => grp(g + ' színei', ks.map(k => `<div class="cr ${S.colors[k] ? 'own' : ''}"><label><input type="color" data-c="${k}" value="${/^#[0-9a-f]{6}$/i.test(cur.colors[k]) ? cur.colors[k] : '#808080'}"><span>${esc(COLOR_LABELS[k] || k)}</span></label>${S.colors[k] ? `<button type="button" class="ib" data-r="${k}" aria-label="${esc(COLOR_LABELS[k] || k)} visszaállítása" title="Vissza a színvilág színére">${icon('undo')}</button>` : ''}</div>`).join(''), isOpen(g + ' színei'))).join('')}
+        ${Object.entries(COLOR_GROUPS).map(([g, ks]) => grp(g + ' színei', ks.map(k => `<div class="cr ${S.colors[k] ? 'own' : ''}"><label><input type="color" data-c="${k}" value="${/^#[0-9a-f]{6}$/i.test(cur.colors[k]) ? cur.colors[k] : '#808080'}"><span>${esc(COLOR_LABELS[k] || k)}</span></label>${S.colors[k] ? `<button type="button" class="ib" data-r="${k}" aria-label="${esc(COLOR_LABELS[k] || k)} visszaállítása" title="Vissza a színvilág színére">${icon('undo')}</button>` : ''}</div>`).join('') + (ks.includes('simNew') ? `<label class="cr-f"><input type="checkbox" data-fresh ${S.view.freshAll ? 'checked' : ''}><span>A most megmunkált felület mindig kapjon külön színt. Kikapcsolva csak akkor, ha a nyersdarab előző megmunkálásból való.</span></label>` : ''), isOpen(g + ' színei'))).join('')}
         <label class="cr-l">A kód színezése<select data-lm>${[['', 'A színvilág szerint'], ['motion', 'Teljes sor a mozgás színével'], ['token', 'Kódonként külön']].map(([k, t]) => `<option value="${k}" ${(S.lineMode || '') === k ? 'selected' : ''}>${t}</option>`).join('')}</select></label>
         </div><div class="mp-foot"><button type="button" class="btn pri" data-save>Mentés saját színvilágként</button>${n ? '<button type="button" class="btn" data-reset>Saját színek törlése</button>' : ''}${(S.userThemes || {})[S.theme] ? '<button type="button" class="btn" data-del>Ez a színvilág törlése</button>' : ''}</div>`;
-      P.dataset.ready = '1'; P.querySelector('.sp-body').scrollTop = top;
+      P.dataset.ready = '1'; P.querySelector('.sp-body').scrollTop = top; if (only) { const d = [...P.querySelectorAll('details')].find(q => q.dataset.g === only); if (d) d.scrollIntoView({ block: 'start' }); only = ''; }
+      P.querySelector('[data-fresh]').onchange = e => { S.view.freshAll = e.target.checked; this.save(); A.renderViews(); };
       this.draggable(P);
       P.querySelector('[data-close]').onclick = () => { P.classList.add('hidden'); delete P.dataset.ready; };
       P.querySelectorAll('[data-st]').forEach(b => b.onclick = () => { this.setStyle(b.dataset.st, document.documentElement.style.colorScheme === 'light'); draw(); });

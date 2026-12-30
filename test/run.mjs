@@ -709,6 +709,7 @@ M30
     for (const z of [-3, -12, -17, -25]) assert.ok(Math.abs(at(mid, z) - 25) < 0.01, `első fogás ${z}: ${at(mid, z)}`);
     for (const [z, R] of [[-3, 20], [-7, 20], [-25, 24]]) assert.ok(Math.abs(at(full + 1, z) - R) < 0.01, `kész ${z}: ${at(full + 1, z)}`);
     const s1 = at(full + 1, -13), s2 = at(full + 1, -17); assert.ok(Math.abs((s2 - s1) / 4 - 0.4) < 0.005, `kúp ${s1} ${s2}`);
+    { const F = sf.outline(full + 1).flat(); assert.ok(F.some(p => p[3] && !p[2]) && F.some(p => p[2] && !p[3])); assert.ok(!sf.outline(-1).flat().some(p => p[3])); }   // a most megmunkált felület külön jelölve
     const S = ringSegs(sf.outline(full + 1)); assert.ok(S.length > 40 && S.every(Number.isFinite));
   }
   console.log('OK a darab sima körvonala');

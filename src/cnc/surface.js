@@ -10,6 +10,7 @@ export function buildSurface(sim, chs, shape) {
   // az utolsó szám: 1 = nyers felület
   const N = -Infinity, S = st.loops ? st.loops.flatMap(P => P.map((a, i) => { const b = P[(i + 1) % P.length], l = hyp(b[0] - a[0], b[1] - a[1]) || 1; return [a[0], a[1], b[0], b[1], (b[1] - a[1]) / l, (a[0] - b[0]) / l, N, N, a[2] ? 0 : 1]; }))
     : [[st.R, st.z0, st.R, st.z1, 1, 0, N, N, 1], [st.Ri, st.z1, st.Ri, st.z0, -1, 0, N, N, 1], [st.Ri, st.z1, st.R, st.z1, 0, 1, N, N, 1], [st.R, st.z0, st.Ri, st.z0, 0, -1, N, N, 1]];
+  const NB = S.length;   // eddig a nyersdarab felületei, innentől a most megmunkáltak
   for (const q of surfaceSegs(chs, shape)) if (Math.max(q[0], q[2]) > st.Ri - h && Math.min(q[0], q[2]) < st.R + h && Math.max(q[1], q[3]) > st.z0 - h && Math.min(q[1], q[3]) < st.z1 + h) S.push(q);
   // rekeszek a gyors kereséshez
   const B = Math.max(4 * h, (st.z1 - st.z0) / 400), bw = Math.ceil((st.R - st.Ri) / B) + 3, bh = Math.ceil((st.z1 - st.z0) / B) + 3, bins = new Map();
@@ -86,10 +87,11 @@ export function buildSurface(sim, chs, shape) {
     for (let i = 0; i < n; i++) { const g = P[(s + i) % n], l = R[R.length - 1]; if (l && l.id === g[2]) l.p.push(g); else R.push({ id: g[2], p: [g] }); }
     const near = (x, g) => hyp(x[0] - g[0], x[1] - g[1]) < 3 * h;
     R.forEach((q, i) => { const w = R[(i + 1) % R.length], x = q.id >= 0 && w.id >= 0 && q.id !== w.id ? cross(q.id, w.id) : null; if (x && near(x, q.p[q.p.length - 1]) && near(x, w.p[0])) q.x1 = w.x0 = x; });
-    const o = [], push = (p, f) => { const l = o[o.length - 1]; if (!l || hyp(l[0] - p[0], l[1] - p[1]) > 1e-4) o.push([p[0], p[1], f]); else l[2] = f; };   // f: az innen induló szakasz nyers
+    const o = [], push = (p, f, w) => { const l = o[o.length - 1]; if (!l || hyp(l[0] - p[0], l[1] - p[1]) > 1e-4) o.push([p[0], p[1], f, w]); else { l[2] = f; l[3] = w; } };   // f: az innen induló szakasz nyers; w: ez a program munkálta meg
+    let was = 0; for (const q of R) if (q.id >= 0) { was = q.id >= NB ? 1 : 0; break; }
     for (const q of R) {
-      if (q.id >= 0) { const a = q.p[0], b = q.p[q.p.length - 1], f = S[q.id][8] ? 1 : 0; push(q.x0 || a, f); push(q.x1 || b, f); }
-      else { const t = []; smooth(q.p, 0.75 * h, t); t.forEach(p => push(p, 0)); }
+      if (q.id >= 0) { const a = q.p[0], b = q.p[q.p.length - 1], f = S[q.id][8] ? 1 : 0; was = q.id >= NB ? 1 : 0; push(q.x0 || a, f, was); push(q.x1 || b, f, was); }
+      else { const t = []; smooth(q.p, 0.75 * h, t); t.forEach(p => push(p, 0, was)); }
     }
     if (o.length > 1 && hyp(o[0][0] - o[o.length - 1][0], o[0][1] - o[o.length - 1][1]) < 1e-4) o.pop();
     return o;

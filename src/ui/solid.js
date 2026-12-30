@@ -6,7 +6,7 @@ const VS = `#version 300 es
 void main() { vec2 p = vec2((gl_VertexID << 1) & 2, gl_VertexID & 2); gl_Position = vec4(p * 2.0 - 1.0, 0.0, 1.0); }`;
 const FS = `#version 300 es
 precision highp float; precision highp int; precision highp sampler2D;
-precision highp isampler2D; uniform sampler2D E, H; uniform isampler2D T, L; uniform int nE, TS; uniform vec3 O, U, W, N, colM, colR; uniform vec4 V; uniform vec2 c0; uniform vec3 lo, hi; uniform bool isBox; uniform float HS; uniform int nC; uniform vec4 C[2]; out vec4 o;
+precision highp isampler2D; uniform sampler2D E, H; uniform isampler2D T, L; uniform int nE, TS; uniform vec3 O, U, W, N, colM, colR, colN; uniform vec4 V; uniform vec2 c0; uniform vec3 lo, hi; uniform bool isBox; uniform float HS; uniform int nC; uniform vec4 C[2]; out vec4 o;
 vec4 e(int i, int k) { return texelFetch(E, ivec2((i * 3 + k) & 1023, (i * 3 + k) >> 10), 0); }
 vec4 h(int i, int k) { return texelFetch(H, ivec2((i * 4 + k) & 1023, (i * 4 + k) >> 10), 0); }
 // csonkakúp és sugár: a közös szakasz
@@ -91,7 +91,7 @@ void main() {
     else if (t3.w > 0.5) { float b = 1e9; for (int j = 0; j < 3; j++) { vec4 t = j == 0 ? t0 : j == 1 ? t1 : t2; float H1 = j == 0 ? t3.x : j == 1 ? t3.y : t3.z, z = dot(t.xyz, X); if (abs(z - t.w) < b) { b = abs(z - t.w); f = t.xyz; } if (abs(z - H1) < b) { b = abs(z - H1); f = -t.xyz; } } }
     else { raw = t3.x; vec3 x = X - t0.xyz; float z = dot(x, t1.xyz), r0 = inner ? t2.z : t2.x, r1 = inner ? t2.w : t2.y, k = (r1 - r0) / t1.w, l = length(x - t1.xyz * z); vec3 w = (x - t1.xyz * z) / max(l, 1e-6); float ds = abs(l - (r0 + k * z)) / sqrt(1.0 + k * k); if (!inner && min(z, t1.w - z) < ds) f = z < t1.w - z ? t1.xyz : -t1.xyz; else f = (inner ? 1.0 : -1.0) * (w - t1.xyz * k); }
   }
-  f = normalize(f); vec3 c = raw > 0.5 ? colR : colM; vec3 M = vec3(dot(f, U), dot(f, W), dot(f, N)); if (M.z < 0.02) M = normalize(vec3(M.xy, 0.02));
+  f = normalize(f); vec3 c = raw > 0.5 ? colR : hole && hit != -5 ? colN : colM; vec3 M = vec3(dot(f, U), dot(f, W), dot(f, N)); if (M.z < 0.02) M = normalize(vec3(M.xy, 0.02));
   float d1 = max(0.0, dot(M, normalize(vec3(-0.35, 0.75, 0.6)))), d2 = max(0.0, dot(M, normalize(vec3(0.85, 0.05, 0.5)))), sp = pow(max(0.0, dot(M, normalize(vec3(-0.18, 0.42, 0.89)))), 38.0), rim = pow(1.0 - M.z, 3.0);
   c = c * (0.30 + 0.16 * M.y + 0.78 * d1 + 0.22 * d2) + vec3((raw > 0.5 ? 0.04 : 0.16) * sp) + c * 0.10 * rim; if (hole) c *= 0.92;
   if (hit == -5) {   // a metszett felület vonalkázva
@@ -103,7 +103,7 @@ function init() {
   const cv = document.createElement('canvas'), gl = cv.getContext('webgl2', { antialias: false, alpha: true, preserveDrawingBuffer: true }); if (!gl) return null;
   const sh = (t, s) => { const x = gl.createShader(t); gl.shaderSource(x, s); gl.compileShader(x); if (!gl.getShaderParameter(x, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(x)); return x; };
   const pr = gl.createProgram(); gl.attachShader(pr, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, FS)); gl.linkProgram(pr); if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(pr));
-  const u = {}; for (const k of ['E', 'H', 'T', 'L', 'TS', 'nE', 'O', 'U', 'W', 'N', 'colM', 'colR', 'V', 'c0', 'lo', 'hi', 'isBox', 'nC', 'C', 'HS']) u[k] = gl.getUniformLocation(pr, k);
+  const u = {}; for (const k of ['E', 'H', 'T', 'L', 'TS', 'nE', 'O', 'U', 'W', 'N', 'colM', 'colR', 'colN', 'V', 'c0', 'lo', 'hi', 'isBox', 'nC', 'C', 'HS']) u[k] = gl.getUniformLocation(pr, k);
   const tex = () => { const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); for (const [a, b] of [[gl.TEXTURE_MIN_FILTER, gl.NEAREST], [gl.TEXTURE_MAG_FILTER, gl.NEAREST], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, a, b); return t; };
   cv.addEventListener('webglcontextlost', e => { e.preventDefault(); if (G && G.cv === cv) lost(); });
   return { cv, gl, pr, u, E: tex(), H: tex(), T: tex(), L: tex(), bE: null, vao: gl.createVertexArray() };
@@ -158,7 +158,7 @@ export function solidImage(base, segs, prims, o) {
     gl.uniform3f(u.O, ...O); gl.uniform3f(u.U, ...R0); gl.uniform3f(u.W, ...R1); gl.uniform3f(u.N, ...R2);
     gl.uniform4f(u.V, -o.ox / o.k, (o.oy - o.h) / o.k, o.w / w / o.k, o.h / h / o.k);
     gl.uniform1i(u.isBox, base.type === 'box' ? 1 : 0); gl.uniform2f(u.c0, base.c[0], base.c[1]); const x = base.box; gl.uniform3f(u.lo, x[0], x[2], x[4]); gl.uniform3f(u.hi, x[1], x[3], x[5]);
-    gl.uniform3f(u.colM, ...o.colM.map(v => v / 255)); gl.uniform3f(u.colR, ...o.colR.map(v => v / 255));
+    gl.uniform3f(u.colM, ...o.colM.map(v => v / 255)); gl.uniform3f(u.colR, ...o.colR.map(v => v / 255)); gl.uniform3f(u.colN, ...(o.colN || o.colM).map(v => v / 255));
     { const L = o.cut || [], F = new Float32Array(8); L.slice(0, 2).forEach(([n, c], i) => F.set([...n, c], i * 4)); gl.uniform1i(u.nC, Math.min(2, L.length)); gl.uniform4fv(u.C, F); gl.uniform1f(u.HS, w / o.w); }
     gl.drawArrays(gl.TRIANGLES, 0, 3); const er = gl.getError(); if (er && !gl.isContextLost()) throw new Error('GL ' + er); if (o.sync) gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4));   // megvárja a kártyát, hogy az idő mérhető legyen
     if (gl.isContextLost()) { if (G) lost(); return null; } return cv;

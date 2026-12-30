@@ -57,7 +57,7 @@ const SIDE_HU = { L: 'Bal', R: 'Jobb' };
 // program címke: szám → O0012, név → <O77>
 const progLabel = n => (typeof n === 'string' ? `<${n}>` : 'O' + String(n).padStart(4, '0'));
 const refKeyOf = r => (r && ((r.tree && r.tree + '|' + r.path) || r.path || r.uri)) || null;
-const VERSION = '0.50.1';
+const VERSION = '0.51.0';
 
 class App {
   constructor() {
@@ -929,6 +929,8 @@ class App {
     if (m.type !== 'mill' || mt) for (const s of this.activeSides()) { const d = this.docs[s]; if (d && d.loaded) { const x = stockFromText(this.docText(d)); if (x) return { b: simple(2 * x.R, x.z1 - x.z0, 2 * x.Ri, x.z1), src: 'cmt' }; } }
     return { b: null, src: null };
   }
+  // külön színű-e, amit ez a program munkál meg: ha a nyersdarabnak már van megmunkált felülete, vagy ha mindig kérik
+  freshOn(loops) { return !!this.settings.view.freshAll || !!loops && loops.some(P => P.some(p => p[2])); }
   // a gép alapértelmezett nyersdarabja (minden programhoz, amelyiknek nincs sajátja)
   setMachineBlank(b) {
     const m = this.machine(), q = latheDef(b);

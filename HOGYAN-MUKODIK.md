@@ -2,7 +2,7 @@
 
 Ez a leírás azt mutatja be, mi történik a program belsejében: hogyan lesz egy NC programból kirajzolt pálya, idő és technológiai adat. A használatról a [README](README.md) szól.
 
-Érvényes a **0.50.1**-s verzióra.
+Érvényes a **0.51.0**-s verzióra.
 
 ---
 
@@ -174,6 +174,7 @@ A lejátszás ezután csak annyi: egy adott időpontra kikeresi (bináris keres�
 
 - **Szerkesztő**: a [CodeMirror 6](https://codemirror.net) szövegszerkesztőre épül (sorszámok, keresés, visszavonás). A G/M kódok színezése, a szinkron- és hibasorok jelölése, a futó sor kiemelése saját kiegészítés.
 - **Makró táblázat, szerszámtábla, fx ablak, összehasonlítás**: saját kód. Az összehasonlítás a „leghosszabb közös részsorozat” (LCS) módszerrel párosítja a sorokat, mint a `diff` programok.
+- **A felületek színe**: a körvonal minden pontja jelzi, milyen az innen induló szakasz: `p[2]` nyers, `p[3]` ez a program munkálta meg (`src/cnc/surface.js`), különben a nyersdarab már megmunkált felülete. A `freshOn()` dönti el, hogy a friss felület külön színt kapjon-e; marón a nyomok felülete a friss (`src/ui/solid.js`).
 - **Témák** (`src/ui/themes.js`): egy téma csak színek listája (CSS-változók), amit a program a felületre és a rajzra is alkalmaz. A Windows XP témák ezen felül a felület formáját is átállítják (lásd lent). A szerkesztő fejlécének gombjai rajzolt (SVG) ikonok, amelyek a téma betűszínét veszik fel – így sötét témán is látszanak, és minden rendszeren egyformák. Telefonon a ritkább gombok egy „⋯” menübe kerülnek.
 - **Szerszámlista és beállítólap** (`src/ui/toollist.js`): a lefutott pályát szerszámonként (egymás utáni, azonos T-jű mondatok) összesíti az idővonal idejeivel. Az alapanyag sorát a `src/cnc/blanktext.js` írja: a beírt név és a beállított nyersdarab fajtája, mérete. A beállítólap egy egyszerű HTML lap; nyomtatáskor a program minden mást elrejt (nyomtatási stíluslap), a szimuláció képét a rajzvászonból veszi.
 - **A beállítólap skicce** (`src/ui/sketch.js`): SVG rajz, ugyanaz a függvény adja a szerkesztőt, a nyomtatást és a mentett HTML-t. A méretek a darab saját koordinátáiban vannak tárolva (előjeles sugár és Z), nem a képernyőhöz kötve, a méretvonal pedig sosem lóg le a papírról. A fél darabos ábrázolás csak a leképezést és a kirajzolást változtatja (`layout`, `fold`), a tárolt méreteket nem; más nagyításnál a `relay` tartja meg a méretvonalak papíron mért távolságát. A kattintás a legközelebbi sarokra vagy élre ugrik; átmérőnél az állandó átmérőjű, hossznál az állandó Z-jű szakasz az erősebb. Programonként tárolódik, mint a szerszámozás; idegen projektfájlból csak a szabályos adat marad meg.
