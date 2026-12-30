@@ -120,7 +120,9 @@ Kapcsold be a rajz fölött a **Szerkesztés** gombbal, vagy **Ctrl+E**. Amit a 
 
 - **Delete:** törli a kijelölt sorokat. Ha a sorban más is van (például S vagy M kód), az megmarad.
 - **Lekerekítés, Letörés:** kattints egy sarokra, és add meg a méretet. Több sarok egyszerre is mehet: jelöld ki a vonalakat, amelyek közé kell.
-- **Forgatás, Méretezés:** a megadott középpont körül.
+- **Dupla kattintás** egy vonalon: az egész összefüggő kontúr kijelölése.
+- **Offset:** nagyobb vagy kisebb kontúr, lásd lent.
+- **Forgatás, Méretezés:** a megadott középpont körül. A méretezés arányosan nagyít; ha minden oldalon ugyanannyi ráhagyás kell, az offsetet használd.
 - **Ctrl+Z:** visszavonás. **Esc:** mégse, majd kilépés.
 
 A kijelölt rész szomszédai a helyükön maradnak, és a mozgatott véghez igazodnak. A ráállás és a kiállás együtt megy a kontúrral. A program minden lépés után újraszámolja a pályát, és ha nem pontosan a kívánt mozgás jönne ki, **nem nyúl a kódhoz**, hanem kiírja, miért.

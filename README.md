@@ -2,7 +2,7 @@
 <h1 align="center">ChipLine</h1>
 <p align="center">CNC-programszerkesztő és szerszámpálya-szimulátor esztergához, marógéphez és esztergamaróhoz.<br>Androidra, Linuxra és Windowsra, internet nélkül is működik.</p>
 <p align="center"><a href="https://github.com/pbalee/chipline/releases/download/legujabb/ChipLine-Android.apk"><img src="docs/letoltes-android.svg" width="360" alt="Letöltés Androidra (APK)"></a></p>
-<p align="center">Verzió: <b>0.46.0</b>, készítő: <b>pbalee</b>, licenc: <a href="LICENSE">MIT</a></p>
+<p align="center">Verzió: <b>0.46.1</b>, készítő: <b>pbalee</b>, licenc: <a href="LICENSE">MIT</a></p>
 
 ![Eszterga térbeli nézetben, mellette a program, alatta a mondat adatai és a lejátszócsík](docs/kepek/eszterga.png)
 
@@ -156,6 +156,7 @@ src/ui/blankedit.js nyersdarab rajzolója · src/ui/blankimg.js  háttérkép a 
 src/ui/stepimport.js, src/cnc/step3d.js  nyersdarab STEP fájlból · src/ui/pdfpick.js  PDF lapja a háttérbe
 src/ui/revolve.js   esztergált darab térben · src/ui/solid.js  mart darab (WebGL2)
 src/cnc/pathedit.js, src/ui/pathedit.js  a pálya szerkesztése a rajzon
+src/cnc/offset.js                        a kontúr offsetje (párhuzamos kontúr)
 src/cnc/findpivot.js  döntött asztal forgáspontjának keresése
 src/cnc/splitprog.js, src/ui/splitfile.js  egy fájlba kimentett programok szétválogatása
 src/ui/ocr.js, src/cnc/paddle.js, ocrmerge.js, ocrfix.js  program fényképről
