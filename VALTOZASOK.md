@@ -2,6 +2,7 @@
 
 A legfrissebb van felül. A letöltés mindig a legújabb változatot adja.
 
+- **0.54.0** (2026-12-30): az alakos maró és az alakos esztergalapka rajzolójában is lehet háttérkép (fénykép, rajz, PDF), kiegyenesíthető és méretre állítható; az alakos maró rajza az előtte kiválasztott fúró vagy maró alakjából indul; Esc-re nem vész el a megkezdett rajz; ha egyszer már elmentetted a projektet, a Projekt mentése ugyanabba a fájlba ment, tallózás nélkül.
 - **0.53.0** (2026-12-30): a projekt csak addig szerepel a gépek listájában, amíg nyitva van; a Ctrl+S a megnyitott projektfájlba ment vissza, bezáráskor szól, ha változott; a tallózó a nyitott fájl mappájából indul. A géplista kereshető. A nyersdarab rajzolójában több pont is kijelölhető és együtt mozgatható, az ablak teljes képernyősre tehető. A Nézet menü rövidebb, a csoportok gépen oldalra nyílnak.
 - **0.52.1** (2026-12-30): a jobb felső Mentés gomb gépen is a telefonos listát nyitja: program vagy projekt mentése.
 - **0.52.0** (2026-12-30): a nyersdarab rajzolójában Méretezés két pont között; telefonon háromszor akkora rajz, a kijelölt pont számai a rajz alatt átírhatók, a táblázat és a többi mező lenyitható.

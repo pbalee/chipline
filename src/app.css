@@ -885,3 +885,8 @@ body:not(.phone) .pop button[aria-haspopup]:is(:hover, :focus-visible) { backgro
 @media (max-width: 760px) { .be-full { display: none; } }
 @media (min-width: 761px) { dialog.bedlg.full { inset: 0 !important; margin: 0 !important; width: 100% !important; height: 100% !important; max-width: none !important; max-height: none !important; border-radius: 0; transform: none !important; } dialog.bedlg.full form { height: 100%; max-height: none; border-radius: 0; box-sizing: border-box; } }
 dialog.bedlg:focus, dialog.bedlg:focus-visible { outline: none; }
+
+/* háttérkép a szerszámok rajzolóiban */
+.tpdlg.imgmode .tp-r { opacity: .45; pointer-events: none; } .tpdlg .be-img[hidden] { display: none; }
+@media (max-width: 760px) { .tpdlg.imgmode .tp-r { display: none; } .tpdlg .tp-l > .be-bar:first-child { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; } .tpdlg .tp-l > .be-bar:first-child > * { flex: none; } }
+.tpdlg.imgmode :is([data-a=mir], [data-a=zero], [data-a=dim], [data-a=new]) { display: none; }

@@ -189,6 +189,7 @@ Esztergán így már csak a lapka **helyzetét** kell megnézned. Marón a kital
 - Kattintás: új pont a legközelebbi oldalon. A pontok húzhatók, a számok a jobb oldali táblázatban is beírhatók. Az **R** a sarok lekerekítése.
 - A **kereszt a programozott pont** (X0 Z0). A **Bemérés ide** gomb a kijelölt pontot teszi azzá.
 - A **Méretezés** gombbal két pont távolsága írható be, a **Tükrözés** megfordítja a lapkát.
+- **Háttérkép:** a lapka fényképe vagy rajza a rács mögé tehető és körberajzolható, ugyanúgy, mint az alakos marónál (12. fejezet).
 - A méretek valódi mm-ben vannak, az X is, nem átmérőben.
 
 A nyersdarabból pontosan ilyen alak válik le, a homorú rész is megmarad a darabon. G41/G42-höz a rajzolt lapkának nincs csúcssugara, azzal ne használd.
@@ -369,11 +370,22 @@ Ha csak szaggatott körvonal látszik, kapcsold be: *Nézet → Mi látsszon a r
 
 **Alakos szerszám:** olyan alakot vág, amilyet megadsz, legyen az T-horonymaró, lépcsős fúró vagy visszahúzva sorjázó.
 
-1. **Szerszámtábla**, a szerszám sorában a *Csúcs alak* legyen **Alakos**, majd **Profil…**.
+1. **Szerszámtábla**, a szerszám sorában a *Csúcs alak* legyen **Alakos**, majd **Profil…**. A rajz az addigi szerszámból indul: ha például Ø8-as fúró volt, a fúró csúcsa és átmérője már ott van, csak a többit kell hozzárajzolni.
 2. **Rajzold meg:** *Új rajz*, kattints a szerszám aljának szélére, aztán haladj felfelé a szár felé. Elég az egyik oldal, a másikat a program tükrözi. Új pont bárhova kattintással, a pontok húzhatók, a Delete törli a kijelöltet.
 3. A pontos méreteket a táblázatban írd be: minden pontnál az ott mért átmérő és a magasság a szerszám aljától. A rádiuszt több ponttal közelítsd. Vízszintes vállnál ugyanaz a magasság kétszer szerepel, két átmérővel. T-maró például: Ø30 / 0, Ø30 / 7, Ø12 / 7, Ø12 / 40.
 
 ![A szerszám profiljának rajzolása](utmutato/profil.webp)
+
+**Fénykép vagy rajz alapján:** nyomd meg a **Háttérkép** gombot, vagy illeszd be a képet **Ctrl+V**-vel. PDF is lehet. A kép a rács mögé kerül.
+
+1. **Egyenesbe:** a szerszám egyik egyenes oldalának két pontja, így a ferde fotó is függőleges lesz.
+2. **Méretre:** két pont, aminek ismered a távolságát, például a szár két széle.
+3. **Helyére:** kattints a szerszám csúcsára, és hagyd a Ø 0, Magasság 0 értéket.
+4. **Vissza a rajzoláshoz**, és rakd a pontokat a kép szélére.
+
+A fotót szemből, minél messzebbről készítsd, mert közelről torzít. A pontos átmérőket a táblázatban írd be. A kép csak a program bezárásáig marad meg, fájlba nem kerül.
+
+![Lépcsős fúró körberajzolása fénykép alapján](utmutato/profil-foto.webp)
 
 **Méretezés két pont között:** nyomd meg a **Méretezés** gombot, válaszd ki az első (A), majd a második pontot (B), és írd be alul a távolságot.
 
@@ -483,7 +495,7 @@ A méretek a programhoz tartoznak: újraindítás után is megvannak, és a proj
 A kolléga *Fájl → Projekt megnyitása* menüponttal nyitja meg, vagy behúzza az ablakba. Az Eszterga CNC Editorban készült projektet is megnyitja.
 
 - A nyitott projekt a saját fülén van, és a gépválasztó tetején, a *Nyitott projektek* között is látszik. A géplistát nem növeli: **bezáráskor eltűnik onnan**, mert minden benne van a fájljában. A saját gépeid, makróid és szerszámaid nem változnak.
-- **Mentés:** a projektből nyitott programnál a Ctrl+S a projektet menti vissza a saját fájljába, kérdés nélkül. Másik néven vagy helyre: *Projekt mentése másként*. Ha csak a G-kód kell, *Program kimentése külön fájlba*. Az alprogramok a projektben maradnak, ott szerkeszthetők és menthetők.
+- **Mentés:** a projektből nyitott programnál a Ctrl+S a projektet menti vissza a saját fájljába, kérdés nélkül. Ha a programot magad nyitottad meg, csak az első *Projekt mentése* kérdez nevet és helyet, a következők ugyanazt a fájlt frissítik. Másik néven vagy helyre: *Projekt mentése másként*. Ha csak a G-kód kell, *Program kimentése külön fájlba*. Az alprogramok a projektben maradnak, ott szerkeszthetők és menthetők.
 - **Bezáráskor** szól, ha bármi változott benne, a makró vagy a szerszám is. A két oldal programja és az alprogramok együtt záródnak.
 - **Sok gép, sok munka:** a felajánlott név a gép és a program neve, például *Eszterga 1 O1000*. Érdemes gépenként egy mappát tartani. A tallózó abból a mappából indul, ahol a nyitott program vagy projekt van, ha ilyen nincs, a legutóbb használtból.
 - Ha egy régebbi változatból maradt projekt a listában, a gépválasztóban a *Régi projektek a listában* pontnál egyszerre törölhetők.

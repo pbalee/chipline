@@ -873,6 +873,8 @@ M30
   console.log('OK alakos maró');
 }
 {   // alakos maró profiljának rajzolása: a pontok sorrendje
+  { const { startProfile, profileText, profileOk: ok } = await import('../src/ui/toolprofile.js'); assert.equal(profileText(startProfile({ dia: 10, shape: 'drill', param: '' })), '0x0 10x3.004 10x13.004'); assert.equal(profileText(startProfile({ dia: '8', shape: 'flat' })), '8x0 8x8');
+    assert.equal(profileText(startProfile({ dia: 16, shape: 'chamfer', param: 90, tipDia: 4 })), '4x0 16x6 16x22'); for (const shape of ['ball', 'corner', 'drill', 'chamfer']) assert.ok(ok(startProfile({ dia: 12, shape, param: shape === 'corner' ? 2 : '' })), shape); assert.equal(startProfile({ dia: '' }), null); }
   const { addPoint, profileOk } = await import('../src/ui/toolprofile.js'); let P = []; for (const n of [[30, 4], [30, 7], [12, 7], [12, 40], [30, 3], [20, -2]]) P = addPoint(P, n).P;
   assert.deepEqual(P, [[20, 0], [30, 2], [30, 5], [30, 9], [12, 9], [12, 42]]); assert.ok(profileOk(P) && !profileOk([[10, 0]]) && !profileOk([[10, 0], [8, 5], [8, 4]]) && !profileOk([[0, 0], [0, 5]]));
   { const { gap, setGap } = await import('../src/ui/toolprofile.js'), T = [[30, 0], [30, 7], [12, 7], [12, 30]]; assert.deepEqual(gap(T, 1, 2), { h: 0, w: 9 }); assert.deepEqual(gap(T, 0, 3, true), { h: 30, w: 21 });

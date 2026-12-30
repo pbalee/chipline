@@ -2,7 +2,7 @@
 import { toolingBar, bindToolingBar, refreshToolingBar } from './tooling.js';
 import { macroInfo, varGroup, GROUP_NAMES } from '../cnc/macroinfo.js';
 import { isTurning } from './lathetools.js';
-import { openProfile } from './toolprofile.js';
+import { openProfile, startProfile, profileText } from './toolprofile.js';
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const SIDE_HU = { L: 'Bal', R: 'Jobb' };
@@ -287,8 +287,10 @@ export class MacroGrid {
         }
       });
     });
-    body.querySelectorAll('select[data-shape]').forEach(sel => sel.onchange = () => { const t = m.tools[+sel.dataset.shape]; t.shape = sel.value; t.param = ''; edited(); this.render(true); });
-    body.querySelectorAll('[data-prof]').forEach(b => b.onclick = () => openProfile(this.app, m.tools[+b.dataset.prof], () => { edited(); this.render(true); }));
+    body.querySelectorAll('select[data-shape]').forEach(sel => sel.onchange = () => { const i = +sel.dataset.shape, t = m.tools[i], was = { shape: va(i, 'shape'), dia: va(i, 'dia'), param: va(i, 'param'), tipDia: t.tipDia };
+      t.shape = sel.value; t.param = ''; if (sel.value === 'form') { const P = startProfile(was); if (P) { t.param = profileText(P); t.dia = parseFloat(was.dia); } }   // a rajzolás az eddigi szerszámból indul
+      edited(); this.render(true); });
+    body.querySelectorAll('[data-prof]').forEach(b => b.onclick = () => openProfile(this.app, m.tools[+b.dataset.prof], () => { edited(); this.render(true); }, va(+b.dataset.prof, 'name')));
     body.querySelectorAll('[data-del]').forEach(b => b.onclick = () => { m.tools.splice(+b.dataset.del, 1); edited(); this.render(true); });
     body.querySelector('#mgAddT').onclick = () => {
       const t = parseInt(body.querySelector('#mgNewT').value, 10); if (!(t > 0) || m.tools.some(x => +x.t === t)) return;

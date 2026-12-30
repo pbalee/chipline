@@ -1,5 +1,6 @@
 // Alakos maró profilja: rajzolva (pontok kattintással, húzással) és táblázatban, a csúcstól a szár felé. A rajz a tengelyre tükrözött, elég az egyik oldalt rajzolni.
-import { parseProfile } from '../cnc/millstock.js';
+import { parseProfile, toolProfile, guessMillTool } from '../cnc/millstock.js';
+import { toolImage, IMG_BTNS, IMG_BAR, IMG_TOOL } from './blankimg.js';
 const num = s => { const t = String(s).trim().replace(',', '.'); return /^\d+(\.\d+)?$/.test(t) ? parseFloat(t) : NaN; }, rnd = v => Math.round(v * 1000) / 1000;
 const STEPS = [0, 0.1, 0.5, 1, 5], E = 1e-9;
 
@@ -35,19 +36,29 @@ export function drawDim(x, c, W, H, mid, a, b, g) {
   x.stroke(); const f = v => String(v).replace('.', ','); if (g.h > 0) txt(f(g.h), right, (a[1] + b[1]) / 2); if (g.w > 0) txt(f(g.w), (a[0] + b[0]) / 2, low);
 }
 
-export function openProfile(app, t, done) {
-  const D0 = parseFloat(t.dia) || 0, S = { P: (parseProfile(t.param) || (D0 > 0 ? [[0, D0 / 2], [D0 * 2, D0 / 2]] : [[0, 2], [2, 2], [5, 5]])).map(p => [rnd(p[1] * 2), rnd(p[0])]), i: -1, k: 8, ox: 0, oy: 0, step: 0.5, u: [], r: [], cur: null, dim: null };
+// a táblában megadott szerszám (fúró, gömb, letörő…) alakja profilként: ebből indul a rajzolás. [[Ø, magasság], …], fölül egy hengeres szakasszal
+export function startProfile(t) {
+  const D = parseFloat(t.dia) || 0; if (!(D > 0)) return null; const P = toolProfile({ dia: D, shape: t.shape === 'form' ? 'flat' : t.shape || 'flat', param: t.param, tipDia: parseFloat(t.tipDia) || 0 }).map(p => [rnd(p[1] * 2), rnd(p[0])]);
+  const h = P[P.length - 1][1]; P.push([D, rnd(h + D)]); return P;
+}
+export const profileText = P => P.map(q => `${q[0]}x${q[1]}`).join(' ');
+
+// note: a szerszám neve a programban; ha még nincs profil, abból is kiderülhet, mi volt (FURO D8.5)
+export function openProfile(app, t, done, note = '') {
+  const g0 = guessMillTool(t.name || note), D0 = parseFloat(t.dia) || 0, base = g0 && (!D0 || Math.abs(D0 - g0.dia) < 1e-6) ? g0 : { dia: D0 }, old = parseProfile(t.param), S = { P: old ? old.map(p => [rnd(p[1] * 2), rnd(p[0])]) : startProfile(base) || [[4, 0], [4, 2], [10, 5]], i: -1, k: 8, ox: 0, oy: 0, step: 0.5, u: [], r: [], cur: null, dim: null };
   const d = app.dialog({
     title: `T${t.t}: alakos maró profilja`, buttons: [['Mégse', 'cancel'], ['Kész', 'ok', true]],
-    body: `<div class="tp"><div class="tp-l"><div class="be-bar"><button type="button" data-a="new">Új rajz</button><button type="button" data-a="undo" aria-label="Visszavonás" title="Visszavonás (Ctrl+Z)">↶</button><button type="button" data-a="redo" aria-label="Mégis" title="Mégis (Ctrl+Y)">↷</button><button type="button" data-a="fit">Illesztés</button><button type="button" data-a="dim" aria-pressed="false" title="Két pont távolságának beírása">Méretezés</button><label>Rács <select>${STEPS.map(v => `<option value="${v}" ${v === S.step ? 'selected' : ''}>${v ? String(v).replace('.', ',') + ' mm' : 'szabad'}</option>`).join('')}</select></label><span class="be-pos"></span></div><div class="tp-cv"><canvas></canvas><p class="be-hint"></p></div><div class="be-bar tp-dim" hidden><label>Függőleges<input type="text" inputmode="decimal" enterkeyhint="done" data-m="h"></label><label>Vízszintes<input type="text" inputmode="decimal" enterkeyhint="done" data-m="w"></label><button type="button" data-a="swap" title="Vízszintesen a másik pont mozogjon">Másik mozogjon</button></div></div><div class="tp-r"><div class="tp-t"></div><p class="hint">Az első pont a csúcs, a magassága 0. A rádiuszt több ponttal közelítsd. A forgás közben vágott átmérőt add meg; ami a szár felé vékonyodik, az felfelé húzva is vág.</p><p class="be-err" role="alert"></p></div></div>`,
-    onClose: v => { ro.disconnect(); if (v === 'ok' && profileOk(S.P)) { t.param = S.P.map(q => `${q[0]}x${q[1]}`).join(' '); t.dia = Math.max(...S.P.map(q => q[0])); done(); } },
+    body: `<div class="tp"><div class="tp-l"><div class="be-bar"><button type="button" data-a="new">Új rajz</button><button type="button" data-a="undo" aria-label="Visszavonás" title="Visszavonás (Ctrl+Z)">↶</button><button type="button" data-a="redo" aria-label="Mégis" title="Mégis (Ctrl+Y)">↷</button><button type="button" data-a="fit">Illesztés</button><button type="button" data-a="dim" aria-pressed="false" title="Két pont távolságának beírása">Méretezés</button>${IMG_BTNS}<label>Rács <select>${STEPS.map(v => `<option value="${v}" ${v === S.step ? 'selected' : ''}>${v ? String(v).replace('.', ',') + ' mm' : 'szabad'}</option>`).join('')}</select></label><span class="be-pos"></span></div>${IMG_BAR}<div class="tp-cv"><canvas></canvas><p class="be-hint"></p>${IMG_TOOL}</div><div class="be-bar tp-dim" hidden><label>Függőleges<input type="text" inputmode="decimal" enterkeyhint="done" data-m="h"></label><label>Vízszintes<input type="text" inputmode="decimal" enterkeyhint="done" data-m="w"></label><button type="button" data-a="swap" title="Vízszintesen a másik pont mozogjon">Másik mozogjon</button></div></div><div class="tp-r"><div class="tp-t"></div><p class="hint">Az első pont a csúcs, a magassága 0. A rádiuszt több ponttal közelítsd. A forgás közben vágott átmérőt add meg; ami a szár felé vékonyodik, az felfelé húzva is vág.</p><p class="be-err" role="alert"></p></div></div>`,
+    onClose: v => { ro.disconnect(); if (v === 'ok' && profileOk(S.P)) { t.param = profileText(S.P); t.dia = Math.max(...S.P.map(q => q[0])); done(); } },
   });
   d.classList.add('wide', 'tpdlg');
   const $ = q => d.querySelector(q), T = $('.tp-t'), B = $('.dlg-foot button.primary'), cv = $('canvas'), x = cv.getContext('2d'); let W = 0, H = 0;
+  const pic = toolImage({ app, dlg: d, cv, S, doc: app.docs.L, slot: `T${t.t}`, size: () => [W, H], draw: () => draw(), fit: () => fit(), changed: () => { info(); draw(); },
+    spot: { hint: 'Kattints egy ismert pontra, például a szerszám csúcsára, a tengelyvonalon.', html: '<label>Ø <input type="text" inputmode="decimal" data-t="a" value="0"></label><label>Magasság <input type="text" inputmode="decimal" data-t="b" value="0"></label>', at: (a, b) => [a / 2, b] } });
   const px = (dd, h) => [S.ox + dd / 2 * S.k, S.oy - h * S.k], back = (a, b) => [Math.abs(a - S.ox) * 2 / S.k, (S.oy - b) / S.k], snapH = JSON.stringify;
   const keep = () => { S.u.push(snapH([S.P, S.i])); if (S.u.length > 200) S.u.shift(); S.r = []; }, step = (a, b) => { if (!a.length) return; b.push(snapH([S.P, S.i])); [S.P, S.i] = JSON.parse(a.pop()); all(); };
   const top = () => { const h = S.P.length ? S.P[S.P.length - 1][1] : 0; return h * 1.25 + 3; };
-  const fit = () => { if (!W) return; const R = Math.max(5, ...S.P.map(p => p[0] / 2)), h = S.P.length ? top() : 20; S.k = Math.max(.2, Math.min(200, (W - 80) / (2 * R), (H - 80) / h)); S.ox = W / 2; S.oy = H / 2 + h * S.k / 2 + 8; draw(); };
+  const fit = () => { if (!W) return; const I = pic.on || S.P.length < 2 ? pic.bounds() : [], R = Math.max(I.length ? 1 : 5, ...S.P.map(p => p[0] / 2), ...I.map(p => Math.abs(p[1]))), h = Math.max(I.length ? 1 : S.P.length ? top() : 20, S.P.length ? top() : 0, ...I.map(p => p[0])), lo = Math.min(0, ...I.map(p => p[0])); S.k = Math.max(.02, Math.min(200, (W - 80) / (2 * R), (H - 80) / (h - lo))); S.ox = W / 2; S.oy = H / 2 + (h + lo) * S.k / 2 + 8; draw(); };
   // igazítás: a szomszédos pontok átmérője és magassága, a tengely, aztán a rács
   const snap = (a, b, skip = -1) => {
     const q = back(a, b), g = v => (S.step ? Math.round(v / S.step) * S.step : v); let dd = g(q[0]), h = g(q[1]);
@@ -55,13 +66,14 @@ export function openProfile(app, t, done) {
   };
   const near = (a, b, r) => { let n = -1, m = r; S.P.forEach((p, i) => { for (const s of [-1, 1]) { const q = px(p[0] * s, p[1]), e = Math.hypot(q[0] - a, q[1] - b); if (e < m) { m = e; n = i; } } }); return n; };
   function draw() {
-    if (!W) return; const c = app.theme.colors, dpr = devicePixelRatio || 1; x.setTransform(dpr, 0, 0, dpr, 0, 0); x.globalAlpha = 1; x.fillStyle = c.simBg1; x.fillRect(0, 0, W, H);
+    if (!W) return; const c = app.theme.colors, dpr = devicePixelRatio || 1; x.setTransform(dpr, 0, 0, dpr, 0, 0); x.globalAlpha = 1; x.fillStyle = c.simBg1; x.fillRect(0, 0, W, H); if (pic.shown) pic.paint(x);
     const g = [.1, .5, 1, 5, 10, 50].find(v => v * S.k > 8) || 100, r = Math.ceil(Math.max(S.ox, W - S.ox) / S.k), h0 = Math.floor((S.oy - H) / S.k), h1 = Math.ceil(S.oy / S.k), hp = v => Math.round(v) + .5; x.strokeStyle = x.fillStyle = c.simText; x.lineWidth = 1; x.font = '11px sans-serif';
     for (const big of [0, 1]) { const w = big ? g * 5 : g; x.globalAlpha = big ? .16 : .06; x.beginPath(); for (let v = 0; v <= r; v += w) for (const s of v ? [-1, 1] : [1]) { const q = hp(S.ox + s * v * S.k); x.moveTo(q, 0); x.lineTo(q, H); } for (let v = Math.ceil(h0 / w) * w; v <= h1; v += w) { const q = hp(S.oy - v * S.k); x.moveTo(0, q); x.lineTo(W, q); } x.stroke(); }
     x.globalAlpha = .55; let w = g * 5; while (w * S.k < 44) w *= 2; for (let v = w; v <= r; v += w) x.fillText('Ø' + rnd(2 * v), S.ox + v * S.k + 3, H - 6); for (let v = Math.ceil(h0 / w) * w; v <= h1; v += w) x.fillText(String(rnd(v)), 4, S.oy - v * S.k - 3);
     x.globalAlpha = .8; x.strokeStyle = c.axis; x.setLineDash([12, 4, 2, 4]); x.beginPath(); x.moveTo(hp(S.ox), 0); x.lineTo(hp(S.ox), H); x.stroke(); x.setLineDash([]);
     const P = S.P, L = P.length ? [...P, [P[P.length - 1][0], top()]] : [];
-    if (P.length > 1) { x.beginPath(); L.forEach((p, i) => { const q = px(p[0], p[1]); if (i) x.lineTo(...q); else x.moveTo(...q); }); [...L].reverse().forEach(p => x.lineTo(...px(-p[0], p[1]))); x.closePath(); x.globalAlpha = .3; x.fillStyle = c.tool; x.fill(); x.globalAlpha = 1; x.strokeStyle = c.tool; x.lineWidth = 2; x.lineJoin = 'round'; x.stroke(); }
+    if (P.length > 1) { x.beginPath(); L.forEach((p, i) => { const q = px(p[0], p[1]); if (i) x.lineTo(...q); else x.moveTo(...q); }); [...L].reverse().forEach(p => x.lineTo(...px(-p[0], p[1]))); x.closePath(); x.globalAlpha = pic.shown ? .14 : .3; x.fillStyle = c.tool; x.fill(); x.globalAlpha = 1; x.strokeStyle = c.tool; x.lineWidth = 2; x.lineJoin = 'round'; x.stroke(); }
+    if (pic.on) return pic.overlay(x);
     // a két kijelölt pont közti méret
     const M = S.dim && S.dim.a >= 0 ? S.dim : null, A = M && P[M.a], Z = M && M.b >= 0 && P[M.b];
     if (A) {
@@ -74,10 +86,10 @@ export function openProfile(app, t, done) {
   }
   const info = () => {
     const ok = profileOk(S.P); B.disabled = !ok; $('.be-err').textContent = ok || S.P.length < 2 ? '' : 'A magasság pontról pontra csak nőhet, és legalább egy átmérő kell.';
-    $('[data-a=undo]').disabled = !S.u.length; $('[data-a=redo]').disabled = !S.r.length;
+    $('[data-a=undo]').disabled = !(pic.on ? pic.u : S.u).length; $('[data-a=redo]').disabled = !(pic.on ? pic.r : S.r).length;
     const two = !!S.dim && S.dim.b >= 0, bar = $('.tp-dim'), db = $('[data-a=dim]'); bar.hidden = !S.dim; bar.inert = !two; if (!two) bar.querySelectorAll('input').forEach(i => { i.value = ''; }); db.classList.toggle('on', !!S.dim); db.setAttribute('aria-pressed', String(!!S.dim)); db.disabled = S.P.length < 2 && !S.dim;
     if (two) { const g = gap(S.P, S.dim.a, S.dim.b, S.dim.sa !== S.dim.sb); bar.querySelectorAll('input').forEach(i => { if (document.activeElement !== i) { i.value = g[i.dataset.m]; i.classList.remove('bad'); } }); }
-    $('.be-hint').textContent = S.dim ? (S.dim.a < 0 ? 'Méretezés: válaszd ki az első pontot (A).' : !two ? 'Most a másodikat (B). A tükrözött oldalon is választhatsz.' : 'Írd be a távolságot. Függőlegesen a fölső rész, vízszintesen a B pont mozdul.') : !S.P.length ? 'Kattints a szerszám aljának szélére, aztán haladj felfelé a szár felé.' : S.P.length < 2 ? 'Jöhet a következő pont, feljebb.' : matchMedia('(pointer: coarse)').matches ? 'Koppintás: új pont. Pont: húzd. Két ujj: nagyítás.' : 'Kattintás: új pont. A pontok húzhatók, a Delete törli a kijelöltet.';
+    $('.be-hint').textContent = pic.on ? pic.hint() : S.dim ? (S.dim.a < 0 ? 'Méretezés: válaszd ki az első pontot (A).' : !two ? 'Most a másodikat (B). A tükrözött oldalon is választhatsz.' : 'Írd be a távolságot. Függőlegesen a fölső rész, vízszintesen a B pont mozdul.') : !S.P.length ? 'Kattints a szerszám aljának szélére, aztán haladj felfelé a szár felé.' : S.P.length < 2 ? 'Jöhet a következő pont, feljebb.' : matchMedia('(pointer: coarse)').matches ? 'Koppintás: új pont. Pont: húzd. Két ujj: nagyítás.' : 'Kattintás: új pont. A pontok húzhatók, a Delete törli a kijelöltet.';
   };
   const table = () => {
     T.innerHTML = `<table><tr><th>#</th><th>Ø</th><th>Magasság</th><th></th></tr>${S.P.map((p, i) => `<tr data-r="${i}" class="${i === S.i ? 'on' : ''}"><td>${i + 1}</td><td><input type="text" inputmode="decimal" enterkeyhint="next" data-i="${i}" data-k="0" value="${p[0]}"></td><td><input type="text" inputmode="decimal" enterkeyhint="next" data-i="${i}" data-k="1" value="${p[1]}" ${i ? '' : 'disabled'}></td><td><button type="button" data-x="${i}" aria-label="Pont törlése">×</button></td></tr>`).join('')}</table><button type="button" data-add>Új pont</button>`;
@@ -91,7 +103,7 @@ export function openProfile(app, t, done) {
   const row = () => { T.querySelectorAll('tr[data-r]').forEach(r => r.classList.toggle('on', +r.dataset.r === S.i)); const r = T.querySelector('tr.on'); if (r) r.scrollIntoView({ block: 'nearest' }); };
   const all = () => { if (S.dim && !(S.P[S.dim.a] && (S.dim.b < 0 || S.P[S.dim.b])) && S.dim.a >= 0) S.dim = { a: -1, b: -1 }; table(); info(); draw(); row(); };
   const del = i => { if (i < 0 || !S.P[i]) return; keep(); S.P.splice(i, 1); if (!i && S.P.length) { const z = S.P[0][1]; for (const p of S.P) p[1] = rnd(p[1] - z); } S.i = Math.min(i, S.P.length - 1); all(); };
-  const act = a => { if (a === 'undo') step(S.u, S.r); else if (a === 'redo') step(S.r, S.u); else if (a === 'fit') fit(); else if (a === 'dim') { S.dim = S.dim ? null : { a: -1, b: -1 }; S.cur = null; info(); draw(); } else if (a === 'swap') { const m = S.dim; S.dim = { a: m.b, b: m.a, sa: m.sb, sb: m.sa }; S.i = m.a; info(); row(); draw(); } else if (a === 'new') { if (!S.P.length) return; keep(); S.dim = null; S.P = []; S.i = -1; all(); } };
+  const act = a => { if (pic.button(a)) return; if (a === 'undo') step(S.u, S.r); else if (a === 'redo') step(S.r, S.u); else if (a === 'fit') fit(); else if (a === 'dim') { S.dim = S.dim ? null : { a: -1, b: -1 }; S.cur = null; info(); draw(); } else if (a === 'swap') { const m = S.dim; S.dim = { a: m.b, b: m.a, sa: m.sb, sb: m.sa }; S.i = m.a; info(); row(); draw(); } else if (a === 'new') { if (!S.P.length) return; keep(); S.dim = null; S.P = []; S.i = -1; all(); } };
   d.querySelectorAll('button[data-a]').forEach(b => { b.onclick = () => act(b.dataset.a); }); $('select').onchange = e => { S.step = +e.target.value; };
 
   // ---- rajz ----

@@ -175,7 +175,7 @@ export class Shell {
     const pj = A.projMain(A.docs[side]);   // projektből nyitott program: a Ctrl+S a projektet menti
     if (pj) add('Fájl', 'Program kimentése külön fájlba', a('saveAs'), { sep: 1 }); else { add('Fájl', 'Program mentése', a('save'), { k: 'Ctrl S', sep: 1, d: 'csak a programot, G-kódként' }); add('Fájl', 'Program mentése másként', a('saveAs')); } add('Fájl', 'Program mentése a gép könyvtárába', a('toLib'));
     add('Fájl', 'Újratöltés a lemezről', a('reload'), { sep: 1, d: 'ha a fájl közben megváltozott' }); add('Fájl', 'Szóljon, ha a fájl megváltozik', () => { A.settings.watchFiles = A.settings.watchFiles === false; A.saveSettings(); }, { on: A.settings.watchFiles !== false });
-    add('Fájl', 'Projekt megnyitása', () => A.openProjectFile(), { sep: 1, h: 'Projekt: minden egy fájlban', d: 'kollégától kapott vagy saját projektfájl' }); add('Fájl', 'Projekt mentése', () => A.saveProject(), pj ? { k: 'Ctrl S', d: pj.name } : { d: PROJ_D }); if (pj) add('Fájl', 'Projekt mentése másként', () => A.saveProject(1));
+    add('Fájl', 'Projekt megnyitása', () => A.openProjectFile(), { sep: 1, h: 'Projekt: minden egy fájlban', d: 'kollégától kapott vagy saját projektfájl' }); add('Fájl', 'Projekt mentése', () => A.saveProject(), pj ? { k: 'Ctrl S', d: pj.name } : { d: (A.savedProj() || {}).name || PROJ_D }); if (pj || A.savedProj()) add('Fájl', 'Projekt mentése másként', () => A.saveProject(1));
     add('Fájl', 'Program beolvasása fényképről', () => A.action('ocr'), { g: 'Beolvasás', sep: 1, d: 'képernyőről vagy papírról' });
     add('Fájl', 'Programok szétválogatása egy fájlból', () => A.action('split'), { g: 'Beolvasás', d: 'a gépről egyben kimentett programok külön fájlokba' });
     add('Fájl', 'Példaprogram megnyitása', () => A.action('sample'), { g: 'Beolvasás' });
@@ -261,10 +261,10 @@ export class Shell {
   }
   // mentés: mi kerül a fájlba
   saveItems() {
-    const A = this.app, s = A.focusSide(), d = A.docs[s], both = A.activeSides().filter(x => A.docs[x].loaded).length === 2, nm = d.name || 'névtelen', pj = A.projMain(d);
+    const A = this.app, s = A.focusSide(), d = A.docs[s], both = A.activeSides().filter(x => A.docs[x].loaded).length === 2, nm = d.name || 'névtelen', pj = A.projMain(d), sv = A.savedProj();
     if (pj) return [{ head: 'Projekt: minden egy fájlban' }, { n: 'Projekt mentése', d: pj.name, k: this.phone ? '' : 'Ctrl S', run: () => A.saveProject() }, { n: 'Projekt mentése másként', run: () => A.saveProject(1) }, { head: 'Program: csak a G-kód', sep: 1 }, { n: 'Program kimentése külön fájlba', d: both ? `${s === 'L' ? 'bal' : 'jobb'}: ${nm}` : nm, run: () => A.action('saveAs' + s) }, { n: 'Program mentése a gép könyvtárába', run: () => A.action('toLib' + s) }];
     return [{ head: 'Program: csak a G-kód' }, { n: 'Program mentése', d: both ? `${s === 'L' ? 'bal' : 'jobb'}: ${nm}` : nm, k: this.phone ? '' : 'Ctrl S', run: () => A.action('save' + s) }, ...(both ? [{ n: 'Mindkét program mentése', run: async () => { for (const x of ['L', 'R']) await A.saveProgram(x); } }] : []),
-      { n: 'Program mentése másként', run: () => A.action('saveAs' + s) }, { n: 'Program mentése a gép könyvtárába', run: () => A.action('toLib' + s) }, { head: 'Projekt: minden egy fájlban', sep: 1 }, { n: 'Projekt mentése', d: PROJ_D, run: () => A.saveProject() }];
+      { n: 'Program mentése másként', run: () => A.action('saveAs' + s) }, { n: 'Program mentése a gép könyvtárába', run: () => A.action('toLib' + s) }, { head: 'Projekt: minden egy fájlban', sep: 1 }, { n: 'Projekt mentése', d: sv ? sv.name : PROJ_D, run: () => A.saveProject() }, ...(sv ? [{ n: 'Projekt mentése másként', run: () => A.saveProject(1) }] : [])];
   }
   progItems(side) {
     const A = this.app, a = x => () => { A.lastEdSide = side; A.action(x + side); };
