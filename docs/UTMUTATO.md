@@ -541,6 +541,42 @@ Marón a megadott nyersdarabból és a programból készül a rajz, ezért előb
 
 A rajzhoz grafikus gyorsítás (WebGL) kell. Ha nincs, a lapra a szerszámpálya képe kerül.
 
+## 14/B. Gravírozás
+
+**Program → Gravírozás** (marógépen). A darab felülnézetére rajzolsz, és a rajzból kész programrész lesz.
+
+![Gravírozás](utmutato/gravirozas.webp)
+
+**Rajzolás**
+
+- **Vonal**: kattints pontról pontra, vagy írd be a *Hossz* és *Szög* értékét. Az első pontra kattintva zárul, Enter vagy dupla kattintás befejezi. **Téglalap**, **Kör**: két kattintás.
+- **Szöveg**: egyvonalas betűk, ékezetekkel. Jobb oldalt a szöveg, a betűmagasság és a szög állítható. A kisbetű is nagybetűként megy ki.
+- A kattintás a rácsra, a rajz pontjaira, a nullpontra és a **darab éleire** ugrik.
+- **Kijelölés**: a kijelölt elem húzható, méretezhető, forgatható, tükrözhető, másolható. Egy vonal pontjai külön is húzhatók. Egy szakaszra újra rákattintva a hossza, a szöge és az **ív sugara** írható be.
+- **Méretezés**: kattints két pontra, írd be a valódi távolságukat, és az egész rajz arányosan méreteződik, vagy csak a második pont mozdul.
+
+**DXF megnyitása**: egyenes, ív, kör, vonallánc, ellipszis, spline, szöveg és blokk olvasható. A kikapcsolt rétegek és a kitöltések kimaradnak. A DWG zárt formátum, azt a rajzprogramból DXF-ként mentsd el.
+
+**Háttérkép**: fénykép, rajz vagy PDF a rajz mögé. Az *Egyenesbe*, *Méretre* és *Helyére* gombokkal áll pontosan a helyére, aztán körberajzolható.
+
+**Vonalak a képből**: a háttérbe tett kétszínű képből (logó, felirat, rajz) magától készül vonal.
+
+![Vonalak a képből](utmutato/gravir-kep.webp)
+
+1. Tedd be a képet a *Háttérkép* gombbal, és állítsd méretre.
+2. Nyomd meg a **Vonalak a képből** gombot. A *küszöb* dönti el, mi számít sötétnek.
+3. *A sötét foltok széle* a körvonalat adja, *a vonalak közepe* egyetlen vonalat, például tollrajznál.
+4. Az *Eltérhet* mező szabja meg, mennyire egyszerűsítsen. A vonalak egyenesekből és valódi körívekből állnak, a programban G1, G2 és G3 lesz belőlük.
+5. **Vonalak átvétele** után ugyanúgy szerkeszthető, mint a rajzolt vonal.
+
+**Megmunkálás**: válassz szerszámot a szerszámtáblából, vagy adj meg egy *Új gravírozó tűt* (csúcsszög, hegy átmérője). A program kiírja a várható vonalszélességet. A *Fogás* több lépésben mélyít, 0-nál egyben. A *Szerszámcserével* kapcsoló nélkül csak a pálya kerül a programba.
+
+- **Beszúrás a kurzorhoz**: a mostani programba kerül. Ha a kurzor még az első soron áll, a program vége elé.
+- **Új program**: külön fülön, ugyanazzal a nyersdarabbal és szerszámtáblával.
+- **A meglévő cseréje**: ha a programban már van gravírozás, az újjal cseréli.
+
+A rajz a programmal együtt megmarad, a projektbe is bekerül, így később folytathatod. A nagyon nagy rajz (6000 pont fölött) csak az alkalmazás bezárásáig él. A mélység a megadott felső Z-től számít, sík felületre. **Gép előtt nézd meg a szimulációban.**
+
 ## 15. Teljes beállítás átadása egy fájlban
 
 *Fájl → Projekt mentése*: egyetlen `.cncproj` fájlba kerül a program (két revolvernél mindkettő), az alprogramok, a makrók, a szerszámozás, a nyersdarab és a gép beállítása a referenciaponttal együtt. Mentés előtt látod, mi kerül bele, és szól, ha hiányzik egy alprogram.

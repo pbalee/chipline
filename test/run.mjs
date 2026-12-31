@@ -476,6 +476,23 @@ M30
   const P = { poly: planLoops(b), box: B.box }; assert.equal(rayPart(P, [20, 0, 50], [0, 0, 1]), -48); assert.equal(rayPart(P, [0, 0, 50], [0, 0, 1]), null); assert.equal(Math.round(rayPart(P, [0, 0, 0], [1, 0, 0])), 40);
   console.log('OK felülnézetben rajzolt nyersdarab');
 }
+// ---------- gravírozás ----------
+{
+  const E = await import('../src/cnc/engrave.js'), T = await import('../src/cnc/imgtrace.js'), { interpretMill } = await import('../src/cnc/mill.js'), o = { ...E.DEF, d: .3, q: .2 };
+  const L = [E.circle(10, 0, 5), { k: 'path', c: false, p: [[0, 0], [10, 20]] }, { k: 'path', c: false, p: [[10, 30], [10, 20]] }], G = E.engraveCode(L, o); assert.equal(G.paths, 2, 'az egymáshoz érő vonalak összefűzve'); assert.ok(G.lines.includes('G3X15.Y0.I5.J0.F400.') || G.lines.includes('G3X5.Y0.I-5.J0.F400.'), G.lines.join()); assert.equal(G.lines.filter(l => /^G1Z-\.3F/.test(l)).length, 2);
+  // a program visszaolvasva ugyanazt a rajzot adja
+  const res = interpretMill(G.lines.join('\n') + '\nM30', { control: 'fanuc', tools: [] }), cut = res.trace.flatMap(e => e.segs).filter(s => (s.type === 'feed' || s.type === 'arc') && s.to.z < 0), ln = cut.filter(s => s.type === 'arc'); assert.equal(ln.length, 4); assert.ok(ln.every(s => Math.abs(s.arc.cu - 10) < 1e-6 && Math.abs(s.arc.cv) < 1e-6)); assert.ok(!res.warnings || !res.warnings.length, JSON.stringify(res.warnings));
+  const t = { k: 'text', s: 'Árvíztűrő\n12', x: 0, y: 0, h: 6, a: 0 }; assert.equal(E.badChars('Árvíztűrő tükörfúrógép 0123456789 ()-+/.,:!?'), ''); assert.equal(E.badChars('a@'), '@'); assert.ok(E.textPaths(t).length > 15); assert.deepEqual(E.move(t, E.about(0, 0, 2, 90)).a, 90); assert.ok(Array.isArray(E.move(t, [-1, 0, 0, 1, 0, 0])));
+  const dxf = b => ['0', 'SECTION', '2', 'HEADER', '9', '$INSUNITS', '70', '1', '0', 'ENDSEC', '0', 'SECTION', '2', 'ENTITIES', ...b.trim().split(/\s+/), '0', 'ENDSEC', '0', 'EOF'].join('\n');
+  const q = E.parseDxf(dxf('0 LINE 10 0 20 0 11 1 21 0 0 ARC 10 1 20 1 40 1 50 270 51 0 0 LWPOLYLINE 70 1 10 5 20 5 42 1 10 7 20 5 42 1 0 HATCH 8 0')); assert.equal(q.unit, 25.4); assert.equal(q.list.length, 2, 'vonal és érintő ív egy vonal'); assert.deepEqual(q.skip, { HATCH: 1 }); assert.deepEqual(E.bounds(q.list).map(v => +v.toFixed(3)), [0, 177.8, 0, 152.4]);
+  assert.throws(() => E.parseDxf('valami\nmás')); assert.throws(() => E.decodeDxf(new TextEncoder().encode('AC1027abc').buffer), /DWG/); assert.deepEqual(E.findBlock('O1\n' + G.lines.join('\n') + '\nM30'), [1, G.lines.length]); assert.equal(E.findBlock('O1\nM30'), null);
+  assert.equal(E.cleanEngrave({ list: [{ k: 'path', p: [[0, 'x'], [1, 1]] }, { k: 'path', p: [[0, 0], [1, 1]] }], o: { w: 'G54;M30', d: 'x' } }).o.w, 'G54'); assert.ok(E.check([], o));
+  // kétszínű kép: gyűrű és egy lap
+  const w = 240, h = 160, d = new Uint8ClampedArray(w * h * 4), f = (x, y) => { const r = Math.hypot(x - 70, y - 80); return (r < 50 && r > 25) || (x > 150 && x < 220 && y > 30 && y < 120); }; for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { let c = 0; for (let i = 0; i < 16; i++) c += f(x + (i % 4 + .5) / 4, y + ((i >> 2) + .5) / 4) ? 0 : 1; const k = (y * w + x) * 4; d[k] = d[k + 1] = d[k + 2] = 20 + c / 16 * 220; d[k + 3] = 255; }
+  const g = T.grayOf(d, w, h), R = T.trace(g, w, h, { th: T.threshold(g), neg: false, mode: 'edge', tol: .6, min: 5 }); assert.deepEqual(R.map(s => s.p.length).sort(), [2, 2, 4], JSON.stringify(R)); const c = R.filter(s => s.p.length === 2).map(s => Math.round((s.p[0][0] - s.p[1][0]) / 2)).sort(); assert.deepEqual(c, [25, 50]);
+  const M = T.trace(g, w, h, { th: 128, neg: false, mode: 'mid', tol: 1, min: 20 }).filter(s => s.c); assert.equal(M.length, 1, 'a gyűrű közepe egy zárt vonal');
+  console.log('OK gravírozás: pálya, betűk, DXF, vonal a képből');
+}
 // ---------- képlet a számmezőkben ----------
 {
   const { isFormula, formulaValue } = await import('../src/ui/mathfield.js');

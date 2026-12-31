@@ -242,6 +242,7 @@ export class Shell {
     if (!mill) add('Program', 'Megállás-próba', () => A.action('stops'), { sep: 1, d: 'lapkaszámlálók: mi áll meg, és mit csinál közben a másik oldal' });
     if (!mill) add('Program', 'Referenciapont (G28) megadása', () => A.action('ref'));
     add('Program', 'Nyersdarab', () => A.editBlank(side), { sep: 1, d: A.isMT() ? 'rúd vagy cső' : mill ? 'tégla, henger, furattal, rajzolt vagy előző megmunkálásból' : 'rúd, cső, rajzolt alak vagy előző megmunkálásból' });
+    if (mill && !A.isMT()) add('Program', 'Gravírozás', () => A.action('engrave'), { d: 'vonalak, szöveg vagy DXF a darab felülnézetén, ebből kész programrész' });
     if (!mill) add('Program', 'Megmunkált darab mentése', () => A.saveRest(side), { d: 'nyersdarabnak a következő felfogáshoz' });
 
     add('Eszközök', 'Számológép', () => this.openCalc('calc')); add('Eszközök', 'Vágósebesség, fordulat, előtolás', () => this.openCalc('cut'), { d: 'forgácsolási számoló' });

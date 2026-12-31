@@ -93,6 +93,11 @@ function imgOf(m, L, o) {
   for (const g of m.circ) { const n = 60; let ok = 0; for (let i = 0; i < n; i++) if (edgeAt(q, g.c[0] + g.r * Math.sin(i / n * 2 * Math.PI), g.c[1] + g.r * Math.cos(i / n * 2 * Math.PI), Math.ceil(line) + 1)) ok++; (g.see ||= new Map()).set(q, ok / n); }
   if (m.img.size > 3) m.img.delete(m.img.keys().next().value); m.img.set(key, q); return q;
 }
+// felülnézeti kép a gravír rajzoló alá: { cv, x0, z1, k, m }; col: a vonalak színe
+export function topPicture(app, col) {
+  const m = millModel(app, { v: 'top' }); if (!m) return null; const w = m.z1 - m.z0, h = m.xb - m.xa, k = Math.min(1600 / w, 1600 / h, 40), I = imgOf(m, { k: k / 9, z0: m.z0, z1: m.z1, xa: m.xa, xb: m.xb }, { col: { c: '#111111', h: '#777777' }, w3: { c: .3 } }); if (!I) return null; m.I = I; m.rawOn = m.raw.length > 0; m.zeroOn = true;
+  const cv = document.createElement('canvas'); cv.width = I.w; cv.height = I.h; const c = cv.getContext('2d'), D = c.createImageData(I.w, I.h), r = hex(col); for (let i = 0; i < I.M.length; i++) { const t = I.M[i]; if (t) D.data.set([...r, t === 2 ? 150 : 20], i * 4); } c.putImageData(D, 0, 0); return { cv, x0: I.x0, z1: I.z1, k: I.k, m };
+}
 const edgeAt = (I, x, z, r) => { const px = Math.floor((z - I.x0) * I.k), py = Math.floor((I.z1 - x) * I.k); for (let j = -r; j <= r; j++) for (let i = -r; i <= r; i++) { const a = px + i, b = py + j; if (a >= 0 && b >= 0 && a < I.w && b < I.h && I.M[b * I.w + a] === 2) return true; } return false; };
 
 // a képpont két, egymással szöget bezáró él találkozása-e; 0…1: milyen tisztán

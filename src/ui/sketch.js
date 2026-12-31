@@ -4,6 +4,7 @@
 import { blankFromOutline, blankLoops } from '../cnc/blank.js';
 import { finishContour } from '../cnc/finish.js';
 import { refKey } from './tooling.js';
+import { cleanEngrave } from '../cnc/engrave.js';
 import { cleanView, millLayout, millSvg, snapMill, circleAt, millMain, busy } from './millsketch.js';
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])), hyp = Math.hypot, num = v => String(+(Math.round(v * 100) / 100).toFixed(2));
 const clone = x => JSON.parse(JSON.stringify(x));
@@ -19,7 +20,7 @@ const cleanItems = l => (Array.isArray(l) ? l : []).filter(i => i && N2(i.a) && 
     .map(i => ({ t: i.t, a: i.a, ...(i.t === 'z' || i.t === 'x' ? { b: i.b, ...(i.m ? { m: 1 } : {}), ...(i.o ? { o: 1 } : {}) } : {}), ...(i.t === 'c' ? { r: i.r, ...(i.n > 1 ? { n: Math.round(i.n) || 1 } : {}), ...(i.rad ? { rad: 1 } : {}) } : {}), at: i.at, ...(i.txt ? { txt: String(i.txt).slice(0, 80) } : {}), ...(i.raw ? { raw: 1 } : {}) }));
 export function cleanSheet(q) {
   q = q && typeof q === 'object' ? q : {}; const items = cleanItems(q.items);
-  return { items, ...(Array.isArray(q.mill) ? { mill: q.mill.map(v => cleanView(v, cleanItems)).filter(Boolean).slice(0, 12) } : {}), size: SIZES[q.size] ? q.size : 'n', page: q.page === 'p' ? 'p' : 'l', view: /^[vf]$/.test(q.view) ? q.view : 't', raw: q.raw !== false, ...cleanStyle(q), diff: q.diff !== false, pic: !!q.pic, note: String(q.note || '').slice(0, 500), mat: typeof q.mat === 'string' ? q.mat.replace(/\s+/g, ' ').slice(0, 60) : '', hide: (Array.isArray(q.hide) ? q.hide : []).filter(v => typeof v === 'string' && v.length < 40).slice(0, 300) };
+  const grav = cleanEngrave(q.grav); return { items, ...(grav ? { grav } : {}), ...(Array.isArray(q.mill) ? { mill: q.mill.map(v => cleanView(v, cleanItems)).filter(Boolean).slice(0, 12) } : {}), size: SIZES[q.size] ? q.size : 'n', page: q.page === 'p' ? 'p' : 'l', view: /^[vf]$/.test(q.view) ? q.view : 't', raw: q.raw !== false, ...cleanStyle(q), diff: q.diff !== false, pic: !!q.pic, note: String(q.note || '').slice(0, 500), mat: typeof q.mat === 'string' ? q.mat.replace(/\s+/g, ' ').slice(0, 60) : '', hide: (Array.isArray(q.hide) ? q.hide : []).filter(v => typeof v === 'string' && v.length < 40).slice(0, 300) };
 }
 export const sheetOf = app => { const S = app.activeSides(), d = S.map(s => app.docs[s]).find(q => q.sheet) || app.docs[S[0]]; return cleanSheet(d.sheet || app.settings.sheetStyle); };   // új lap a legutóbbi vonalakkal indul
 // a beállítólap a programhoz tartozik: a munkamenet, a mentett fájl helye és a projektfájl is őrzi
