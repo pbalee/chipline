@@ -494,6 +494,11 @@ M30
   {   // többsoros szöveg, igazítás, betűtípus körvonala
     const t = { k: 'text', s: 'AB\nI', x: 10, y: 5, h: 6, a: 0 }, w = b => b[1] - b[0], B0 = E.bounds([t]), R = E.bounds([{ ...t, al: 'r' }]), C0 = E.bounds([{ ...t, al: 'c' }]); assert.ok(Math.abs(B0[0] - 10) < 1e-6 && Math.abs(R[1] - 10) < 1e-6 && Math.abs((C0[0] + C0[1]) / 2 - 10) < .01 && Math.abs(w(B0) - w(R)) < 1e-6); assert.ok(Math.abs(B0[2] - (5 - 1.6 * 6)) < 1e-6, 'második sor');
     const X = E.textBox({ ...t, a: 90 }); assert.ok(X[1][1] > X[0][1] && Math.abs(X[0][0] - X[1][0]) < 1e-9); E.setFontLine((s, q) => ({ w: s.length, P: [{ c: true, p: [[0, 0], [s.length, 0], [s.length, 1]] }] })); const F1 = E.bounds([{ ...t, f: 'Próba', ls: 2 }]); assert.deepEqual(F1.map(v => +v.toFixed(6)), [10, 22, -7, 11]); E.setFontLine(null);
+    {   // tördelés, doboz, kitöltés
+      E.setFontLine((s, q) => ({ w: s.length, P: [{ c: true, p: [[0, 0], [s.length, 0], [s.length, 1], [0, 1]] }] })); const q = { k: 'text', s: 'egy kettő három', x: 0, y: 0, h: 2, a: 0, f: 'P', w: 18.2 }; assert.deepEqual(E.wrap(q), ['egy kettő', 'három']); assert.deepEqual(E.wrap({ ...q, w: 6 }), ['egy', 'ket', 'tő', 'hár', 'om']); assert.equal(E.textBox({ ...q, bh: 3 }).full, true); assert.ok(!E.textBox({ ...q, bh: 7 }).full);
+      const A = E.textBox(q)[3], M = E.reshape(q, { h: 3, al: 'c' }), Bq = E.textBox(M)[3]; assert.ok(Math.abs(A[0] - Bq[0]) < 1e-9 && Math.abs(A[1] - Bq[1]) < 1e-9, 'a bal felső sarok a helyén'); const ft = E.fitText({ ...q, bh: 20 }); assert.ok(!E.textBox(ft).full && ft.h > q.h);
+      const H = E.textPaths({ ...q, s: 'ab', w: undefined, m: 'fill', fp: .5 }); assert.equal(H.length, 2, 'körvonal és egy összefűzött kitöltés'); assert.equal(H[1].p.length, 8); assert.ok(H[1].p.every(p => p[0] >= -1e-9 && p[0] <= 4 + 1e-9 && p[1] > 0 && p[1] < 2)); assert.ok(Math.abs(E.move(q, E.about(0, 0, 2)).w - 36.4) < 1e-9); E.setFontLine(null);
+    }
     const c = E.cleanEngrave({ list: [{ ...t, f: 'A"b\\', b: true, al: 'x', ls: -1, sp: .1 }] }).list[0]; assert.deepEqual(c, { ...t, f: 'Ab', b: 1, sp: .1 });
   }
   console.log('OK gravírozás: pálya, betűk, DXF, vonal a képből');

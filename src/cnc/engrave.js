@@ -17,7 +17,7 @@ export const arcPath = (x, y, r, a, w) => { if (Math.abs(w) > 359.99) return cir
 export const about = (x, y, k, deg = 0) => { const c = Math.cos(deg * D2R) * k, s = Math.sin(deg * D2R) * k; return [c, s, -s, c, x - c * x + s * y, y - s * x - c * y]; };
 const ap = (M, p) => [M[0] * p[0] + M[2] * p[1] + M[4], M[1] * p[0] + M[3] * p[1] + M[5]];
 export function move(s, M) {
-  const det = M[0] * M[3] - M[1] * M[2]; if (s.k === 'text' && det > 0) { const [x, y] = ap(M, [s.x, s.y]); return { ...s, x, y, h: s.h * Math.sqrt(det), a: r4((s.a || 0) + Math.atan2(M[1], M[0]) / D2R) }; }
+  const det = M[0] * M[3] - M[1] * M[2]; if (s.k === 'text' && det > 0) { const [x, y] = ap(M, [s.x, s.y]); return { ...s, x, y, h: s.h * Math.sqrt(det), ...(s.w ? { w: s.w * Math.sqrt(det) } : {}), ...(s.bh ? { bh: s.bh * Math.sqrt(det) } : {}), a: r4((s.a || 0) + Math.atan2(M[1], M[0]) / D2R) }; }
   return s.k === 'text' ? textPaths(s).map(q => move(q, M)) : { ...s, p: s.p.map(p => { const q = ap(M, p); return p[2] ? [...q, det < 0 ? -p[2] : p[2]] : q; }) };
 }
 export function bounds(list) {
@@ -44,15 +44,33 @@ export const badChars = s => [...new Set([...String(s).toUpperCase()].filter(c =
 // az x, y az első sor alapvonala, az igazítás szerinti ponton. A betűtípus körvonalát a felület adja: fontLine(szöveg, t) -> { P: vonalak egységnyi nagybetűvel, w: szélesség }
 let fontLine = null; export const setFontLine = f => { fontLine = f; };
 export const LS = 1.6;
-function textLines(t) {
-  return String(t.s).split('\n').map(line => { if (t.f) return fontLine ? fontLine(line, t) : { P: [], w: 0 }; const P = [], sp = 1.4 + (t.sp || 0) * 6; let x = 0; for (const ch of line.toUpperCase()) { const g = glyph(ch); if (!g) { x += /\s/.test(ch) ? 3 + (t.sp || 0) * 6 : 0; continue; } for (const q of g.P) { const shut = q.length > 2 && hyp(q[0][0] - q.at(-1)[0], q[0][1] - q.at(-1)[1]) < 1e-6; P.push({ c: shut, p: (shut ? q.slice(0, -1) : q).map(([u, v, b]) => [(x + u) / 6, v / 6, ...(b ? [b] : [])]) }); } x += g.w + sp; } return { P, w: Math.max(0, x - sp) / 6 }; });
+// w, bh: a szövegdoboz szélessége és magassága mm-ben (elhagyva: a szöveghez igazodik), va: függőleges helye benne ('m' középen, 'b' lent)
+// m: körvonal helyett 'fill' (körvonal és kitöltés) vagy 'mid' (a vonalak közepe), fp: a kitöltés sorköze mm-ben
+function oneLine(line, t) {
+  if (t.f) return fontLine ? fontLine(line, t) : { P: [], w: 0 }; const P = [], sp = 1.4 + (t.sp || 0) * 6; let x = 0; for (const ch of line.toUpperCase()) { const g = glyph(ch); if (!g) { x += /\s/.test(ch) ? 3 + (t.sp || 0) * 6 : 0; continue; } for (const q of g.P) { const shut = q.length > 2 && hyp(q[0][0] - q.at(-1)[0], q[0][1] - q.at(-1)[1]) < 1e-6; P.push({ c: shut, p: (shut ? q.slice(0, -1) : q).map(([u, v, b]) => [(x + u) / 6, v / 6, ...(b ? [b] : [])]) }); } x += g.w + sp; } return { P, w: Math.max(0, x - sp) / 6 };
 }
-const alignOf = t => (t.al === 'c' ? .5 : t.al === 'r' ? 1 : 0), local = t => { const a = (t.a || 0) * D2R, c = Math.cos(a) * t.h, s = Math.sin(a) * t.h; return (u, v) => [t.x + u * c - v * s, t.y + u * s + v * c]; };
+// a doboz szélességére tördelt sorok; a doboznál szélesebb szó betűhatáron törik
+let lineW = null; export const setLineWidth = f => { lineW = f; };
+export function wrap(t) {
+  const L = String(t.s).split('\n'); if (!(t.w > 0)) return L; const max = t.w / t.h + 1e-6, W = s => (t.f && lineW ? lineW(s, t) : oneLine(s, t).w), out = [];
+  for (const line of L) { let cur = ''; for (const word of line.split(/ +/)) { if (!word) continue; const next = cur ? cur + ' ' + word : word; if (W(next) <= max) { cur = next; continue; } if (cur) out.push(cur); cur = word; while (cur.length > 1 && W(cur) > max) { let n = cur.length - 1; while (n > 1 && W(cur.slice(0, n)) > max) n--; out.push(cur.slice(0, n)); cur = cur.slice(n); } } out.push(cur); } return out;
+}
+const TOP = 1.15, LOW = .25, alignOf = t => (t.al === 'c' ? .5 : t.al === 'r' ? 1 : 0), local = t => { const a = (t.a || 0) * D2R, c = Math.cos(a) * t.h, s = Math.sin(a) * t.h; return (u, v) => [t.x + u * c - v * s, t.y + u * s + v * c]; }, tall = (t, n) => TOP + LOW + (n - 1) * (t.ls || LS), drop = (t, n) => (t.bh > 0 ? (t.bh / t.h - tall(t, n)) * (t.va === 'm' ? .5 : t.va === 'b' ? 1 : 0) : 0);
 export function textPaths(t) {
-  const L = textLines(t), at = local(t), k = alignOf(t), out = []; L.forEach(({ P, w }, n) => { for (const q of P) out.push({ k: 'path', c: q.c, p: q.p.map(([u, v, b]) => [...at(u - w * k, v - n * (t.ls || LS)), ...(b ? [b] : [])]) }); }); return out;
+  const L = wrap(t), at = local(t), k = alignOf(t), d = drop(t, L.length), out = []; L.forEach((line, n) => { const { P, w } = oneLine(line, t), v0 = -n * (t.ls || LS) - d, add = q => out.push({ k: 'path', c: q.c, p: q.p.map(([u, v, b]) => [...at(u - w * k, v + v0), ...(b ? [b] : [])]) }); for (const q of P) add(q); if (t.m === 'fill' && t.f && P.length) for (const q of hatch(P, Math.max(.02, t.fp || .2) / t.h)) add(q); }); return out;
 }
-// a szövegdoboz négy sarka (bal alsó, jobb alsó, jobb felső, bal felső), a szöggel együtt
-export function textBox(t) { const L = textLines(t), w = Math.max(.3, ...L.map(l => l.w)), k = alignOf(t), at = local(t), lo = -(L.length - 1) * (t.ls || LS) - .25; return [at(-w * k, lo), at(w * (1 - k), lo), at(w * (1 - k), 1.15), at(-w * k, 1.15)]; }
+// kitöltés vízszintes sorokkal a zárt körvonalakon belül; az egymás alatti sorok, ahol lehet, egy vonallá fűzve
+function hatch(P, pitch) {
+  const E = []; let lo = Infinity, hi = -Infinity; for (const q of P) if (q.c) for (const [a, b] of segsOf(q)) { let o = a; for (const f of flat(a, b, .004)) { if (o[1] !== f[1]) E.push([o, f]); lo = Math.min(lo, f[1]); hi = Math.max(hi, f[1]); o = f; } }
+  const n = Math.max(1, Math.floor((hi - lo) / pitch)), st = (hi - lo) / n, rows = Array.from({ length: n }, () => []); if (!E.length || n > 5000) return []; for (const [a, b] of E) { const y0 = Math.min(a[1], b[1]), y1 = Math.max(a[1], b[1]); for (let r = Math.max(0, Math.ceil((y0 - lo) / st - .5)); r < n; r++) { const y = lo + (r + .5) * st; if (y >= y1) break; if (y >= y0) rows[r].push(a[0] + (b[0] - a[0]) * (y - a[1]) / (b[1] - a[1])); } }
+  const out = []; let open = []; rows.forEach((X, r) => { X.sort((a, b) => a - b); const y = lo + (r + .5) * st, next = [], used = new Set(); for (let i = 0; i + 1 < X.length; i += 2) { const [a, b] = [X[i], X[i + 1]]; if (b - a < 1e-4) continue; let g = null; for (const q of open) { if (used.has(q)) continue; const e = q.p.at(-1), near = q.dir > 0 ? b : a; if (Math.abs(near - e[0]) < 2 * st) { g = q; break; } } if (g) { used.add(g); if (g.dir > 0) g.p.push([b, y], [a, y]); else g.p.push([a, y], [b, y]); g.dir = -g.dir; } else { g = { c: false, dir: 1, p: [[a, y], [b, y]] }; out.push(g); used.add(g); } next.push(g); } open = next; }); return out;
+}
+// a szövegdoboz négy sarka (bal alsó, jobb alsó, jobb felső, bal felső), a szöggel együtt; full: a szöveg nem fér a dobozba
+export function textBox(t) { const L = wrap(t), W = Math.max(.3, ...L.map(l => (t.f && lineW ? lineW(l, t) : oneLine(l, t).w))), w = t.w > 0 ? t.w / t.h : W, k = alignOf(t), at = local(t), H = tall(t, L.length), lo = TOP - (t.bh > 0 ? t.bh / t.h : H), Q = [at(-w * k, lo), at(w * (1 - k), lo), at(w * (1 - k), TOP), at(-w * k, TOP)]; Q.full = t.bh > 0 && H > t.bh / t.h + .02 || t.w > 0 && W > w + .02; return Q; }
+// a doboz bal felső sarka a helyén marad, miközben a mérete, a betűje vagy az igazítása változik
+export function reshape(t, ch) { const A = textBox(t)[3], n = { ...t, ...ch }; for (const k in n) if (n[k] === undefined) delete n[k]; const B = textBox(n)[3]; n.x += A[0] - B[0]; n.y += A[1] - B[1]; return n; }
+// a legnagyobb betű, amivel a szöveg még a dobozba fér
+export function fitText(t) { if (!(t.w > 0 && t.bh > 0)) return t; let a = .1, b = t.bh; for (let i = 0; i < 22; i++) { const m = (a + b) / 2; if (textBox({ ...t, h: m }).full || wrap({ ...t, h: m }).length > String(t.s).split(/\s+/).length + String(t.s).split('\n').length) b = m; else a = m; } return reshape(t, { h: Math.floor(a * 100) / 100 }); }
 export const toPaths = list => list.flatMap(s => (s.k === 'text' ? textPaths(s) : [s])).filter(s => s.p.length > 1);
 
 // ---- DXF ----
@@ -148,6 +166,6 @@ const r3 = v => Math.round(v * 1000) / 1000 + 0;
 // a tárolt vagy idegen adatból csak az marad, ami rajzolható
 const N = v => typeof v === 'number' && Number.isFinite(v);
 export function cleanEngrave(q) {
-  if (!q || typeof q !== 'object' || !Array.isArray(q.list)) return null; const list = q.list.map(s => (s && s.k === 'text' && [s.x, s.y, s.h].every(N) && s.h > 0 ? { k: 'text', s: String(s.s ?? '').slice(0, 1000), x: s.x, y: s.y, h: s.h, a: N(s.a) ? s.a : 0, ...(typeof s.f === 'string' && s.f ? { f: s.f.replace(/["\\\n]/g, '').slice(0, 100) } : {}), ...(s.b ? { b: 1 } : {}), ...(s.i ? { i: 1 } : {}), ...(/^[cr]$/.test(s.al) ? { al: s.al } : {}), ...(N(s.ls) && s.ls > 0 ? { ls: s.ls } : {}), ...(N(s.sp) ? { sp: s.sp } : {}) } : s && s.k === 'path' && Array.isArray(s.p) && s.p.length > 1 && s.p.every(p => Array.isArray(p) && N(p[0]) && N(p[1])) ? { k: 'path', c: !!s.c, p: s.p.map(p => (N(p[2]) && p[2] ? [p[0], p[1], p[2]] : [p[0], p[1]])) } : null)).filter(Boolean);
+  if (!q || typeof q !== 'object' || !Array.isArray(q.list)) return null; const list = q.list.map(s => (s && s.k === 'text' && [s.x, s.y, s.h].every(N) && s.h > 0 ? { k: 'text', s: String(s.s ?? '').slice(0, 1000), x: s.x, y: s.y, h: s.h, a: N(s.a) ? s.a : 0, ...(typeof s.f === 'string' && s.f ? { f: s.f.replace(/["\\\n]/g, '').slice(0, 100) } : {}), ...(s.b ? { b: 1 } : {}), ...(s.i ? { i: 1 } : {}), ...(/^[cr]$/.test(s.al) ? { al: s.al } : {}), ...(N(s.ls) && s.ls > 0 ? { ls: s.ls } : {}), ...(N(s.sp) ? { sp: s.sp } : {}), ...(N(s.w) && s.w > 0 ? { w: s.w } : {}), ...(N(s.bh) && s.bh > 0 ? { bh: s.bh } : {}), ...(/^[mb]$/.test(s.va) ? { va: s.va } : {}), ...(/^(fill|mid)$/.test(s.m) ? { m: s.m } : {}), ...(N(s.fp) && s.fp > 0 ? { fp: s.fp } : {}), ...(s.fm ? { fm: 1 } : {}) } : s && s.k === 'path' && Array.isArray(s.p) && s.p.length > 1 && s.p.every(p => Array.isArray(p) && N(p[0]) && N(p[1])) ? { k: 'path', c: !!s.c, p: s.p.map(p => (N(p[2]) && p[2] ? [p[0], p[1], p[2]] : [p[0], p[1]])) } : null)).filter(Boolean);
   const o = {}; for (const k in DEF) { const v = q.o && q.o[k]; o[k] = typeof DEF[k] === 'number' ? (N(v) ? v : DEF[k]) : typeof DEF[k] === 'boolean' ? (typeof v === 'boolean' ? v : DEF[k]) : /^G5\d(\.1P\d+|\.1 P\d+)?$/.test(v) ? v : DEF[k]; } return { list, o };
 }

@@ -22,7 +22,9 @@ function copyFonts() {
   for (const w of [400, 500, 600]) for (const x of ['latin', 'latin-ext']) f('barlow', `barlow-${x}-${w}-normal.woff2`);
   for (const w of [400, 500, 600]) for (const x of ['latin', 'latin-ext']) f('inter', `inter-${x}-${w}-normal.woff2`);
   for (const n of ['latin-400', 'latin-ext-400', 'latin-700']) f('jetbrains-mono', `jetbrains-mono-${n}-normal.woff2`);
-  for (const p of ['barlow', 'inter', 'jetbrains-mono']) copyFileSync(`node_modules/@fontsource/${p}/LICENSE`, `www/fonts/${p}-OFL.txt`);
+  // kézírásos betűk a gravírozáshoz
+  for (const [p, W] of [['caveat', [400, 700]], ['dancing-script', [400, 700]], ['great-vibes', [400]]]) for (const w of W) for (const r of ['latin', 'latin-ext']) f(p, `${p}-${r}-${w}-normal.woff2`);
+  for (const p of ['barlow', 'inter', 'jetbrains-mono', 'caveat', 'dancing-script', 'great-vibes']) copyFileSync(`node_modules/@fontsource/${p}/LICENSE`, `www/fonts/${p}-OFL.txt`);
 }
 // szövegfelismerő (Program fényképről): a Tesseract fájljai a www mellé – csak akkor töltődnek be, ha használod.
 // A nyelvi adat base64-ben, hogy minden platformon szövegként (fetch / Electron readAppFile) betölthető legyen.

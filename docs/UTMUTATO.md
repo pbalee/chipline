@@ -553,8 +553,10 @@ A rajzhoz grafikus gyorsítás (WebGL) kell. Ha nincs, a lapra a szerszámpálya
 
 - Írd be jobb oldalt a szöveget, több sorban is. A **betűtípus** gombra kattintva kereshetsz a gépre telepített betűk között, mindegyik a saját alakjával látszik. Ott van a *Betűfájl megnyitása* is (TTF, OTF, WOFF).
 - **F** félkövér, **D** dőlt, mellette az igazítás: balra, középre, jobbra. A betűmagasság a nagybetűk magassága; csúszkával vagy számmal állítható. Van sortáv, betűköz és szög is.
-- Később is módosítható: kattints a szövegre, vagy dupla kattintással rögtön írhatsz bele. A szövegdoboz húzható, a sarkainál fogva átméretezhető. *Vízszintesen középre* és *Függőlegesen középre*: a darab közepéhez igazít.
-- A telepített betűknek a **körvonala** készül el. Az *Egyvonalas (beépített)* betű egyetlen vonal, ez a leggyorsabb; csak nagybetűs.
+- **Kézírásos betűk** a programban: Caveat, Dancing Script és Great Vibes. Ezek minden gépen és telefonon ugyanúgy megvannak.
+- **Szövegdoboz**: a sarkait húzva a doboz mérete változik, a szöveg ehhez **tördelődik**, a betű mérete marad. Ha a szöveg nem fér bele, a keret piros. A *Betű a dobozhoz* a legnagyobb beleférő betűt állítja be, a *Doboz a szöveghez* leveszi a tördelést. Megadott magasságnál a szöveg fent, középen vagy lent állhat.
+- Később is módosítható: kattints a szövegre, vagy dupla kattintással rögtön írhatsz bele. A doboz húzható. *Vízszintesen középre* és *Függőlegesen középre*: a darab közepéhez igazít.
+- **Gravírozás módja**: *Körvonal*; *Kitöltve*, ekkor a betűk belsejét is kimarja sűrű vonalakkal, a sorköz a szerszám vonalához igazodik, de átírható; *Egy vonal, a betűk közepén*, ez kézíráshoz a legszebb és a leggyorsabb. Az *Egyvonalas (beépített)* betű eleve egyetlen vonal, csak nagybetűs.
 - Ha a betűtípus egy másik gépen nincs meg, a program szól, és nem készít hibás pályát.
 - Böngészőben a betűk listájához egyszer engedélyt kérhet. Telefonon és egyes böngészőkben csak az ismertebb betűk választhatók, ott a betűfájl a jó út.
 
@@ -582,11 +584,13 @@ A *További beállítások* alatt az *Eltérhet* mező szabja meg, mennyire egys
 ![Árnyalatos fénykép](utmutato/arnyalat.webp)
 
 - **Fénykép**: sűrű párhuzamos vonalak hegyes tűvel. A sötét részen mélyebb, ezért szélesebb a vonal, a világoson alig ér a darabhoz.
-- **Domborzat** (érme, dísz): szürke magasságképből vagy **STL testből**. Ami világos vagy magas, az marad magasan. A program a szerszám alakjával számol, így nem mar a kívánt felület alá. Gömbvégű maró való hozzá, új rajznál ezt ajánlja fel. A *Fogás* mezővel több lépésben mélyít, az utolsó kör simít.
+- **Domborzat** (érme, dísz): szürke magasságképből vagy **STL testből**. Ami világos vagy magas, az marad magasan. A program a szerszám alakjával számol, így nem mar a kívánt felület alá. Gömbvégű maró való hozzá. A *Fogás* mezővel több lépésben mélyít, az utolsó kör simít.
 - **Mélység** és **Simítás**: csúszkával vagy számmal. A mélység húzása közben az előnézet rögtön változik, elengedéskor számol pontosan. A simítás a zajos képen segít.
+- **Törlés**: a fenti piros *Fénykép törlése* gombbal, vagy a *Rajz és szöveg* fülön rákattintva és a Delete billentyűvel. A Ctrl+Z visszahozza. Ha már a programban van, utána nyomd meg *A meglévő cseréje* gombot.
 - **Kép cseréje**: a *Másik kép* gombbal az új kép a régi helyére és méretében kerül, ugyanazokkal a beállításokkal.
 - A kép mérete és helye jobb oldalt számmal állítható, vagy egérrel a *Kép igazítása egérrel* gombbal.
-- *További beállítások*: a **sorköz** magától a szerszámhoz és a mélységhez igazodik, amíg át nem írod. Kisebb sorköz szebb felület, de hosszabb program. Itt van a sorok iránya, a tónus és a fordított mélység is.
+- **Sorköz** (a bekeretezett mező): ettől függ leginkább a felület szépsége és a program hossza. Magától a szerszámhoz és a mélységhez igazodik, amíg át nem írod.
+- *További beállítások*: a sorok iránya, a tónus és a fordított mélység.
 - Egy közönséges fényképből domborzat is készülhet, de a fény és az árnyék nem valódi magasság, ezért torz lesz. Arcképhez a *Fénykép* vagy egy STL a jó út.
 
 ![STL-ből készült domborzat a szimulációban](utmutato/domborzat.webp)
@@ -595,10 +599,11 @@ A *További beállítások* alatt az *Eltérhet* mező szabja meg, mennyire egys
 
 ### Megmunkálás és beszúrás
 
-Válassz szerszámot a szerszámtáblából, vagy adj meg egy *Új gravírozó tűt* (csúcsszög, hegy átmérője) vagy *Új gömbvégű marót*. A program kiírja a várható vonalszélességet. A *Fogás* több lépésben mélyít, 0-nál egyben. A *Szerszámcserével* kapcsoló nélkül csak a pálya kerül a programba.
+Alapból a szerszámtáblában lévő szerszámok közül választ, üres táblánál egy új Ø3 gömbvégű marót ajánl. Választhatsz másikat, vagy adj meg egy *Új gravírozó tűt* (csúcsszög, hegy átmérője) vagy *Új gömbvégű marót*. A program kiírja a várható vonalszélességet. A *Fogás* több lépésben mélyít, 0-nál egyben. A *Szerszámcserével* kapcsoló nélkül csak a pálya kerül a programba.
 
 - **Beszúrás a kurzorhoz**: a mostani programba kerül. Ha a kurzor még az első soron áll, a program vége elé.
 - **Új program**: külön fülön, ugyanazzal a nyersdarabbal és szerszámtáblával.
+- **Törlés a programból**: kiveszi a programból a korábbi gravírozást, a rajza az ablakban megmarad.
 - **A meglévő cseréje**: ha a programban már van gravírozás, az újjal cseréli.
 
 A rajz a programmal együtt megmarad, a projektbe is bekerül, így később folytathatod. A nagyon nagy rajz (6000 pont fölött) és a domborzat beállítása csak az alkalmazás bezárásáig él, a kész programrész megmarad. A mélység a megadott felső Z-től számít, sík felületre. **Gép előtt nézd meg a szimulációban.**

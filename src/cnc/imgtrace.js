@@ -26,9 +26,9 @@ export function contours(g, w, h, th, neg = false) {
   const out = []; for (const [s] of next) { let c = s; const P = []; while (next.get(c) && next.get(c).length) { P.push(pos.get(c)); c = next.get(c).pop(); } if (P.length > 2) out.push({ c: true, p: P }); } return out;
 }
 // a sötét vonalak közepe: vékonyítás egy képpontra (Zhang–Suen), aztán a vonalak végigkövetése csomóponttól csomópontig
-export function centerlines(g, w, h, th, neg = false) {
+export function centerlines(g, w, h, th, neg = false, prune = false) {
   const M = new Uint8Array((w + 2) * (h + 2)), W = w + 2; for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) M[(y + 1) * W + x + 1] = (g[y * w + x] < th) !== neg ? 1 : 0; const O = [-W, -W + 1, 1, W + 1, W, W - 1, -1, -W - 1];
-  let L = []; for (let i = 0; i < M.length; i++) if (M[i]) L.push(i); for (let ch = true; ch;) { ch = false; for (const s of [0, 1]) { const del = []; for (const i of L) { const n = O.map(o => M[i + o]), b = n.reduce((a, v) => a + v, 0); if (b < 2 || b > 6) continue; let a = 0; for (let j = 0; j < 8; j++) if (!n[j] && n[(j + 1) % 8]) a++; if (a !== 1) continue; if (s ? n[0] * n[2] * n[6] || n[0] * n[4] * n[6] : n[0] * n[2] * n[4] || n[2] * n[4] * n[6]) continue; del.push(i); } if (del.length) { ch = true; for (const i of del) M[i] = 0; L = L.filter(i => M[i]); } } }
+  let L = []; for (let i = 0; i < M.length; i++) if (M[i]) L.push(i); const area = L.length; for (let ch = true; ch;) { ch = false; for (const s of [0, 1]) { const del = []; for (const i of L) { const n = O.map(o => M[i + o]), b = n.reduce((a, v) => a + v, 0); if (b < 2 || b > 6) continue; let a = 0; for (let j = 0; j < 8; j++) if (!n[j] && n[(j + 1) % 8]) a++; if (a !== 1) continue; if (s ? n[0] * n[2] * n[6] || n[0] * n[4] * n[6] : n[0] * n[2] * n[4] || n[2] * n[4] * n[6]) continue; del.push(i); } if (del.length) { ch = true; for (const i of del) M[i] = 0; L = L.filter(i => M[i]); } } }
   // lépcsőfok: a sarokpont fölösleges, ha a két szomszédja átlósan összeér
   for (const i of L) { const n = O.map(o => M[i + o]); for (const j of [0, 2, 4, 6]) if (M[i] && n[j] && n[(j + 2) % 8] && !n[(j + 4) % 8] && !n[(j + 5) % 8] && !n[(j + 6) % 8]) M[i] = 0; } L = L.filter(i => M[i]);
   const nb = i => O.map(o => i + o).filter(j => M[j]), node = i => nb(i).length !== 2, xy = i => [i % W - .5, Math.floor(i / W) - .5], used = new Set(), ek = (a, b) => (a < b ? a + ',' + b : b + ',' + a), out = [];
@@ -36,7 +36,7 @@ export function centerlines(g, w, h, th, neg = false) {
   for (const i of L) if (node(i)) for (const j of nb(i)) if (!used.has(ek(i, j))) { const P = walk(i, j); out.push({ c: P.length > 3 && P[0] === P.at(-1), p: P.map(xy), e: [node(P[0]) && nb(P[0]).length < 2, node(P.at(-1)) && nb(P.at(-1)).length < 2] }); }
   for (const i of L) if (!node(i)) for (const j of nb(i)) if (!used.has(ek(i, j))) { const P = walk(i, j); out.push({ c: P[0] === P.at(-1), p: P.map(xy), e: [false, false] }); }
   // apró tüskék (a vékonyítás mellékterméke) elhagyása, a lépcsők simítása
-  return out.filter(s => s.c || s.p.length > 6 || !(s.e[0] !== s.e[1])).map(s => { let p = s.c ? s.p.slice(0, -1) : s.p; for (let k = 0; k < 3; k++) p = p.map((q, i) => { const n = p.length, a = p[s.c ? (i + n - 1) % n : i - 1], b = p[s.c ? (i + 1) % n : i + 1]; return a && b ? [(a[0] + 2 * q[0] + b[0]) / 4, (a[1] + 2 * q[1] + b[1]) / 4] : q; }); return { c: s.c, p }; });
+  const spur = prune ? Math.max(6, area / Math.max(1, L.length) * .75) : 6; return out.filter(s => s.c || s.p.length > spur || !(s.e[0] !== s.e[1])).map(s => { let p = s.c ? s.p.slice(0, -1) : s.p; for (let k = 0; k < 3; k++) p = p.map((q, i) => { const n = p.length, a = p[s.c ? (i + n - 1) % n : i - 1], b = p[s.c ? (i + 1) % n : i + 1]; return a && b ? [(a[0] + 2 * q[0] + b[0]) / 4, (a[1] + 2 * q[1] + b[1]) / 4] : q; }); return { c: s.c, p }; });
 }
 
 // ---- egyszerűsítés: a lehető leghosszabb egyenesek és ívek, amelyek tol-nál közelebb maradnak a pontokhoz ----
