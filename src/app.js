@@ -5,7 +5,7 @@ import { buildTimeline, stateAt, nextBoundary, prevBoundary } from './cnc/timeli
 import { NcEditor } from './ui/editor.js';
 import { SimView, fmt } from './ui/simview.js';
 import { THEMES, THEME_GROUPS, COLOR_LABELS, COLOR_GROUPS, defaultSettings, defaultMachine, defaultMillMachine, defaultMillTurnMachine, applyThemeCss, resolveTheme, styleUpgrade } from './ui/themes.js';
-import { interpretMill } from './cnc/mill.js';
+import { interpretMill, STOP_M } from './cnc/mill.js';
 import { openStopCheck } from './ui/stopview.js';
 import { MillView, MILL_PRESETS, tipLength, VIEW_LABELS, MT_NAMES } from './ui/millview.js';
 import { MacroGrid } from './ui/macrogrid.js';
@@ -23,7 +23,7 @@ import { finishContour } from './cnc/finish.js';
 import { evalExpr, exprToString, subExprs } from './cnc/expr.js';
 import { buildSurface } from './cnc/surface.js';
 import { blankStock, parseBlank, blankText, blankFromOutline, latheDef, millDef, isDrawn } from './cnc/blank.js';
-import { millBase, millRemoval, guessMillTool, parseProfile } from './cnc/millstock.js';
+import { millBase, millRemoval, guessMillTool, parseProfile, toolBase } from './cnc/millstock.js';
 import { MillCut } from './ui/millcut.js';
 import { findPivot, pivotHits, tilted } from './cnc/findpivot.js';
 import { openBlankEditor } from './ui/blankedit.js';
@@ -57,7 +57,7 @@ const SIDE_HU = { L: 'Bal', R: 'Jobb' };
 // program címke: szám → O0012, név → <O77>
 const progLabel = n => (typeof n === 'string' ? `<${n}>` : 'O' + String(n).padStart(4, '0'));
 const refKeyOf = r => (r && ((r.tree && r.tree + '|' + r.path) || r.path || r.uri)) || null;
-const VERSION = '0.55.0';
+const VERSION = '0.55.1';
 
 class App {
   constructor() {
@@ -776,7 +776,7 @@ class App {
       let r1, r2 = null;
       const mopt = {
         control: m.control, rapid: m.rapid, rapidRot: m.rapidRot, toolChange: m.toolChange,
-        ref1: m.ref1, ref2: m.ref2, toolLenBase: m.toolLenBase, toolDiaBase: m.toolDiaBase, curToolVar: m.curToolVar,
+        ref1: m.ref1, ref2: m.ref2, toolLenBase: m.toolLenBase, toolDiaBase: m.toolDiaBase, curToolVar: m.curToolVar, stopM: m.stopM,
         kin: m.kin, tools: this.millTools(), vars: m.macrosL || {},
         kinType: m.kinType || 'mill', mt: m.mt ? { ...m.mt, subWcs: String(m.mt.subWcs || '').split(/[,;\s]+/).filter(Boolean) } : undefined,
         resolveSub: n => subs.get(n) || null,
@@ -915,6 +915,11 @@ class App {
     if (tilted(ch.res)) { const h = pivotHits(ch.res, base); if (h.n && h.ok < h.n) d.stockWarn.push({ line: h.e.prog === 0 ? h.e.line : (h.e.callLine ?? h.e.line), kind: 'warn', msg: `${h.n - h.ok} döntött furat nem a darabot éri: add meg az A tengely forgáspontját (Döntés gomb → Forgáspont megkeresése a darabból)` }); }
     const sim = millRemoval(ch.res, ch.t0, base, e => this.toolInfo(e)), line = e => (e.prog === 0 ? e.line : (e.callLine ?? e.line)), seen = new Set();
     for (const q of sim.missing) d.stockWarn.push({ line: q.line, kind: 'warn', msg: `${q.tool}: nincs átmérő a szerszámtáblában, ezért nem vesz le anyagot a rajzon` });
+    {   // ugyanahhoz a szerszámhoz másik H is tartozik (csúcs és váll külön bemérve), de a két hossz nincs megadva
+      const lens = new Map(this.millTools().map(t => [+t.t, parseFloat(t.len) || 0])), W = new Map(); let at = null;
+      for (const e of ch.res.trace) { const n = e.tool ? +e.tool.slice(1) : 0; if (!n || !e.Hl || e.Hl === n || !e.segs.some(s => s.type === 'feed' || s.type === 'arc') || (lens.get(n) > 0 && lens.get(e.Hl) > 0)) continue; at ||= e; W.set(n, new Set([...(W.get(n) || []), e.Hl])); }
+      if (at) d.stockWarn.push({ line: line(at), kind: 'warn', msg: `Másik hosszkorrekcióval is dolgozik: ${[...W].map(([n, h]) => `T${n} (${[...h].map(v => 'H' + v).join(', ')})`).join(', ')}. A szerszámtáblában add meg mindkét sor hosszát, különben a rajzon nem a helyén áll a szerszám` });
+    }
     for (const t of sim.idle || []) { const e = ch.res.trace.find(q => q.tool === t); d.stockWarn.push({ line: line(e), kind: 'warn', msg: `${t}: egyélű szerszám, de nem indul el vele a főorsó (M3, M4), ezért nem vesz le anyagot a rajzon` }); }
     for (const h of sim.hits) { h.e.segs[h.seg].crash = true; const l = line(h.e); if (seen.has(l)) continue; seen.add(l); d.stockWarn.push({ line: l, kind: 'error', msg: `${h.still ? 'Az álló, egyélű szerszám a darabba ér' : 'Gyorsjárat (G0) a darabba'}: ${h.e.tool || ''} a munkadarabon X${h.at[0].toFixed(1)} Y${h.at[1].toFixed(1)} Z${h.at[2].toFixed(1)} körül` }); }
     return sim;
@@ -1844,7 +1849,7 @@ class App {
       const arc = e.segs.find(s => s.type === 'arc' && Math.abs(s.arc.sweep) > Math.PI * 1.5);
       if (arc) L.push(`Kör: pálya Ø${(2 * arc.arc.rad).toFixed(3)} → furat Ø${(2 * arc.arc.rad + ti.dia).toFixed(3)} / csap Ø${Math.max(0, 2 * arc.arc.rad - ti.dia).toFixed(3)}`);
       const tl = tipLength(ti);
-      if (tl > 0.001 && m) { const w = this.millWork(m, e.wcs, e); L.push(`Csúcs Z${w.z.toFixed(3)} → teljes Ø${ti.dia} Z${(w.z + tl).toFixed(3)} (+${tl.toFixed(3)})`); }
+      if (tl > 0.001 && m) { const w = this.millWork(m, e.wcs, e); const z = w.z + toolBase(ti); L.push(`Csúcs Z${z.toFixed(3)} → teljes Ø${ti.dia} Z${(z + tl).toFixed(3)} (+${tl.toFixed(3)})`); }
     }
     if (e.alarm) L.push(`RIASZTÁS #3000=${e.alarm.code} ${e.alarm.msg || ''}`);
     if (e.warn) L.push('⚠ ' + e.warn);
@@ -2065,7 +2070,8 @@ class App {
         <h4>Szimuláció</h4>
         <label class="row">Gyorsjárat (mm/perc)<input type="number" name="rapid" value="${m.rapid}"></label>
         <label class="row">Forgó tengely gyorsjárat (fok/perc)<input type="number" name="rapidRot" value="${m.rapidRot ?? 10000}"></label>
-        <label class="row">Szerszámcsere ideje (s)<input type="number" step="0.1" name="toolChange" value="${m.toolChange}"></label>`;
+        <label class="row">Szerszámcsere ideje (s)<input type="number" step="0.1" name="toolChange" value="${m.toolChange}"></label>
+        <label class="row">Álló főorsó M-kódjai (egyélű szerszámhoz)<input type="text" name="stopM" value="${esc(m.stopM ?? STOP_M)}"></label>`;
   }
   mtSettingsHtml(m, opt) {
     const r1 = m.ref1 || {}, r2 = m.ref2 || {}, t = { ...defaultMillTurnMachine(m.id).mt, ...(m.mt || {}) };
@@ -2105,7 +2111,8 @@ class App {
         <h4>Szimuláció</h4>
         <label class="row">Gyorsjárat (mm/perc)<input type="number" name="rapid" value="${m.rapid}"></label>
         <label class="row">Forgó tengely gyorsjárat (fok/perc)<input type="number" name="rapidRot" value="${m.rapidRot ?? 20000}"></label>
-        <label class="row">Szerszámcsere ideje (s)<input type="number" step="0.1" name="toolChange" value="${m.toolChange}"></label>`;
+        <label class="row">Szerszámcsere ideje (s)<input type="number" step="0.1" name="toolChange" value="${m.toolChange}"></label>
+        <label class="row">Álló főorsó M-kódjai (egyélű szerszámhoz)<input type="text" name="stopM" value="${esc(m.stopM ?? STOP_M)}"></label>`;
   }
   readMachineForm(form, keepOpen) {
     const m = this.machine(); const E = form.elements;
@@ -2124,7 +2131,7 @@ class App {
         bSign: E.mtBs?.checked ? -1 : 1, cSign: E.mtCs?.checked ? -1 : 1, arcFlip: !!E.mtArc?.checked, maxS: num('mtMaxS', 0),
         subWcs: (E.mtSub?.value || '').trim(), subLen: num('mtSubLen', 0),
       };
-      m.toolLenBase = num('tLen', 60000); m.toolDiaBase = num('tDia', 61000); m.curToolVar = num('tCur', 0);
+      m.toolLenBase = num('tLen', 60000); m.toolDiaBase = num('tDia', 61000); m.curToolVar = num('tCur', 0); m.stopM = E.stopM.value.trim();
       m.rapid = num('rapid', 30000); m.rapidRot = num('rapidRot', 20000); m.toolChange = num('toolChange', 3);
       m.sides = 'L';
       return;
@@ -2134,7 +2141,7 @@ class App {
       if (E.mControl) m.control = E.mControl.value;
       m.ref1 = {}; m.ref2 = {}; for (const a of ['x', 'y', 'z', 'a', 'c']) { m.ref1[a] = num('r1' + a); m.ref2[a] = num('r2' + a); }
       m.kin = { pivotY: num('kPy'), pivotZ: num('kPz'), ...(E.kAbs?.value ? { pivotAbs: true } : {}), aSign: E.kAs?.checked ? -1 : 1, cSign: E.kCs?.checked ? -1 : 1 };
-      m.toolLenBase = num('tLen', 11000); m.toolDiaBase = num('tDia', 13000); m.curToolVar = num('tCur', 0);
+      m.toolLenBase = num('tLen', 11000); m.toolDiaBase = num('tDia', 13000); m.curToolVar = num('tCur', 0); m.stopM = E.stopM.value.trim();
       m.rapid = num('rapid', 30000); m.rapidRot = num('rapidRot', 10000); m.toolChange = num('toolChange', 4);
       m.sides = 'L';
       return;

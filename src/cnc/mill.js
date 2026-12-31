@@ -53,6 +53,9 @@ export function wcsBase(wcs) {
 }
 export function wcsName(w) { return typeof w === 'number' ? 'G' + w : 'G54.1 P' + w.p; }
 
+// ezek után áll a főorsó; az M19 pozicionál, a gépgyártók saját kódot is adhatnak rá (a gép beállításaiban átírható)
+export const STOP_M = '5 19 150';
+
 export function interpretMill(text, opts = {}) {
   const o = { ...MILL_DEFAULTS, ...opts, kin: { ...MILL_DEFAULTS.kin, ...(opts.kin || {}) }, mt: { ...MILL_DEFAULTS.mt, ...(opts.mt || {}) } };
   const MT = o.kinType === 'millturn';
@@ -62,6 +65,7 @@ export function interpretMill(text, opts = {}) {
   const INC = MT ? (o.mt.wSub === false ? { U: 'x', V: 'y', W: 'z' } : { U: 'x', V: 'y' }) : {};
   const xs = MT && o.mt.xDiam ? 0.5 : 1;                       // X (átmérő) -> belső sugár (alap)
   const numList = v => String(v ?? '').split(/[^0-9]+/).filter(Boolean).map(Number);
+  const stopSet = new Set([5, ...(String(o.stopM ?? STOP_M).match(/\d+/g) || []).map(Number)]);   // álló vagy pozicionált főorsó M-kódjai
   const millOnSet = new Set(numList(o.mt.millOn)), millOffSet = new Set(numList(o.mt.millOff));
   const subWcs = new Set((o.mt.subWcs || []).map(w => String(w).toUpperCase().replace(/\s+/g, '')));
   let spSel = 1;                                               // M901 / M902: fő- / ellenorsó
@@ -592,10 +596,10 @@ export function interpretMill(text, opts = {}) {
       if (MT && m === +o.mt.spSub) spSel = 2;
       if (m >= syncMin && m <= syncMax) entry.sync = m;
       if (m === 3 || m === 4) st.spindle = m; if (m === 5) st.spindle = 0;
-      if (m === 3 || m === 4 || m === 13 || m === 14) st.run = true;   // M13, M14: forgás és hűtés együtt
+      if (m === 3 || m === 4) st.run = true;
       if (m === 30 || m === 2) ended = true;
     }
-    entry.run = run0 || st.run; if (ms.includes(5) || ms.includes(19)) { st.run = false; if (![...Object.keys(AXU), ...Object.keys(INC)].some(a => w[a] != null)) entry.run = false; }   // forog-e a főorsó; az M5 a mondat mozgása után állít meg
+    entry.run = run0 || st.run; if (ms.some(m => stopSet.has(m))) { st.run = false; if (![...Object.keys(AXU), ...Object.keys(INC)].some(a => w[a] != null)) entry.run = false; }   // forog-e a főorsó; az M5 a mondat mozgása után állít meg
     if (ms.includes(0)) entry.stop = 0; else if (ms.includes(1)) entry.stop = 1;
     // a G41/G42 sugarát a D száma adja (a szerszámtábla annyiadik sora), ha a szerszámhoz írtak D-t; Sinumeriken a D a szerszám éle, ott a T számít
     if (w.D != null && !g65 && !g10) st.Dt = st.toolActive;

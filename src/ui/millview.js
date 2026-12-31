@@ -8,7 +8,7 @@ import { drawGrid, gridStep, gridLabel } from './grid.js';
 import { millSegPoint } from '../cnc/mill.js';
 import { toolShape } from '../cnc/lathetool.js';
 import { turnToolNum } from './lathetools.js';
-import { toolProfile, undercut, parseSingle, singleBody, sideDir, primsAt, toWorld, inBase } from '../cnc/millstock.js';
+import { toolProfile, toolBase, undercut, parseSingle, singleBody, sideDir, primsAt, toWorld, inBase } from '../cnc/millstock.js';
 import { latheDef, millDef, isDrawn } from '../cnc/blank.js';
 import { ringSegs, thinTo } from './revolve.js';
 import { solidImage, solidLite } from './solid.js';
@@ -424,13 +424,13 @@ export class MillView {
   // A szerszám test: forgástest a gép Z tengelye mentén, a csúcstól felfelé.
   // A vetülete a magasság-gyűrűk konvex burka (minden alak domború).
   drawToolBody(m, wcs, ti, C, sub, still) {
-    const ctx = this.ctx; const R = ti.dia / 2; const prof = toolProfile(ti), L = Math.max(ti.len, prof[prof.length - 1][0] + 1);           // [[h, r], …] a csúcstól
+    const ctx = this.ctx; const R = ti.dia / 2; const prof = toolProfile(ti), z0 = toolBase(ti), dz = (ti.dz || 0) + z0, L = Math.max(ti.len - z0, prof[prof.length - 1][0] + 1);           // [[h, r], …] a csúcstól
     const rings = prof.concat([[L, prof[prof.length - 1][1]]]), uc = undercut(prof);
     const N = 40; const pts = []; const ringPts = [];
     const ax = this.res && this.res.toolAxis ? this.res.toolAxis(m) : { d: [0, 0, 1], u: [1, 0, 0], v: [0, 1, 0] };
     // egyélű szerszám álló főorsóval: a fej és a nyak csak az él oldalán van
     const one = still && ti.shape === 'form' && parseSingle(ti.param), body = one && singleBody(prof, one), sv1 = one && sideDir(this.res, still, one, m); if (one) { const i = rings.findIndex(q => q[0] >= body.hs - 1e-9 && q[0] > 0); if (i >= 0 && body.hs < Infinity) rings.splice(i + 1, 0, [body.hs + 1e-6, rings[i][1]]); }
-    if (ti.dz) m = { ...m, x: m.x + ti.dz * ax.d[0], y: m.y + ti.dz * ax.d[1], z: m.z + ti.dz * ax.d[2] };
+    if (dz) m = { ...m, x: m.x + dz * ax.d[0], y: m.y + dz * ax.d[1], z: m.z + dz * ax.d[2] };
     const at = (r, a, h) => { const cu = r * Math.cos(a), sv = r * Math.sin(a); return { ...m, x: m.x + cu * ax.u[0] + sv * ax.v[0] + h * ax.d[0], y: m.y + cu * ax.u[1] + sv * ax.v[1] + h * ax.d[1], z: m.z + cu * ax.u[2] + sv * ax.v[2] + h * ax.d[2] }; };
     for (const [h, r0] of rings) {
       const b = one ? body.at(r0, h) : null, r = b ? b.r : r0;

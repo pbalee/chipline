@@ -153,6 +153,8 @@ export function toolImage(h) {
     if (e.target !== dlg) return; if (pic.on) { e.preventDefault(); if (pic.tool) pic.act('no'); else pic.mode(false); return; } if (S.dim) { e.preventDefault(); S.dim = null; h.changed(); return; }
     if (S.u.length) { e.preventDefault(); if (await app.confirm('Rajz elvetése', 'Bezárod a rajzolót mentés nélkül? A módosításaid elvesznek.')) dlg.close('cancel'); }
   });
+  // a kép helye a rajzhoz képest (visszavonáshoz), és eltolása mm-ben, ha a rajz nullapontja elmozdul
+  pic.at = m => { if (m === undefined) return pic.p ? pic.p.m : null; if (pic.p) pic.p.m = m; }; pic.move = (dx, dy) => { if (pic.p) { pic.p.m = mul([1, 0, 0, 1, dx, dy], pic.p.m); pic.u = []; pic.r = []; } };
   // gombok; igaz, ha elintézte
   pic.button = a => {
     if (a === 'img') { if (pic.p) pic.mode(!pic.on); else pic.pick(); return true; } if (a === 'eye') { pic.p.hide = !pic.p.hide; pic.sync(); h.draw(); return true; }

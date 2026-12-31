@@ -380,19 +380,23 @@ Ha csak szaggatott körvonal látszik, kapcsold be: *Nézet → Mi látsszon a r
 
 1. **Egyenesbe:** a szerszám egyik egyenes oldalának két pontja, így a ferde fotó is függőleges lesz.
 2. **Méretre:** két pont, aminek ismered a távolságát, például a szár két széle.
-3. **Helyére:** kattints a szerszám csúcsára, és hagyd a Ø 0, Magasság 0 értéket.
+3. **Helyére:** kattints a tengelyvonalon arra a magasságra, ahol a szerszám be van mérve, és hagyd a Ø 0, Magasság 0 értéket.
 4. **Vissza a rajzoláshoz**, és rakd a pontokat a kép szélére.
 
 A fotót szemből, minél messzebbről készítsd, mert közelről torzít. A pontos átmérőket a táblázatban írd be. A kép csak a program bezárásáig marad meg, fájlba nem kerül.
 
 ![Lépcsős fúró körberajzolása fénykép alapján](utmutato/profil-foto.webp)
 
+**Ha nem a csúcsa van bemérve:** a 0 magasság a bemérési pont, vagyis a program Z-je, a rajzon szaggatott vonal jelzi. Ami lejjebb van nála, annak a magassága **mínusz**: például egy vállánál bemért lépcsős fúró csúcsa −40. Rajzolhatsz a vonal alá is, vagy jelöld ki a megfelelő pontot, és nyomd meg a **Bemérés ide** gombot.
+
+**Két hosszkorrekció egy szerszámhoz** (például H7 a csúcshoz, H47 a vállhoz): a profil nulla pontja az legyen, amit a szerszám **saját száma** mér (T7-nél a H7). A szerszámtáblában töltsd ki a *Hossz* oszlopot a T7 és a T47 sorban is. A kettő különbségét a program a H47-tel hívott mozgásoknál figyelembe veszi. Ha valamelyik hiányzik, jelzi.
+
 **Egyélű szerszám (J szerszám, hátrasüllyesztő):** álló főorsóval, oldalra tolva megy át a furaton, alul kiáll középre, aztán forogva, visszafelé süllyeszt.
 
 1. Rajzold meg a profilt úgy, ahogy **forgás közben** vág: a fej a teljes átmérőjével, a nyak, fölötte a váll.
 2. Kapcsold be alatta az **Egyélű szerszám (J)** kapcsolót.
 
-- **Álló főorsóval** (M5, M19 vagy szerszámcsere után) nem választ le anyagot. A rajzon is csak az egyik oldala látszik, és ha így a darabba érne, a sor piros jelzést kap.
+- **Álló főorsóval** (M5, M19, M150 vagy szerszámcsere után) nem választ le anyagot. Ha a géped más M-kóddal áll meg vagy pozicionál, írd át: *Beállítások → Gép → Álló főorsó M-kódjai*. A rajzon is csak az egyik oldala látszik, és ha így a darabba érne, a sor piros jelzést kap.
 - **Forgás közben** (M3, M4) a megrajzolt profil dolgozik, felfelé is.
 - **Átfér ezen: Ø** – üresen a tengelytől az élig mért távolság. Ha a szerszám a tengelyen túl is kinyúlik, írd be a legkisebb furatot, amin átmegy.
 - **Az él iránya állva** – magától az oldalra kiállásból derül ki. Ha másképp áll, válaszd ki.

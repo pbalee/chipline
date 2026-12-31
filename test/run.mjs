@@ -871,7 +871,7 @@ M30
   const g = sim(P('H52'), { T1: dr, T2: e => ({ ...back(), dz: e.Hl === 52 ? 3 : 0 }) }); assert.ok(!at(g, 7.5, 0, -16.5) && at(g, 7.5, 0, -15.5), 'H különbség');
   const c = sim('T1M6\nG90G54G0X0Y0\nZ5.\nG1Z-5.F100\nG0Z50.\nM30', { T1: () => ({ dia: 10, len: 30, shape: 'form', param: '4x0 4x2 10x5' }) }); assert.ok(!at(c, 1.9, 0, -4) && at(c, 2.2, 0, -4) && !at(c, 3.8, 0, -1) && at(c, 4.8, 0, -1), 'fúrás alakossal');
   {   // egyélű (J) szerszám: állva, oldalra tolva be a furatba, középre ki, forogva visszafelé süllyeszt (kitalált méretek)
-    const { parseSingle, singleText, singleBody, sideDirs } = await import('../src/cnc/millstock.js');
+    const { parseProfile, parseSingle, singleText, singleBody, sideDirs } = await import('../src/cnc/millstock.js');
     assert.deepEqual(parseSingle('24x0 24x5 J13.5@180'), { d: 13.5, dir: 180 }); assert.deepEqual(parseSingle('24x0 24x5 J'), { d: 0, dir: null }); assert.equal(parseSingle('24x0 24x5'), null); assert.equal(singleText({ d: 13.5, dir: 180 }), ' J13.5@180');
     const prof = '24x0 24x5 10x5 10x40 30x40 30x60', B = singleBody(toolProfile({ dia: 30, shape: 'form', param: prof }), { d: 0 }); assert.equal(B.hs, 40); assert.deepEqual(B.at(15, 50), { c: 0, r: 15 }); assert.deepEqual(B.at(12, 2), { c: 6, r: 6 }); assert.deepEqual(B.at(5, 20), { c: 2.5, r: 2.5 });
     const J = x => () => ({ dia: 24, len: 60, shape: 'form', param: '24x0 24x5 10x5 10x60' + x }), dr = () => ({ dia: 14, len: 60, shape: 'flat' });
@@ -880,7 +880,11 @@ M30
     const q = sim(nc('M3S800'), { T1: dr, T2: J('') }); assert.ok(!at(q, -9, 0, -5), 'forgástestként átvágná');
     const off = sim(nc('M8'), { T1: dr, T2: J(' J') }); assert.deepEqual(off.idle, ['T2']); assert.ok(at(off, 9, 0, -17));
     assert.ok(sim(nc('M3S800', 6), { T1: dr, T2: J(' J@0') }).hits.some(h => h.still), 'rossz oldalra tolva beleér'); assert.equal(sim(nc('M3S800', 6), { T1: dr, T2: J(' J') }).hits.length, 0);
-    const r = interpretMill(nc('M3S800'), { kin: {} }), D = sideDirs(r); assert.ok(r.trace.filter(e => e.tool === 'T2' && !e.run).every(e => e.segs.every(s => D.get(s)[0] > .99))); console.log('OK egyélű szerszám');
+    const r = interpretMill(nc('M3S800'), { kin: {} }), D = sideDirs(r); assert.ok(r.trace.filter(e => e.tool === 'T2' && !e.run).every(e => e.segs.every(s => D.get(s)[0] > .99))); 
+    // a horog felső élénél bemérve: a csúcs a bemérési pont alatt van; az álló főorsó kódja gépenként más, az M13 nem indítja el
+    assert.deepEqual(parseProfile('20x-5 24x-4,5 24x0'), [[-5, 10], [-4.5, 12], [0, 12]]); const low = () => ({ dia: 24, len: 60, shape: 'form', param: '24x-5 24x0 10x0 10x55 J' });
+    const n2 = m => nc('M3S800').replace(/Z-28\./g, 'Z-23.').replace('Z-20.F50', 'Z-15.F50').replace(/M5\nM19|M19/g, m + '\nM13'), l = sim(n2('M150S0'), { T1: dr, T2: low }); assert.equal(l.hits.length, 0); assert.ok(at(l, 9, 0, -14.5) && !at(l, 9, 0, -15.5) && at(l, -9, 0, -5) && at(l, 9, 0, -5), 'felül bemérve');
+    { const q = interpretMill(n2('M77'), { kin: {}, stopM: '77' }); assert.ok(q.trace.filter(e => e.tool === 'T2' && e.segs.some(s => Math.abs(s.to.x - s.from.x) > 1)).every(e => !e.run)); } console.log('OK egyélű szerszám');
   }
   console.log('OK alakos maró');
 }
@@ -888,7 +892,7 @@ M30
   { const { startProfile, profileText, profileOk: ok } = await import('../src/ui/toolprofile.js'); assert.equal(profileText(startProfile({ dia: 10, shape: 'drill', param: '' })), '0x0 10x3.004 10x13.004'); assert.equal(profileText(startProfile({ dia: '8', shape: 'flat' })), '8x0 8x8');
     assert.equal(profileText(startProfile({ dia: 16, shape: 'chamfer', param: 90, tipDia: 4 })), '4x0 16x6 16x22'); for (const shape of ['ball', 'corner', 'drill', 'chamfer']) assert.ok(ok(startProfile({ dia: 12, shape, param: shape === 'corner' ? 2 : '' })), shape); assert.equal(startProfile({ dia: '' }), null); }
   const { addPoint, profileOk } = await import('../src/ui/toolprofile.js'); let P = []; for (const n of [[30, 4], [30, 7], [12, 7], [12, 40], [30, 3], [20, -2]]) P = addPoint(P, n).P;
-  assert.deepEqual(P, [[20, 0], [30, 2], [30, 5], [30, 9], [12, 9], [12, 42]]); assert.ok(profileOk(P) && !profileOk([[10, 0]]) && !profileOk([[10, 0], [8, 5], [8, 4]]) && !profileOk([[0, 0], [0, 5]]));
+  assert.deepEqual(P, [[20, -2], [30, 3], [30, 4], [30, 7], [12, 7], [12, 40]]); { const { sortPoint } = await import('../src/ui/toolprofile.js'); assert.deepEqual(sortPoint([[24, 0], [24, -5], [10, 0], [10, 30]], 1), { P: [[24, -5], [24, 0], [10, 0], [10, 30]], i: 0 }); assert.equal(sortPoint([[24, 0], [10, 0], [10, 3]], 1).i, 1); } assert.ok(profileOk(P) && !profileOk([[10, 0]]) && !profileOk([[10, 0], [8, 5], [8, 4]]) && !profileOk([[0, 0], [0, 5]]));
   { const { gap, setGap } = await import('../src/ui/toolprofile.js'), T = [[30, 0], [30, 7], [12, 7], [12, 30]]; assert.deepEqual(gap(T, 1, 2), { h: 0, w: 9 }); assert.deepEqual(gap(T, 0, 3, true), { h: 30, w: 21 });
     assert.deepEqual(setGap(T, 0, 1, { h: 5 }), [[30, 0], [30, 5], [12, 5], [12, 28]]); assert.deepEqual(setGap(T, 3, 1, { h: 20 }), [[30, 0], [30, 7], [12, 7], [12, 27]]);
     assert.deepEqual(setGap(T, 1, 2, { w: 10 }), [[30, 0], [30, 7], [10, 7], [10, 30]]); assert.deepEqual(setGap(T, 2, 1, { w: 10 }), [[32, 0], [32, 7], [12, 7], [12, 30]]); assert.deepEqual(setGap(T, 0, 3, { w: 20, opp: true }), [[30, 0], [30, 7], [10, 7], [10, 30]]); assert.equal(setGap(T, 1, 2, { w: 16 }), null); }

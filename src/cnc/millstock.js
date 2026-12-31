@@ -4,15 +4,15 @@
 const RAD = Math.PI / 180, add = (a, b, k = 1) => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k], sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], len = a => Math.hypot(a[0], a[1], a[2]), cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
 const mul = (a, k) => [a[0] * k, a[1] * k, a[2] * k], mix = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
 
-// alakos maró profilja szövegből: "4x0 4x2 10x5" (átmérő x magasság a csúcstól)
+// alakos maró profilja szövegből: "4x0 4x2 10x5" (átmérő x magasság). A 0 magasság a bemérési pont, vagyis a program Z-je; ami alatta van, mínusz
 export function parseProfile(s) {
-  const P = []; for (const m of String(s || '').matchAll(/(\d+(?:[.,]\d+)?)\s*[x×]\s*(\d+(?:[.,]\d+)?)/gi)) P.push([+m[2].replace(',', '.'), +m[1].replace(',', '.') / 2]);
+  const P = []; for (const m of String(s || '').matchAll(/(\d+(?:[.,]\d+)?)\s*[x×]\s*([-−]?\d+(?:[.,]\d+)?)/gi)) P.push([+m[2].replace(',', '.').replace('−', '-'), +m[1].replace(',', '.') / 2]);
   return P.length > 1 && P.every((p, i) => !i || p[0] >= P[i - 1][0] - 1e-9) ? P : null;
 }
 // szerszám csúcsprofil: [magasság a csúcstól, sugár] pontok a teljes átmérőig
 export function toolProfile(ti) {
   const R = ti.dia / 2, sh = ti.shape || 'flat', p = parseFloat(ti.param), out = [];
-  if (sh === 'form') { const P = parseProfile(ti.param); if (P) return P; }
+  if (sh === 'form') { const P = parseProfile(ti.param), z = P && P[0][0]; if (P) return z ? P.map(q => [q[0] - z, q[1]]) : P; }
   if (sh === 'ball') { for (let k = 0; k <= 8; k++) { const t = k / 8 * Math.PI / 2; out.push([R - R * Math.cos(t), R * Math.sin(t)]); } }
   else if (sh === 'corner' && p > 0) { const rc = Math.min(p, R); out.push([0, R - rc]); for (let k = 1; k <= 6; k++) { const t = k / 6 * Math.PI / 2; out.push([rc - rc * Math.cos(t), R - rc + rc * Math.sin(t)]); } }
   else if (sh === 'drill' || sh === 'chamfer') {
@@ -21,6 +21,8 @@ export function toolProfile(ti) {
   } else out.push([0, R]);
   return out;
 }
+// a legalsó pont magassága a bemérési ponthoz képest: 0, ha a csúcs van bemérve, mínusz, ha a csúcs lejjebb van
+export const toolBase = ti => { const P = (ti.shape === 'form' && parseProfile(ti.param)) || null; return P ? P[0][0] : 0; };
 // ha a szerszámtáblában nincs átmérő: a program megjegyzéséből, pl. (FURO D8.5), (MENETFURO M8), (LETORO D16 90)
 export { guessMillTool } from './toolnames.js';
 
@@ -159,7 +161,7 @@ export function millRemoval(res, starts, base, toolOf) {
       const t0 = tm, t1 = tm += s.dur || 0, cut = s.type === 'feed' || s.type === 'arc', was = known, zMove = Math.abs(s.to.z - s.from.z) > 1e-6; if (cut || zMove || s.type === 'ref') known = true; if (!cut && s.type !== 'rapid') { orb = null; return; }
       const ti = toolOf(e); if (!ti || !(ti.dia > 0)) { if (cut && e.tool && !missing.has(e.tool)) missing.set(e.tool, e.prog === 0 ? e.line : (e.callLine ?? e.line)); orb = null; return; }
       const pk = [ti.dia, ti.shape, ti.param, ti.tipDia, ti.len].join('|'); if (!profs.has(pk)) { const prof = toolProfile(ti); profs.set(pk, { prof, R: Math.max(...prof.map(q => q[1])), flat: prof.length === 1, uc: undercut(prof), id: profs.size, one: ti.shape === 'form' ? parseSingle(ti.param) : null }); }
-      const { prof, R, flat, uc, id, one } = profs.get(pk), L = ti.len, pts0 = L0(s.cf && s.cf.pp && s.cf.pp.length > 1 ? s.cf.pp : s.pp), tilt = Math.abs((s.from.a || 0) - (s.to.a || 0)) + Math.abs((s.from.b || 0) - (s.to.b || 0)) + Math.abs((s.from.c || 0) - (s.to.c || 0)) > 1e-4, d = axisAt(s.from), dz = ti.dz || 0, pts = dz ? pts0.map(p => add(p, d, dz)) : pts0, A = pts[0], B = pts[pts.length - 1];
+      const { prof, R, flat, uc, id, one } = profs.get(pk), z0 = toolBase(ti), L = ti.len - z0, pts0 = L0(s.cf && s.cf.pp && s.cf.pp.length > 1 ? s.cf.pp : s.pp), tilt = Math.abs((s.from.a || 0) - (s.to.a || 0)) + Math.abs((s.from.b || 0) - (s.to.b || 0)) + Math.abs((s.from.c || 0) - (s.to.c || 0)) > 1e-4, d = axisAt(s.from), dz = (ti.dz || 0) + z0, pts = dz ? pts0.map(p => add(p, d, dz)) : pts0, A = pts[0], B = pts[pts.length - 1];
       if (one && e.run === false) {   // álló főorsó: nem vág, csak azt nézi, hogy az egyoldalas test elfér-e
         orb = null; still.add(e.tool); if (hits.length > 40 || (!was && !zMove) || !tilt && far(A, B, L + R)) return; const body = singleBody(prof, one), D = s.len || len(sub(B, A)), n = Math.max(1, Math.min(400, Math.ceil(D / 1.5))), hh = [...new Set([0.02, ...prof.flatMap(q => [q[0] - 0.02, q[0] + 0.02]), L * 0.6, L])].filter(h => h > 0 && h <= L);
         for (let k = was ? 0 : n; k <= n; k++) {
