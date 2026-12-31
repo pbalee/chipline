@@ -465,6 +465,17 @@ M30
   assert.equal(calcFmt(0.1 + 0.2), '0.3');
   console.log('OK – számológép');
 }
+// ---------- felülnézetben rajzolt nyersdarab ----------
+{
+  const { planLoops, planIn, planOut, parseBlank, blankText, blankError, offsetBlank } = await import('../src/cnc/blank.js'), { millBase, inBase, millRemoval } = await import('../src/cnc/millstock.js'), { millDef } = await import('../src/cnc/blank.js'), { rayPart } = await import('../src/ui/mouse.js'), { blankLabel } = await import('../src/cnc/blanktext.js');
+  const L = (a, r) => a.map(([x, y]) => ({ x, y, ...(r ? { r } : {}) })), b = { kind: 'plan', name: 'p', off: 0, z: 2, h: 20, loops: [L([[-40, -30], [40, -30], [40, 30], [-40, 30]], 10), L([[-5, -5], [5, -5], [5, 5], [-5, 5]])] }, B = millBase(null, millDef(b));
+  assert.deepEqual(B.box, [-40, 40, -30, 30, -18, 2]); assert.ok(inBase(B, [20, 0, 0]) && !inBase(B, [0, 0, 0]) && !inBase(B, [39.5, 29.5, 0]) && inBase(B, [39.5, 0, 0]) && !inBase(B, [39.5, 0, 0], 1) && !inBase(B, [20, 0, 3]), 'lyuk, lekerekített sarok, magasság');
+  assert.deepEqual(parseBlank(blankText(b)), b); assert.deepEqual(planOut(planIn(b), 2, 20), b); assert.throws(() => parseBlank('{"format":"chipline-alak","v":3,"loops":[]}'));
+  const o = planOut(offsetBlank(planIn(b), 2, 0).b, 2, 20).loops[0]; assert.deepEqual([o[0].x, o[0].y, o[0].r], [-42, -32, 12], 'offset mínusz X-ben is');
+  assert.match(blankError(planIn({ ...b, loops: [L([[-10, 0], [10, 0], [-10, 10], [10, 10]])] })), /X\S+ Y\S+ körül/); assert.equal(blankLabel(b), 'rajzolt alakú lap, befoglaló mérete 80 × 60 × 20 mm');
+  const P = { poly: planLoops(b), box: B.box }; assert.equal(rayPart(P, [20, 0, 50], [0, 0, 1]), -48); assert.equal(rayPart(P, [0, 0, 50], [0, 0, 1]), null); assert.equal(Math.round(rayPart(P, [0, 0, 0], [1, 0, 0])), 40);
+  console.log('OK felülnézetben rajzolt nyersdarab');
+}
 // ---------- képlet a számmezőkben ----------
 {
   const { isFormula, formulaValue } = await import('../src/ui/mathfield.js');

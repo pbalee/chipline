@@ -15,6 +15,12 @@ export const wheelDouble = v => {
 // a néző felőli első felület a sugáron (o + t·d, t a néző felé nő); a darab: { loops: [[[r, z], …], …], c: tengely } vagy { box }. keep: ami a metszet után megmaradt
 export function rayPart(part, o, d, keep) {
   let best = null; const hit = t => { if (Number.isFinite(t) && (best == null || t > best) && (!keep || keep([0, 1, 2].map(i => o[i] + d[i] * t)))) best = t; };
+  if (part.poly) {   // felülnézetben rajzolt alak
+    const B = part.box, inside = (x, y) => { let c = false; for (const P of part.poly) for (let i = 0, j = P.length - 1; i < P.length; j = i++) if ((P[i][1] > y) !== (P[j][1] > y) && x < (P[j][0] - P[i][0]) * (y - P[i][1]) / (P[j][1] - P[i][1]) + P[i][0]) c = !c; return c; };
+    if (Math.abs(d[2]) > 1e-9) for (const z of [B[4], B[5]]) { const t = (z - o[2]) / d[2]; if (inside(o[0] + d[0] * t, o[1] + d[1] * t)) hit(t); }
+    for (const P of part.poly) for (let i = 0; i < P.length; i++) { const a = P[i], b = P[(i + 1) % P.length], u = b[0] - a[0], v = b[1] - a[1], D = d[0] * v - d[1] * u; if (Math.abs(D) < 1e-9) continue; const t = ((a[0] - o[0]) * v - (a[1] - o[1]) * u) / D, k = (o[0] + d[0] * t - a[0]) * u + (o[1] + d[1] * t - a[1]) * v, z = o[2] + d[2] * t; if (k >= 0 && k <= u * u + v * v && z >= B[4] && z <= B[5]) hit(t); }
+    return best;
+  }
   if (part.box) { let a = -Infinity, b = Infinity; for (let i = 0; i < 3; i++) { const l = part.box[i * 2], h = part.box[i * 2 + 1]; if (Math.abs(d[i]) < 1e-9) { if (o[i] < l || o[i] > h) return null; continue; } const s = (l - o[i]) / d[i], t = (h - o[i]) / d[i]; a = Math.max(a, Math.min(s, t)); b = Math.min(b, Math.max(s, t)); } if (b > a) { hit(a); hit(b); } return best; }
   const [cx, cy] = part.c || [0, 0], x = o[0] - cx, y = o[1] - cy, z = o[2], aa = d[0] * d[0] + d[1] * d[1], ab = x * d[0] + y * d[1], ac = x * x + y * y;
   for (const P of part.loops) for (let i = 0; i < P.length; i++) {

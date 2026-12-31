@@ -10,7 +10,7 @@ import { millSegPoint } from '../cnc/mill.js';
 import { toolShape } from '../cnc/lathetool.js';
 import { turnToolNum } from './lathetools.js';
 import { toolProfile, toolBase, convexRuns, parseSingle, singleBody, sideDir, primsAt, toWorld, inBase } from '../cnc/millstock.js';
-import { latheDef, millDef, isDrawn } from '../cnc/blank.js';
+import { latheDef, millDef, isDrawn, planLoops } from '../cnc/blank.js';
 import { ringSegs, thinTo } from './revolve.js';
 import { solidImage, solidLite } from './solid.js';
 const hexRgb = h => { const m = /^#?([0-9a-f]{6})$/i.exec(h || ''); return m ? [0, 2, 4].map(i => parseInt(m[1].slice(i, i + 2), 16)) : [130, 150, 165]; };
@@ -132,7 +132,7 @@ export class MillView {
   // a kurzor alatti pont, ami körül a nézet forog: a darab felülete, ha nincs ott darab, a pálya közepének mélységében
   pivotAt(px, py) {
     let Z = null;
-    const q = this.sol; if (q) { const { M, b0, b, cut } = q, v = [(px - this.ox) / this.k - b0[0], (this.oy - py) / this.k - b0[1], -b0[2]], T = w => [0, 1, 2].map(i => M[0][i] * w[0] + M[1][i] * w[1] + M[2][i] * w[2]); Z = rayPart(b.type === 'box' ? { box: b.box } : b, T(v), T([0, 0, 1]), cut.length ? p => !cut.every(([n, c]) => n[0] * p[0] + n[1] * p[1] + n[2] * p[2] > c + 1e-6) : null); }
+    const q = this.sol; if (q) { const { M, b0, b, cut } = q, v = [(px - this.ox) / this.k - b0[0], (this.oy - py) / this.k - b0[1], -b0[2]], T = w => [0, 1, 2].map(i => M[0][i] * w[0] + M[1][i] * w[1] + M[2][i] * w[2]); Z = rayPart(b.type === 'box' ? { box: b.box } : b.type === 'ext' ? { poly: b.poly, box: b.box } : b, T(v), T([0, 0, 1]), cut.length ? p => !cut.every(([n, c]) => n[0] * p[0] + n[1] * p[1] + n[2] * p[2] > c + 1e-6) : null); }
     if (Z == null) { const r = this.res, b = r && r.bounds[this.frame === 'mach' ? 'mach' : this.frame === 'prog' ? 'prog' : 'part']; Z = b && b.x0 <= b.x1 ? this.rot([(b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2, (b.z0 + b.z1) / 2])[2] : 0; }
     return { x: px, y: py, w: this.unproj(px, py, Z) };
   }
@@ -511,6 +511,7 @@ if (!m) return false; F = this.partToFrame(r, m, st.e.wcs);
     const depth = Math.max(...[0, 1, 2, 3, 4, 5, 6, 7].map(i => V([B[i & 1], B[2 + (i >> 1 & 1)], B[4 + (i >> 2)]])[2])) + 10;
     if (off) return this.drawRings(b, V, C);
     if (b.type === 'rev' && (!b.segs || !b.lite && solidLite())) b.segs = ringSegs(thinTo(b.loops, .005, (b.lite = solidLite()) ? 60 : 200).map(P => P.map(p => [p[0], p[1], p[2] ? 0 : 1])));
+    if (b.type === 'ext' && !b.segs) { const K = 1e4; b.segs = ringSegs(thinTo(b.poly.map(P => P.map(p => [p[0] + K, p[1], 1])), .005, 200)); for (let i = 0; i < b.segs.length; i += 9) { b.segs[i] -= K; b.segs[i + 2] -= K; } }
     const xray = !!this.app.settings.view.xray, edges = !!this.app.settings.view.edges, cut = this.app.mcut ? this.app.mcut.planes(b) : [], P = (this.sol = { b, M, b0, cut }) && primsAt(sim, T), key = [M.flat().map(v => v.toFixed(5)), this.k, this.ox, this.oy, this.w, this.h, P.list.length, T, cut.flat(2), xray, edges].join();
     const det = this.app.settings.sim.detail ?? 1, lim = [0.5, 1, 1][det], calm = this.solidKey === key, fast = this.solidFast ??= Math.min(1, this.dpr) * lim, best = Math.min(2.4, this.dpr * (det ? 2 : 1), 3400 / Math.max(this.w, this.h)), scale = calm ? Math.max(fast, Math.min(best, (this.solidAt || fast) * Math.sqrt(1000 / Math.max(1, this.solidMs || 1)))) : fast;
     this.solidKey = key; clearTimeout(this.solidT); if (!calm) this.solidT = setTimeout(() => this.render(), 160);
@@ -521,6 +522,7 @@ if (!m) return false; F = this.partToFrame(r, m, st.e.wcs);
   }
   // a forgástest körvonala: a sarkok körei és két alkotó (ha a testként rajzolás ki van kapcsolva)
   drawRings(b, V, C) {
+    if (b.type === 'ext') return false;
     const ctx = this.ctx, at = (r, z, a) => { const q = V([b.c[0] + r * Math.cos(a), b.c[1] + r * Math.sin(a), z]); return [this.ox + q[0] * this.k, this.oy - q[1] * this.k]; }, line = L => { ctx.beginPath(); L.forEach((p, i) => (i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1]))); ctx.stroke(); };
     ctx.save(); ctx.strokeStyle = C.simText; ctx.lineWidth = 1; ctx.globalAlpha = .4; ctx.setLineDash([4, 4]);
     for (const P of thinTo(b.loops, .05, 40)) { for (const p of P) if (p[0] > 1e-3) line(Array.from({ length: 49 }, (_, k) => at(p[0], p[1], k / 24 * Math.PI))); for (let k = 0; k < 4; k++) line([...P, P[0]].map(p => at(p[0], p[1], k * Math.PI / 2))); }
@@ -563,6 +565,7 @@ if (!m) return false; F = this.partToFrame(r, m, st.e.wcs);
     const P = (x, y, z) => this.proj([x + off[0], y + off[1], z + off[2]]);
     const N = 48; let outer, cx, cy;
     if (s.shape === 'xrod') return this.drawRodX(C, s, P);
+    if (s.shape === 'plan') { const ctx = this.ctx; ctx.save(); ctx.strokeStyle = C.simText; ctx.lineWidth = 1; ctx.globalAlpha = .5; ctx.setLineDash([4, 4]); ctx.beginPath(); for (const L of planLoops(s)) { for (const z of [zt, zt - H]) { L.forEach((p, i) => { const q = P(p[0], p[1], z); if (i) ctx.lineTo(q[0], q[1]); else ctx.moveTo(q[0], q[1]); }); ctx.closePath(); } for (let i = 0; i < L.length; i += Math.max(1, Math.ceil(L.length / 24))) { const a = P(L[i][0], L[i][1], zt), c = P(L[i][0], L[i][1], zt - H); ctx.moveTo(a[0], a[1]); ctx.lineTo(c[0], c[1]); } } ctx.stroke(); ctx.restore(); return; }
     if (s.shape === 'box') {
       const x0 = Math.min(+s.x0, +s.x1), x1 = Math.max(+s.x0, +s.x1), y0 = Math.min(+s.y0, +s.y1), y1 = Math.max(+s.y0, +s.y1);
       if (!(x1 > x0 && y1 > y0)) return;

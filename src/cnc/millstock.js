@@ -1,6 +1,7 @@
 // Marós anyagleválasztás pontos alakokkal: a darab (forgástest vagy téglatest) mínusz a szerszámok nyomai, bármilyen döntésben.
 // Egy nyom csonkakúpokból (a szerszám profilja) és hasábokból (egyenes marás) áll, a munkadarab koordinátáiban. Fúrásnál egy nyom egy furat;
 // teljes körinterpolációnál a nyom maga is forgástest a kör tengelye körül (letörés fokos vagy alakos maróval, furatmarás).
+import { planLoops } from './blank.js';
 const RAD = Math.PI / 180, add = (a, b, k = 1) => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k], sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], len = a => Math.hypot(a[0], a[1], a[2]), cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
 const mul = (a, k) => [a[0] * k, a[1] * k, a[2] * k], mix = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
 
@@ -76,6 +77,7 @@ export function millBase(blank, ms) {
     if (+ms.hd > 0 && +ms.hd < +ms.d) q.hole = { x: cy, y: cz, r: +ms.hd / 2 }; return q;
   }
   const H = +ms.h, z1 = +ms.z || 0; if (!(H > 0)) return null; let b = null;
+  if (ms.shape === 'plan') { const poly = planLoops(ms), Q = poly.flat(); if (!Q.length) return null; const X = Q.map(p => p[0]), Y = Q.map(p => p[1]), x = [Math.min(...X), Math.max(...X), Math.min(...Y), Math.max(...Y), z1 - H, z1]; return { type: 'ext', c: [(x[0] + x[1]) / 2, (x[2] + x[3]) / 2], poly, box: x }; }
   if (ms.shape === 'box') { const x0 = Math.min(+ms.x0, +ms.x1), x1 = Math.max(+ms.x0, +ms.x1), y0 = Math.min(+ms.y0, +ms.y1), y1 = Math.max(+ms.y0, +ms.y1); if (!(x1 > x0 && y1 > y0)) return null; b = { type: 'box', c: [(x0 + x1) / 2, (y0 + y1) / 2], box: [x0, x1, y0, y1, z1 - H, z1] }; }
   else { const R = +ms.d / 2, cx = +ms.cx || 0, cy = +ms.cy || 0; if (!(R > 0)) return null; b = { type: 'rev', c: [cx, cy], loops: [[[0, z1 - H, 0], [R, z1 - H, 0], [R, z1, 0], [0, z1, 0]]], box: [cx - R, cx + R, cy - R, cy + R, z1 - H, z1] }; }
   if (+ms.hd > 0) b.hole = { x: ms.hx != null && ms.hx !== '' ? +ms.hx : b.c[0], y: ms.hy != null && ms.hy !== '' ? +ms.hy : b.c[1], r: +ms.hd / 2 };
@@ -88,6 +90,7 @@ export function inBase(b, p, d = 0) {
   const [x0, x1, y0, y1, z0, z1] = b.box; if (p[2] < z0 + d || p[2] > z1 - d || p[0] < x0 + d || p[0] > x1 - d || p[1] < y0 + d || p[1] > y1 - d) return false;
   if (b.hole && Math.hypot(p[0] - b.hole.x, p[1] - b.hole.y) < b.hole.r + d) return false;
   if (b.type === 'box') return true;
+  if (b.type === 'ext') { let c = false, m = Infinity; for (const P of b.poly) for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const a = P[j], q = P[i]; if ((q[1] > p[1]) !== (a[1] > p[1]) && p[0] < (a[0] - q[0]) * (p[1] - q[1]) / (a[1] - q[1]) + q[0]) c = !c; if (d) { const dx = q[0] - a[0], dy = q[1] - a[1], t = Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / (dx * dx + dy * dy || 1))); m = Math.min(m, Math.hypot(a[0] + dx * t - p[0], a[1] + dy * t - p[1])); } } return c && (!d || m >= d); }
   const r = Math.hypot(p[0] - b.c[0], p[1] - b.c[1]), z = p[2]; let c = false, m = Infinity;
   for (const P of b.loops) for (let i = 0, j = P.length - 1; i < P.length; j = i++) {
     const a = P[j], q = P[i]; if ((q[1] > z) !== (a[1] > z) && r < (a[0] - q[0]) * (z - q[1]) / (a[1] - q[1]) + q[0]) c = !c;

@@ -1,5 +1,5 @@
 // A nyersdarab szövege a beállítólapra: fajta és méret (rúd, cső, hasáb, henger, alakos előgyártmány)
-import { blankLoops } from './blank.js';
+import { blankLoops, planLoops } from './blank.js';
 const v = x => { const n = parseFloat(String(x ?? '').replace(',', '.')); return Number.isFinite(n) ? n : 0; }, f = x => String(+x.toFixed(2)), O = x => 'Ø' + f(x);
 
 // az éppen érvényes nyersdarab: { kind, … } vagy rajzolt alak (kind nélkül), vagy null
@@ -16,6 +16,7 @@ export function blankLabel(b) {
     const P = blankLoops(b).flat(); if (!P.length) return 'alakos előgyártmány';
     const z = P.map(p => p[1]); return `alakos előgyártmány, legnagyobb mérete ${O(2 * Math.max(...P.map(p => Math.abs(p[0]))))} × ${f(Math.max(...z) - Math.min(...z))} mm`;
   }
+  if (b.kind === 'plan') { const P = planLoops(b).flat(), w = i => f(Math.max(...P.map(p => p[i])) - Math.min(...P.map(p => p[i]))); return P.length ? `rajzolt alakú lap, befoglaló mérete ${w(0)} × ${w(1)} × ${f(v(b.h))} mm` : ''; }
   const d = v(b.d);
   if (b.kind === 'box') { const x = Math.abs(v(b.x1) - v(b.x0)), y = Math.abs(v(b.y1) - v(b.y0)), h = v(b.h); return x && y && h ? `hasáb, ${f(x)} × ${f(y)} × ${f(h)} mm${v(b.hd) > 0 ? `, furat ${O(v(b.hd))}` : ''}` : ''; }
   const l = b.kind === 'xrod' ? Math.abs(v(b.x1) - v(b.x0)) : b.kind === 'cyl' ? v(b.h) : v(b.l), di = b.kind === 'cyl' ? v(b.hd) : v(b.di);

@@ -9,13 +9,15 @@ const cleanPt = p => { const o = { d: Math.max(0, rnd(num(p.d))), z: rnd(num(p.z
 export function parseBlank(text) {
   let j; try { j = JSON.parse(text); } catch { throw new Error('ez nem alak-fájl'); }
   if (!j || j.format !== 'chipline-alak' || !Array.isArray(j.loops)) throw new Error('ez nem alak-fájl');
-  if (j.v > 1) throw new Error('az alak-fájl újabb programmal készült');
+  if (j.v > 2) throw new Error('az alak-fájl újabb programmal készült');
+  if (j.plan) { const L = j.loops.filter(Array.isArray).map(l => l.slice(0, 5000).map(p => planPt({ ...p }))).filter(l => l.length > 2); if (!L.length) throw new Error('nincs benne alak'); return { kind: 'plan', name: String(j.name || ''), off: num(j.off), z: num(j.z), h: num(j.h), loops: L }; }
   const loops = j.loops.filter(Array.isArray).map(l => l.slice(0, 5000).map(cleanPt)).filter(l => l.length > 2); if (!loops.length) throw new Error('nincs benne alak');
   return { name: String(j.name || ''), loops, off: num(j.off), dz: num(j.dz) };
 }
 // eltolás Z-ben magukon a pontokon; a régebbi fájlok külön tárolt eltolása (dz) is a pontokba kerül
 export const shiftBlank = (b, d = 0) => { const k = num(b.dz) + num(d); return { ...b, dz: 0, loops: k ? b.loops.map(l => l.map(p => ({ ...p, z: rnd(num(p.z) + k) }))) : b.loops }; };
 export function blankText(b) {
+  if (b.kind === 'plan') return `{\n  "format": "chipline-alak",\n  "v": 2,\n  "plan": 1,\n  "name": ${JSON.stringify(b.name || '')},\n  "off": ${rnd(num(b.off))},\n  "z": ${rnd(num(b.z))},\n  "h": ${rnd(num(b.h))},\n  "loops": [\n${b.loops.filter(l => l.length > 2).map(l => '    [\n' + l.map(p => '      ' + JSON.stringify(planPt(p))).join(',\n') + '\n    ]').join(',\n')}\n  ]\n}\n`;
   const L = b.loops.filter(l => l.length > 2).map(l => '    [\n' + l.map(p => '      ' + JSON.stringify(cleanPt(p))).join(',\n') + '\n    ]').join(',\n');
   return `{\n  "format": "chipline-alak",\n  "v": 1,\n  "name": ${JSON.stringify(b.name || '')},\n  "off": ${rnd(num(b.off))},\n  "dz": ${rnd(num(b.dz))},\n  "loops": [\n${L}\n  ]\n}\n`;
 }
@@ -94,7 +96,7 @@ export function blankError(b) {
   if (S.length < 2500) for (let i = 0; i < S.length; i++) for (let j = i + 1; j < S.length; j++) {
     const [a, c, l, k, n] = S[i], [p, q, l2, k2] = S[j]; if (l === l2 && (k2 === k + 1 || (k === 0 && k2 === n - 1))) continue;
     if (Math.max(a[0], c[0]) < Math.min(p[0], q[0]) || Math.max(p[0], q[0]) < Math.min(a[0], c[0]) || Math.max(a[1], c[1]) < Math.min(p[1], q[1]) || Math.max(p[1], q[1]) < Math.min(a[1], c[1])) continue;
-    if (o(a, c, p) * o(a, c, q) < -1e-9 && o(p, q, a) * o(p, q, c) < -1e-9) return `${l === l2 ? 'A kontúr keresztezi önmagát' : 'Két test vonala keresztezi egymást'}, Ø${(a[0] + c[0]).toFixed(1)} Z${((a[1] + c[1]) / 2).toFixed(1)} körül.`;
+    if (o(a, c, p) * o(a, c, q) < -1e-9 && o(p, q, a) * o(p, q, c) < -1e-9) return b.plan ? `${l === l2 ? 'A kontúr keresztezi önmagát' : 'Két kontúr keresztezi egymást'}, X${((a[0] + c[0]) / 2 - PLAN0).toFixed(1)} Y${((a[1] + c[1]) / 2).toFixed(1)} körül.` : `${l === l2 ? 'A kontúr keresztezi önmagát' : 'Két test vonala keresztezi egymást'}, Ø${(a[0] + c[0]).toFixed(1)} Z${((a[1] + c[1]) / 2).toFixed(1)} körül.`;
   }
   if (Math.abs(area(L[0])) < 1e-3) return 'Az alaknak nincs területe.';
   return null;
@@ -106,6 +108,13 @@ export function blankStock(b) {
   if (!blankError(b)) { const loops = crumbs(blankLoops(b)); let R = 0, Ri = Infinity, z0 = Infinity, z1 = -Infinity; for (const P of loops) for (const [r, z] of P) { R = Math.max(R, r); Ri = Math.min(Ri, r); z0 = Math.min(z0, z); z1 = Math.max(z1, z); } st = { R, Ri: Ri < 1e-6 ? 0 : Ri, z0, z1, loops }; }
   memo.set(b, st); return st;
 }
+// ---- marón, felülnézetben rajzolt alak: { kind: 'plan', loops: [[{ x, y, r | c, q }]], off, z: felső Z, h: magasság }. Az első kontúron belül rajzolt kontúr lyuk
+// A rajzoló és az offset ugyanaz, mint a forgástestnél: az X messze eltolva kerül a sugár helyére, így a tengely szabályai nem szólnak bele
+export const PLAN0 = 10000;
+const planPt = p => { const { d, z, m, ...o } = cleanPt({ ...p, d: 0, z: 0 }); return { x: rnd(num(p.x)), y: rnd(num(p.y)), ...o }; };
+export const planIn = b => ({ name: b.name || '', off: num(b.off), dz: 0, plan: 1, loops: (b.loops || []).map(l => l.map(p => cleanPt({ ...p, d: 2 * (num(p.x) + PLAN0), z: num(p.y) }))) });
+export const planOut = (s, z, h) => ({ kind: 'plan', name: s.name || '', off: num(s.off), z: num(z), h: num(h), loops: s.loops.filter(l => l.length > 2).map(l => l.map(p => planPt({ ...p, x: num(p.d) / 2 - PLAN0, y: num(p.z) }))) });
+export const planLoops = b => { const q = planIn(b); return blankError(q) ? [] : blankLoops(q).map(P => P.map(p => [p[0] - PLAN0, p[1]])); };
 // Átfordítás a második felfogáshoz: a darab tükrözve, a legnagyobb Z-je a megadott helyre kerül
 export function flipBlank(b, top = 0) {
   const base = { ...b, off: 0, dz: 0 }, zs = blankLoops({ ...b }).flat().map(p => p[1]), lo = Math.min(...zs);   // a tükrözés után ez lesz felül

@@ -282,6 +282,16 @@ A kép kézzel is húzható, a sarkainál méretezhető, a felső körnél forga
 
 A ferdén készült fotó torzít, ezért szemből és távolabbról fényképezz. **PDF-nél** a program megkérdezi, melyik lap kell, és mi a rajz léptéke; a lap ezután valódi méretben kerül a háttérbe, csak a helyére kell tenni. Szkennelt vagy kicsinyítve nyomtatott lapnál a *Méretre* gombbal ellenőrizd. A kép csak a program bezárásáig marad meg, az alakkal és a projekttel nem mentődik.
 
+**Marón, felülnézetben rajzolva:** a *Rajzolt felülnézet* fajtánál bármilyen zárt alakot rajzolhatsz X–Y síkban, akár szívet is; a *Felső Z* és a *Magasság* adja a vastagságát.
+
+![Felülnézetben rajzolt nyersdarab](utmutato/nyersdarab-felul.webp)
+
+- Kattints sorban a sarkokra, az elsőre visszakattintva zárul be. Az íveket a sarkok **R** értéke adja.
+- Az *Új kontúr* a meglévőn belül rajzolva lyuk, mellette külön darab.
+- Ugyanazok az eszközök vannak meg, mint a forgástestnél: rács, *Méretezés*, *Kijelölés*, offset, *Háttérkép* körberajzoláshoz, mentés `.alak` fájlba. A *Tükrözés* X irányban fordítja meg.
+- Ha előbb téglát vagy hengert adtál meg, abból indul a rajz.
+- A mostani forgástest-rajzoló marón *Rajzolt forgástest* néven van.
+
 **Második felfogás:** a *Rajzolt alak* alatt az *Átvétel előző megmunkálásból* listában válaszd ki az első oldal programját (legyen nyitva egy másik fülön), majd nyomd meg a **Megfordítás** gombot. Elmentett alaknál ugyanez: nyisd meg a fájlt, és **Megfordítás**.
 
 **A helyére tolás:** megfordítás után a darab teteje a Z0-n van. Az **Eltolás Z-ben** mezőbe írt értékkel az egész alak elmozdul, a szerkeszthető pontokkal és a táblázat Z értékeivel együtt. Ha tudod, melyik felület a nullpont, még egyszerűbb: jelöld ki egy pontját, és nyomd meg a **Pont a Z0-ra** gombot.

@@ -58,7 +58,7 @@ const SIDE_HU = { L: 'Bal', R: 'Jobb' };
 // program címke: szám → O0012, név → <O77>
 const progLabel = n => (typeof n === 'string' ? `<${n}>` : 'O' + String(n).padStart(4, '0'));
 const refKeyOf = r => (r && ((r.tree && r.tree + '|' + r.path) || r.path || r.uri)) || null;
-const VERSION = '0.61.0';
+const VERSION = '0.62.0';
 
 class App {
   constructor() {
@@ -967,6 +967,7 @@ class App {
   loadBlank(side, text, name) {
     let b; try { b = parseBlank(text); } catch (e) { return this.status(`${name}: ${e.message}.`); }
     if (this.isMT()) return this.status(`${name}: nyersdarab-alak, esztergamarón még nem használható.`);
+    if (b.kind === 'plan' && !this.isMill()) return this.status(`${name}: felülnézetben rajzolt alak, csak marógépnél használható.`);
     this.setBlank(this.activeSides().includes(side) ? side : this.activeSides()[0], { ...b, name: b.name || String(name).replace(/\.alak$/i, '') }); this.visibleViews().forEach(v => v.fit());
   }
   // ami a program végén a darabból megmarad, alakként elmentve: a következő felfogás nyersdarabja
