@@ -523,7 +523,23 @@ A **Megjegyzés a lapra** mezőbe írt szöveg bekeretezve kerül a lapra. Ha ü
 
 Telefonon a **Beállítólap mentése (HTML)** a jó út: a fájl böngészőből nyomtatható.
 
-A méretek a programhoz tartoznak: újraindítás után is megvannak, és a projektfájlba is bekerülnek. Ha a programban módosítod a kontúrt, nézd át őket, mert ott maradnak, ahova tetted. Marásnál skicc helyett a szerszámpálya képe van a lapon.
+A méretek a programhoz tartoznak: újraindítás után is megvannak, és a projektfájlba is bekerülnek. Ha a programban módosítod a kontúrt, nézd át őket, mert ott maradnak, ahova tetted.
+
+### Marógép: nézetek és metszetek
+
+![Marós beállítólap nézetekkel és metszetekkel](utmutato/beallitolap-maro.webp)
+
+Marón a megadott nyersdarabból és a programból készül a rajz, ezért előbb add meg a nyersdarabot. Egy lapra több rajz is tehető, mindegyik külön méretezhető. Induláskor egy felülnézet és egy középen átmenő metszet van rajta.
+
+- **+ Nézet vagy metszet**: felül-, alul-, elöl-, hátul- és oldalnézet, 3D nézet, illetve metszet X vagy Y irányban, vízszintesen, vagy ferdén, a darab közepén át. A fülön lévő **×** leveszi a lapról.
+- **A metszet helye** számmal vagy csúszkával állítható, a **Következő furat** gomb furatról furatra viszi. A metszeteket betű jelöli, a helyük és a nézés iránya a többi nézeten is látszik.
+- **Vízszintes** és **Függőleges**: kattints két vonalra, sarokra, furatközépre vagy a nullpontra. A méretre kattintva **Ø jellel** is írható, például metszett furatnál.
+- **Átmérő** és **Rádiusz**: kattints a kör vagy az ív vonalára.
+- **Fő méretek**: a befoglaló méretek és az azonos furatok átmérője darabszámmal, például `4 × Ø8.5`.
+- Rajzonként választható a szélesség (fél vagy egész lap), a magasság, a nyersdarab szaggatott körvonala, a nullpont jele és az árnyékolás.
+- 3D nézetre felirat tehető, méret nem.
+
+A rajzhoz grafikus gyorsítás (WebGL) kell. Ha nincs, a lapra a szerszámpálya képe kerül.
 
 ## 15. Teljes beállítás átadása egy fájlban
 

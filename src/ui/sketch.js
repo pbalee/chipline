@@ -4,18 +4,22 @@
 import { blankFromOutline, blankLoops } from '../cnc/blank.js';
 import { finishContour } from '../cnc/finish.js';
 import { refKey } from './tooling.js';
+import { cleanView, millLayout, millSvg, snapMill, circleAt, millMain, busy } from './millsketch.js';
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])), hyp = Math.hypot, num = v => String(+(Math.round(v * 100) / 100).toFixed(2));
 const clone = x => JSON.parse(JSON.stringify(x));
 export const SIZES = { k: 75, n: 100, g: 130, x: 160 };
 // vonalak: w vastagság mm-ben (c kontúr, r nyersdarab, d méretek), col színek (h sraffozás), fs betűméret; ST az éppen rajzolt lapé
 export const STYLE = { w: { c: .5, r: .25, d: .22 }, col: { c: '#111111', r: '#a4511a', d: '#111111', h: '#7d8790' }, fs: 3.4 }; let ST = STYLE;
+export const useStyle = o => { ST = o.lw ? { w: o.lw, col: o.col, fs: o.fs } : o; };
 const cleanStyle = q => { const w = {}, col = {}; for (const k in STYLE.w) { const v = q.w && q.w[k]; w[k] = N1(v) ? Math.max(.1, Math.min(2, v)) : STYLE.w[k]; } for (const k in STYLE.col) { const v = q.col && q.col[k]; col[k] = /^#[0-9a-f]{6}$/i.test(v) ? v : STYLE.col[k]; } return { w, col, fs: N1(q.fs) ? Math.max(2, Math.min(7, q.fs)) : STYLE.fs }; };
 // a tárolt vagy idegen projektfájlból jövő adatból csak az marad, ami valóban rajzolható
 const N1 = v => typeof v === 'number' && Number.isFinite(v), N2 = v => Array.isArray(v) && v.length === 2 && v.every(N1);
+// marón: 'c' kör vagy ív ({ a: középpont, r, n: darabszám, rad: sugárként írva }); m: marós méret, o: Ø jellel
+const cleanItems = l => (Array.isArray(l) ? l : []).filter(i => i && N2(i.a) && (i.t === 'n' ? N2(i.at) : i.t === 'c' ? N2(i.at) && N1(i.r) && i.r > 0 : N1(i.at) && (i.t === 'd' || (/^[zx]$/.test(i.t) && N2(i.b))))).slice(0, 200)
+    .map(i => ({ t: i.t, a: i.a, ...(i.t === 'z' || i.t === 'x' ? { b: i.b, ...(i.m ? { m: 1 } : {}), ...(i.o ? { o: 1 } : {}) } : {}), ...(i.t === 'c' ? { r: i.r, ...(i.n > 1 ? { n: Math.round(i.n) || 1 } : {}), ...(i.rad ? { rad: 1 } : {}) } : {}), at: i.at, ...(i.txt ? { txt: String(i.txt).slice(0, 80) } : {}), ...(i.raw ? { raw: 1 } : {}) }));
 export function cleanSheet(q) {
-  q = q && typeof q === 'object' ? q : {}; const items = (Array.isArray(q.items) ? q.items : []).filter(i => i && N2(i.a) && (i.t === 'n' ? N2(i.at) : N1(i.at) && (i.t === 'd' || (/^[zx]$/.test(i.t) && N2(i.b))))).slice(0, 200)
-    .map(i => ({ t: i.t, a: i.a, ...(i.t === 'z' || i.t === 'x' ? { b: i.b } : {}), at: i.at, ...(i.txt ? { txt: String(i.txt).slice(0, 80) } : {}), ...(i.raw ? { raw: 1 } : {}) }));
-  return { items, size: SIZES[q.size] ? q.size : 'n', page: q.page === 'p' ? 'p' : 'l', view: /^[vf]$/.test(q.view) ? q.view : 't', raw: q.raw !== false, ...cleanStyle(q), diff: q.diff !== false, pic: !!q.pic, note: String(q.note || '').slice(0, 500), mat: typeof q.mat === 'string' ? q.mat.replace(/\s+/g, ' ').slice(0, 60) : '', hide: (Array.isArray(q.hide) ? q.hide : []).filter(v => typeof v === 'string' && v.length < 40).slice(0, 300) };
+  q = q && typeof q === 'object' ? q : {}; const items = cleanItems(q.items);
+  return { items, ...(Array.isArray(q.mill) ? { mill: q.mill.map(v => cleanView(v, cleanItems)).filter(Boolean).slice(0, 12) } : {}), size: SIZES[q.size] ? q.size : 'n', page: q.page === 'p' ? 'p' : 'l', view: /^[vf]$/.test(q.view) ? q.view : 't', raw: q.raw !== false, ...cleanStyle(q), diff: q.diff !== false, pic: !!q.pic, note: String(q.note || '').slice(0, 500), mat: typeof q.mat === 'string' ? q.mat.replace(/\s+/g, ' ').slice(0, 60) : '', hide: (Array.isArray(q.hide) ? q.hide : []).filter(v => typeof v === 'string' && v.length < 40).slice(0, 300) };
 }
 export const sheetOf = app => { const S = app.activeSides(), d = S.map(s => app.docs[s]).find(q => q.sheet) || app.docs[S[0]]; return cleanSheet(d.sheet || app.settings.sheetStyle); };   // új lap a legutóbbi vonalakkal indul
 // a beállítólap a programhoz tartozik: a munkamenet, a mentett fájl helye és a projektfájl is őrzi
@@ -53,15 +57,15 @@ const rawOn = (m, o) => m.raw.length > 0 && (o.raw !== false || !m.own);
 // papír: szélesség, magasság és leképezés; fél darabnál (view: 'f') csak a tengely egyik oldala, kétszer akkora helyen
 export function layout(m, o) {
   const E = rawOn(m, o) || !m.own ? m : m.own, { R, z0, z1 } = E, half = o.view === 'f', D = half ? R : 2 * R, xm = half ? R / 2 : 0, W = o.page === 'p' ? 190 : m.dual ? 185 : 229, H = SIZES[o.size] || SIZES.n, w = m.v ? D : z1 - z0, h = m.v ? z1 - z0 : D, k = Math.min((W - 56) / w, (H - (m.v ? 40 : 32)) / h), zm = (z0 + z1) / 2;
-  return { W, H, k, R, z0, z1, half, to: (x, z) => (m.v ? [W / 2 + (x - xm) * k, H / 2 - (z - zm) * k] : [W / 2 + (z - zm) * k, H / 2 - (x - xm) * k]), from: (a, b) => (m.v ? [xm + (a - W / 2) / k, zm - (b - H / 2) / k] : [xm + (H / 2 - b) / k, zm + (a - W / 2) / k]) };
+  return { W, H, k, R, xa: -R, xb: R, z0, z1, half, to: (x, z) => (m.v ? [W / 2 + (x - xm) * k, H / 2 - (z - zm) * k] : [W / 2 + (z - zm) * k, H / 2 - (x - xm) * k]), from: (a, b) => (m.v ? [xm + (a - W / 2) / k, zm - (b - H / 2) / k] : [xm + (H / 2 - b) / k, zm + (a - W / 2) / k]) };
 }
 // más nagyításnál a méretvonalak papíron mért távolsága maradjon a darabtól
 export function relay(items, A, B) {
   const f = A.k / B.k, out = (v, a0, a1, b0, b1) => (v > a1 ? b1 + (v - a1) * f : v < a0 ? b0 + (v - a0) * f : v);
-  return items.map(q => (q.t === 'n' ? { ...q, at: [q.a[0] + (q.at[0] - q.a[0]) * f, q.a[1] + (q.at[1] - q.a[1]) * f] } : { ...q, at: q.t === 'z' ? out(q.at, -A.R, A.R, -B.R, B.R) : out(q.at, A.z0, A.z1, B.z0, B.z1) }));
+  return items.map(q => (q.t === 'n' || q.t === 'c' ? { ...q, at: [q.a[0] + (q.at[0] - q.a[0]) * f, q.a[1] + (q.at[1] - q.a[1]) * f] } : { ...q, at: q.t === 'z' ? out(q.at, A.xa, A.xb, B.xa, B.xb) : out(q.at, A.z0, A.z1, B.z0, B.z1) }));
 }
 // két átellenes pont közti sugárirányú méret átmérő
-const thru = q => q.t === 'x' && q.a[0] * q.b[0] < 0 && Math.abs(q.a[0] + q.b[0]) < .01;
+const thru = q => q.t === 'x' && !q.m && q.a[0] * q.b[0] < 0 && Math.abs(q.a[0] + q.b[0]) < .01;
 // fél darabnál minden méret a látható oldalra kerül
 function fold(L, q) {
   if (!L.half) return q; const A = Math.abs, p = v => [A(v[0]), v[1]]; if (q.t === 'd') return { ...q, a: p(q.a) }; if (thru(q)) return { ...q, t: 'd', a: p(q.a), txt: q.txt || autoText(q) };
@@ -73,7 +77,7 @@ function outside(loops) {
   for (let i = 0; i + 1 < Z.length; i++) { const zm = (Z[i] + Z[i + 1]) / 2; let b = null, m = 0; for (const [p, q] of E) { if (p[1] > zm || q[1] < zm) continue; const r = z => p[0] + (q[0] - p[0]) * (z - p[1]) / (q[1] - p[1]); if (r(zm) > m) { m = r(zm); b = r; } } S.push([Z[i], Z[i + 1], b ? Math.max(0, b(Z[i])) : 0, b ? Math.max(0, b(Z[i + 1])) : 0]); }
   const line = [[0, Z[0]]], edges = []; S.forEach(([z, y, a, b], i) => { line.push([a, z], [b, y]); const q = S[i - 1]; if (q && (Math.abs(q[3] - a) > .01 || Math.abs(Math.atan2(q[3] - q[2], q[1] - q[0]) - Math.atan2(b - a, y - z)) > .3)) edges.push([Math.max(q[3], a), z]); }); line.push([0, Z[Z.length - 1]]); return { line, edges };
 }
-export const autoText = q => (q.t === 'd' ? 'Ø' + num(2 * Math.abs(q.a[0])) : q.t === 'z' ? num(Math.abs(q.a[1] - q.b[1])) : q.t === 'x' ? (thru(q) ? 'Ø' : '') + num(Math.abs(q.a[0] - q.b[0])) : '');
+export const autoText = q => (q.t === 'd' ? 'Ø' + num(2 * Math.abs(q.a[0])) : q.t === 'c' ? (q.n > 1 ? q.n + ' × ' : '') + (q.rad ? 'R' + num(q.r) : 'Ø' + num(2 * q.r)) : q.t === 'z' ? (q.o ? 'Ø' : '') + num(Math.abs(q.a[1] - q.b[1])) : q.t === 'x' ? (thru(q) || q.o ? 'Ø' : '') + num(Math.abs(q.a[0] - q.b[0])) : '');
 const f2 = n => n.toFixed(2), pt = p => f2(p[0]) + ' ' + f2(p[1]);
 const head = (p, u) => `M${pt(p)}L${pt([p[0] - u[0] * 2.6 - u[1] * .55, p[1] - u[1] * 2.6 + u[0] * .55])}L${pt([p[0] - u[0] * 2.6 + u[1] * .55, p[1] - u[1] * 2.6 - u[0] * .55])}Z`;
 function text(p, s, ang, anchor = 'middle') { return `<text transform="translate(${pt(p)}) rotate(${f2(ang)})" text-anchor="${anchor}">${esc(s)}</text>`; }
@@ -90,11 +94,11 @@ function halfDim(p, c, s) {
   const l = hyp(c[0] - p[0], c[1] - p[1]) || 1e-6, u = [(c[0] - p[0]) / l, (c[1] - p[1]) / l], tw = s.length * ST.fs * .56, e = [c[0] + u[0] * 5, c[1] + u[1] * 5], f = u[0] < -1e-6 || (Math.abs(u[0]) < 1e-6 && u[1] > 0) ? -1 : 1, d = [u[0] * f, u[1] * f], up = q => [q[0] + d[1], q[1] - d[0]], ang = Math.atan2(d[1], d[0]) * 180 / Math.PI, out = l < tw + 5, b = out ? [p[0] - u[0] * (tw + 6), p[1] - u[1] * (tw + 6)] : p, t = out ? [p[0] - u[0] * (4 + tw / 2), p[1] - u[1] * (4 + tw / 2)] : [(p[0] + c[0]) / 2, (p[1] + c[1]) / 2];
   return `<path class="a" d="${head(p, out ? u : [-u[0], -u[1]])}"/><path class="l" d="M${pt(b)}L${pt(e)}"/>${text(up(t), s, ang)}`;
 }
-function itemSvg(L, q, i, on) {
+export function itemSvg(L, q, i, on) {
   q = fold(L, q); const FS = ST.fs, s = q.txt || autoText(q) || '…', ext = (p, e) => { const l = hyp(e[0] - p[0], e[1] - p[1]); if (l < .6) return ''; const u = [(e[0] - p[0]) / l, (e[1] - p[1]) / l]; return `M${pt([p[0] + u[0] * .8, p[1] + u[1] * .8])}L${pt([e[0] + u[0] * 1.6, e[1] + u[1] * 1.6])}`; };
   let g = '';
-  if (q.t === 'n') {
-    const p = L.to(...q.a), e = L.to(...q.at), l = hyp(p[0] - e[0], p[1] - e[1]) || 1, u = [(p[0] - e[0]) / l, (p[1] - e[1]) / l], r = e[0] >= p[0] ? 1 : -1, W = Math.max(5, Math.max(...s.split('\n').map(x => x.length)) * FS * .56), T = s.split('\n');
+  if (q.t === 'n' || q.t === 'c') {
+    const e = L.to(...q.at), c0 = L.to(...q.a), cl = hyp(e[0] - c0[0], e[1] - c0[1]) || 1, p = q.t === 'c' ? [c0[0] + (e[0] - c0[0]) / cl * q.r * L.k, c0[1] + (e[1] - c0[1]) / cl * q.r * L.k] : c0, l = hyp(p[0] - e[0], p[1] - e[1]) || 1, u = [(p[0] - e[0]) / l, (p[1] - e[1]) / l], r = e[0] >= p[0] ? 1 : -1, W = Math.max(5, Math.max(...s.split('\n').map(x => x.length)) * FS * .56), T = s.split('\n');
     g = `<path class="a" d="${l > 3 ? head(p, u) : ''}"/><path class="l" d="M${pt(p)}L${pt(e)}h${f2(r * W)}"/>${T.map((x, j) => text([e[0], e[1] - 1 - (T.length - 1 - j) * FS * 1.2], x, 0, r > 0 ? 'start' : 'end')).join('')}`;
   } else {
     const [A, B] = q.t === 'd' ? [[Math.abs(q.a[0]), q.a[1]], [-Math.abs(q.a[0]), q.a[1]]] : [q.a, q.b], [P, Q] = q.t === 'z' ? [[q.at, A[1]], [q.at, B[1]]] : [[A[0], q.at], [B[0], q.at]], p = L.to(...P), e = L.to(...Q), k = Math.abs(p[0] - e[0]) > Math.abs(p[1] - e[1]) ? 1 : 0, c = Math.max(k ? 5.5 : 6, Math.min((k ? L.H : L.W) - 3, p[k])); p[k] = e[k] = c;
@@ -155,48 +159,54 @@ export function mainDims(m, L, items) {
 }
 // a következő szabad hely a méretvonalnak
 export function lane(m, L, items, q) {
+  if (q.t === 'c') { const c = L.to(...q.a), T = items.filter(o => o !== q && Array.isArray(o.at)).map(o => L.to(...o.at)), w = autoText(q).length * ST.fs * .56; let best = null; for (const r of [10, 16, 22, 28, 36]) for (const a of [-45, -135, 45, 135, -70, -110, 70, 110]) { const p = [c[0] + (q.r * L.k + r) * Math.cos(a * Math.PI / 180), c[1] + (q.r * L.k + r) * Math.sin(a * Math.PI / 180)], g = Math.abs(a) > 90 ? -1 : 1, e = p[0] + g * w, x0 = Math.min(p[0], e), x1 = Math.max(p[0], e); if (x0 < 2 || x1 > L.W - 2 || p[1] < 12 || p[1] > L.H - 3 || T.some(t => Math.abs(t[1] - p[1]) < ST.fs * 1.7 && Math.abs(t[0] - p[0]) < w * 2.2)) continue; const n = busy(m, L, x0 - 1, p[1] - ST.fs - 1, x1 + 1, p[1] + 1); if (!best || n < best.n) best = { n, p }; if (!n) break; } if (best) return L.from(...best.p); return L.from(c[0] + 8, c[1] - 8); }
+  if (q.t === 'x' && q.m) { const u = Math.max(6.5, ST.fs * 1.9), N = items.filter(o => o !== q && o.t === 'x' && typeof o.at === 'number').map(o => o.at), g = (q.a[1] + q.b[1]) / 2 > (L.z0 + L.z1) / 2 ? 1 : -1; for (const s of [g, -g]) for (let i = 1; i < 9; i++) { const at = (s > 0 ? L.z1 : L.z0) + s * (i * u + (m.markX ? 6 : 0)) / L.k, p = L.to(0, at)[0]; if (p > 5 && p < L.W - 3 && !N.some(a => Math.abs(a - at) < u / L.k * .8)) return at; } return L.z1 + u / L.k; }
   if (q.t === 'x') return (q.a[1] + q.b[1]) / 2; const near = items.filter(o => o !== q && o.t === q.t && typeof o.at === 'number').map(o => o.at), d = q.t === 'd', gap = Math.max(6.5, ST.fs * 1.9), step = gap / L.k;
-  const pref = d ? (q.raw || q.a[1] < (L.z0 + L.z1) / 2 ? -1 : 1) : q.a[0] < 0 && !L.half ? -1 : 1, on = at => { const p = d ? L.to(0, at) : L.to(at, 0); return p[0] >= 6 && p[0] <= L.W - 3 && p[1] >= 5.5 && p[1] <= L.H - 3; };
-  for (const s of [pref, -pref]) for (let i = 0; i < 12; i++) { const at = (d ? (s > 0 ? L.z1 : L.z0) : s * L.R) + s * (step + i * step); if (on(at) && !near.some(a => Math.abs(a - at) < step * .8)) return at; }
-  return (d ? (pref > 0 ? L.z1 : L.z0) : pref * L.R) + pref * step;
+  const pref = d ? (q.raw || q.a[1] < (L.z0 + L.z1) / 2 ? -1 : 1) : q.m ? (q.raw || (q.a[0] + q.b[0]) / 2 < (L.xa + L.xb) / 2 ? -1 : 1) : q.a[0] < 0 && !L.half ? -1 : 1, on = at => { const p = d ? L.to(0, at) : L.to(at, 0); return p[0] >= 6 && p[0] <= L.W - 3 && p[1] >= 5.5 && p[1] <= L.H - 3; };
+  for (const s of [pref, -pref]) for (let i = 0; i < 12; i++) { const at = (d ? (s > 0 ? L.z1 : L.z0) : s > 0 ? L.xb : L.xa) + s * ((m.markZ ? 6 / L.k : 0) + step + i * step); if (on(at) && !near.some(a => Math.abs(a - at) < step * .8)) return at; }
+  return (d ? (pref > 0 ? L.z1 : L.z0) : pref > 0 ? L.xb : L.xa) + pref * step;
 }
 
 const HINT = { d: 'Kattints egy pontra vagy vonalra: az átmérője kerül ki.', z: ['Kattints az első pontra vagy élre.', 'Most a másikra: csak a Z irányú (hossz) távolság számít.'], x: ['Kattints az első pontra vagy élre.', 'Most a másikra: csak a sugárirányú távolság számít.'], r: 'Kattints egy lekerekítésre.', n: 'Kattints oda, ahova a nyíl mutasson, aztán írd be a szöveget.' };
+const MHINT = { d: 'Kattints egy furat vagy kör vonalára.', r: 'Kattints egy ívre.', z: ['Kattints az első pontra, vonalra vagy furatközépre.', 'Most a másikra: csak a vízszintes távolság számít.'], x: ['Kattints az első pontra, vonalra vagy furatközépre.', 'Most a másikra: csak a függőleges távolság számít.'] };
 const TOOLS = [['', 'Mozgatás'], ['d', 'Átmérő'], ['h', 'Vízszintes'], ['v', 'Függőleges'], ['r', 'Rádiusz'], ['n', 'Felirat']], WIDTHS = [.13, .18, .25, .35, .5, .7, 1], hu = v => String(v).replace('.', ',');
 
 // a szerkesztő a beállítólap ablakában; save(o) minden változás után
-export function bindSketch(app, root, save, warn = '') {
-  const m = sketchModel(app), o = clone(sheetOf(app)); if (!m) return null;
-  root.innerHTML = `<div class="sk-bar">${TOOLS.map(([k, n]) => `<button type="button" data-t="${k}">${n}</button>`).join('')}<span class="sk-gap"></span><button type="button" data-a="main">Fő méretek</button><button type="button" data-a="undo">Visszavonás</button><button type="button" data-a="clear">Összes törlése</button></div>
+// V: marós rajz egy nézete { m, o, all, name }
+export function bindSketch(app, root, save, warn = '', V = null) {
+  const m = V ? V.m : sketchModel(app), o = clone(V ? V.o : sheetOf(app)), mil = !!V, wk = mil ? 'lw' : 'w', lay = () => (mil ? millLayout(m, o) : layout(m, o)), plan = !mil || m.flat3; if (!m) return null;
+  root.innerHTML = `<div class="sk-bar">${TOOLS.filter(t => plan || !t[0] || t[0] === 'n').map(([k, n]) => `<button type="button" data-t="${k}">${n}</button>`).join('')}<span class="sk-gap"></span>${plan ? '<button type="button" data-a="main">Fő méretek</button>' : ''}<button type="button" data-a="undo">Visszavonás</button><button type="button" data-a="clear">Összes törlése</button></div>
     <div class="sk-paper"><div class="sk-svg"></div><div class="sk-hint"></div>${warn ? `<div class="sk-hint">${esc(warn)}</div>` : ''}</div>
     <div class="sk-sel"></div>
-    <div class="sk-bar sk-opt"><label>Skicc <select data-o="size"><option value="k">kicsi</option><option value="n">közepes</option><option value="g">nagy</option><option value="x">egész lap</option></select></label><label>Ábrázolás <select data-o="view"><option value="t">teljes metszet</option><option value="v">félnézet, félmetszet</option><option value="f">csak a fél darab, nagyobban</option></select></label><label>Lap <select data-o="page"><option value="l">fekvő</option><option value="p">álló</option></select></label><label><input type="checkbox" data-o="raw"> Nyersdarab</label><label><input type="checkbox" data-o="diff"> Leválasztott anyag színezve</label><label><input type="checkbox" data-o="pic"> Szerszámpálya képe is</label><button type="button" data-a="style" aria-expanded="false">Vonalak és betűk</button></div><div class="sk-style" hidden></div>`;
-  const $ = s => root.querySelector(s), box = $('.sk-svg'), H = []; let tool = '', drop = -1, dropF = false, sel = -1, first = null, hov = null, vb = null, L = layout(m, o);
+    <div class="sk-bar sk-opt">${mil ? '<label>Szélesség <select data-o="w"><option value="h">fél lap</option><option value="f">egész lap</option></select></label>' : ''}<label>${mil ? 'Magasság' : 'Skicc'} <select data-o="size"><option value="k">kicsi</option><option value="n">közepes</option><option value="g">nagy</option><option value="x">egész lap</option></select></label>${mil ? '' : '<label>Ábrázolás <select data-o="view"><option value="t">teljes metszet</option><option value="v">félnézet, félmetszet</option><option value="f">csak a fél darab, nagyobban</option></select></label>'}<label>Lap <select data-o="page"><option value="l">fekvő</option><option value="p">álló</option></select></label>${plan ? '<label><input type="checkbox" data-o="raw"> Nyersdarab</label>' : ''}${mil ? `${plan ? '<label><input type="checkbox" data-o="zero"> Nullpont</label>' : ''}<label><input type="checkbox" data-o="shade"> Árnyékolva</label>` : '<label><input type="checkbox" data-o="diff"> Leválasztott anyag színezve</label>'}<label><input type="checkbox" data-o="pic"> Szerszámpálya képe is</label><button type="button" data-a="style" aria-expanded="false">Vonalak és betűk</button></div><div class="sk-style" hidden></div>`;
+  const $ = s => root.querySelector(s), box = $('.sk-svg'), H = []; let tool = '', drop = -1, dropF = false, sel = -1, first = null, hov = null, vb = null, L = lay();
   const kind = t => (t === 'h' ? (m.v ? 'x' : 'z') : t === 'v' ? (m.v ? 'z' : 'x') : t), M = () => ({ ...m, raw: rawOn(m, o) ? m.raw : [], half: L.half });   // vízszintes és függőleges a lapon, a gép állása szerint
-  const full = () => { const w = box.clientWidth && box.clientWidth < 600 ? Math.min(L.W, Math.max(120, (m.v ? (L.half ? 1 : 2) * L.R : L.z1 - L.z0) * L.k + 62)) : L.W; return [(L.W - w) / 2, 0, w, L.H]; }, push = () => { H.push(clone(o.items)); if (H.length > 100) H.shift(); }, done = () => { save(clone(o)); draw(); };
+  const full = () => { const w = !mil && box.clientWidth && box.clientWidth < 600 ? Math.min(L.W, Math.max(120, (m.v ? (L.half ? 1 : 2) * L.R : L.z1 - L.z0) * L.k + 62)) : L.W; return [(L.W - w) / 2, 0, w, L.H]; }, push = () => { H.push(clone(o.items)); if (H.length > 100) H.shift(); }, done = () => { save(clone(o)); draw(); };
   const svg = () => box.firstElementChild, scale = () => { const r = svg().getBoundingClientRect(); return (vb || full())[2] / (r.width || 1); };
   const at = e => { const r = svg().getBoundingClientRect(), v = vb || full(), k = scale(); return [v[0] + (e.clientX - r.left) * k, v[1] + (e.clientY - r.top) * k]; };
   function draw() {
-    const mark = q => { const p = L.to(...q.p), s = 1.6 * Math.min(1, (vb || full())[2] / L.W * 1.4); return `<g fill="none" stroke="#0a66c2" stroke-width=".35"><circle cx="${f2(p[0])}" cy="${f2(p[1])}" r="${f2(s)}"/>${q.k === 'sarok' ? `<path d="M${pt([p[0] - s, p[1]])}h${f2(2 * s)}M${pt([p[0], p[1] - s])}v${f2(2 * s)}"/>` : ''}</g>`; };
-    box.innerHTML = sketchSvg(app, o, { id: 'e', sel, vb: vb || full(), draft: first && hov && drop < 0 ? (q => ({ ...q, at: lane(m, L, o.items, q) }))({ t: kind(tool), a: first.p, b: hov.p }) : null, extra: (first ? mark(first) : '') + (hov && tool ? mark(hov) : '') });
+    if (mil) box.style.maxWidth = `calc(${window.innerWidth < 700 ? 90 : 62}vh * ${f2(L.W / L.H)})`;
+    const mark = q => { const p = L.to(...q.p), s = 1.6 * Math.min(1, (vb || full())[2] / L.W * 1.4); return `<g fill="none" stroke="#0a66c2" stroke-width=".35"><circle cx="${f2(p[0])}" cy="${f2(p[1])}" r="${f2(s)}"/>${q.k === 'sarok' || q.k === 'közép' ? `<path d="M${pt([p[0] - s, p[1]])}h${f2(2 * s)}M${pt([p[0], p[1] - s])}v${f2(2 * s)}"/>` : ''}</g>`; };
+    box.innerHTML = (mil ? (a, b, c) => millSvg(a, m, b, { ...c, all: V.all(), name: V.name }) : sketchSvg)(app, o, { id: 'e', sel, vb: vb || full(), draft: first && hov && drop < 0 ? (q => ({ ...q, at: lane(m, L, o.items, q) }))({ t: kind(tool), ...(mil ? { m: 1 } : {}), a: first.p, b: hov.p }) : null, extra: (first ? mark(first) : '') + (hov && tool ? mark(hov) : '') });
     root.querySelectorAll('[data-t]').forEach(b => { b.classList.toggle('on', b.dataset.t === tool); b.setAttribute('aria-pressed', b.dataset.t === tool); }); $('[data-a=undo]').disabled = !H.length; $('[data-a=clear]').disabled = !o.items.length;
-    const h = drop >= 0 ? 'Vidd a méretet a helyére, és kattints. Esc: elveti.' : HINT[kind(tool)]; $('.sk-hint').textContent = h ? (Array.isArray(h) ? h[first ? 1 : 0] : h) + (hov && !first ? `  Ø${num(2 * Math.abs(hov.p[0]))} Z${num(hov.p[1])}` : '') : o.items.length ? 'A méretek húzhatók. Kattints egyre, ha át akarod írni vagy törölni.' : 'Válassz egy méretet fent, vagy kezdd a Fő méretek gombbal.';
+    const h = drop >= 0 ? 'Vidd a méretet a helyére, és kattints. Esc: elveti.' : (mil && MHINT[kind(tool)]) || HINT[kind(tool)]; $('.sk-hint').textContent = h ? (Array.isArray(h) ? h[first ? 1 : 0] : h) + (hov && !first ? (mil ? '  ' + [1, 0].map(i => (m.ax[i] ? m.ax[i][0] + num(m.ax[i][1] * hov.p[i]) : '')).join(' ') : `  Ø${num(2 * Math.abs(hov.p[0]))} Z${num(hov.p[1])}`) : '') : !plan && !o.items.length ? 'Ezen a nézeten felirat tehető a rajzra. Méretezni a merőleges nézeteken és a metszeteken lehet.' : o.items.length ? 'A méretek húzhatók. Kattints egyre, ha át akarod írni vagy törölni.' : 'Válassz egy méretet fent, vagy kezdd a Fő méretek gombbal.';
   }
   function panel(focus) {
     const q = o.items[sel], P = $('.sk-sel'); if (!q) { P.innerHTML = ''; return; } const au = autoText(q);
-    P.innerHTML = `<label>${q.t === 'n' ? 'Szöveg' : 'Méret'} <input type="text" maxlength="80" value="${esc(q.txt || '')}" placeholder="${esc(au || 'írd ide')}"></label>${au ? `<small>Üresen hagyva a mért érték: ${esc(au)}</small>` : ''}<label class="sk-ck"><input type="checkbox" ${q.raw ? 'checked' : ''}> nyers méret (barna)</label><button type="button" data-x="del">Törlés</button>`;
+    P.innerHTML = `<label>${q.t === 'n' ? 'Szöveg' : 'Méret'} <input type="text" maxlength="80" value="${esc(q.txt || '')}" placeholder="${esc(au || 'írd ide')}"></label>${au ? `<small>Üresen hagyva a mért érték: ${esc(au)}</small>` : ''}<label class="sk-ck"><input type="checkbox" ${q.raw ? 'checked' : ''}> nyers méret (barna)</label>${q.m ? `<label class="sk-ck"><input type="checkbox" data-dia ${q.o ? 'checked' : ''}> Ø jellel</label>` : ''}${q.t === 'c' ? `<label class="sk-ck"><input type="checkbox" data-rad ${q.rad ? 'checked' : ''}> sugárként</label>` : ''}<button type="button" data-x="del">Törlés</button>`;
     const i = P.querySelector('input[type=text]'), was = q.txt || ''; let saved = false; i.oninput = () => { if (!saved) { push(); saved = true; } q.txt = i.value; if (!q.txt.trim()) delete q.txt; save(clone(o)); draw(); };
     i.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); i.blur(); } if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); i.value = was; i.oninput(); i.blur(); } };
-    P.querySelector('input[type=checkbox]').onchange = e => { push(); if (e.target.checked) q.raw = 1; else delete q.raw; done(); }; P.querySelector('[data-x]').onclick = del; if (focus) { i.focus(); i.select(); }
+    for (const [s, k] of [['data-dia', 'o'], ['data-rad', 'rad']]) { const c = P.querySelector(`[${s}]`); if (c) c.onchange = () => { push(); if (c.checked) q[k] = 1; else delete q[k]; done(); panel(); }; } P.querySelector('input[type=checkbox]').onchange = e => { push(); if (e.target.checked) q.raw = 1; else delete q.raw; done(); }; P.querySelector('[data-x]').onclick = del; if (focus) { i.focus(); i.select(); }
   }
   const pick = (i, f) => { sel = i; draw(); panel(f); }, del = () => { if (sel < 0) return; push(); o.items.splice(sel, 1); sel = -1; panel(); done(); };
   const undo = () => { if (!H.length) return; o.items = H.pop(); sel = -1; drop = -1; first = null; panel(); done(); }, setTool = t => { tool = tool === t ? '' : t; drop = -1; first = null; hov = null; if (tool) { sel = -1; panel(); } draw(); };
   const add = (q, f, touch) => { push(); if (q.at == null) q.at = lane(m, L, o.items, q); if (!q.raw) delete q.raw; o.items.push(q); first = null; sel = o.items.length - 1; hov = null; if (!touch) { drop = sel; dropF = f; } done(); panel(touch && f); };   // egérrel a méret a mutatót követi a következő kattintásig
   const axis = () => { const t = kind(tool); return t === 'd' || t === 'x' ? 0 : t === 'z' ? 1 : -1; };
   function place(p, tol, touch) {
-    const [x, z] = L.from(...p), s = snap(M(), x, z, tol, axis()), t = kind(tool);
+    const [x, z] = L.from(...p), t = kind(tool); if (mil && (tool === 'd' || tool === 'r')) { const c = circleAt(m, x, z, tol * 1.4, true); if (!c || !c.r) return void ($('.sk-hint').textContent = 'Itt nem találok kört vagy ívet. Kattints közvetlenül a vonalára.'); const q = { t: 'c', a: c.c, r: c.r, ...(tool === 'r' ? { rad: 1 } : {}) }; q.at = lane(m, L, o.items, q); return add(q, false, touch); }
+    const s = mil ? snapMill(m, x, z, tol, axis(), true) : snap(M(), x, z, tol, axis());
     if (tool === 'd') return Math.abs(s.p[0]) < 1e-3 ? void ($('.sk-hint').textContent = 'Ez a tengelyen van, itt nincs átmérő.') : add({ t: 'd', a: s.p, raw: s.raw }, false, touch);
-    if (t === 'z' || t === 'x') { if (!first) { first = s; return draw(); } const i = t === 'z' ? 1 : 0; if (Math.abs(first.p[i] - s.p[i]) < 1e-3) return void ($('.sk-hint').textContent = `A két pont között ${tool === 'h' ? 'vízszintesen' : 'függőlegesen'} nincs távolság, válassz másikat.`); return add({ t, a: first.p, b: s.p, raw: t === 'z' ? first.raw && s.raw : 0 }, false, touch); }
+    if (t === 'z' || t === 'x') { if (!first) { first = s; return draw(); } const i = t === 'z' ? 1 : 0; if (Math.abs(first.p[i] - s.p[i]) < 1e-3) return void ($('.sk-hint').textContent = `A két pont között ${tool === 'h' ? 'vízszintesen' : 'függőlegesen'} nincs távolság, válassz másikat.`); return add({ t, ...(mil ? { m: 1 } : {}), a: first.p, b: s.p, raw: t === 'z' || mil ? first.raw && s.raw : 0 }, false, touch); }
     const out = q => { const c = L.to(...q), d = c[0] < L.W / 2 ? -1 : 1, e = c[1] < L.H / 2 ? -1 : 1; return L.from(Math.max(16, Math.min(L.W - 16, c[0] + d * 11)), Math.max(6, Math.min(L.H - 4, c[1] + e * 10))); };
     if (tool === 'r') { const a = arcAt(m, x, z, tol * 1.6); return a ? add({ t: 'n', a: a.p, at: out(a.p), txt: 'R' + num(a.r > 1 && Math.abs(a.r - Math.round(a.r * 10) / 10) < .04 ? Math.round(a.r * 10) / 10 : a.r) }, false, touch) : add({ t: 'n', a: s.p, at: out(s.p), txt: 'R' }, true, touch); }
     if (tool === 'n') add({ t: 'n', a: s.p, at: out(s.p) }, true, touch);
@@ -208,25 +218,25 @@ export function bindSketch(app, root, save, warn = '') {
   box.onpointermove = e => {
     if (ptr.has(e.pointerId)) ptr.set(e.pointerId, [e.clientX, e.clientY]);
     if (pin && ptr.size === 2) { const [a, b] = [...ptr.values()], d = hyp(a[0] - b[0], a[1] - b[1]); zoom(at({ clientX: (a[0] + b[0]) / 2, clientY: (a[1] + b[1]) / 2 }), pin / (d || 1)); pin = d; return; }
-    if (drop >= 0 && ptr.size < 2 && e.pointerType !== 'touch') { const q = o.items[drop], w = L.from(...at(e)); if (q) q.at = q.t === 'n' ? w : w[q.t === 'z' ? 0 : 1]; return draw(); }
-    if (!g) { if (!tool || e.pointerType === 'touch') return; const [x, z] = L.from(...at(e)); hov = tool === 'r' ? (() => { const a = arcAt(m, x, z, 16 * scale() / L.k); return a ? { p: a.p, k: 'él' } : null; })() : snap(M(), x, z, 9 * scale() / L.k, axis()); return draw(); }
+    if (drop >= 0 && ptr.size < 2 && e.pointerType !== 'touch') { const q = o.items[drop], w = L.from(...at(e)); if (q) q.at = q.t === 'n' || q.t === 'c' ? w : w[q.t === 'z' ? 0 : 1]; return draw(); }
+    if (!g) { if (!tool || e.pointerType === 'touch') return; const [x, z] = L.from(...at(e)); hov = mil && (tool === 'r' || tool === 'd') ? (c => (c ? { p: c.p, k: 'él' } : null))(circleAt(m, x, z, 12 * scale() / L.k)) : mil ? snapMill(m, x, z, 9 * scale() / L.k, axis()) : tool === 'r' ? (() => { const a = arcAt(m, x, z, 16 * scale() / L.k); return a ? { p: a.p, k: 'él' } : null; })() : snap(M(), x, z, 9 * scale() / L.k, axis()); return draw(); }
     if (!g.mv && hyp(e.clientX - g.x, e.clientY - g.y) < (g.touch ? 9 : 4)) return;
     if (!g.mv) { g.mv = true; if (g.i >= 0) { push(); o.items[g.i] = fold(L, o.items[g.i]); g.from = clone(o.items[g.i].at); g.w = L.from(...g.p); sel = g.i; panel(); } }
-    if (g.i >= 0) { const q = o.items[g.i], w = L.from(...at(e)), d = [w[0] - g.w[0], w[1] - g.w[1]]; q.at = q.t === 'n' ? [g.from[0] + d[0], g.from[1] + d[1]] : g.from + d[q.t === 'z' ? 0 : 1]; draw(); }
+    if (g.i >= 0) { const q = o.items[g.i], w = L.from(...at(e)), d = [w[0] - g.w[0], w[1] - g.w[1]]; q.at = q.t === 'n' || q.t === 'c' ? [g.from[0] + d[0], g.from[1] + d[1]] : g.from + d[q.t === 'z' ? 0 : 1]; draw(); }
     else if (g.v) { const k = scale(); vb = [g.v[0] - (e.clientX - g.x) * k, g.v[1] - (e.clientY - g.y) * k, g.v[2], g.v[3]]; draw(); }
   };
   box.onpointerup = box.onpointercancel = e => { ptr.delete(e.pointerId); if (pin) { if (!ptr.size) pin = null; return; } const q = g; g = null; if (!q || e.type === 'pointercancel') return draw(); if (drop >= 0) { drop = -1; save(clone(o)); draw(); return panel(dropF); } if (q.mv) { if (q.i >= 0) save(clone(o)); return; } if (tool) place(q.p, (q.touch ? 20 : 10) * scale() / L.k, q.touch); else pick(q.i); };
   box.onpointerleave = () => { if (hov && !g) { hov = null; draw(); } }; box.ondblclick = e => { const t = e.target.closest('.sk-i'); if (t && !tool) pick(+t.dataset.i, true); };
   root.querySelectorAll('[data-t]').forEach(b => { b.onclick = () => setTool(b.dataset.t); });
   $('[data-a=undo]').onclick = undo; $('[data-a=clear]').onclick = () => { push(); o.items = []; sel = -1; panel(); done(); };
-  $('[data-a=main]').onclick = () => { const N = mainDims(M(), L, o.items); if (!N.length) return void ($('.sk-hint').textContent = 'A fő méretek már rajta vannak.'); push(); o.items.push(...N); sel = -1; panel(); done(); };
-  root.querySelectorAll('[data-o]').forEach(x => { const k = x.dataset.o, c = x.type === 'checkbox'; if (c) x.checked = !!o[k]; else x.value = o[k]; x.onchange = () => { o[k] = c ? x.checked : x.value; first = null; drop = -1; const L0 = L; L = layout(m, o); if (Math.abs(L.k / L0.k - 1) > 1e-6) { o.items = relay(o.items, L0, L); H.length = 0; } vb = null; done(); }; });
+  if (plan) $('[data-a=main]').onclick = () => { const N = mil ? millMain(m, o.items, (q, l) => lane(m, L, l, q)) : mainDims(M(), L, o.items); if (!N.length) return void ($('.sk-hint').textContent = 'A fő méretek már rajta vannak.'); push(); o.items.push(...N); sel = -1; panel(); done(); };
+  root.querySelectorAll('[data-o]').forEach(x => { const k = x.dataset.o, c = x.type === 'checkbox'; if (c) x.checked = !!o[k]; else x.value = o[k]; x.onchange = () => { o[k] = c ? x.checked : x.value; first = null; drop = -1; const L0 = L; L = lay(); if (Math.abs(L.k / L0.k - 1) > 1e-6) { o.items = relay(o.items, L0, L); H.length = 0; } vb = null; done(); }; });
   // vonalvastagság, szín, betűméret
   const sty = $('.sk-style'), fill = () => {
-    const W = (k, n) => `<label>${n} <select data-w="${k}">${[...new Set([...WIDTHS, o.w[k]])].sort((a, b) => a - b).map(v => `<option value="${v}" ${v === o.w[k] ? 'selected' : ''}>${hu(v)} mm</option>`).join('')}</select><input type="color" data-c="${k}" value="${o.col[k]}" aria-label="${n} színe"></label>`;
+    const W = (k, n) => `<label>${n} <select data-w="${k}">${[...new Set([...WIDTHS, o[wk][k]])].sort((a, b) => a - b).map(v => `<option value="${v}" ${v === o[wk][k] ? 'selected' : ''}>${hu(v)} mm</option>`).join('')}</select><input type="color" data-c="${k}" value="${o.col[k]}" aria-label="${n} színe"></label>`;
     sty.innerHTML = W('c', 'Kontúr') + W('r', 'Nyersdarab') + W('d', 'Méretek') + `<label>Sraffozás <input type="color" data-c="h" value="${o.col.h}"></label><label>Betűméret <select data-f>${[2.5, 3, 3.4, 4, 5, 6].map(v => `<option value="${v}" ${v === o.fs ? 'selected' : ''}>${hu(v)} mm</option>`).join('')}</select></label><button type="button" data-r>Alapértékek</button>`;
-    sty.querySelectorAll('[data-w]').forEach(x => { x.onchange = () => { o.w = { ...o.w, [x.dataset.w]: +x.value }; done(); }; }); sty.querySelectorAll('[data-c]').forEach(x => { x.oninput = () => { o.col = { ...o.col, [x.dataset.c]: x.value }; draw(); }; x.onchange = () => done(); });
-    sty.querySelector('[data-f]').onchange = e => { o.fs = +e.target.value; done(); }; sty.querySelector('[data-r]').onclick = () => { Object.assign(o, clone(STYLE)); fill(); done(); };
+    sty.querySelectorAll('[data-w]').forEach(x => { x.onchange = () => { o[wk] = { ...o[wk], [x.dataset.w]: +x.value }; done(); }; }); sty.querySelectorAll('[data-c]').forEach(x => { x.oninput = () => { o.col = { ...o.col, [x.dataset.c]: x.value }; draw(); }; x.onchange = () => done(); });
+    sty.querySelector('[data-f]').onchange = e => { o.fs = +e.target.value; done(); }; sty.querySelector('[data-r]').onclick = () => { { const { w, ...q } = clone(STYLE); Object.assign(o, q, { [wk]: w }); } fill(); done(); };
   }; fill(); $('[data-a=style]').onclick = e => { sty.hidden = !sty.hidden; e.currentTarget.classList.toggle('on', !sty.hidden); e.currentTarget.setAttribute('aria-expanded', String(!sty.hidden)); };
   draw();
   return { note: t => { o.note = t; save(clone(o)); }, get note0() { return o.note; }, key: e => { const inp = /INPUT|TEXTAREA|SELECT/.test(e.target.tagName) && e.target.type !== 'checkbox'; if (inp) return false; if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { undo(); return true; } if (e.key === 'Delete' || e.key === 'Backspace') { del(); return true; } if (e.key === 'Escape' && drop >= 0) { undo(); return true; } if (e.key === 'Escape' && (tool || sel >= 0)) { if (tool) setTool(''); else pick(-1); return true; } return false; } };

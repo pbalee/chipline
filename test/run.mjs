@@ -834,6 +834,13 @@ M30
     assert.equal(M({ kind: 'tube', d: 60, di: 20.5, l: 100 }, ''), 'Nyersdarab: cső, Ø60 / Ø20.5 × 100 mm'); assert.equal(M({ kind: 'none' }, ''), null); assert.equal(M(null, 'C45'), 'Alapanyag: C45');
     assert.equal(M({ off: 0, dz: 0, loops: [[{ d: 0, z: 0 }, { d: 80, z: 0 }, { d: 80, z: -40 }, { d: 0, z: -40 }]] }, 'C45'), 'Alapanyag: C45, alakos előgyártmány, legnagyobb mérete Ø80 × 40 mm'); assert.equal(blankLabel({ kind: 'cyl', d: 80, h: 30, hd: 10 }), 'henger, Ø80 × 30 mm, furat Ø10');
     assert.equal(cleanSheet({ mat: 5 }).mat, ''); assert.equal(cleanSheet({ mat: 'C45' }).mat, 'C45'); }
+  {   // marós rajz: nézetek, metszetek, idegen adat
+    const { rows, viewName, letters, secPos } = await import('../src/ui/millsketch.js');
+    assert.deepEqual(rows({ v: 'top' }), [[1, 0, 0], [0, 1, 0], [0, 0, 1]]); assert.deepEqual(rows({ s: 'y', p: 3 }), [[1, 0, 0], [0, 0, 1], [0, -1, 0]]); assert.deepEqual(rows({ s: 'x', p: 3 }), [[0, 1, 0], [0, 0, 1], [1, 0, 0]]); assert.deepEqual(rows({ s: 'y', f: 1 })[2], [0, 1, 0]); assert.ok(Math.abs(rows({ s: 'a', p: 30 })[0][1] - .5) < 1e-9);
+    const s = cleanSheet({ mill: [{ v: 'top', items: [{ t: 'c', a: [1, 2], r: 4.25, n: 4, at: [9, 9] }, { t: 'c', a: [1, 2], r: -1, at: [9, 9] }, { t: 'z', a: [0, 1], b: [0, 9], at: 3, m: 1, o: 1 }] }, { v: 'rossz' }, { s: 'y', p: 'x' }, null] });
+    assert.equal(s.mill.length, 2); assert.deepEqual(s.mill[0].items.map(autoText), ['4 × Ø8.5', 'Ø8']); assert.equal(s.mill[1].p, null); assert.equal(viewName(s.mill[1], letters(s.mill)[1]), 'A–A metszet'); assert.equal(cleanSheet({}).mill, undefined);
+    assert.equal(autoText({ t: 'x', m: 1, a: [-5, 0], b: [5, 0] }), '10', 'marón a szimmetrikus méret nem átmérő'); assert.equal(secPos({ s: 'y', p: 99 }, { box: [-10, 10, -20, 20, 0, 5] }), 20);
+  }
   console.log('OK beállítólap skicce');
 }
 {   // a pálya szerkesztése a rajzon: a kód pontosan a kívánt pályát adja

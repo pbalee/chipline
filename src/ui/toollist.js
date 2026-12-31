@@ -1,6 +1,7 @@
 // Szerszámlista, ciklusidő szerszámonként és nyomtatható beállítólap
 import { currentBlank, materialRow } from '../cnc/blanktext.js';
 import { sketchSvg, sketchModel, bindSketch, sheetOf } from './sketch.js';
+import { millModel, millSheet, bindMill } from './millsketch.js';
 import { LatheTools, turnToolNum } from './lathetools.js';
 import { SHAPES, hasZp, fullTool, toolKey } from '../cnc/lathetool.js';
 
@@ -86,17 +87,18 @@ function cards(app, side, sum, click) {
 function topPart(app, sum, middle, page, click) {
   const two = sum.length > 1, C = sum.map(c => cards(app, c.side, sum, click)), hd = i => (two ? `<h3>${esc(sum[i].label)}</h3>` : ''); if (!middle && !C.some(Boolean)) return '';
   const col = (i, k) => (C[i] ? `<div class="bs-col ${k}">${hd(i)}${C[i]}</div>` : two && middle ? `<div class="bs-col ${k}">${hd(i)}</div>` : '');
-  return `<div class="bs-top${two ? ' two' : ''}${middle ? '' : ' nosk'}${page === 'p' ? ' por' : ''}">${two ? col(0, 'l') : ''}${middle ? `<div class="bs-mid">${middle}</div>` : ''}${col(two ? 1 : 0, 'r')}</div>`;
+  return `<div class="bs-top${two ? ' two' : ''}${app.isMill() && !app.isMT() ? ' mill' : ''}${middle ? '' : ' nosk'}${page === 'p' ? ' por' : ''}">${two ? col(0, 'l') : ''}${middle ? `<div class="bs-mid">${middle}</div>` : ''}${col(two ? 1 : 0, 'r')}</div>`;
 }
 
 export function openToolList(app) {
   const sum = toolSummary(app);
   if (!sum.length) { app.status('Nincs betöltött program.'); return; }
-  const total = app.timeline ? app.timeline.total : 0, sk = sketchModel(app), sh = sheetOf(app);
+  const total = app.timeline ? app.timeline.total : 0, mv = !!millModel(app, { v: 'top' }), sk = mv || sketchModel(app), sh = sheetOf(app);
   const vis = shown(app, sum), body = `${topPart(app, vis, sk ? '<div class="sk-ed"></div>' : '', '', true)}
     <label class="bs-note bs-mat"><span>Alapanyag neve (nem kötelező)</span><input type="text" maxlength="60" list="bsMats" autocomplete="off" placeholder="például 42CrMo4" value="${esc(sh.mat)}"><small></small></label><datalist id="bsMats">${[...new Set([...(app.settings.mats || []), ...MATS])].map(x => `<option value="${esc(x)}"></option>`).join('')}</datalist>
     <label class="bs-note"><span>Megjegyzés a lapra</span><textarea rows="2" maxlength="500" placeholder="Üresen hagyva kézzel írható sorok kerülnek a lap aljára">${esc(sh.note)}</textarea></label>
     <p class="bs-hid" ${sh.hide.length ? '' : 'hidden'}><span></span> <button type="button" class="btn">Vissza mindet</button></p>
+    ${app.isMill() && !app.isMT() && !sk ? '<p class="hint">Méretezhető rajz akkor tehető a lapra, ha megadod a nyersdarabot (Nyersdarab gomb).</p>' : ''}
     ${tables(app, vis, true)}
     <p><b>Teljes ciklusidő: ${fmtTime(total)}</b> <span class="hint">A szimuláció becslése a gép beállításai szerint, a valós gépidő eltérhet. Egy sorra kattintva a szimuláció a szerszám első mondatára ugrik.</span></p>`;
   const dlg = app.dialog({
@@ -104,7 +106,7 @@ export function openToolList(app) {
     buttons: [['Beállítólap nyomtatása', 'print'], ['Beállítólap mentése (HTML)', 'save'], ['Bezár', null, true]],
   });
   dlg.classList.add('wide', 'bs');
-  const ed = sk ? bindSketch(app, dlg.querySelector('.sk-ed'), o => app.setSheet({ ...o, note: sheetOf(app).note, mat: sheetOf(app).mat, hide: sheetOf(app).hide }), body.includes(NOINS) ? 'Van szerszám lapka nélkül: ha a Szerszámtáblában megadod a lapkáját, pontosabb lesz a rajz és a mért méret.' : '') : null;
+  const keep = o => app.setSheet({ ...o, note: sheetOf(app).note, mat: sheetOf(app).mat, hide: sheetOf(app).hide }), ed = mv ? bindMill(app, dlg.querySelector('.sk-ed'), keep) : sk ? bindSketch(app, dlg.querySelector('.sk-ed'), keep, body.includes(NOINS) ? 'Van szerszám lapka nélkül: ha a Szerszámtáblában megadod a lapkáját, pontosabb lesz a rajz és a mért méret.' : '') : null;
   const mi = dlg.querySelector('.bs-mat input'), mt = () => { const q = materialRow(app, mi.value); dlg.querySelector('.bs-mat small').textContent = (q ? `A lapon: ${q[0]}: ${q[1]}` : '') + (currentBlank(app) ? '' : `${q ? '. ' : ''}A mérete is rákerül, ha megadod a nyersdarabot.`); };
   mi.oninput = () => { app.setSheet({ ...sheetOf(app), mat: mi.value }); mt(); }; mi.onchange = () => { const x = sheetOf(app).mat.trim(); if (x) { app.settings.mats = [x, ...(app.settings.mats || []).filter(q => q !== x)].slice(0, 12); app.saveSettings(); } }; mt();
   dlg.querySelector('.bs-note textarea').oninput = e => app.setSheet({ ...sheetOf(app), note: e.target.value });
@@ -143,7 +145,7 @@ function simImage(app) {
 
 export function sheetHtml(app, standalone) {
   const sum = toolSummary(app), vis = shown(app, sum), m = app.machine(), st = app.stock(), o = sheetOf(app), total = app.timeline ? app.timeline.total : 0, mr = materialRow(app, o.mat);
-  const sk = sketchSvg(app, o), img = o.pic || !sk ? simImage(app) : null, pre = c => (sum.length > 1 ? esc(c.label) + ' ' : '');
+  const sk = millSheet(app, o) || sketchSvg(app, o), img = o.pic || !sk ? simImage(app) : null, pre = c => (sum.length > 1 ? esc(c.label) + ' ' : '');
   const names = sum.map(c => c.name).filter((v, i, a) => v && a.indexOf(v) === i).join(' / ');
   const zeroRows = [];
   for (const c of sum) {
@@ -165,6 +167,7 @@ export function sheetHtml(app, standalone) {
     .sheet .bs-card { display: flex; gap: 2mm; align-items: center; margin-bottom: 1.5mm; break-inside: avoid; } .sheet .bs-card > div { min-width: 0; overflow-wrap: anywhere; } .sheet .bs-card svg { width: 13mm; height: 13mm; flex: none; border: .2mm solid #999; } .sheet .bs-card small { display: block; font-size: 8.5px; color: #333; }
     .sheet .bs-top.two .l .bs-card { flex-direction: row-reverse; text-align: right; } .sheet .bs-top.two .l h3 { text-align: right; } .sheet .bs-top.por.two .l .bs-card { flex-direction: row; text-align: left; } .sheet .bs-top.por.two .l h3 { text-align: left; }
     .sheet .lt-i { fill: #e2a400; stroke: #000; stroke-width: .5; vector-effect: non-scaling-stroke; } .sheet .lt-s { fill: #ccd0d4; } .sheet .lt-c { stroke: #c00000; fill: none; }
+    .sheet .bs-top.mill { grid-template-columns: 1fr; } .sheet .mv-grid { display: flex; flex-wrap: wrap; gap: 4mm 5mm; } .sheet .mv { width: calc(50% - 2.5mm); break-inside: avoid; } .sheet .mv.f { width: 100%; }
     .sheet svg.sk { display: block; width: 100%; height: auto; } .sheet img { max-width: 100%; max-height: 90mm; border: .2mm solid #999; margin-top: 3mm; }
     .sheet .note { margin-top: 3mm; white-space: pre-wrap; border: .4mm solid #000; padding: 1.5mm 2mm; font-size: 12px; } .sheet .lines { margin-top: 3mm; } .sheet .lines div { border-bottom: .2mm solid #aaa; height: 6.5mm; }
     @page { size: A4 ${o.page === 'p' ? 'portrait' : 'landscape'}; margin: 10mm; } @media print { .sheet * { -webkit-print-color-adjust: exact; print-color-adjust: exact; } }`;

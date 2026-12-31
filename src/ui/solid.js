@@ -96,6 +96,9 @@ vec3 shade(int hit, bool hole, vec3 X, vec3 v, int cw, out float al) {
   if (hit == -5) {   // a metszett felület vonalkázva
     vec3 e1 = normalize(cross(f, abs(f.z) < 0.9 ? vec3(0, 0, 1) : vec3(1, 0, 0))), e2 = cross(f, e1); float hs = V.z * 11.0 * HS, t = dot(X, (e1 + e2) * 0.7071) / hs, d = abs(fract(t) - 0.5) * 11.0 * HS; c = colM * mix(0.62, 0.95, clamp(d - 0.5 * HS, 0.0, 1.0)) + 0.04;
   }
+#ifdef PLAN
+  c = vec3(1.0); if (hit == -5) { vec3 e1 = normalize(cross(f, abs(f.z) < 0.9 ? vec3(0, 0, 1) : vec3(1, 0, 0))), e2 = cross(f, e1); float t = dot(X, (e1 + e2) * 0.7071) / (V.z * 11.0 * HS), d = abs(fract(t) - 0.5) * 11.0 * HS; c = vec3(mix(0.55, 1.0, clamp(d - 0.6 * HS, 0.0, 1.0))); }   // vonalas rajz: fehér felület, a metszet vonalkázva
+#endif
   return c;
 }
 void main() {
@@ -236,7 +239,7 @@ export function solidImage(base, segs, prims, o) {
   if (dead || performance.now() < wait) return null;
   try {
     if (!G) G = init(); if (!G) { dead = true; return null; }
-    const { cv, gl } = G, ed = !!o.edges && !G.noEdge, { pr, u } = o.xray || ed ? ((G.alt ||= {})[`${!!o.xray}${ed}`] ||= G.link(FS.replace('es\n', `es\n${o.xray ? '#define XRAY\n' : ''}${ed ? '#define EDGE\n' : ''}`))) : G.full, w = Math.max(1, Math.round(o.w * o.scale)), h = Math.max(1, Math.round(o.h * o.scale)); if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
+    const { cv, gl } = G, ed = !!o.edges && !G.noEdge, { pr, u } = o.xray || ed ? ((G.alt ||= {})[`${!!o.xray}${ed}${!!o.plan}`] ||= G.link(FS.replace('es\n', `es\n${o.xray ? '#define XRAY\n' : ''}${ed ? '#define EDGE\n' : ''}${o.plan ? '#define PLAN\n' : ''}`))) : G.full, w = Math.max(1, Math.round(o.w * o.scale)), h = Math.max(1, Math.round(o.h * o.scale)); if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
     gl.viewport(0, 0, w, h); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); gl.useProgram(pr); gl.bindVertexArray(G.vao);
     const nE = segs ? segs.length / 9 : 0, nH = prims.length, put = (t, unit, d, rows) => { gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA32F, 1024, rows, 0, gl.RGBA, gl.FLOAT, d); };
     const rows = Math.max(1, Math.ceil(nE * 3 / 1024)), e = new Float32Array(1024 * rows * 4); for (let i = 0; i < nE; i++) { const s = i * 9, q = i * 12; for (let k = 0; k < 9; k++) e[q + k] = segs[s + k]; } if (o.edges && nE) smooth(segs).forEach((v, i) => { e[i * 12 + 9] = v; });
@@ -254,7 +257,7 @@ export function solidImage(base, segs, prims, o) {
     gl.uniform4f(u.V, -o.ox / o.k, (o.oy - o.h) / o.k, o.w / w / o.k, o.h / h / o.k);
     gl.uniform1i(u.isBox, base.type === 'box' ? 1 : 0); gl.uniform1i(u.isExt, base.type === 'ext' ? 1 : 0); gl.uniform2f(u.c0, base.c[0], base.c[1]); const x = base.box; gl.uniform3f(u.lo, x[0], x[2], x[4]); gl.uniform3f(u.hi, x[1], x[3], x[5]);
     gl.uniform3f(u.colM, ...o.colM.map(v => v / 255)); gl.uniform3f(u.colR, ...o.colR.map(v => v / 255)); gl.uniform3f(u.colN, ...(o.colN || o.colM).map(v => v / 255));
-    { const L = o.cut || [], F = new Float32Array(8); L.slice(0, 2).forEach(([n, c], i) => F.set([...n, c], i * 4)); gl.uniform1i(u.nC, Math.min(2, L.length)); gl.uniform4fv(u.C, F); gl.uniform1f(u.HS, w / o.w); }
+    { const L = o.cut || [], F = new Float32Array(8); L.slice(0, 2).forEach(([n, c], i) => F.set([...n, c], i * 4)); gl.uniform1i(u.nC, Math.min(2, L.length)); gl.uniform4fv(u.C, F); gl.uniform1f(u.HS, o.hs || w / o.w); }
     const q = ed && edgeTarget(gl, w, h); if (ed && !q) return solidImage(base, segs, prims, o);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
     if (q) { gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.useProgram(q.pr); q.t.forEach((t, i) => { gl.activeTexture(gl.TEXTURE4 + i); gl.bindTexture(gl.TEXTURE_2D, t); }); gl.uniform1i(q.u.K, 4); gl.uniform1i(q.u.A, 5); gl.uniform1i(q.u.B, 6); gl.uniform1i(q.u.w, Math.max(1, Math.round(w / o.w * 0.8))); gl.uniform1f(q.u.px, o.w / w / o.k); gl.drawArrays(gl.TRIANGLES, 0, 3); }

@@ -2,6 +2,7 @@
 
 A legfrissebb van felül. A letöltés mindig a legújabb változatot adja.
 
+- **0.63.0** (2026-12-31): marógépen is méretezhető rajz tehető a beállítólapra: több nézet és metszet egy lapon, vízszintes, függőleges, átmérő- és sugárméretekkel, feliratokkal.
 - **0.62.0** (2026-12-31): marón a nyersdarab felülnézetben is rajzolható (*Nyersdarab → Rajzolt felülnézet*): bármilyen zárt alak, lyukakkal, lekerekített sarkokkal és megadott magassággal; az eddigi rajzolt alak marón *Rajzolt forgástest* néven van.
 - **0.61.0** (2026-12-31): *Termékek a projektben* (Fájl menü): egy főprogram alatt minden terméknek saját nyersdarabja és szerszámozása lehet; a kiválasztó makró átírásakor a hívott termék a sajátjával jelenik meg.
 - **0.60.0** (2026-12-31): *Főprogram behívása* (Fájl menü): egy külön beállított alprogram fölé hívja a főprogramot, a szerszámok, a nyersdarab és a gép beállítása megmarad, a hívó makró értéke megadható; a projektben az az alprogram is megmarad, amit a makrók miatt épp nem hív a főprogram.
