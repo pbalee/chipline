@@ -636,9 +636,23 @@ A rajz a programmal együtt megmarad, a projektbe is bekerül, így később fol
 - *Mozgatás*, *Forgatás*, *Nagyítás*, *Tükrözés*, *Sokszorozás sorban* és *körben*: előbb jelöld ki az elemeket. A szög és a szorzó be is írható, a másolatok előre látszanak.
 - A kijelölt elem adatai jobb oldalt átírhatók: hossz, szög, átmérő, sugár, középpont, a pontok helye. A pontok húzhatók is.
 
+**Méretek a rajzon** (*Méret* eszköz)
+- Kattints egy vonalra: a hossza. Körre vagy ívre: átmérő, sugár. Két elemre egymás után: a távolságuk vagy a szögük. Végül kattints oda, ahova a szám kerüljön.
+- **A szám átírására a rajz igazodik**: kattints a számra, írd be az újat, Enter. A másodiknak megadott oldal mozdul, a hozzá kapcsolódó vonalakkal és lekerekítésekkel együtt; *A másik vége mozduljon* kapcsolóval megfordítható. Ami a nullponton áll, az a helyén marad.
+- Egyszerre egy méret változik. A többi méret nem rögzít semmit, csak mutatja az új értékét.
+- A szám húzható, és szöveg is írható utána, például H7 vagy ±0,1. Ha a rajzot mozgatod vagy átalakítod, a méretek követik.
+
+![Méretek a tervezőasztalon](utmutato/tervezo-meret.webp)
+
+**Mentés és megnyitás** (*Fájl…* gomb)
+- *Mentés*: saját formátum (.rajz), később ugyanitt, a program *Megnyitás* menüjéből is tovább szerkeszthető.
+- *DXF mentése*: más rajzprogramokhoz. A segédvonalak és a méretek külön rétegre kerülnek (SEGED, MERET), a szöveg vonalakként megy át.
+- *PDF készítése*: méretarányos lap kerettel és szövegmezővel, A4, A3 vagy A2 méretben. Nyomtatásnál a „tényleges méret” beállítást válaszd.
+- *Kerüljön a projektfájlba is*: a rajz a projekttel együtt mentődik és nyílik meg.
+
 **Mérés**: *Távolság* (X és Y irányban is), *Szög* két egyenes között, *Elem adatai* (hossz, terület, sugár).
 
-**Háttérkép**: fénykép vagy rajz a lap alá, méretre állítva kirajzolható. A kép csak a program bezárásáig marad meg, a rajz utána is. **DXF megnyitása**: a pontok is bejönnek.
+**Háttérkép**: fénykép vagy rajz a lap alá, méretre állítva kirajzolható. A kép csak a program bezárásáig marad meg, a rajz utána is. **DXF**: a *Fájl… → Megnyitás* gombbal, a pontok is bejönnek.
 
 **Marógépen**: *Látszódjon a darabon*, ekkor a rajz a darab felső síkján is látszik; *Gravírozáshoz*, ekkor a kijelölt elemek (vagy az egész rajz) átkerülnek a Gravírozás ablakba.
 

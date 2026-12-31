@@ -42,6 +42,7 @@ import { stockOf, stockFromText, simulateStock, rapidWarnings } from './cnc/stoc
 import { openToolList } from './ui/toollist.js';
 import { openEngrave } from './ui/engrave.js';
 import { openDesk } from './ui/desk.js';
+import { isDraw } from './cnc/drawio.js';
 import { renumber } from './cnc/renumber.js';
 import { openSplit } from './ui/splitfile.js';
 import { openPhotoImport } from './ui/ocr.js';
@@ -60,7 +61,7 @@ const SIDE_HU = { L: 'Bal', R: 'Jobb' };
 // program címke: szám → O0012, név → <O77>
 const progLabel = n => (typeof n === 'string' ? `<${n}>` : 'O' + String(n).padStart(4, '0'));
 const refKeyOf = r => (r && ((r.tree && r.tree + '|' + r.path) || r.path || r.uri)) || null;
-const VERSION = '0.69.0';
+const VERSION = '0.70.0';
 
 class App {
   constructor() {
@@ -584,6 +585,7 @@ class App {
   async loadDoc(side, name, text, ref, opt = {}) {
     if (isProject(text)) { addRecent(name, ref, side); this._lastLoadMsg = true; return this.openProject(text, ref, name); }
     if (/\.(stp|step|p21)$/i.test(name || '')) { if (!this.activeSides().includes(side)) side = this.activeSides()[0]; this._lastLoadMsg = true; return void openBlankEditor(this, side, { name, bytes: new TextEncoder().encode(text) }); }   // STEP test: a nyitott program nyersdarabja
+    if (isDraw(text)) { addRecent(name, ref, side); this._lastLoadMsg = true; return void openDesk(this, { text, name, ref }); }   // a tervezőasztal rajza
     if (/\.alak$/i.test(name || '')) return this.loadBlank(side, text, name);   // nyersdarab-alak: a nyitott programhoz
     addRecent(name, ref, side);
     const pick = opt.machine ? { m: opt.machine, why: opt.why } : this.machineFor(side, text, ref), M = pick.m, ok = this.activeSides(M); if (!ok.includes(side)) side = ok[0];

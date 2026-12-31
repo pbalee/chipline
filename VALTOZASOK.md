@@ -2,6 +2,7 @@
 
 A legfrissebb van felül. A letöltés mindig a legújabb változatot adja.
 
+- **0.70.0** (2026-12-31): tervezőasztal: **méretek a rajzon**, a szám átírására a rajz igazodik; mentés saját **.rajz** formátumba, **DXF**-be, **méretarányos PDF**-be, és ha kéred, a projektfájlba is.
 - **0.69.0** (2026-12-31): új **Tervezőasztal** (Eszközök menü): önálló rajzlap pontokkal, vonalakkal, körökkel, ívekkel, sokszöggel, segédvonalakkal; ugrás végpontra, metszésre, érintőre; levágás, meghosszabbítás, lekerekítés, letörés, párhuzamos, forgatás, tükrözés, sokszorozás; távolság- és szögmérés; DXF, háttérkép; a rajz megjeleníthető a darabon és átvihető gravírozásba.
 - **0.68.0** (2026-12-31): gravírozásnál **szöveg köríven, vagy bármilyen rajzolt vonalon és görbén**; új rajzeszközök: **Görbe** (pontokon átmenő, később is szerkeszthető) és **Szabadkézi**; a rajzlap nem ugrik el vonalhúzás közben.
 - **0.67.0** (2026-12-31): gravírozásnál a szöveg lehet **körvonal, kitöltve vagy egyetlen vonal**; három beépített **kézírásos betű**; a szövegdoboz méretezésekor a szöveg tördelődik, és egy gombbal a dobozhoz igazítható; a fénykép egy kattintással törölhető, a gravírozás a programból is; kiemelt sorköz; alapból a szerszámtábla szerszámát választja.
