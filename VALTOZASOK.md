@@ -2,6 +2,7 @@
 
 A legfrissebb van felül. A letöltés mindig a legújabb változatot adja.
 
+- **0.65.0** (2026-12-31): **domborzat és árnyalat a gravírozásban**: fényképből változó mélységű vonalak, szürke magasságképből vagy STL testből domborzat (érme, dísz), állítható legnagyobb mélységgel, sorközzel és fogással; a szimuláció nagyon hosszú, sűrű programokat is elbír.
 - **0.64.0** (2026-12-31): **Gravírozás marón** (*Program → Gravírozás*): vonal, téglalap, kör, egyvonalas szöveg és DXF a darab felülnézetén, háttérképpel és méretezéssel; kétszínű képből egy gombbal vonal, egyenesekre és körívekre egyszerűsítve; a rajzból programrész készül a megadott szerszámmal, mélységgel és előtolással.
 - **0.63.0** (2026-12-31): marógépen is méretezhető rajz tehető a beállítólapra: több nézet és metszet egy lapon, vízszintes, függőleges, átmérő- és sugárméretekkel, feliratokkal.
 - **0.62.0** (2026-12-31): marón a nyersdarab felülnézetben is rajzolható (*Nyersdarab → Rajzolt felülnézet*): bármilyen zárt alak, lyukakkal, lekerekített sarkokkal és megadott magassággal; az eddigi rajzolt alak marón *Rajzolt forgástest* néven van.

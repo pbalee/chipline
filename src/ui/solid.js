@@ -51,6 +51,18 @@ bool span(int h0, vec3 p, vec3 v, out float a, out float b, out float a2, out fl
         }
   return true;
 }
+#ifdef FIELD
+// magasságmező (gravírozás, domborzat): a rács fölötti anyag hiányzik
+uniform sampler2D FD; uniform vec4 FR; uniform ivec2 FN;
+float fz(ivec2 q) { return texelFetch(FD, clamp(q, ivec2(0), FN - 1), 0).x; }
+float fh(vec2 q) { q = (q - FR.xy) / FR.z - 0.5; vec2 b = floor(q), f = q - b; ivec2 i = ivec2(b); return mix(mix(fz(i), fz(i + ivec2(1, 0)), f.x), mix(fz(i + ivec2(0, 1)), fz(i + ivec2(1, 1)), f.x), f.y); }
+// ha a sugár s pontja a mező fölötti üres részben van: hol ér újra anyagot
+float leave(vec3 p, vec3 v, float s, float end) {
+  vec2 b0 = FR.xy, b1 = FR.xy + vec2(FN) * FR.z; vec3 q = p + v * (s + 2e-3); if (any(lessThan(q.xy, b0)) || any(greaterThan(q.xy, b1)) || q.z <= fh(q.xy)) return s;
+  float t1 = end, l = length(v.xy); for (int k = 0; k < 2; k++) if (abs(v[k]) > 1e-7) t1 = min(t1, max((b0[k] - p[k]) / v[k], (b1[k] - p[k]) / v[k])); if (l < 1e-4) return v.z < 0.0 ? min(t1, (fh(q.xy) - p.z) / v.z) : t1; if (v.z < 0.0) t1 = min(t1, (FR.w - 1e-3 - p.z) / v.z);
+  float a = s + 2e-3, d = max((t1 - a) / 500.0, FR.z * 0.7 / l); for (int i = 0; i < 502; i++) { float n = min(a + d, t1); vec3 w = p + v * n; if (w.z <= fh(w.xy)) { for (int j = 0; j < 8; j++) { float m = 0.5 * (a + n); vec3 u = p + v * m; if (u.z <= fh(u.xy)) n = m; else a = m; } return n; } if (n >= t1) break; a = n; } return t1;
+}
+#endif
 // a sugáron az első pont a from után, ahol még anyag van: s, hit (melyik felület), hole (szerszámnyom); end, endHit: ahol az alapdarab véget ér
 float S[24], s, end, ca, cb; int I[24], n = 0, hit = -1, endHit, cw, cv; bool hole = false, cut, full; ivec2 tl; float P0[32], P1[32]; int K[32];
 bool find(float from, vec3 p, vec3 v) {
@@ -69,6 +81,9 @@ bool find(float from, vec3 p, vec3 v) {
         }
       }
       for (int r = 0; r < 34; r++) { bool go = false; for (int t = 0; t < m; t++) if (P0[t] <= s + 2e-3 && P1[t] > s + 2e-3) { s = P1[t]; hit = K[t]; hole = true; go = true; } if (!go || s >= end - 1e-3) break; }
+#ifdef FIELD
+      if (s < end - 1e-3) { float t = leave(p, v, s, end); if (t > s + 2.5e-3) { s = t; hit = -6; hole = true; full = true; } }
+#endif
       if (!full || s == s0) break;
     }
     if (s < end - 1e-3) found = true; else i = j;
@@ -80,6 +95,9 @@ vec3 shade(int hit, bool hole, vec3 X, vec3 v, int cw, out float al) {
   vec3 f; float raw = 0.0;
   if (!hole) { if (isBox) { f = hit == 0 ? vec3(-sign(v.x), 0, 0) : hit == 1 ? vec3(0, -sign(v.y), 0) : vec3(0, 0, -sign(v.z)); raw = 1.0; } else if (isExt) { raw = 1.0; if (hit >= nE) f = vec3(0, 0, hit == nE ? 1 : -1); else { vec4 g = e(hit, 0), a = e(hit, 1); vec2 d = g.zw - g.xy; f = vec3(mix(a.xy, a.zw, clamp(dot(X.xy - g.xy, d) / dot(d, d), 0.0, 1.0)), 0); } } else { vec4 g = e(hit, 0), a = e(hit, 1); vec2 r = X.xy - c0; float l = max(length(r), 1e-6), dz = g.w - g.y, dr = g.z - g.x, u = clamp(abs(dz) > abs(dr) ? (X.z - g.y) / dz : (l - g.x) / dr, 0.0, 1.0); vec2 w = mix(a.xy, a.zw, u); f = vec3(r / l * w.x, w.y); raw = e(hit, 2).x; } }
   else if (hit == -5) f = C[cw].xyz;
+#ifdef FIELD
+  else if (hit == -6) { float g = FR.z; f = vec3(fh(X.xy - vec2(g, 0)) - fh(X.xy + vec2(g, 0)), fh(X.xy - vec2(0, g)) - fh(X.xy + vec2(0, g)), 2.0 * g); }
+#endif
   else {
     bool inner = hit >= 100000; int i = inner ? hit - 100000 : hit; vec4 t3 = h(i, 3), t0 = h(i, 0), t1 = h(i, 1), t2 = h(i, 2);
     if (t3.w > 1.5) { vec3 x = X - t0.xyz, n1 = cross(t1.xyz, t3.xyz); float k = (t2.y - t2.x) / t1.w, z = dot(x, t1.xyz), y = dot(x, n1), sd = abs(t2.x + k * z - abs(y)) / sqrt(1.0 + k * k); if (z < sd) f = t1.xyz; else if (t1.w - z < sd) f = -t1.xyz; else f = -(n1 * (y < 0.0 ? -1.0 : 1.0) - t1.xyz * k); }
@@ -90,7 +108,7 @@ vec3 shade(int hit, bool hole, vec3 X, vec3 v, int cw, out float al) {
 #ifdef XRAY
   if (M.z < 0.0) M = -M; al = hit == -5 ? 0.6 : mix(hole ? 0.38 : 0.15, 0.78, pow(1.0 - clamp(M.z, 0.0, 1.0), 2.5));
 #endif
-  gf = M; gid = hit == -5 ? 9000.0 + float(cw) : hole ? -1.0 : isBox ? float(hit + 1) : isExt && hit >= nE ? 8000.0 + float(hit - nE) : e(hit, 2).y; if (M.z < 0.02) M = normalize(vec3(M.xy, 0.02));
+  gf = M; gid = hit == -5 ? 9000.0 + float(cw) : hit == -6 ? 7000.0 : hole ? -1.0 : isBox ? float(hit + 1) : isExt && hit >= nE ? 8000.0 + float(hit - nE) : e(hit, 2).y; if (M.z < 0.02) M = normalize(vec3(M.xy, 0.02));
   float d1 = max(0.0, dot(M, normalize(vec3(-0.35, 0.75, 0.6)))), d2 = max(0.0, dot(M, normalize(vec3(0.85, 0.05, 0.5)))), sp = pow(max(0.0, dot(M, normalize(vec3(-0.18, 0.42, 0.89)))), 38.0), rim = pow(1.0 - M.z, 3.0);
   c = c * (0.30 + 0.16 * M.y + 0.78 * d1 + 0.22 * d2) + vec3((raw > 0.5 ? 0.04 : 0.16) * sp) + c * 0.10 * rim; if (hole) c *= 0.92;
   if (hit == -5) {   // a metszett felület vonalkázva
@@ -185,7 +203,7 @@ function init() {
   const cv = document.createElement('canvas'), gl = cv.getContext('webgl2', { antialias: false, alpha: true, preserveDrawingBuffer: true }); if (!gl) return null;
   const sh = (t, s) => { const x = gl.createShader(t); gl.shaderSource(x, s); gl.compileShader(x); if (!gl.getShaderParameter(x, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(x)); return x; };
   const link = fs => { const pr = gl.createProgram(); gl.attachShader(pr, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, fs)); gl.linkProgram(pr); if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(pr));
-  const u = {}; for (const k of ['E', 'H', 'T', 'L', 'TS', 'nE', 'O', 'U', 'W', 'N', 'colM', 'colR', 'colN', 'V', 'c0', 'lo', 'hi', 'isBox', 'isExt', 'nC', 'C', 'HS']) u[k] = gl.getUniformLocation(pr, k); return { pr, u }; };
+  const u = {}; for (const k of ['E', 'H', 'T', 'L', 'TS', 'nE', 'O', 'U', 'W', 'N', 'colM', 'colR', 'colN', 'V', 'c0', 'lo', 'hi', 'isBox', 'isExt', 'nC', 'C', 'HS', 'FD', 'FR', 'FN']) u[k] = gl.getUniformLocation(pr, k); return { pr, u }; };
   const tex = () => { const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); for (const [a, b] of [[gl.TEXTURE_MIN_FILTER, gl.NEAREST], [gl.TEXTURE_MAG_FILTER, gl.NEAREST], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, a, b); return t; };
   cv.addEventListener('webglcontextlost', e => { e.preventDefault(); if (G && G.cv === cv) lost(); });
   return { cv, gl, link, sh, full: link(FS), E: tex(), H: tex(), T: tex(), L: tex(), tex, bE: null, vao: gl.createVertexArray() };
@@ -239,7 +257,7 @@ export function solidImage(base, segs, prims, o) {
   if (dead || performance.now() < wait) return null;
   try {
     if (!G) G = init(); if (!G) { dead = true; return null; }
-    const { cv, gl } = G, ed = !!o.edges && !G.noEdge, { pr, u } = o.xray || ed ? ((G.alt ||= {})[`${!!o.xray}${ed}${!!o.plan}`] ||= G.link(FS.replace('es\n', `es\n${o.xray ? '#define XRAY\n' : ''}${ed ? '#define EDGE\n' : ''}${o.plan ? '#define PLAN\n' : ''}`))) : G.full, w = Math.max(1, Math.round(o.w * o.scale)), h = Math.max(1, Math.round(o.h * o.scale)); if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
+    const { cv, gl } = G, ed = !!o.edges && !G.noEdge, fd = prims.field || null, { pr, u } = o.xray || ed || fd ? ((G.alt ||= {})[`${!!o.xray}${ed}${!!o.plan}${!!fd}`] ||= G.link(FS.replace('es\n', `es\n${o.xray ? '#define XRAY\n' : ''}${ed ? '#define EDGE\n' : ''}${o.plan ? '#define PLAN\n' : ''}${fd ? '#define FIELD\n' : ''}`))) : G.full, w = Math.max(1, Math.round(o.w * o.scale)), h = Math.max(1, Math.round(o.h * o.scale)); if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
     gl.viewport(0, 0, w, h); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); gl.useProgram(pr); gl.bindVertexArray(G.vao);
     const nE = segs ? segs.length / 9 : 0, nH = prims.length, put = (t, unit, d, rows) => { gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA32F, 1024, rows, 0, gl.RGBA, gl.FLOAT, d); };
     const rows = Math.max(1, Math.ceil(nE * 3 / 1024)), e = new Float32Array(1024 * rows * 4); for (let i = 0; i < nE; i++) { const s = i * 9, q = i * 12; for (let k = 0; k < 9; k++) e[q + k] = segs[s + k]; } if (o.edges && nE) smooth(segs).forEach((v, i) => { e[i * 12 + 9] = v; });
@@ -258,6 +276,10 @@ export function solidImage(base, segs, prims, o) {
     gl.uniform1i(u.isBox, base.type === 'box' ? 1 : 0); gl.uniform1i(u.isExt, base.type === 'ext' ? 1 : 0); gl.uniform2f(u.c0, base.c[0], base.c[1]); const x = base.box; gl.uniform3f(u.lo, x[0], x[2], x[4]); gl.uniform3f(u.hi, x[1], x[3], x[5]);
     gl.uniform3f(u.colM, ...o.colM.map(v => v / 255)); gl.uniform3f(u.colR, ...o.colR.map(v => v / 255)); gl.uniform3f(u.colN, ...(o.colN || o.colM).map(v => v / 255));
     { const L = o.cut || [], F = new Float32Array(8); L.slice(0, 2).forEach(([n, c], i) => F.set([...n, c], i * 4)); gl.uniform1i(u.nC, Math.min(2, L.length)); gl.uniform4fv(u.C, F); gl.uniform1f(u.HS, o.hs || w / o.w); }
+    if (fd) {   // csak akkor tölti fel újra, ha változott
+      gl.activeTexture(gl.TEXTURE7); G.FD ||= G.tex(); gl.bindTexture(gl.TEXTURE_2D, G.FD); if (G.fdOf !== fd || G.fdRev !== fd.rev) { gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4); gl.texImage2D(gl.TEXTURE_2D, 0, gl.R32F, fd.nx, fd.ny, 0, gl.RED, gl.FLOAT, fd.H); G.fdOf = fd; G.fdRev = fd.rev; }
+      gl.uniform1i(u.FD, 7); gl.uniform4f(u.FR, fd.x0, fd.y0, fd.c, fd.lo); gl.uniform2i(u.FN, fd.nx, fd.ny);
+    }
     const q = ed && edgeTarget(gl, w, h); if (ed && !q) return solidImage(base, segs, prims, o);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
     if (q) { gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.useProgram(q.pr); q.t.forEach((t, i) => { gl.activeTexture(gl.TEXTURE4 + i); gl.bindTexture(gl.TEXTURE_2D, t); }); gl.uniform1i(q.u.K, 4); gl.uniform1i(q.u.A, 5); gl.uniform1i(q.u.B, 6); gl.uniform1i(q.u.w, Math.max(1, Math.round(w / o.w * 0.8))); gl.uniform1f(q.u.px, o.w / w / o.k); gl.drawArrays(gl.TRIANGLES, 0, 3); }

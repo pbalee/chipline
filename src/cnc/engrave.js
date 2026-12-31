@@ -107,16 +107,22 @@ export function order(list, from = [0, 0]) {
 }
 export const cutWidth = (t, d) => { if (!t) return null; const R = +t.dia || 0, tip = +t.tipDia || 0, a = parseFloat(t.param); if (t.shape === 'chamfer' || t.shape === 'drill') return Math.min(R || Infinity, tip + 2 * d * Math.tan((a > 0 && a < 180 ? a : t.shape === 'drill' ? 118 : 90) / 2 * D2R)); if (t.shape === 'ball') return d < R / 2 ? 2 * Math.sqrt(d * (R - d)) : R; return R || null; };
 export const DEF = { t: 1, s: 8000, f: 400, fz: 100, d: .2, q: 0, z: 0, up: 2, safe: 50, w: 'G54', cool: true, full: true };
-export function check(list, o) {
-  if (!toPaths(list).length) return 'Még nincs mit gravírozni: rajzolj vonalat, írj szöveget vagy nyiss meg egy DXF-et.'; for (const [k, n] of [['t', 'a szerszám száma'], ['s', 'a fordulat'], ['f', 'az előtolás'], ['fz', 'a Z előtolás'], ['d', 'a mélység'], ['up', 'az átállási magasság']]) if (!(o[k] > 0)) return `Hiányzik vagy nem jó ${n}.`; if (!(o.safe > o.up)) return 'A biztonsági magasság legyen nagyobb az átállási magasságnál.'; return '';
+export function check(list, o, rel = false) {
+  if (!rel && !toPaths(list).length) return 'Még nincs mit gravírozni: rajzolj vonalat, írj szöveget vagy nyiss meg egy DXF-et.'; for (const [k, n] of [['t', 'a szerszám száma'], ['s', 'a fordulat'], ['f', 'az előtolás'], ['fz', 'a Z előtolás'], ['d', 'a mélység'], ['up', 'az átállási magasság']]) if (!(o[k] > 0)) return `Hiányzik vagy nem jó ${n}.`; if (!(o.safe > o.up)) return 'A biztonsági magasság legyen nagyobb az átállási magasságnál.'; return '';
 }
 // a program sorai (Fanuc, Mazak EIA). o: DEF mezői; name: megjegyzés, ebből ismeri fel később a cseréhez
 export const NAME = 'GRAVIROZAS';
-export function engraveCode(list, o, name = NAME) {
-  const P = order(join(toPaths(list))), n = v => { const s = String(r3(v)); return s.includes('.') ? s.replace(/^(-?)0\./, '$1.') : s + '.'; }, out = [`(${name})`], k = Math.max(1, Math.ceil(o.d / (o.q > 0 ? o.q : o.d) - 1e-9)), Z = Array.from({ length: k }, (_, i) => o.z - (i === k - 1 ? o.d : (i + 1) * o.q)); let len = 0;
-  P.forEach((s, i) => {
-    const a = s.p[0]; if (i) out.push(`G0X${n(a[0])}Y${n(a[1])}`); else { if (o.full) out.push(`T${o.t}M6`, `G90${o.w}G17G40`, `G0X${n(a[0])}Y${n(a[1])}S${o.s}M3`, `G43Z${n(o.z + o.safe)}H${o.t}`, ...(o.cool ? ['M8'] : [])); else out.push(`G90G0X${n(a[0])}Y${n(a[1])}`); out.push(`Z${n(o.z + o.up)}`); }
-    let q = s; Z.forEach((z, j) => {
+// rel: domborzat vagy árnyalat vonalai, [[x, y, z], …], z a felső Z-től; ezek mennek előbb
+export function engraveCode(list, o, name = NAME, rel = []) {
+  const P = order(join(toPaths(list))), n = v => { const s = String(r3(v)); return s.includes('.') ? s.replace(/^(-?)0\./, '$1.') : s + '.'; }, out = [`(${name})`], k = Math.max(1, Math.ceil(o.d / (o.q > 0 ? o.q : o.d) - 1e-9)), Z = Array.from({ length: k }, (_, i) => o.z - (i === k - 1 ? o.d : (i + 1) * o.q)); let len = 0, any = false;
+  const start = a => { if (any) out.push(`G0X${n(a[0])}Y${n(a[1])}`); else { if (o.full) out.push(`T${o.t}M6`, `G90${o.w}G17G40`, `G0X${n(a[0])}Y${n(a[1])}S${o.s}M3`, `G43Z${n(o.z + o.safe)}H${o.t}`, ...(o.cool ? ['M8'] : [])); else out.push(`G90G0X${n(a[0])}Y${n(a[1])}`); out.push(`Z${n(o.z + o.up)}`); any = true; } };
+  for (const p of rel) {
+    start(p[0]); let [lx, ly, lz] = [r3(p[0][0]), r3(p[0][1]), r3(p[0][2])], f = o.fz; out.push(`G1Z${n(o.z + lz)}F${n(f)}`);
+    for (let i = 1; i < p.length; i++) { const X = r3(p[i][0]), Y = r3(p[i][1]), Zz = r3(p[i][2]), up = X === lx && Y === ly, g = up && Zz < lz ? o.fz : o.f; if (up && Zz === lz) continue; len += Math.hypot(X - lx, Y - ly, Zz - lz); out.push(`${X !== lx ? 'X' + n(X) : ''}${Y !== ly ? 'Y' + n(Y) : ''}${Zz !== lz ? 'Z' + n(o.z + Zz) : ''}${g !== f ? 'F' + n(g) : ''}`); f = g; lx = X; ly = Y; lz = Zz; }
+    out.push(`G0Z${n(o.z + o.up)}`);
+  }
+  P.forEach(s => {
+    start(s.p[0]); let q = s; Z.forEach((z, j) => {
       out.push(`G1Z${n(z)}F${n(o.fz)}`); let first = true, lx = r3(q.p[0][0]), ly = r3(q.p[0][1]), g = 'G1';
       for (const [u, v] of segsOf(q)) {
         const A = arcOf(u, v), X = r3(v[0]), Y = r3(v[1]); if (X === lx && Y === ly) continue; len += A ? Math.abs(A.w) * A.r : hyp(v[0] - u[0], v[1] - u[1]);
@@ -126,7 +132,7 @@ export function engraveCode(list, o, name = NAME) {
       if (!s.c && j < Z.length - 1) q = rev(q);
     }); out.push(`G0Z${n(o.z + o.up)}`);
   });
-  if (o.full) out.push(`G0Z${n(o.z + o.safe)}${o.cool ? 'M9' : ''}`, 'M5'); out.push(`(${name} VEGE)`); return { lines: out, len, paths: P.length };
+  if (o.full) out.push(`G0Z${n(o.z + o.safe)}${o.cool ? 'M9' : ''}`, 'M5'); out.push(`(${name} VEGE)`); return { lines: out, len, paths: P.length + rel.length };
 }
 // a programban lévő korábbi gravírozás sorai [első, utolsó], vagy null
 export function findBlock(text, name = NAME) { const L = String(text).split(/\r?\n/), a = L.findIndex(l => l.trim() === `(${name})`), b = a < 0 ? -1 : L.findIndex((l, i) => i > a && l.trim() === `(${name} VEGE)`); return b < 0 ? null : [a, b]; }

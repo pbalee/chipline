@@ -2,6 +2,7 @@
 // Egy nyom csonkakúpokból (a szerszám profilja) és hasábokból (egyenes marás) áll, a munkadarab koordinátáiban. Fúrásnál egy nyom egy furat;
 // teljes körinterpolációnál a nyom maga is forgástest a kör tengelye körül (letörés fokos vagy alakos maróval, furatmarás).
 import { planLoops } from './blank.js';
+import { Field } from './relief.js';
 const RAD = Math.PI / 180, add = (a, b, k = 1) => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k], sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], len = a => Math.hypot(a[0], a[1], a[2]), cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
 const mul = (a, k) => [a[0] * k, a[1] * k, a[2] * k], mix = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
 
@@ -146,6 +147,7 @@ const inPrim = (s, p, g = 0) => {
  * res: interpretMill eredménye, starts: mondatok kezdőideje, base: millBase, toolOf(e) -> { dia, len, shape, param, tipDia } | null
  * -> { base, items, missing: [{ tool, line }], hits: [{ e, seg, at }] }; items: { t0, t1, until, prims(u) }
  */
+export const DENSE = 1500;   // ennyi forgácsoló szakasz fölött
 export function millRemoval(res, starts, base, toolOf) {
   const L0 = P => (base.perm ? P.map(p => toLocal(base, p)) : P); if (base.perm) { const r0 = res; res = { ...r0, toPart: (...a) => toLocal(base, r0.toPart(...a)) }; }
   const clip = clipTo(base.box), items = [], missing = new Map(), hits = [], keys = new Map(), profs = new Map(), [bx0, bx1, by0, by1, bz0, bz1] = base.box, bc = [(bx0 + bx1) / 2, (by0 + by1) / 2, (bz0 + bz1) / 2], bR = Math.hypot(bx1 - bx0, by1 - by0, bz1 - bz0) / 2;
@@ -163,6 +165,18 @@ export function millRemoval(res, starts, base, toolOf) {
     if (Math.abs(ax) < 1e-4) { const A = stack(p, d, prof, L), B = stack(q, d, prof, L), n = mul(w, 1 / l); return [...A, ...A.map(c => wedge(c, n, l)), ...B]; }
     const n = Math.max(1, Math.min(72, Math.ceil(l / Math.max(0.25, R * 0.12)))), o = []; for (let k = 0; k <= n; k++) o.push(...stack(mix(p, q, k / n), d, prof, L)); return o;
   };
+  // sűrű, függőleges tengelyű pálya (gravírozás, domborzat): sok ezer külön nyom helyett egy magasságmező
+  let fld = null; const dense = new Set(); if (!base.perm) {
+    const R = [], FP = [], TR = res.trace; for (let i = 0; i < TR.length;) {
+      let j = i, n = 0; while (j < TR.length && TR[j].tool === TR[i].tool) { for (const s of TR[j].segs) if (s.type === 'feed' || s.type === 'arc') n += Math.max(1, (s.pp ? s.pp.length : 2) - 1); j++; }
+      if (n >= DENSE) for (let ei = i; ei < j; ei++) {
+        const e = TR[ei], ti = e.segs.length && toolOf(e); if (!ti || !(ti.dia > 0)) continue; const prof = toolProfile(ti); if (undercut(prof) || (ti.shape === 'form' && parseSingle(ti.param))) continue; let tm = (starts ? starts[ei] : 0) + Math.max(0, (e.dur || 0) - e.segs.reduce((m, q) => m + (q.dur || 0), 0)); const pk = JSON.stringify(prof); let k = FP.findIndex(q => q.pk === pk); if (k < 0) { k = FP.length; prof.pk = pk; FP.push(prof); }
+        e.segs.forEach((s, si) => { const t0 = tm, t1 = tm += s.dur || 0; if (s.type !== 'feed' && s.type !== 'arc') return; if (['a', 'b', 'c'].some(q => Math.abs((s.from[q] || 0) - (s.to[q] || 0)) > 1e-4)) return; const d = axisAt(s.from); if (d[2] < .99999) return; const dz = (ti.dz || 0) + toolBase(ti), dA = !si && ti.dz0 !== undefined ? ti.dz0 - (ti.dz || 0) : 0, P = s.cf && s.cf.pp && s.cf.pp.length > 1 ? s.cf.pp : s.pp; dense.add(s); R.push({ t0, t1, k, p: P.map((p, i) => [p[0], p[1], p[2] + dz + (i ? 0 : dA)]) }); });
+      } i = j;
+    }
+    if (R.length) { fld = new Field(R, FP, base.box); if (!fld.ok) { fld = null; dense.clear(); } }
+  }
+  const gone = (q, t0) => items.some(it => it.t1 <= t0 + 1e-9 && it.prims(1).some(z => inPrim(z, q, 0.6))) || !!fld && fld.at(t0).removed(q, 0.6);
   const still = new Set(), ran = new Set();   // egyélű szerszámok: állva / forogva mozgott
   let orb = null, known = false;   // az indulási hely ismeretlen: az első Z mozgásig csak annak a végét nézi ütközésre
   for (let ei = 0; ei < res.trace.length; ei++) {
@@ -179,12 +193,12 @@ export function millRemoval(res, starts, base, toolOf) {
           const g0 = sideDir(res, s, one, m1), v1 = mul(sub(res.toPart({ ...m1, x: m1.x + g0[0] * 100, y: m1.y + g0[1] * 100, z: m1.z + g0[2] * 100 }), res.toPart(m1)), 0.01), v2 = cross(x, v1);
           for (const h of hh) { const b = body.at(radAt(prof, h), h); for (let g = 0; g < 9; g++) {
             const w = g * Math.PI / 4, rr = g < 8 ? b.r * 0.94 : 0, q = add(add(add(p, x, h), v1, b.c + rr * Math.cos(w)), v2, rr * Math.sin(w)); if (!inBase(base, q, 1)) continue;
-            if (!items.some(it => it.t1 <= t0 + 1e-9 && it.prims(1).some(z => inPrim(z, q, 0.6)))) { hits.push({ e, seg: si, at: toWorld(base, q), still: 1 }); return; }
+            if (!gone(q, t0)) { hits.push({ e, seg: si, at: toWorld(base, q), still: 1 }); return; }
           } }
         }
         return;
       }
-      if (one) ran.add(e.tool);
+      if (one) ran.add(e.tool); if (dense.has(s)) { orb = null; return; }
       if (!cut) {   // gyorsjárat: ütközés a még meglévő anyaggal
         orb = null; if (hits.length > 40 || (!was && !zMove)) return; const D = s.len || len(sub(B, A)), n = Math.max(1, Math.min(400, Math.ceil(D / 2))); if (!tilt && far(A, B, L + R)) return;
         for (let k = was ? 0 : n; k <= n; k++) {
@@ -192,7 +206,7 @@ export function millRemoval(res, starts, base, toolOf) {
           const a1 = Math.abs(x[2]) < 0.9 ? [0, 0, 1] : [1, 0, 0], v1 = mul(cross(x, a1), 1 / len(cross(x, a1))), v2 = cross(x, v1);
           for (const h of [0.02, L * 0.25, L * 0.6, L]) for (let g = 0; g < 9; g++) {
             const rr = (uc ? Math.min(radAt(prof, h), prof[prof.length - 1][1]) : radAt(prof, h)) * 0.94, w = g < 8 ? g * Math.PI / 4 : 0, q = add(add(add(p, x, h), v1, g < 8 ? rr * Math.cos(w) : 0), v2, g < 8 ? rr * Math.sin(w) : 0); if (!inBase(base, q, 1)) continue;
-            if (!items.some(it => it.t1 <= t0 + 1e-9 && it.prims(1).some(z => inPrim(z, q, 0.6)))) { hits.push({ e, seg: si, at: toWorld(base, q) }); return; }
+            if (!gone(q, t0)) { hits.push({ e, seg: si, at: toWorld(base, q) }); return; }
           }
         }
         return;
@@ -236,12 +250,12 @@ export function millRemoval(res, starts, base, toolOf) {
     });
   }
   for (const it of items) { const f = it.prims; it.prims = u => clip(f(u)); it.full = null; }
-  return { base, items, missing: [...missing].map(([tool, line]) => ({ tool, line })), hits, idle: [...still].filter(t => !ran.has(t)) };
+  return { base, items, field: fld, missing: [...missing].map(([tool, line]) => ({ tool, line })), hits, idle: [...still].filter(t => !ran.has(t)) };
 }
 // az adott pillanatban érvényes nyomok; kész (nem változó) részeket egyszer számol
 export function primsAt(sim, T, max = 60000) {
   const out = []; for (const it of sim.items) { if (it.t0 > T || (it.until <= T && it.until < Infinity)) continue; const u = it.t1 <= T || it.t1 <= it.t0 ? 1 : (T - it.t0) / (it.t1 - it.t0), P = u >= 1 ? (it.full ||= it.prims(1)) : it.prims(u); for (const p of P) out.push(it.raw ? { ...p, raw: 1 } : p); }
-  return out.length > max ? { list: out.slice(0, max), cut: out.length - max } : { list: out, cut: 0 };
+  const cut = Math.max(0, out.length - max), list = cut ? out.slice(0, max) : out; if (sim.field) list.field = sim.field.at(T); return { list, cut };
 }
 // anyag van-e a pontban a T pillanatban (próbákhoz, ütközéshez)
-export const solidAt = (sim, w, T = Infinity, p = toLocal(sim.base, w)) => inBase(sim.base, p) && !primsAt(sim, T, Infinity).list.some(s => inPrim(s, p));
+export const solidAt = (sim, w, T = Infinity, p = toLocal(sim.base, w)) => { if (!inBase(sim.base, p)) return false; const L = primsAt(sim, T, Infinity).list; return !L.some(s => inPrim(s, p)) && !(L.field && L.field.removed(p)); };

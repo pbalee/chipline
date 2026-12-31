@@ -569,13 +569,27 @@ A rajzhoz grafikus gyorsítás (WebGL) kell. Ha nincs, a lapra a szerszámpálya
 4. Az *Eltérhet* mező szabja meg, mennyire egyszerűsítsen. A vonalak egyenesekből és valódi körívekből állnak, a programban G1, G2 és G3 lesz belőlük.
 5. **Vonalak átvétele** után ugyanúgy szerkeszthető, mint a rajzolt vonal.
 
+**Domborzat, árnyalat**: a felület minden pontján más a mélység. Két módja van, a **Legnagyobb mélység** mindkettőnél állítható.
+
+![Árnyalatos fénykép](utmutato/arnyalat.webp)
+
+- **Árnyalat** (igazi fénykép): sűrű párhuzamos vonalak hegyes tűvel. A sötét részen mélyebb, ezért szélesebb a vonal, a világoson alig ér a darabhoz.
+- **Domborzat** (érme, dísz): szürke magasságképből vagy **STL testből**. Ami világos vagy magas, az marad magasan. A program a szerszám alakjával számol, így nem mar a kívánt felület alá. Gömbvégű maró való hozzá. A *Fogás* mezővel több lépésben mélyít, az utolsó kör simít.
+- **Sorköz**: kisebb sorköz szebb felület, de hosszabb program. A *javasolt sorköz* a szerszámhoz és a mélységhez igazítja.
+- **Sorok iránya**, **Simítás** (zajos képnél), **Tónus** (2: világosabb), **Kör alakban** (érme), **Fordítva**.
+- Egy közönséges fényképből domborzat is készülhet, de a fény és az árnyék nem valódi magasság, ezért torz lesz. Arcképhez az árnyalat vagy egy STL a jó út.
+
+![STL-ből készült domborzat a szimulációban](utmutato/domborzat.webp)
+
+**Mekkora lehet?** Az ablak kiírja a sorok számát, a fájl méretét és a várható időt. 60 ezer sor fölött figyelmeztet, 300 ezer a határ. A szimuláció 280 ezer soros programmal is kipróbált, de ekkora programnál a megnyitás több másodperc, és telefonon már nem ajánlott. A gépnél a vezérlő memóriája a szűkebb határ: hosszú programot kártyáról vagy DNC-vel kell futtatni. A sok rövid mondat miatt az előtolás is eshet, ha a vezérlő nem olvas elég gyorsan előre.
+
 **Megmunkálás**: válassz szerszámot a szerszámtáblából, vagy adj meg egy *Új gravírozó tűt* (csúcsszög, hegy átmérője). A program kiírja a várható vonalszélességet. A *Fogás* több lépésben mélyít, 0-nál egyben. A *Szerszámcserével* kapcsoló nélkül csak a pálya kerül a programba.
 
 - **Beszúrás a kurzorhoz**: a mostani programba kerül. Ha a kurzor még az első soron áll, a program vége elé.
 - **Új program**: külön fülön, ugyanazzal a nyersdarabbal és szerszámtáblával.
 - **A meglévő cseréje**: ha a programban már van gravírozás, az újjal cseréli.
 
-A rajz a programmal együtt megmarad, a projektbe is bekerül, így később folytathatod. A nagyon nagy rajz (6000 pont fölött) csak az alkalmazás bezárásáig él. A mélység a megadott felső Z-től számít, sík felületre. **Gép előtt nézd meg a szimulációban.**
+A rajz a programmal együtt megmarad, a projektbe is bekerül, így később folytathatod. A nagyon nagy rajz (6000 pont fölött) és a domborzat beállítása csak az alkalmazás bezárásáig él, a kész programrész megmarad. A mélység a megadott felső Z-től számít, sík felületre. **Gép előtt nézd meg a szimulációban.**
 
 ## 15. Teljes beállítás átadása egy fájlban
 

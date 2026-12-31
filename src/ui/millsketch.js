@@ -38,7 +38,7 @@ const segsOf = b => {
 function classify(d, n) { const M = new Uint8Array(n); for (let i = 0; i < n; i++) { const a = d[i * 4 + 3], l = d[i * 4]; M[i] = a < 90 ? 0 : l < 90 ? 2 : l < 205 ? 3 : 1; } return M; }
 let tmp = null;
 function shot(m, x0, z1, k, w, h, o = {}) {   // x0, z1: a kép bal felső sarka [vízszintes, függőleges]; k: képpont / mm
-  const u = o.line || 1, im = solidImage(m.base, segsOf(m.base), m.prims, { M: m.M, b: [0, 0, 0], k: k / u, ox: -x0 * k / u, oy: z1 * k / u, w: w / u, h: h / u, scale: u, depth: m.depth, cut: m.cut, edges: !o.noEdge, plan: !o.noEdge, hs: 1.8, sync: true, colM: o.colM || [255, 255, 255], colR: o.colR || [255, 255, 255], colN: o.colN || [255, 255, 255] });
+  if (m.prims.field) m.prims.field.at(1e12); const u = o.line || 1, im = solidImage(m.base, segsOf(m.base), m.prims, { M: m.M, b: [0, 0, 0], k: k / u, ox: -x0 * k / u, oy: z1 * k / u, w: w / u, h: h / u, scale: u, depth: m.depth, cut: m.cut, edges: !o.noEdge, plan: !o.noEdge, hs: 1.8, sync: true, colM: o.colM || [255, 255, 255], colR: o.colR || [255, 255, 255], colN: o.colN || [255, 255, 255] });
   if (!im) return null; tmp ||= document.createElement('canvas'); tmp.width = w; tmp.height = h; const c = tmp.getContext('2d', { willReadFrequently: true }); c.clearRect(0, 0, w, h); c.drawImage(im, 0, 0, w, h, 0, 0, w, h); return c.getImageData(0, 0, w, h);
 }
 
