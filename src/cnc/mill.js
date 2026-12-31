@@ -84,7 +84,7 @@ export function interpretMill(text, opts = {}) {
   // ----- állapot -----
   const st = {
     m: ZERO(),   // gépkoordináta (szerszámcsúcs)
-    motion: 0, abs: true, plane: MT ? 18 : 17, feedMode: MT ? 95 : 94, F: 0, S: 0, spindle: 0,
+    motion: 0, abs: true, plane: MT ? 18 : 17, feedMode: MT ? 95 : 94, F: 0, S: 0, spindle: 0, run: false,
     css: false, maxS: o.mt.maxS || 0, millMode: false, polar: false, xd: xs !== 1, rot: null, cyc: null,
     wcs: 54, toolActive: 0, toolNext: 0, H: 0, D: 0, Dt: null, lenComp: false, cutComp: 40,
     toolName: null, op: null,
@@ -584,6 +584,7 @@ export function interpretMill(text, opts = {}) {
       entry.dur += o.toolChange;
       if (o.curToolVar) { /* #3020 a vars.get-ben */ }
     }
+    if (m6) st.run = false; const run0 = st.run;
     for (const m of ms) {
       if (MT && millOnSet.has(m)) st.millMode = true;
       if (MT && millOffSet.has(m)) { st.millMode = false; st.polar = false; st.m = { ...st.m, c: 0 }; }
@@ -591,8 +592,10 @@ export function interpretMill(text, opts = {}) {
       if (MT && m === +o.mt.spSub) spSel = 2;
       if (m >= syncMin && m <= syncMax) entry.sync = m;
       if (m === 3 || m === 4) st.spindle = m; if (m === 5) st.spindle = 0;
+      if (m === 3 || m === 4 || m === 13 || m === 14) st.run = true;   // M13, M14: forgás és hűtés együtt
       if (m === 30 || m === 2) ended = true;
     }
+    entry.run = run0 || st.run; if (ms.includes(5) || ms.includes(19)) { st.run = false; if (![...Object.keys(AXU), ...Object.keys(INC)].some(a => w[a] != null)) entry.run = false; }   // forog-e a főorsó; az M5 a mondat mozgása után állít meg
     if (ms.includes(0)) entry.stop = 0; else if (ms.includes(1)) entry.stop = 1;
     // a G41/G42 sugarát a D száma adja (a szerszámtábla annyiadik sora), ha a szerszámhoz írtak D-t; Sinumeriken a D a szerszám éle, ott a T számít
     if (w.D != null && !g65 && !g10) st.Dt = st.toolActive;

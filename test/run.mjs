@@ -870,6 +870,18 @@ M30
   const b = sim(P(''), { T1: dr, T2: back }); assert.ok(at(b, 7.5, 0, -18.5) && !at(b, 7.5, 0, -19.5) && !at(b, 5.5, 0, -19.9) && at(b, 6, 0, -10), 'visszahúzva sorjázás'); assert.equal(b.hits.length, 0);
   const g = sim(P('H52'), { T1: dr, T2: e => ({ ...back(), dz: e.Hl === 52 ? 3 : 0 }) }); assert.ok(!at(g, 7.5, 0, -16.5) && at(g, 7.5, 0, -15.5), 'H különbség');
   const c = sim('T1M6\nG90G54G0X0Y0\nZ5.\nG1Z-5.F100\nG0Z50.\nM30', { T1: () => ({ dia: 10, len: 30, shape: 'form', param: '4x0 4x2 10x5' }) }); assert.ok(!at(c, 1.9, 0, -4) && at(c, 2.2, 0, -4) && !at(c, 3.8, 0, -1) && at(c, 4.8, 0, -1), 'fúrás alakossal');
+  {   // egyélű (J) szerszám: állva, oldalra tolva be a furatba, középre ki, forogva visszafelé süllyeszt (kitalált méretek)
+    const { parseSingle, singleText, singleBody, sideDirs } = await import('../src/cnc/millstock.js');
+    assert.deepEqual(parseSingle('24x0 24x5 J13.5@180'), { d: 13.5, dir: 180 }); assert.deepEqual(parseSingle('24x0 24x5 J'), { d: 0, dir: null }); assert.equal(parseSingle('24x0 24x5'), null); assert.equal(singleText({ d: 13.5, dir: 180 }), ' J13.5@180');
+    const prof = '24x0 24x5 10x5 10x40 30x40 30x60', B = singleBody(toolProfile({ dia: 30, shape: 'form', param: prof }), { d: 0 }); assert.equal(B.hs, 40); assert.deepEqual(B.at(15, 50), { c: 0, r: 15 }); assert.deepEqual(B.at(12, 2), { c: 6, r: 6 }); assert.deepEqual(B.at(5, 20), { c: 2.5, r: 2.5 });
+    const J = x => () => ({ dia: 24, len: 60, shape: 'form', param: '24x0 24x5 10x5 10x60' + x }), dr = () => ({ dia: 14, len: 60, shape: 'flat' });
+    const nc = (m3, x = -6) => `T1M6\nM3S500\nG90G54G0X0Y0\nG43Z5.H1\nG1Z-25.F200\nG0Z50.\nT2M6\nM19\nG0X${x}.Y0\nG43Z5.H2\nG1Z-28.F500\nX0\n${m3}\nG1Z-20.F50\nZ-28.\nM5\nM19\nG0X${x}.\nZ50.\nM30`;
+    const a = sim(nc('M3S800'), { T1: dr, T2: J(' J') }); assert.equal(a.hits.length, 0); assert.deepEqual(a.idle, []); assert.ok(at(a, 9, 0, -14.5) && !at(a, 9, 0, -15.5) && !at(a, -9, 0, -17) && at(a, 9, 0, -5) && at(a, -9, 0, -5) && !at(a, 6, 0, -5), 'J szerszám');
+    const q = sim(nc('M3S800'), { T1: dr, T2: J('') }); assert.ok(!at(q, -9, 0, -5), 'forgástestként átvágná');
+    const off = sim(nc('M8'), { T1: dr, T2: J(' J') }); assert.deepEqual(off.idle, ['T2']); assert.ok(at(off, 9, 0, -17));
+    assert.ok(sim(nc('M3S800', 6), { T1: dr, T2: J(' J@0') }).hits.some(h => h.still), 'rossz oldalra tolva beleér'); assert.equal(sim(nc('M3S800', 6), { T1: dr, T2: J(' J') }).hits.length, 0);
+    const r = interpretMill(nc('M3S800'), { kin: {} }), D = sideDirs(r); assert.ok(r.trace.filter(e => e.tool === 'T2' && !e.run).every(e => e.segs.every(s => D.get(s)[0] > .99))); console.log('OK egyélű szerszám');
+  }
   console.log('OK alakos maró');
 }
 {   // alakos maró profiljának rajzolása: a pontok sorrendje

@@ -890,3 +890,6 @@ dialog.bedlg:focus, dialog.bedlg:focus-visible { outline: none; }
 .tpdlg.imgmode .tp-r { opacity: .45; pointer-events: none; } .tpdlg .be-img[hidden] { display: none; }
 @media (max-width: 760px) { .tpdlg.imgmode .tp-r { display: none; } .tpdlg .tp-l > .be-bar:first-child { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; } .tpdlg .tp-l > .be-bar:first-child > * { flex: none; } }
 .tpdlg.imgmode :is([data-a=mir], [data-a=zero], [data-a=dim], [data-a=new]) { display: none; }
+
+/* egyélű (J) szerszám beállításai a profil rajzolójában */
+.tp-j { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--c-uiBorder); } .tp-jx { display: grid; gap: 8px; margin-top: 6px; } .tp-jx[hidden] { display: none; } .tp-jx label { display: flex; align-items: center; justify-content: space-between; gap: 8px; } .tpdlg .tp-jx label > input { width: 84px; min-width: 0; flex: none; } .tp-jx select { width: 142px; flex: none; } .tp-j .switch { gap: 10px; display: flex; align-items: center; } .tp-jx .hint { margin: 2px 0; } .tp-j input.bad { border-color: var(--c-uiErr, #e06c5c); }

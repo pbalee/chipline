@@ -387,6 +387,19 @@ A fotót szemből, minél messzebbről készítsd, mert közelről torzít. A po
 
 ![Lépcsős fúró körberajzolása fénykép alapján](utmutato/profil-foto.webp)
 
+**Egyélű szerszám (J szerszám, hátrasüllyesztő):** álló főorsóval, oldalra tolva megy át a furaton, alul kiáll középre, aztán forogva, visszafelé süllyeszt.
+
+1. Rajzold meg a profilt úgy, ahogy **forgás közben** vág: a fej a teljes átmérőjével, a nyak, fölötte a váll.
+2. Kapcsold be alatta az **Egyélű szerszám (J)** kapcsolót.
+
+- **Álló főorsóval** (M5, M19 vagy szerszámcsere után) nem választ le anyagot. A rajzon is csak az egyik oldala látszik, és ha így a darabba érne, a sor piros jelzést kap.
+- **Forgás közben** (M3, M4) a megrajzolt profil dolgozik, felfelé is.
+- **Átfér ezen: Ø** – üresen a tengelytől az élig mért távolság. Ha a szerszám a tengelyen túl is kinyúlik, írd be a legkisebb furatot, amin átmegy.
+- **Az él iránya állva** – magától az oldalra kiállásból derül ki. Ha másképp áll, válaszd ki.
+- Ha a programban nincs M3 vagy M4 a szerszámhoz, a program figyelmeztet, hogy nem vág vele.
+
+![Egyélű szerszám: átmegy a furaton, forogva süllyeszt, a furat ép marad](utmutato/egyelu.webp)
+
 **Méretezés két pont között:** nyomd meg a **Méretezés** gombot, válaszd ki az első (A), majd a második pontot (B), és írd be alul a távolságot.
 
 - **Függőleges**: a két pont magasságkülönbsége. A fölső pont és minden fölötte lévő együtt mozdul, így a többi rész alakja megmarad.

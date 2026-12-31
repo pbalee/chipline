@@ -8,7 +8,7 @@ import { drawGrid, gridStep, gridLabel } from './grid.js';
 import { millSegPoint } from '../cnc/mill.js';
 import { toolShape } from '../cnc/lathetool.js';
 import { turnToolNum } from './lathetools.js';
-import { toolProfile, undercut, primsAt, toWorld, inBase } from '../cnc/millstock.js';
+import { toolProfile, undercut, parseSingle, singleBody, sideDir, primsAt, toWorld, inBase } from '../cnc/millstock.js';
 import { latheDef, millDef, isDrawn } from '../cnc/blank.js';
 import { ringSegs, thinTo } from './revolve.js';
 import { solidImage, solidLite } from './solid.js';
@@ -374,7 +374,7 @@ export class MillView {
       const ti = this.app.toolInfo(e);
       const sg0 = e.segs[st.segIdx], turn = this.mt && !(sg0 ? sg0.mm : e.millMode), all = turn && this.app.latheTools(), def = all && all[side] && all[side][turnToolNum(this.app, e.tool)], shp = def && toolShape(def);
       if (turn && (shp || !(ti && ti.dia > 0))) this.drawTurnTool(m, e, shp, C);   // esztergálásnál a lapka és a szár, vagy egyszerű jelölő
-      else if (ti && ti.dia > 0) this.drawToolBody(m, e.wcs, ti, C, e.sub);
+      else if (ti && ti.dia > 0) this.drawToolBody(m, e.wcs, ti, C, e.sub, e.run === false ? e.segs[st.segIdx] || {} : null);
       else {
         const ax = ch.res.toolAxis ? ch.res.toolAxis(m) : { d: [0, 0, 1] };
         const up = this.proj(this.toFrame({ ...m, x: m.x + 40 * ax.d[0], y: m.y + 40 * ax.d[1], z: m.z + 40 * ax.d[2] }, e.wcs, e.sub));
@@ -423,18 +423,21 @@ export class MillView {
   }
   // A szerszám test: forgástest a gép Z tengelye mentén, a csúcstól felfelé.
   // A vetülete a magasság-gyűrűk konvex burka (minden alak domború).
-  drawToolBody(m, wcs, ti, C, sub) {
+  drawToolBody(m, wcs, ti, C, sub, still) {
     const ctx = this.ctx; const R = ti.dia / 2; const prof = toolProfile(ti), L = Math.max(ti.len, prof[prof.length - 1][0] + 1);           // [[h, r], …] a csúcstól
     const rings = prof.concat([[L, prof[prof.length - 1][1]]]), uc = undercut(prof);
     const N = 40; const pts = []; const ringPts = [];
     const ax = this.res && this.res.toolAxis ? this.res.toolAxis(m) : { d: [0, 0, 1], u: [1, 0, 0], v: [0, 1, 0] };
+    // egyélű szerszám álló főorsóval: a fej és a nyak csak az él oldalán van
+    const one = still && ti.shape === 'form' && parseSingle(ti.param), body = one && singleBody(prof, one), sv1 = one && sideDir(this.res, still, one, m); if (one) { const i = rings.findIndex(q => q[0] >= body.hs - 1e-9 && q[0] > 0); if (i >= 0 && body.hs < Infinity) rings.splice(i + 1, 0, [body.hs + 1e-6, rings[i][1]]); }
     if (ti.dz) m = { ...m, x: m.x + ti.dz * ax.d[0], y: m.y + ti.dz * ax.d[1], z: m.z + ti.dz * ax.d[2] };
     const at = (r, a, h) => { const cu = r * Math.cos(a), sv = r * Math.sin(a); return { ...m, x: m.x + cu * ax.u[0] + sv * ax.v[0] + h * ax.d[0], y: m.y + cu * ax.u[1] + sv * ax.v[1] + h * ax.d[1], z: m.z + cu * ax.u[2] + sv * ax.v[2] + h * ax.d[2] }; };
-    for (const [h, r] of rings) {
+    for (const [h, r0] of rings) {
+      const b = one ? body.at(r0, h) : null, r = b ? b.r : r0;
       const ring = [];
       for (let k = 0; k < N; k++) {
         const a = k / N * Math.PI * 2;
-        const p = this.proj(this.toFrame(at(r, a, h), wcs, sub));
+        const p = this.proj(this.toFrame(b && b.c ? (q => ({ ...q, x: q.x + b.c * sv1[0], y: q.y + b.c * sv1[1], z: q.z + b.c * sv1[2] }))(at(r, a, h)) : at(r, a, h), wcs, sub));
         ring.push(p); pts.push(p);
       }
       ringPts.push(ring);

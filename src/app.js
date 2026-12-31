@@ -57,7 +57,7 @@ const SIDE_HU = { L: 'Bal', R: 'Jobb' };
 // program címke: szám → O0012, név → <O77>
 const progLabel = n => (typeof n === 'string' ? `<${n}>` : 'O' + String(n).padStart(4, '0'));
 const refKeyOf = r => (r && ((r.tree && r.tree + '|' + r.path) || r.path || r.uri)) || null;
-const VERSION = '0.54.0';
+const VERSION = '0.55.0';
 
 class App {
   constructor() {
@@ -915,7 +915,8 @@ class App {
     if (tilted(ch.res)) { const h = pivotHits(ch.res, base); if (h.n && h.ok < h.n) d.stockWarn.push({ line: h.e.prog === 0 ? h.e.line : (h.e.callLine ?? h.e.line), kind: 'warn', msg: `${h.n - h.ok} döntött furat nem a darabot éri: add meg az A tengely forgáspontját (Döntés gomb → Forgáspont megkeresése a darabból)` }); }
     const sim = millRemoval(ch.res, ch.t0, base, e => this.toolInfo(e)), line = e => (e.prog === 0 ? e.line : (e.callLine ?? e.line)), seen = new Set();
     for (const q of sim.missing) d.stockWarn.push({ line: q.line, kind: 'warn', msg: `${q.tool}: nincs átmérő a szerszámtáblában, ezért nem vesz le anyagot a rajzon` });
-    for (const h of sim.hits) { h.e.segs[h.seg].crash = true; const l = line(h.e); if (seen.has(l)) continue; seen.add(l); d.stockWarn.push({ line: l, kind: 'error', msg: `Gyorsjárat (G0) a darabba: ${h.e.tool || ''} a munkadarabon X${h.at[0].toFixed(1)} Y${h.at[1].toFixed(1)} Z${h.at[2].toFixed(1)} körül` }); }
+    for (const t of sim.idle || []) { const e = ch.res.trace.find(q => q.tool === t); d.stockWarn.push({ line: line(e), kind: 'warn', msg: `${t}: egyélű szerszám, de nem indul el vele a főorsó (M3, M4), ezért nem vesz le anyagot a rajzon` }); }
+    for (const h of sim.hits) { h.e.segs[h.seg].crash = true; const l = line(h.e); if (seen.has(l)) continue; seen.add(l); d.stockWarn.push({ line: l, kind: 'error', msg: `${h.still ? 'Az álló, egyélű szerszám a darabba ér' : 'Gyorsjárat (G0) a darabba'}: ${h.e.tool || ''} a munkadarabon X${h.at[0].toFixed(1)} Y${h.at[1].toFixed(1)} Z${h.at[2].toFixed(1)} körül` }); }
     return sim;
   }
   // ---- alakos nyersdarab: a programhoz tartozik, és a fájljához is megjegyzi ----
