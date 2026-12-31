@@ -614,6 +614,34 @@ Alapból a szerszámtáblában lévő szerszámok közül választ, üres tábl�
 
 A rajz a programmal együtt megmarad, a projektbe is bekerül, így később folytathatod. A nagyon nagy rajz (6000 pont fölött) és a domborzat beállítása csak az alkalmazás bezárásáig él, a kész programrész megmarad. A mélység a megadott felső Z-től számít, sík felületre. **Gép előtt nézd meg a szimulációban.**
 
+## 14/C. Tervezőasztal
+
+**Eszközök → Tervezőasztal**: önálló rajzlap, amely a teljes ablakot elfoglalja. Nem kell hozzá program, és nem módosítja a megnyitott programot. A rajz magától mentődik, legközelebb ott folytathatod. A *Vissza a programhoz* gombbal zárod be.
+
+![Tervezőasztal](utmutato/tervezoasztal.webp)
+
+**Rajzolás**
+- Válassz eszközt balról, és kattints a lapra. Alul mindig ott a következő lépés.
+- **Beírható méret**: rajzolás közben a lap alján megadható a hossz és a szög az előző ponttól, a kör átmérője, a téglalap szélessége és magassága, vagy az X és Y. Elég elkezdeni gépelni.
+- *Egyenes* és *Görbe*: több pont egymás után; az elsőre kattintva zárul, Enter, jobb gomb vagy dupla kattintás befejezi.
+- *Segédegyenes*: végtelen szerkesztővonal. A *Segédvonal* kapcsolóval bármelyik új elem szerkesztővonal lesz: ugrani lehet rá, megmunkálásra nem kerül.
+- Shift: 15 fokonként áll be az irány.
+
+**Ugrás**: az egér a közeli végpontra, felezőre, középpontra, körnegyedre, metszéspontra, merőlegesre és érintőre ugrik, és kiírja, melyikre. Az *Ugrás…* gomb alatt egyenként kikapcsolhatók.
+
+**Módosítás**
+- *Levágás*: a kattintott darab eltűnik a két szomszédos metszésig; előtte pirossal látszik, mi fog. *Meghosszabbítás*: a vonal vége a következő vonalig nyúlik. *Kettévágás*, *Sarokba* (két vonal összeér).
+- *Lekerekítés*, *Letörés*: kattints egy sarokra vagy két vonalra. A sugár, illetve a méret jobb oldalt írható.
+- *Párhuzamos*: kattints a vonalra, majd arra az oldalra, ahova kerüljön.
+- *Mozgatás*, *Forgatás*, *Nagyítás*, *Tükrözés*, *Sokszorozás sorban* és *körben*: előbb jelöld ki az elemeket. A szög és a szorzó be is írható, a másolatok előre látszanak.
+- A kijelölt elem adatai jobb oldalt átírhatók: hossz, szög, átmérő, sugár, középpont, a pontok helye. A pontok húzhatók is.
+
+**Mérés**: *Távolság* (X és Y irányban is), *Szög* két egyenes között, *Elem adatai* (hossz, terület, sugár).
+
+**Háttérkép**: fénykép vagy rajz a lap alá, méretre állítva kirajzolható. A kép csak a program bezárásáig marad meg, a rajz utána is. **DXF megnyitása**: a pontok is bejönnek.
+
+**Marógépen**: *Látszódjon a darabon*, ekkor a rajz a darab felső síkján is látszik; *Gravírozáshoz*, ekkor a kijelölt elemek (vagy az egész rajz) átkerülnek a Gravírozás ablakba.
+
 ## 15. Teljes beállítás átadása egy fájlban
 
 *Fájl → Projekt mentése*: egyetlen `.cncproj` fájlba kerül a program (két revolvernél mindkettő), az alprogramok, a makrók, a szerszámozás, a nyersdarab és a gép beállítása a referenciaponttal együtt. Mentés előtt látod, mi kerül bele, és szól, ha hiányzik egy alprogram.

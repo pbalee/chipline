@@ -245,7 +245,7 @@ export class Shell {
     if (mill && !A.isMT()) add('Program', 'Gravírozás', () => A.action('engrave'), { d: 'vonalak, szöveg vagy DXF a darab felülnézetén, ebből kész programrész' });
     if (!mill) add('Program', 'Megmunkált darab mentése', () => A.saveRest(side), { d: 'nyersdarabnak a következő felfogáshoz' });
 
-    add('Eszközök', 'Számológép', () => this.openCalc('calc')); add('Eszközök', 'Vágósebesség, fordulat, előtolás', () => this.openCalc('cut'), { d: 'forgácsolási számoló' });
+    add('Eszközök', 'Tervezőasztal', () => A.action('desk'), { d: 'rajzolás, méretezés, mérés, DXF, a programtól független lapon' }); add('Eszközök', 'Számológép', () => this.openCalc('calc'), { sep: 1 }); add('Eszközök', 'Vágósebesség, fordulat, előtolás', () => this.openCalc('cut'), { d: 'forgácsolási számoló' });
     add('Eszközök', 'Mérés: két pont távolsága', () => A.setMode('measure'), { sep: 1 }); add('Eszközök', 'Mérés a nullponttól', () => A.setMode('zero'));
     add('Eszközök', 'Beállítások', () => A.action('settings'), { sep: 1, d: 'gép, betűtípus, színek, adatmappa' });
     add('Súgó', 'Használati útmutató', () => openGuide(A), { d: 'képekkel: mit hogyan lehet megcsinálni' }); add('Súgó', 'Művelet keresése', () => this.palette(), { k: 'Ctrl K' }); add('Súgó', 'Billentyűk és mozdulatok', () => this.keysHelp()); add('Súgó', 'Biztonsági figyelmeztetés', () => A.safetyNotice()); add('Súgó', 'Névjegy', () => A.action('about'));

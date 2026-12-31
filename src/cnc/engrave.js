@@ -134,7 +134,7 @@ export function parseDxf(text) {
     const out = sec === 'ENTITIES' ? ents : sec === 'BLOCKS' && blk ? blk.e : null; if (!out) continue;
     if (r.t === 'POLYLINE') { poly = { ...r, v: [] }; out.push(poly); } else if (r.t === 'VERTEX') { if (poly && !(one(r, 70) & 16)) poly.v.push([one(r, 10), one(r, 20), one(r, 42)]); } else if (r.t === 'SEQEND') poly = null; else out.push(r);
   }
-  const list = [];
+  const list = [], pts = [];
   const conv = (E, M, depth, lay) => { for (const r of E) {
     const ly = str(r, 8), on = ly === '0' && lay ? lay : ly; if (off.has(on) || one(r, 60) === 1 || one(r, 67) === 1) continue;
     const N = one(r, 230, 1) < 0 ? [M[0] * -1, M[1] * -1, M[2], M[3], M[4], M[5]] : M, put = s => { for (const q of [move(s, N)].flat()) if (q.k === 'text' || q.p.length > 1) list.push(q); }, P = (a, b) => [one(r, a), one(r, b)];
@@ -149,10 +149,11 @@ export function parseDxf(text) {
     else if (r.t === 'SPLINE') { const p = spline(r, unit); if (p && p.length > 1) { const c = hyp(p[0][0] - p.at(-1)[0], p[0][1] - p.at(-1)[1]) < 1e-6 && p.length > 3; if (c) p.pop(); for (const q of [move({ k: 'path', c, p }, M)].flat()) list.push(q); } }
     else if (r.t === 'TEXT' || r.t === 'MTEXT') { const s = (r.t === 'TEXT' ? str(r, 1) : r.g.filter(g => g[0] === 3 || g[0] === 1).map(g => g[1]).join('')).replace(/\\P/g, '\n').replace(/\\[A-Za-z][^;\\{}]*;/g, '').replace(/[{}]/g, '').replace(/%%c/gi, 'Ø').replace(/%%d/gi, '°').replace(/\\U\+([0-9A-F]{4})/gi, (_, h) => String.fromCharCode(parseInt(h, 16))).trim(), h = one(r, 40, 2.5); if (s) { const top = r.t === 'MTEXT' && one(r, 71, 1) <= 3; put({ k: 'text', s, x: one(r, 10), y: one(r, 20) - (top ? h : 0), h, a: one(r, 50) }); } }
     else if (r.t === 'INSERT') { const b = blocks.get(str(r, 2)); if (!b || depth > 6) continue; const sx = one(r, 41, 1) || 1, sy = one(r, 42, 1) || 1, a = one(r, 50) * D2R, c = Math.cos(a), s = Math.sin(a), nc = Math.max(1, one(r, 70, 1)), nr = Math.max(1, one(r, 71, 1)); for (let i = 0; i < Math.min(100, nc); i++) for (let j = 0; j < Math.min(100, nr); j++) { const u = i * one(r, 44), v = j * one(r, 45), Q = [c * sx, s * sx, -s * sy, c * sy, one(r, 10) + c * u - s * v, one(r, 20) + s * u + c * v]; Q[4] -= Q[0] * b.x + Q[2] * b.y; Q[5] -= Q[1] * b.x + Q[3] * b.y; const R = [N[0] * Q[0] + N[2] * Q[1], N[1] * Q[0] + N[3] * Q[1], N[0] * Q[2] + N[2] * Q[3], N[1] * Q[2] + N[3] * Q[3], N[0] * Q[4] + N[2] * Q[5] + N[4], N[1] * Q[4] + N[3] * Q[5] + N[5]]; conv(b.e, R, depth + 1, on); } }
-    else if (!/^(VIEWPORT|ATTDEF|ATTRIB|POINT|ACAD_PROXY_ENTITY)$/.test(r.t)) skip[r.t] = (skip[r.t] || 0) + 1;
+    else if (r.t === 'POINT') { const [a, b] = P(10, 20); pts.push([N[0] * a + N[2] * b + N[4], N[1] * a + N[3] * b + N[5]]); }
+    else if (!/^(VIEWPORT|ATTDEF|ATTRIB|ACAD_PROXY_ENTITY)$/.test(r.t)) skip[r.t] = (skip[r.t] || 0) + 1;
     if (list.length > 40000) throw new Error('Ez a rajz túl nagy (több mint 40 000 elem). Kapcsold ki a fölösleges rétegeit, és úgy mentsd el.');
   } };
-  conv(ents, [unit, 0, 0, unit, 0, 0], 0, ''); return { list: join(list), noUnit, unit, skip };
+  conv(ents, [unit, 0, 0, unit, 0, 0], 0, ''); return { list: join(list), pts, noUnit, unit, skip };
 }
 function spline(r, unit) {
   const deg = parseInt((r.g.find(g => g[0] === 71) || [0, 3])[1], 10), all = c => r.g.filter(g => g[0] === c).map(g => parseFloat(g[1])), K = all(40), X = all(10), Y = all(20), W = all(41), n = X.length; if (n < 2 || K.length < n + deg + 1) { const fx = all(11), fy = all(21); return fx.length > 1 ? fx.map((x, i) => [x, fy[i]]) : null; }

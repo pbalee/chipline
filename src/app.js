@@ -41,6 +41,7 @@ import { resetMixin } from './ui/reset.js';
 import { stockOf, stockFromText, simulateStock, rapidWarnings } from './cnc/stock.js';
 import { openToolList } from './ui/toollist.js';
 import { openEngrave } from './ui/engrave.js';
+import { openDesk } from './ui/desk.js';
 import { renumber } from './cnc/renumber.js';
 import { openSplit } from './ui/splitfile.js';
 import { openPhotoImport } from './ui/ocr.js';
@@ -59,7 +60,7 @@ const SIDE_HU = { L: 'Bal', R: 'Jobb' };
 // program címke: szám → O0012, név → <O77>
 const progLabel = n => (typeof n === 'string' ? `<${n}>` : 'O' + String(n).padStart(4, '0'));
 const refKeyOf = r => (r && ((r.tree && r.tree + '|' + r.path) || r.path || r.uri)) || null;
-const VERSION = '0.68.0';
+const VERSION = '0.69.0';
 
 class App {
   constructor() {
@@ -463,6 +464,7 @@ class App {
       if (a === 'calc') return openCutCalc(this);
       if (a === 'tools') return openToolList(this);
       if (a === 'engrave') return openEngrave(this);
+      if (a === 'desk') return openDesk(this);
       if (a === 'cof') return this.cof.open();
       if (a === 'pathOfs') { if (this.mode !== 'edit') this.setMode('edit'); return this.pe.act('offset'); }
       if (a === 'moveMode') return this.moveDialog();

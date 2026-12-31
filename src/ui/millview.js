@@ -1,4 +1,5 @@
 // Maró szerszámpálya: 3D ortografikus nézet (felül / elöl / oldal / 3D), forgatás, zoom, mérés
+import { deskLines } from './desk.js';
 import { turnBtn, noWheelClick, wheelDouble, rayPart, pivotDot } from './mouse.js';
 import { ctx2d } from './ctx2d.js';
 import { InfoBoxes, bubble } from './infobox.js';
@@ -293,6 +294,7 @@ export class MillView {
     if (view.hideZero && this.app.mode !== 'zero') { /* elrejtve */ }
     else if (this.frame !== 'mach') this.drawTriad([0, 0, 0], C, (r && r.partZero) || 'G54');
     else if (r) for (const [k, z] of Object.entries(r.zero || {})) this.drawTriad([z.off.x, z.off.y, z.off.z], C, k);
+    this.drawDesk(ctx, C, r);
     if (!r) {
       ctx.fillStyle = C.simText; ctx.globalAlpha = .6; ctx.font = '14px sans-serif'; ctx.fillText('Nyiss meg egy programot, vagy húzd ide a fájlt.', 10, this.h - (view.grid ? 46 : 20)); ctx.globalAlpha = 1;
       return;
@@ -527,6 +529,11 @@ if (!m) return false; F = this.partToFrame(r, m, st.e.wcs);
     ctx.save(); ctx.strokeStyle = C.simText; ctx.lineWidth = 1; ctx.globalAlpha = .4; ctx.setLineDash([4, 4]);
     for (const P of thinTo(b.loops, .05, 40)) { for (const p of P) if (p[0] > 1e-3) line(Array.from({ length: 49 }, (_, k) => at(p[0], p[1], k / 24 * Math.PI))); for (let k = 0; k < 4; k++) line([...P, P[0]].map(p => at(p[0], p[1], k * Math.PI / 2))); }
     ctx.restore(); return true;
+  }
+  // a tervezőasztal rajza a darab felső síkján
+  drawDesk(ctx, C, r) {
+    const D = this.app.settings.desk; if (!this.app.settings.view.desk || !D || !D.list || !D.list.length) return; if (!this._dk || this._dk.of !== D.list) this._dk = { of: D.list, L: deskLines(D.list) }; let o = [0, 0, 0]; if (this.frame === 'mach' && r) { const z = Object.values(r.zero || {}).find(z => z.off); if (z) o = [z.off.x, z.off.y, z.off.z]; }
+    ctx.save(); ctx.lineJoin = 'round'; ctx.beginPath(); for (const L of this._dk.L) L.forEach((p, i) => { const q = this.proj([p[0] + o[0], p[1] + o[1], o[2]]); if (i) ctx.lineTo(q[0], q[1]); else ctx.moveTo(q[0], q[1]); }); for (const [c, w, a] of [['#14181c', 4, .6], ['#ffe08a', 1.6, 1]]) { ctx.strokeStyle = c; ctx.lineWidth = w; ctx.globalAlpha = a; ctx.stroke(); } ctx.restore();
   }
   // ugyanez testként, grafikus egység (WebGL) nélkül: kevés lapból, a furatok helye sötét körrel
   drawSoft(b, V, M, sim, T, C) {
