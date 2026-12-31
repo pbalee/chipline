@@ -58,7 +58,7 @@ const SIDE_HU = { L: 'Bal', R: 'Jobb' };
 // program címke: szám → O0012, név → <O77>
 const progLabel = n => (typeof n === 'string' ? `<${n}>` : 'O' + String(n).padStart(4, '0'));
 const refKeyOf = r => (r && ((r.tree && r.tree + '|' + r.path) || r.path || r.uri)) || null;
-const VERSION = '0.60.0';
+const VERSION = '0.61.0';
 
 class App {
   constructor() {
@@ -307,7 +307,7 @@ class App {
     if (!m) {
       let id = name.replace(/[\\/:*?"<>|]/g, '_'); let k = 2;
       while (this.settings.machines.some(x => x.id === id)) id = name.replace(/[\\/:*?"<>|]/g, '_') + '-' + k++;
-      m = JSON.parse(JSON.stringify(cur)); m.id = id; m.name = name; m.macroProfile = null; for (const k of ['project', 'projRef', 'projPrev', 'projBase', 'projSig', 'projSubs']) delete m[k];
+      m = JSON.parse(JSON.stringify(cur)); m.id = id; m.name = name; m.macroProfile = null; for (const k of ['project', 'projRef', 'projPrev', 'projBase', 'projSig', 'projSubs', 'prod', 'prodVar']) delete m[k];
       this.settings.machines.push(m);
       this.status(`Új gép: „${name}” – a(z) ${cur.name} beállításait (referenciapontok, makrók, szerszámok) átvette. A ⚙ Beállításokban módosítható.`);
     }
@@ -746,8 +746,9 @@ class App {
     const nw = miss.filter(n => !d.dynTried.has(n));
     if (nw.length) {
       nw.forEach(n => { d.dynTried.add(n); d.dynCalls.add(n); });
-      return this.recalcOnce(side, false);
+      await this.recalcOnce(side, false);
     }
+    if (!d._prodRun && this.syncProduct(side)) { d.subs = null; d.dynCalls = new Set(); d._prodRun = true; try { await this.recalc(side, true); } finally { d._prodRun = false; } }   // másik termék: a saját nyersdarabjával és szerszámaival számol újra
     return r;
   }
   // a betöltött alprogramok szövege; ami nyitva van egy fülön, annak a szerkesztett változata

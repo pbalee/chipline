@@ -1037,5 +1037,9 @@ M30
 {
   const { mainVar } = await import('../src/ui/project.js');
   assert.equal(mainVar('M98P#120', 15), 120); assert.equal(mainVar('G65 P[#101] A1.', 15), 101); assert.equal(mainVar('IF[#120EQ15.]GOTO5', 15), 120); assert.equal(mainVar('IF[#120EQ150]GOTO5\nM98P0015', 15), 0); assert.equal(mainVar('(M98P#5)\nM98P15', 15), 0);
-  console.log('OK főprogram: melyik makró hív');
+  const { progId, parseProject, projectText } = await import('../src/ui/project.js');
+  assert.equal(progId('%\nO0021(X)\nM30', 'valami'), 21); assert.equal(progId('G0X0', 'O0012.nc'), 12); assert.equal(progId('<PROBA>\nG0', 'x'), 'PROBA');
+  const prod = { cur: '15', set: { 15: { name: 'O0015', blank: null, tooling: null }, 21: { name: 'O0021', blank: { kind: 'box', x1: 80 }, tooling: { k: 'mill', tools: [{ t: 10, len: 150 }] } } } }, P = parseProject(projectText({ format: 'cnc-projekt', v: 1, name: 'p', machine: { type: 'mill' }, programs: [{ side: 'L', name: 'O1', text: 'M98P#120', prod }] }));
+  assert.deepEqual(P.programs[0].prod, prod); assert.equal(parseProject(projectText({ format: 'cnc-projekt', v: 1, machine: { type: 'mill' }, programs: [{ side: 'L', text: 'M30' }] })).programs[0].prod, null);
+  console.log('OK főprogram: melyik makró hív, termékek a projektfájlban');
 }

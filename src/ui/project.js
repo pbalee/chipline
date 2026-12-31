@@ -20,10 +20,20 @@ export function parseProject(text) {
   let P; try { P = JSON.parse(String(text).replace(/^(\uFEFF|\u00ef\u00bb\u00bf)/, ''), (k, v) => fixUtf8(v)); } catch { throw new Error('A projektfájl sérült, vagy nem teljes.'); }
   if (!P || P.format !== FORMAT || !P.machine || !['lathe', 'mill'].includes(P.machine.type) || !Array.isArray(P.programs)) throw new Error('Ez nem projektfájl.');
   if (P.v > 1) throw new Error('A projektfájl újabb programmal készült, frissítsd ezt a programot.');
-  const programs = P.programs.filter(q => q && SIDES.includes(q.side) && typeof q.text === 'string').slice(0, 2).map(q => ({ side: q.side, name: scrub(String(q.name || 'program')), text: q.text, from: scrub(String(q.from || '')).slice(0, 200), tooling: scrub(q.tooling) || null, blank: scrub(q.blank) || null, sheet: scrub(q.sheet) || null,
+  const programs = P.programs.filter(q => q && SIDES.includes(q.side) && typeof q.text === 'string').slice(0, 2).map(q => ({ side: q.side, name: scrub(String(q.name || 'program')), text: q.text, from: scrub(String(q.from || '')).slice(0, 200), tooling: scrub(q.tooling) || null, blank: scrub(q.blank) || null, sheet: scrub(q.sheet) || null, prod: q.prod && q.prod.set && typeof q.prod.set === 'object' ? { cur: q.prod.cur == null ? null : String(q.prod.cur), set: scrub(q.prod.set) } : null,
     subs: (Array.isArray(q.subs) ? q.subs : []).filter(x => x && typeof x.text === 'string' && /^(\d+|[^<>"&]{1,60})$/.test(String(x.n))).map(x => ({ n: String(x.n), name: scrub(String(x.name || '')), text: x.text })) }));
   if (!programs.length) throw new Error('A projektben nincs program.');
   return { name: scrub(String(P.name || programs[0].name)), machine: scrub(P.machine), programs };
+}
+
+// a program száma vagy neve: az első O-sorból, különben a fájlnévből
+export function progId(t, n) {
+  const b = String(n || '').replace(/\.[a-z0-9]{1,5}$/i, ''), m = /^[ \t]*%?\s*(?:<\s*([^<>\n]+?)\s*>|[O:]0*(\d+))/i.exec(t), q = m ? m[1] || m[2] : (/(\d+)/.exec(b) || [])[1] || b; return /^O?\d+$/i.test(q) ? +q.replace(/^O/i, '') : q.toUpperCase();
+}
+// az Eszterga programban a nyersdarab a gépé
+function setMachBlank(m, b) {
+  if (m.type === 'lathe') m.stock = b && (b.kind === 'rod' || b.kind === 'tube') ? { on: true, d: +b.d || 0, l: +b.l || 0, di: +b.di || 0, z: +b.z || 0 } : { ...(m.stock || {}), on: false };
+  else if (m.kinType !== 'millturn') { if (b && (b.kind === 'box' || b.kind === 'cyl')) { const { kind, ...o } = b; m.mstock = { ...o, shape: kind }; } else m.mstock = { ...(m.mstock || {}), shape: 'none' }; }
 }
 
 // melyik makró választja ki az alprogramot: M98 P#120, vagy IF[#120 EQ 15]
@@ -62,12 +72,12 @@ export const projectMixin = {
   async showFolder(d) { try { await this.platform.showInFolder(d.ref); } catch (e) { this.alert('A mappa nem nyitható meg', esc(String((e && e.message) || e))); } },
   // az aktív program(ok) mindennel együtt; missing: hiányzó alprogramok
   buildProject() {
-    const m = clone(this.machine()), missing = []; for (const k of ['subDirs', 'macroProfiles', 'macroProfile', 'projSubs', 'project', 'projRef', 'projPrev', 'projSig', 'tools', 'latheTools']) delete m[k]; const pj = this.machine().project ? m.name : ''; if (m.projBase) m.name = m.projBase; delete m.projBase; m.id = m.name;
+    const m = clone(this.machine()), missing = []; for (const k of ['subDirs', 'macroProfiles', 'macroProfile', 'projSubs', 'project', 'projRef', 'projPrev', 'projSig', 'prod', 'tools', 'latheTools']) delete m[k]; const pj = this.machine().project ? m.name : ''; if (m.projBase) m.name = m.projBase; delete m.projBase; m.id = m.name;
     const programs = this.activeSides().filter(s => this.docs[s].loaded).map(s => {
       const d = this.docs[s], text = this.docText(d), local = this.inFileNums(text), subs = [];
       for (const n of d.subCalls || []) { if (local.has(n)) continue; const t = this.subTextOf(s, n), i = (d.manualInfo && d.manualInfo.get(n)) || (d.subs && d.subs.get(n)) || {}; if (t) subs.push({ n: String(n), name: i.name || lbl(n), text: t }); else missing.push(lbl(n)); }
-      if (this.projMain(d)) for (const [n, q] of Object.entries((this.machine().projSubs || {})[this.projSide(this.machine(), s)] || {})) if (!subs.some(x => x.n === n) && q && q.text) subs.push({ n, name: q.name || lbl(n), text: q.text });   // amit épp nem hív (makrótól függ), az sem veszhet el
-      return { side: s, name: d.name || 'program', text, from: d.ref ? shortDir(this.refDir(d.ref)) : d.from ? d.from.dir : '', subs, tooling: clone(this.ownTooling(s) || this.baseTooling(s)), blank: clone(this.projBlank(s) || null), sheet: clone(d.sheet || null) };
+      if (this.projMain(d)) for (const [n, q] of Object.entries((this.machine().projSubs || {})[this.projSide(this.machine(), s)] || {})) if (!subs.some(x => x.n === n) && q && q.text) subs.push({ n, name: q.name || lbl(n), text: q.text }); if (this.projMain(d)) for (const [n, t] of d.manualSubs || []) if (t && !local.has(n) && !subs.some(x => x.n === String(n))) subs.push({ n: String(n), name: (d.manualInfo.get(n) || {}).name || lbl(n), text: t });   // amit épp nem hív (makrótól függ), az sem veszhet el
+      return { side: s, name: d.name || 'program', text, from: d.ref ? shortDir(this.refDir(d.ref)) : d.from ? d.from.dir : '', subs, tooling: clone(this.ownTooling(s) || this.baseTooling(s)), blank: clone(this.projBlank(s) || null), sheet: clone(d.sheet || null), ...(this.projMain(d) && this.prodOf(this.machine(), s) ? { prod: (P => ({ cur: P.cur, set: { ...clone(P.set), ...(P.cur != null ? { [P.cur]: { ...(clone(P.set[P.cur]) || {}), ...this.prodLive(s) } } : {}) } }))(this.prodOf(this.machine(), s)) } : {}) };
     });
     return { P: { format: FORMAT, v: 1, name: pj || projName(m.name, (programs[0] || {}).name), machine: m, programs }, missing };
   },
@@ -82,7 +92,7 @@ export const projectMixin = {
   projRefOf(m) { return (this._projH && this._projH[m.id]) || m.projRef || null; },
   setProjRef(m, ref) { const ok = ref && /^(path|tree|uri)$/.test(ref.type); if (ok) m.projRef = clone(ref); else delete m.projRef; (this._projH ||= {})[m.id] = !ok && ref && ref.type === 'fsa' ? ref : null; },
   // mi van benne: ebből látszik bezáráskor, hogy van-e mit menteni
-  projSig(m) { const D = this.projDocs(m).filter(d => !d.ref).sort((a, b) => (a.side < b.side ? -1 : 1)).map(d => [d.side, d.name, this.docText(d), (d.tooling && d.tooling[m.id]) || null, d.blank || null, d.sheet || null]), t = JSON.stringify([D, m.macrosL, m.macrosR, m.projSubs]); let h = 5381; for (let i = 0; i < t.length; i++) h = (h * 33 ^ t.charCodeAt(i)) >>> 0; return `${t.length}-${h}`; },
+  projSig(m) { const D = this.projDocs(m).filter(d => !d.ref).sort((a, b) => (a.side < b.side ? -1 : 1)).map(d => [d.side, d.name, this.docText(d), (d.tooling && d.tooling[m.id]) || null, d.blank || null, d.sheet || null]), t = JSON.stringify([D, m.macrosL, m.macrosR, m.projSubs, m.prod || null]); let h = 5381; for (let i = 0; i < t.length; i++) h = (h * 33 ^ t.charCodeAt(i)) >>> 0; return `${t.length}-${h}`; },
   projChanged(m) { return m.projSig ? m.projSig !== this.projSig(m) : this.projDocs(m).some(d => d.dirty); },
   async showProject(m) { const d = this.projDocs(m).find(q => !q.ref) || this.projDocs(m)[0]; return this.showUnit(d ? this.unitOf(d) : null, { machine: m }); },
   // a saját gép: projekt közben az, amelyikről a projekt nyílt
@@ -111,12 +121,67 @@ export const projectMixin = {
     if (!nm) return false; P.name = scrub(nm); const s0 = this.activeSides()[0], r = await this.platform.saveProgramAs(nm.replace(/\.cncproj$/i, '').replace(/[^\p{L}\p{N}._ -]+/gu, '_') + '.cncproj', projectText(P), this.platform.kind === 'android' ? s0 : this.dirHint(s0));
     return r ? done(r.name, r.ref) : false;
   },
+  // ---- termékek egy projektben: minden termék (alprogram) saját nyersdarabbal és szerszámozással; a főprogram kiválasztó makrója váltja őket
+  // m.prod[oldal] = { cur: a mostani termék, set: { szám: { name, blank, tooling } } }; a mostani termék élő adatai a programnál vannak, váltáskor kerülnek a helyükre
+  prodOf(m, s) { return (m && m.prod && m.prod[s]) || null; },
+  prodLive(s) { return { blank: clone(this.projBlank(s) || null), tooling: clone(this.ownTooling(s) || this.baseTooling(s)) }; },
+  // a termék száma, amit a főprogram most hív: a kiválasztó makró értéke, különben az első hívott, amihez van beállítás
+  prodCalled(m, s) {
+    const d = this.docs[s], P = this.prodOf(m, s), T = d.res && d.res.trace; if (!P || !T || !T.length) return null; const run = new Set(); for (const e of T) { if (e.prog) run.add(String(e.prog)); if (e.subProg) run.add(String(e.subProg)); }
+    const v = m.prodVar && (m[s === 'R' && m.type !== 'mill' ? 'macrosR' : 'macrosL'] || {})[m.prodVar]; if (v != null && run.has(String(+v))) return String(+v); for (const n of run) if (P.set[n]) return n; return null;
+  },
+  putProduct(m, s, q) {
+    const d = this.docs[s], k = this.modeOf(m); if (this.blankDef) { if (s === this.activeSides()[0]) d.blank = clone(q.blank || { kind: 'none' }); } else if (s === this.activeSides()[0]) setMachBlank(m, q.blank);
+    d.tooling = { ...(d.tooling || {}), [m.id]: q.tooling && q.tooling.k === k ? clone(q.tooling) : k === 'lathe' ? { k, lt: {} } : { k, tools: [], ...(k === 'mt' ? { lt: {} } : {}) } }; this._draft = null; this._toolRev = (this._toolRev || 0) + 1;
+  },
+  // számolás után: ha a főprogram más terméket hív, annak a nyersdarabja és szerszámozása jön elő. Igaz, ha váltott
+  syncProduct(s) {
+    const d = this.docs[s], m = this.projMain(d), P = m && m.id === this.machine().id ? this.prodOf(m, s) : null; if (!P) return false; const n = this.prodCalled(m, s); if (n == null || n === P.cur) return false;
+    if (P.cur != null) P.set[P.cur] = { ...(P.set[P.cur] || {}), ...this.prodLive(s) }; const known = P.set[n]; P.cur = n; P.set[n] = { name: known ? known.name : lbl(n), blank: null, tooling: null, ...known }; this.putProduct(m, s, P.set[n]); this.saveSettings(); this.saveSessionSoon();
+    setTimeout(() => { this.status(known ? `Termék: ${lbl(n)}, a saját nyersdarabjával és szerszámaival.` : `Termék: ${lbl(n)}. Ehhez még nincs nyersdarab és szerszámozás; amit most beállítasz, ehhez a termékhez kerül.`); this.visibleViews().forEach(v => v.fit()); if (this.shell) this.shell.renderDock(); if (this.grid && this.grid.visible && this.grid.visible() && this.grid.tab === 'tools') this.grid.render(true); }, 60); return true;
+  },
+  // régebben készült projekt: a most hívott alprogram legyen az első termék
+  initProducts(m, s) {
+    if (this.prodOf(m, s)) return m.prod[s]; const d = this.docs[s], T = (d.res && d.res.trace) || [], K = m[s === 'R' && m.type !== 'mill' ? 'macrosR' : 'macrosL'] || {}, nums = Object.keys((m.projSubs || {})[this.projSide(m, s)] || {});
+    if (!m.prodVar) for (const n of ['', ...nums]) { const v = mainVar(this.docText(d), +n || undefined); if (v) { m.prodVar = v; break; } }
+    const run = new Set(T.map(e => String(e.prog || e.subProg || '')).filter(Boolean)), v = m.prodVar && K[m.prodVar], n = v != null && run.has(String(+v)) ? String(+v) : [...run][0]; m.prod = { ...(m.prod || {}), [s]: { cur: n || null, set: n ? { [n]: { name: lbl(n), ...this.prodLive(s) } } : {} } }; return m.prod[s];
+  },
+  // másik termék a projektbe: projektfájlból a beállításaival, vagy programfájlból azzal, amit ehhez a programhoz itt korábban megadtál
+  async addProduct(s) {
+    const m = this.machine(), P = this.initProducts(m, s), r = await this.platform.openProgram(s); if (!r) return ''; const side = this.projSide(m, s), subs = ((m.projSubs ||= {})[side] ||= {}), mac = s === 'R' && m.type !== 'mill' ? 'macrosR' : 'macrosL', L = [], k = this.modeOf(m);
+    if (isProject(r.text)) {
+      const p = parseProject(r.text), q = p.programs.find(x => x.side === s) || p.programs[0]; if (p.machine.type !== m.type || (p.machine.kinType || '') !== (m.kinType || '')) throw new Error('Ez a projekt más fajta gépre készült.');
+      const inner = q.prod && Object.keys(q.prod.set).length ? q.prod.set : null, num = progId(q.text, q.name);
+      if (inner) for (const [n, x] of Object.entries(inner)) L.push([n, { name: x.name || lbl(n), blank: x.blank, tooling: x.tooling }]); else { L.push([String(num), { name: q.name, blank: q.blank, tooling: q.tooling }]); subs[String(num)] = { name: q.name, text: q.text }; }
+      for (const x of q.subs) if (!subs[x.n]) subs[x.n] = { name: x.name, text: x.text }; m[mac] = { ...(p.machine[q.side === 'R' && m.type !== 'mill' ? 'macrosR' : 'macrosL'] || {}), ...(m[mac] || {}) };
+    } else {
+      const n = String(progId(r.text, r.name)), tl = this.toolingFor(r.ref) || {}, own = this.ownMachine(m).id, t = [tl[own], ...Object.values(tl)].find(x => x && x.k === k) || null, b = this.blankKey ? (this.settings.blanks || {})[this.blankKey(r.ref)] || null : null; subs[n] = { name: r.name, text: r.text }; L.push([n, { name: r.name, blank: b, tooling: t }]);
+      let want = [...this.callNums(r.text)]; for (let i = 0; i < 6 && want.length; i++) { const need = [...new Set(want)].filter(x => !subs[x]); if (!need.length || !this.platform.resolveSubs) break; const got = await this.platform.resolveSubs(r.ref, need, { machine: own, side: this.libSide(s), dirs: this.subDirsOf(this.ownMachine(m), s), trees: this.settings.accessTrees || [] }).catch(() => new Map()); want = []; for (const x of need) { const g = got.get(x), tx = typeof g === 'string' ? g : g && g.text; if (tx) { subs[x] = { name: (g && g.name) || lbl(x), text: tx }; want.push(...this.callNums(tx)); } } }
+    }
+    for (const [n, x] of L) { P.set[n] = clone(x); if (n === P.cur) this.putProduct(m, s, x); } const d = this.docs[s]; d.subs = null; d.dirty = true; this.updateName(s); this.saveSettings(); await this.recalc(s, true); this.renderViews();
+    return `Hozzáadva: ${L.map(([n, x]) => `${lbl(n)}${x.blank && x.blank.kind !== 'none' ? '' : ' (nincs nyersdarabja)'}${x.tooling ? '' : ' (nincs szerszámozása)'}`).join(', ')}.`;
+  },
+  async productsDialog() {
+    const s = this.focusSide(), d = this.docs[s], m = this.projMain(d); if (!m || m.id !== this.machine().id) return this.alert('Termékek', 'Ez a főprogram projektjéhez tartozik. Előbb nyisd meg az egyik beállított terméket, és válaszd a <b>Főprogram behívása</b> pontot.');
+    this.initProducts(m, s); const mac = s === 'R' && m.type !== 'mill' ? 'macrosR' : 'macrosL';
+    const dlg = this.dialog({ title: 'Termékek ebben a projektben', buttons: [['Bezárás', null, true]], body: `<p class="hint">Minden terméknek saját nyersdarabja és szerszámozása van. Ha a főprogram a kiválasztó makró szerint másikat hív, magával hozza a sajátját.</p><label class="row">Kiválasztó makró (#)<input type="text" inputmode="numeric" name="pv" value="${m.prodVar || ''}" placeholder="pl. 120" autocomplete="off"></label><div class="pr-l"></div><p><button type="button" data-p="add">Termék hozzáadása…</button></p><p class="hint">Projektfájl (.cncproj) vagy programfájl. Programfájlnál azt a szerszámozást${this.blankDef ? ' és nyersdarabot' : ''} hozza, amit itt korábban ahhoz a programhoz beállítottál.</p><p class="pr-m" role="status"></p>` });
+    const $ = q => dlg.querySelector(q), msg = t => { $('.pr-m').textContent = t; };
+    const fill = () => { const P = m.prod[s]; $('.pr-l').innerHTML = Object.entries(P.set).sort((a, b) => a[0].localeCompare(b[0], 'hu', { numeric: true })).map(([n, x]) => { const q = n === P.cur ? this.prodLive(s) : x, nt = q.tooling ? (q.tooling.tools || Object.keys(q.tooling.lt || {})).length : 0; return `<div class="pr-r${n === P.cur ? ' on' : ''}"><span><b>${esc(lbl(n))}</b>${n === P.cur ? ' (most ez látszik)' : ''}<small>${q.blank && q.blank.kind !== 'none' ? 'nyersdarab megvan' : 'nincs nyersdarab'}, ${nt} szerszám</small></span><button type="button" data-go="${esc(n)}" ${n === P.cur || !m.prodVar || !/^\d+$/.test(n) ? 'disabled' : ''}>Behívás</button><button type="button" data-del="${esc(n)}" ${n === P.cur ? 'disabled' : ''}>Kivétel</button></div>`; }).join('') || '<p class="hint">Még nincs termék.</p>'; };
+    $('[name=pv]').onchange = e => { m.prodVar = parseInt(e.target.value, 10) || 0; this.saveSettings(); fill(); };
+    $('[data-p=add]').onclick = async () => { try { const t = await this.addProduct(s); if (t) msg(t); } catch (e) { msg(String((e && e.message) || e)); } fill(); };
+    $('.pr-l').onclick = async e => {
+      const g = e.target.closest('button'); if (!g) return; const n = g.dataset.go || g.dataset.del;
+      if (g.dataset.del) { if (!(await this.confirm('Termék kivétele', `Kiveszed ebből a projektből: ${esc(lbl(n))}? A nyersdarabja és a szerszámozása is törlődik innen. A saját projektfájlja megmarad.`))) return; delete m.prod[s].set[n]; const S = (m.projSubs || {})[this.projSide(m, s)]; if (S) delete S[n]; d.dirty = true; this.updateName(s); this.saveSettings(); return fill(); }
+      m[mac] = { ...(m[mac] || {}), [m.prodVar]: +n }; d.dirty = true; this.saveSettings(); await this.recalc(s, false); this.renderViews(); this.updateName(s); fill(); msg(m.prod[s].cur === n ? `Most ez látszik: ${lbl(n)}` : `A főprogram #${m.prodVar}=${n} értékkel sem hívja ezt: ${lbl(n)}. Lehet, hogy más makrót is figyel, vagy maga ad értéket a #${m.prodVar}-nek.`);
+    };
+    fill();
+  },
   // főprogram a kész beállítások fölé: a mostani program az alprogramja lesz, a szerszámozás, a nyersdarab, a makrók és a gép beállítása marad. Új projekt nyílik, az eredeti érintetlen
   async addMainProgram() {
     const s = this.focusSide(), d = this.docs[s]; if (!d || !d.loaded) return this.alert('Főprogram behívása', 'Előbb nyisd meg a már beállított programot vagy projektet, amelyik az alprogram lesz.');
     const r = await this.platform.openProgram(s); if (!r) return; if (isProject(r.text)) return this.alert('Főprogram behívása', `A(z) ${esc(r.name)} projektfájl. Itt a főprogram G-kódját válaszd ki.`);
-    const old = this.docText(d), idOf = (t, n) => { const m = /^[ \t]*%?\s*(?:<\s*([^<>\n]+?)\s*>|[O:]0*(\d+))/i.exec(t), q = m ? m[1] || m[2] : (/(\d+)/.exec(String(n || '').replace(/\.[a-z0-9]{1,5}$/i, '')) || [])[1] || String(n || '').replace(/\.[a-z0-9]{1,5}$/i, ''); return /^O?\d+$/i.test(q) ? +q.replace(/^O/i, '') : q.toUpperCase(); }, num = idOf(old, d.name);
-    if (idOf(r.text, r.name) === num) return this.alert('Főprogram behívása', `A kiválasztott program száma is ${esc(lbl(num))}, vagyis ugyanez. A hívó főprogramot válaszd ki.`);
+    const old = this.docText(d), num = progId(old, d.name);
+    if (progId(r.text, r.name) === num) return this.alert('Főprogram behívása', `A kiválasztott program száma is ${esc(lbl(num))}, vagyis ugyanez. A hívó főprogramot válaszd ki.`);
     const hint = mainVar(r.text, num), v = await new Promise(ok => this.dialog({ title: 'Főprogram behívása', buttons: [['Mégse', null], ['Behívás', 'ok', true]], onClose: (b, f) => ok(b === 'ok' ? [f.elements.mv.value, f.elements.mx.value] : null), body: `<p>Főprogram: <b>${esc(r.name)}</b><br>Alprogram: <b>${esc(lbl(num))}</b>, a mostani beállításaival.</p>
       <label class="row">Makró, ami kiválasztja (#)<input type="text" inputmode="numeric" name="mv" value="${hint || ''}" placeholder="pl. 120" autocomplete="off"></label><label class="row">Értéke<input type="text" inputmode="decimal" name="mx" value="${typeof num === 'number' ? num : ''}" autocomplete="off"></label>
       <p class="hint">Ha a főprogram makróból tudja, melyik programot hívja, itt add meg. Ha közvetlenül hívja, hagyd üresen a makró számát. Később a Makrók fülön átírható.</p><p class="hint">Új projektként nyílik meg: a szerszámok, a nyersdarab és a gép beállítása átkerül, a mostani projekt vagy program változatlan marad.</p>` })); if (!v) return;
@@ -125,8 +190,8 @@ export const projectMixin = {
     const have = new Map(q.subs.map(x => [String(x.n), x])); have.set(String(num), { n: String(num), name: d.name || lbl(num), text: old });
     const miss = new Set(), local = this.inFileNums(r.text), m = this.machine(); let want = [...this.callNums(r.text)];
     for (let k = 0; k < 6 && want.length; k++) { const need = [...new Set(want)].filter(n => !local.has(n) && !have.has(String(n)) && !miss.has(n)); if (!need.length) break; const got = this.platform.resolveSubs ? await this.platform.resolveSubs(r.ref, need, { machine: m.id, side: this.libSide(s), dirs: this.subDirsOf(m, s), trees: this.settings.accessTrees || [] }).catch(() => new Map()) : new Map(); want = []; for (const n of need) { const g = got.get(n), t = typeof g === 'string' ? g : g && g.text; if (!t) { miss.add(n); continue; } have.set(String(n), { n: String(n), name: (g && g.name) || lbl(n), text: t }); want.push(...this.callNums(t)); } }
-    Object.assign(q, { name: r.name, text: r.text, from: r.ref ? shortDir(this.refDir(r.ref)) : '', subs: [...have.values()], tooling: T });
-    const vn = parseInt(v[0], 10), vx = parseFloat(String(v[1]).replace(',', '.')); if (vn > 0 && Number.isFinite(vx)) { const k = s === 'R' && !mill ? 'macrosR' : 'macrosL'; P.machine[k] = { ...(P.machine[k] || {}), [vn]: vx }; }
+    Object.assign(q, { name: r.name, text: r.text, from: r.ref ? shortDir(this.refDir(r.ref)) : '', subs: [...have.values()], tooling: T, prod: { cur: String(num), set: { [num]: { name: d.name || lbl(num), blank: q.blank || null, tooling: T } } } });
+    const vn = parseInt(v[0], 10), vx = parseFloat(String(v[1]).replace(',', '.')); if (vn > 0 && Number.isFinite(vx)) { const k = s === 'R' && !mill ? 'macrosR' : 'macrosL'; P.machine[k] = { ...(P.machine[k] || {}), [vn]: vx }; P.machine.prodVar = vn; }
     P.name = scrub(`${String(r.name).replace(/\.[a-z0-9]{1,5}$/i, '')} ${typeof num === 'number' ? lbl(num) : num}`); await this.openProject(projectText(P), null, null);
     const n = this.docs[s], pm = this.projMain(n); if (!pm) return; pm.projSig = ''; n.dirty = true; for (const x of SIDES) this.updateName(x); await new Promise(ok => setTimeout(ok, 400));
     const runs = !!(n.res && n.res.trace && n.res.trace.some(e => e.prog === num || e.subProg === num));
@@ -142,9 +207,9 @@ export const projectMixin = {
     const rk = ref && refKey(ref), open = rk && S.machines.find(m => m.project && refKey(this.projRefOf(m)) === rk && this.projDocs(m).length); if (open) { await this.showProject(open); return this.status(`${open.name}: ez a projekt már nyitva van.`); }
     const shown = scrub(String(file || '').replace(/\.cncproj$/i, '')) || P.name, own = this.ownMachine(); let name = shown, had = null;   // a projekt neve a fájl neve
     for (let i = 2; (had = S.machines.find(m => m.id === name)) && (!had.project || this.projDocs(had).length); i++) name = `${shown} (${i})`;
-    const m = { ...base, ...m0, ...(base.mt ? { mt: { ...base.mt, ...(m0.mt || {}) } } : {}), ...(base.kin ? { kin: { ...base.kin, ...(m0.kin || {}) } } : {}), id: name, name: shown, project: 1, projBase: m0.name || '', projPrev: own.id, macroProfiles: {}, macroProfile: null, projSubs: {}, tools: [], latheTools: {} }; for (const k of ['macrosL', 'macrosR', 'macroNames']) m[k] = m[k] && typeof m[k] === 'object' ? m[k] : {};
+    const m = { ...base, ...m0, ...(base.mt ? { mt: { ...base.mt, ...(m0.mt || {}) } } : {}), ...(base.kin ? { kin: { ...base.kin, ...(m0.kin || {}) } } : {}), id: name, name: shown, project: 1, projBase: m0.name || '', projPrev: own.id, macroProfiles: {}, macroProfile: null, projSubs: {}, prod: {}, tools: [], latheTools: {} }; for (const k of ['macrosL', 'macrosR', 'macroNames']) m[k] = m[k] && typeof m[k] === 'object' ? m[k] : {};
     if (m.type === 'mill') m.sides = 'L'; else if (!['dual', 'L', 'R'].includes(m.sides)) m.sides = 'dual';
-    const act = this.activeSides(m), notes = []; for (const q of P.programs) if (q.subs.length) (m.projSubs[this.projSide(m, q.side)] = Object.fromEntries(q.subs.map(x => [x.n, { name: x.name, text: x.text }])));
+    const act = this.activeSides(m), notes = []; for (const q of P.programs) if (q.prod) m.prod[q.side] = q.prod; for (const q of P.programs) if (q.subs.length) (m.projSubs[this.projSide(m, q.side)] = Object.fromEntries(q.subs.map(x => [x.n, { name: x.name, text: x.text }])));
     if (!this.blankDef) for (const q of P.programs) if (q.blank && q.blank.kind !== 'none') {   // itt a nyersdarab a gépé
       const b = q.blank; if (m.type === 'lathe' && (b.kind === 'rod' || b.kind === 'tube')) m.stock = { on: true, d: +b.d || 0, l: +b.l || 0, di: +b.di || 0, z: +b.z || 0 }; else if (m.type === 'mill' && m.kinType !== 'millturn' && (b.kind === 'box' || b.kind === 'cyl')) { const { kind, ...o } = b; m.mstock = { ...o, shape: kind }; } else if (m.kinType !== 'millturn') notes.push('A rajzolt vagy fekvő nyersdarabot csak a ChipLine tudja megjeleníteni.');
     }

@@ -2,6 +2,7 @@
 
 A legfrissebb van felül. A letöltés mindig a legújabb változatot adja.
 
+- **0.61.0** (2026-12-31): *Termékek a projektben* (Fájl menü): egy főprogram alatt minden terméknek saját nyersdarabja és szerszámozása lehet; a kiválasztó makró átírásakor a hívott termék a sajátjával jelenik meg.
 - **0.60.0** (2026-12-31): *Főprogram behívása* (Fájl menü): egy külön beállított alprogram fölé hívja a főprogramot, a szerszámok, a nyersdarab és a gép beállítása megmarad, a hívó makró értéke megadható; a projektben az az alprogram is megmarad, amit a makrók miatt épp nem hív a főprogram.
 - **0.59.0** (2026-12-31): a darab élei feketével megjeleníthetők a térbeli rajzon (*Nézet → Élek megjelenítése*, jobb klikk), marón és esztergán, áttetszőnél a belső furatoké is.
 - **0.58.1** (2026-12-31): a görgővel dupla kattintás illeszt, bármelyik gomb forgat is; a nullpontok jele elrejthető a rajzon; az Áttetsző darab is kapcsolóként látszik a menükben.
