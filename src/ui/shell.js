@@ -34,7 +34,7 @@ const clock = t => { t = Math.max(0, t); const h = Math.floor(t / 3600), m = Mat
 // ki-be kapcsolható menüpontok: csúszókapcsolót kapnak, és a menü nyitva marad; a többi megjelölt pont választás, azokat pötty jelöli
 const MENUS = ['Fájl', 'Szerkesztés', 'Nézet', 'Program', 'Eszközök', 'Súgó'];
 const PROJ_D = 'program, alprogramok, szerszámok, nyersdarab';
-const TOGGLES = /^(Szinkronkódok|Szerszámpálya elrejtése|Nyersdarab elrejtése|Hátralévő pálya|Korrekciós pálya|Megmunkált darab testként|Kész kontúr|Segédrács$|A fájl helye|Megállás M0)/;
+const TOGGLES = /^(Szinkronkódok|Szerszámpálya elrejtése|Nyersdarab elrejtése|Áttetsző darab|Nullpontok elrejtése|Hátralévő pálya|Korrekciós pálya|Megmunkált darab testként|Kész kontúr|Segédrács$|A fájl helye|Megállás M0)/;
 const SWITCHES = /^(Menüsor|Csak a (rajz|kód)$)/;   // ezek átrendezik a felületet, a menü bezárul
 export class Shell {
   constructor(app) {
@@ -214,6 +214,7 @@ export class Shell {
     add('Nézet', 'Szerszámpálya elrejtése', () => this.hidePath(!v.hidePath), { g: SHOW, on: !!v.hidePath, d: 'csak a darab látszik, buborék és szinkronjelölők nélkül' });
     if (this.hasStock()) add('Nézet', 'Nyersdarab elrejtése', () => this.hideStock(), { g: SHOW, on: !!v.hideStock });
     if (this.hasStock()) add('Nézet', 'Áttetsző darab', () => this.xray(), { g: SHOW, on: !!v.xray, d: 'a térbeli rajzon a belső furatok és falak is látszanak' });
+    add('Nézet', 'Nullpontok elrejtése', () => this.flip('hideZero'), { g: SHOW, on: !!v.hideZero });
     add('Nézet', 'Hátralévő pálya halványan', () => this.flip('showFuture'), { g: SHOW, on: !!v.showFuture });
     add('Nézet', 'Korrekciós pálya (G41/G42)', () => this.flip('showComp'), { g: SHOW, on: v.showComp !== false, d: 'a szerszám tényleges, sugárral eltolt útja' });
     if (mill && !A.isMT()) add('Nézet', 'Megmunkált darab testként', () => { A.settings.view.solid = A.settings.view.solid === false; this.save(); A.renderViews(); }, { g: SHOW, on: A.settings.view.solid !== false, d: 'ha van megadva nyersdarab' });
@@ -534,7 +535,7 @@ export class Shell {
   viewMenu() {
     const A = this.app, v = this.v, dual = A.activeSides().length === 2, cut = !A.isMill() && A.stock() && !v.hideStock ? this.cutItems() : [];
     return [...this.viewItems(), ...(dual ? this.sideItems().map((q, i) => ({ n: q.long, on: q.on, run: q.run, sep: !i })) : []), ...cut.map((q, i) => ({ n: q.n, on: q.on, run: q.run, sep: !i })),
-      ...(this.hasStock() ? [{ n: 'Áttetsző darab', sep: 1, on: !!v.xray, run: () => this.xray() }, { n: 'Nyersdarab elrejtése', on: !!v.hideStock, run: () => this.hideStock() }] : []), { n: 'Szerszámpálya elrejtése', sep: !this.hasStock(), on: !!v.hidePath, run: () => this.hidePath(!v.hidePath) }];
+      ...(this.hasStock() ? [{ n: 'Áttetsző darab', sep: 1, on: !!v.xray, run: () => this.xray() }, { n: 'Nyersdarab elrejtése', on: !!v.hideStock, run: () => this.hideStock() }] : []), { n: 'Szerszámpálya elrejtése', sep: !this.hasStock(), on: !!v.hidePath, run: () => this.hidePath(!v.hidePath) }, { n: 'Nullpontok elrejtése', on: !!v.hideZero, run: () => this.flip('hideZero') }];
   }
   // a kocka tengelyei [jobbra, lefelé, a néző felé]; két oldalnál a rajz tükrözött: a kocka mindig jobbsodrású rendszert mutasson
   cubeAxes() {

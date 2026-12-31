@@ -2,6 +2,7 @@
 
 A legfrissebb van felül. A letöltés mindig a legújabb változatot adja.
 
+- **0.58.1** (2026-12-31): a görgővel dupla kattintás illeszt, bármelyik gomb forgat is; a nullpontok jele elrejthető a rajzon; az Áttetsző darab is kapcsolóként látszik a menükben.
 - **0.58.0** (2026-12-31): a megmunkált darab áttetszővé tehető (*Nézet → Áttetsző darab*), így a belső furatok és falak is látszanak; a Ctrl+S mindig a projektet menti, a Ctrl+Shift+S csak a programot; térben a nézet a kurzor alatti pont körül forog; dupla kattintás a forgató gombbal illeszt; a más programmal, UTF-8 kódolással mentett projektfájl ékezetei is jók.
 - **0.57.0** (2026-12-31): a számmezőkbe képlet is írható (5-2, 8*2,2, (120-35)/2), az eredmény már gépelés közben látszik; telefonon a számbillentyűzeten is vannak műveleti jelek; a lépcsős alakos szerszám (például vállas fúró) térben is a megrajzolt alakjával látszik, nem kúpként, és a buborékban a teljes átmérő ott kezdődik, ahol a profil eléri.
 - **0.56.0** (2026-12-31): az egérgombok a rajzokon átállíthatók: a jobb gomb mozgat, a lenyomott görgő forgat; ha egy marószerszám menet közben másik H-ra vált, a mozgás a valódi helyéről indul a rajzon és az anyagleválasztásnál is; a rajzolt nyersdarab pereme körül nincs többé szálkás, pontozott szél a térbeli nézetben.

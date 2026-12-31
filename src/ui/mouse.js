@@ -3,16 +3,13 @@ export const MOUSE = [['', 'Jobb gomb: forgatás'], ['cad', 'Jobb gomb: mozgatá
 export const turnBtn = app => (app.settings.view.mouse === 'cad' ? 1 : 2);
 // a lenyomott görgő a böngészőben görgetne vagy beillesztene, ez itt nem kell
 export const noWheelClick = cv => { for (const t of ['mousedown', 'auxclick']) cv.addEventListener(t, e => { if (e.button === 1) e.preventDefault(); }); };
-// dupla kattintás a forgató gombbal: illesztés, mint az Illesztés gomb. Az első kattintásra nyílt helyi menü bezárul
-export const turnDouble = v => {
-  const cv = v.cv; let down = null, last = null, eat = 0; const near = (a, e) => a && Math.hypot(a.x - e.clientX, a.y - e.clientY) < 12;
-  cv.addEventListener('pointerdown', e => { down = e.pointerType !== 'touch' && e.button === turnBtn(v.app) ? { x: e.clientX, y: e.clientY, t: performance.now() } : null; });
-  cv.addEventListener('pointerup', e => { last = near(down, e) && performance.now() - down.t < 400 ? { ...down, b: e.button, t: performance.now() } : null; });
-  addEventListener('pointerdown', e => {
-    if (!last || !cv.isConnected || e.button !== turnBtn(v.app) || e.button !== last.b) return; const ok = performance.now() - last.t < 400 && near(last, e); last = null; if (!ok) return;
-    e.preventDefault(); e.stopPropagation(); eat = performance.now(); if (v.app.shell && v.app.shell.closePopups) v.app.shell.closePopups(); v.app.visibleViews().forEach(w => w.fit());
-  }, true);
-  for (const t of ['contextmenu', 'auxclick', 'mousedown']) addEventListener(t, e => { if (performance.now() - eat < 600 && e.button) { e.preventDefault(); e.stopPropagation(); } }, true);
+// dupla kattintás a görgővel: illesztés, mint az Illesztés gomb; mindegy, hogy a görgő épp forgat vagy mozgat
+export const wheelDouble = v => {
+  let last = null; const cv = v.cv;
+  cv.addEventListener('pointerdown', e => {
+    if (e.button !== 1 || e.pointerType === 'touch') { last = null; return; } const t = performance.now(), ok = last && t - last.t < 450 && Math.hypot(last.x - e.clientX, last.y - e.clientY) < 12;
+    last = ok ? null : { x: e.clientX, y: e.clientY, t }; if (ok) v.app.visibleViews().forEach(w => w.fit());
+  });
 };
 // ---- forgatás a kurzor alatti pont körül ----
 // a néző felőli első felület a sugáron (o + t·d, t a néző felé nő); a darab: { loops: [[[r, z], …], …], c: tengely } vagy { box }. keep: ami a metszet után megmaradt

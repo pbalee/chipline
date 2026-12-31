@@ -41,9 +41,11 @@ Alprogramnál is szól. Ha mentenél, de a lemezen újabb változat van, előbb 
 
 **Másik gombbal forgatnál?** *Nézet → Egér a rajzokon* vagy *Beállítások → Megjelenés → Egér a rajzokon*: a **jobb gomb mozgat**, és a **lenyomott görgővel** húzva forgat. Minden rajzra érvényes, marón és esztergán is.
 
-**Mi körül forog?** A kurzor alatti pont körül: ahol a darabon lenyomod a forgató gombot, az a pont egy helyben marad, kis pötty jelzi. Ha ott nincs darab, a pálya mélységében lévő pont. **Dupla kattintás a forgató gombbal:** illesztés, mint az *Illesztés* gomb.
+**Mi körül forog?** A kurzor alatti pont körül: ahol a darabon lenyomod a forgató gombot, az a pont egy helyben marad, kis pötty jelzi. Ha ott nincs darab, a pálya mélységében lévő pont. **Dupla kattintás a görgővel:** illesztés, mint az *Illesztés* gomb, bármelyik gomb forgat is.
 
 **Áttetsző darab:** *Nézet → Mi látsszon a rajzon → Áttetsző darab*, vagy jobb klikk a rajzon. A térbeli képen a belső furatok, falak is látszanak, marón és esztergán, metszettel együtt is. A rajz fölötti *Áttetsző* gombbal kapcsolod vissza tömörre.
+
+**Nullpontok elrejtése:** ugyanitt és a jobb klikkes menüben. A nullpont jele, tengelyei és felirata tűnik el; nullponttól mérésnél mindig látszik.
 
 A **3D** gomb térbeli nézetre vált és vissza. A **kocka** lapjaira kattintva a nevezetes nézetek jönnek elő, a **sarkaira** kattintva térbeli nézet, abból a sarokból nézve.
 

@@ -1,5 +1,5 @@
 // Szerszámpálya rajzoló vászon: zoom, mozgatás, mérés, technológia-info
-import { turnBtn, noWheelClick, turnDouble, rayPart, pivotDot } from './mouse.js';
+import { turnBtn, noWheelClick, wheelDouble, rayPart, pivotDot } from './mouse.js';
 import { ctx2d, COARSE, onScreen } from './ctx2d.js';
 import { InfoBoxes, bubble } from './infobox.js';
 import { Crosshair, kindOf } from './crosshair.js';
@@ -175,7 +175,7 @@ export class SimView {
   }
   bind() {
     const cv = this.cv;
-    cv.addEventListener('contextmenu', e => e.preventDefault()); noWheelClick(cv); turnDouble(this);
+    cv.addEventListener('contextmenu', e => e.preventDefault()); noWheelClick(cv); wheelDouble(this);
     cv.addEventListener('wheel', e => {
       e.preventDefault();
       const r = cv.getBoundingClientRect();
@@ -416,7 +416,8 @@ export class SimView {
     }
     // nullpont
     // Z0 szintvonal a nullponttól a pálya széléig
-    {
+    const zero = !this.app.settings.view.hideZero || this.app.mode === 'zero';
+    if (zero) {
       const ctx = this.ctx; ctx.save();
       ctx.strokeStyle = C.zero; ctx.globalAlpha = 0.35; ctx.lineWidth = 1; ctx.setLineDash([3, 5]);
       ctx.beginPath();
@@ -433,7 +434,7 @@ export class SimView {
       }
       ctx.restore();
     }
-    this.drawZero(this.ox, this.oy, C);
+    if (zero) this.drawZero(this.ox, this.oy, C);
     this.drawStock(C);
 
     // elrejtett pályánál csak a darab és a szerszám látszik, a program végén már a szerszám sem
