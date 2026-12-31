@@ -2,7 +2,7 @@
 <h1 align="center">ChipLine</h1>
 <p align="center">CNC-programszerkesztő és szerszámpálya-szimulátor esztergához, marógéphez és esztergamaróhoz.<br>Androidra, Linuxra és Windowsra, internet nélkül is működik.</p>
 <p align="center"><a href="https://github.com/pbalee/chipline/releases/download/legujabb/ChipLine-Android.apk"><img src="docs/letoltes-android.svg" width="360" alt="Letöltés Androidra (APK)"></a></p>
-<p align="center">Verzió: <b>0.57.0</b>, készítő: <b>pbalee</b>, licenc: <a href="LICENSE">MIT</a></p>
+<p align="center">Verzió: <b>0.58.0</b>, készítő: <b>pbalee</b>, licenc: <a href="LICENSE">MIT</a></p>
 
 ![Eszterga térbeli nézetben, mellette a program, alatta a mondat adatai és a lejátszócsík](docs/kepek/eszterga.png)
 
@@ -65,7 +65,7 @@ A ChipLine az [Eszterga CNC Editor](https://github.com/pbalee/Eszterga) újragon
 - **Elrendezés**: a program a rajz mellett vagy alatt, minden üzemmódban; a gombján jobb klikkre a nézetek. A nézetkocka lapjai síkbeli, a sarkai térbeli nézetet adnak.
 - **Minden visszaállítása** (Beállítások, Adatmappa fül): tiszta lap, mint az első indításkor. A programfájlok megmaradnak, az előző állapot egy gombbal visszatölthető.
 - **Beállítólap** (Fájl menü): nyomtatható lap a darab méretezhető skiccével, a nyersdarab és a kész darab különbségével, az alapanyaggal, a lapkák beállított állásával és a szerszámlistával. A méreteket te rakod fel, és kézzel át is írhatod. Nagy darabnál elég a fele, a nyersdarab elrejthető, a vonalak vastagsága és színe állítható.
-- **Projektfájl** (Fájl menü): egy teljesen beállított megmunkálás egyetlen `.cncproj` fájlban, programokkal, alprogramokkal, makrókkal, szerszámokkal, nyersdarabbal. A Ctrl+S ugyanabba a fájlba menti vissza, bezáráskor a géplistából is eltűnik.
+- **Projektfájl** (Fájl menü): egy teljesen beállított megmunkálás egyetlen `.cncproj` fájlban, programokkal, alprogramokkal, makrókkal, szerszámokkal, nyersdarabbal. A Ctrl+S mindig a projektet menti, ugyanabba a fájlba (csak a programot a Ctrl+Shift+S), bezáráskor a géplistából is eltűnik.
 - **Kipattintható alsó panel**: a makrók, a szerszámtábla és a többi fül külön, húzható és méretezhető ablakban vagy teljes képernyőn.
 - **Kártyák**: a köztük lévő rés húzható, dupla kattintásra visszaáll az alapméret.
 - **Lejátszócsík**: a szerszámok időarányosan, két revolvernél két sávban, a várakozásokkal és a szinkronkódokkal.
@@ -73,6 +73,8 @@ A ChipLine az [Eszterga CNC Editor](https://github.com/pbalee/Eszterga) újragon
 - **Megmunkált darab marón**: téglatest, henger, X irányban fekvő rúd (osztófejhez, A tengellyel) vagy esztergált alak, amiből a szerszámtábla szerinti szerszámok döntött asztallal is anyagot vesznek le (fúrás, marás, letörés és furatmarás körinterpolációval, alakos maró). Gyorsjárat az anyagba: figyelmeztet. Program nélkül is látszik, így STEP-ből vett esztergált darabra is tervezhetsz furatokat.
 - **Metszet marón**: a mart darab az XZ, YZ vagy XY sík mentén elmetszhető, a sík eltolható, elforgatható, és a furatok közepére ugrik; negyed kivágás is van.
 - **Alakos szerszám** marón: a rajzolt vagy táblázatban megadott profil szerint vesz le anyagot, oldalra marva, fúrva és visszafelé húzva is (T-horony, lépcsős furat, hátoldali sorjázás). Ha a szerszámot másik H-val hívja a program, a két hossz különbségét is figyelembe veszi.
+- **Áttetsző darab** (Nézet menü, jobb klikk): a térbeli rajzon a belső furatok és falak is látszanak.
+- **Forgatás a kurzor alatti pont körül**: ahol megfogod a darabot, az a pont marad egy helyben.
 - **Tizedesvessző és tizedespont** is jó minden számmezőben, és **képletet** is beírhatsz: `5-2`, `8*2,2`, `(120-35)/2`.
 - **Döntött asztal** (Döntés gomb): a furatok a darabon a helyükön látszanak, vagy a gép valós mozgása, dőlő asztallal. Az A tengely forgáspontját a program a döntött furatokból és a darab alakjából meg is keresi.
 - **Alsó panel**: mondat adatai, szerszámok, makrók, szerszámtábla, alprogramok, jelzések. Az aktív fülre kattintva összecsukódik. A fülek alul maradnak, a panel fölöttük nyílik; a Bezárás gombbal, telefonon lefelé húzva is záródik.
@@ -114,6 +116,7 @@ A ChipLine az [Eszterga CNC Editor](https://github.com/pbalee/Eszterga) újragon
 | Görgő, két ujj széthúzása | nagyítás |
 | Jobb gombbal húzás, két ujjal húzás | térbeli forgatás |
 | Shift + jobb gombbal húzás | forgatás a síkban |
+| dupla kattintás a forgató gombbal | illesztés |
 | *Nézet → Egér a rajzokon* | átállítva a jobb gomb mozgat, a lenyomott görgő forgat |
 | Kattintás a pályán | kijelöli a sort a kódban |
 | Dupla kattintás a pályán | a szimuláció és a kód is odaugrik |

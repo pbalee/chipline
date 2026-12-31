@@ -1,5 +1,5 @@
 // Szerszámpálya rajzoló vászon: zoom, mozgatás, mérés, technológia-info
-import { turnBtn, noWheelClick } from './mouse.js';
+import { turnBtn, noWheelClick, turnDouble, rayPart, pivotDot } from './mouse.js';
 import { ctx2d, COARSE, onScreen } from './ctx2d.js';
 import { InfoBoxes, bubble } from './infobox.js';
 import { Crosshair, kindOf } from './crosshair.js';
@@ -141,14 +141,22 @@ export class SimView {
   // ---------- Bemenet ----------
   // forgatás a képernyő egy pontja körül (jobb egérgomb húzása): a pont alatti világpont a helyén marad
   // szabad 3D forgatás (jobb egérgomb húzása): dx -> függőleges tengely körül, dy -> vízszintes tengely körül
-  orbitBy(dx, dy, px, py) {
+  // a kurzor alatti pont, ami körül a nézet forog: a darab felülete; metszetnél és darab nélkül a pálya síkja
+  pivotAt(px, py) {
+    const [a, b, e, c, d, f] = this.M3, D = this._D3, u = (px - this.ox) / this.k, v = (py - this.oy) / this.k, o = [u * a + v * c, u * b + v * d, u * e + v * f], S = this.settingsView().hideStock ? null : this.app.stock && this.app.stock(), cut = /^(full|half)$/.test(this.settingsView().cut || ''); let t = null;
+    if (S && !cut) t = rayPart({ loops: this._loops || [[[S.Ri || 0, S.z0], [S.R, S.z0], [S.R, S.z1], [S.Ri || 0, S.z1]]] }, [o[0], o[2], o[1]], [D[0], D[2], D[1]]);
+    if (t == null && Math.abs(D[2]) > .35) t = -o[2] / D[2]; if (t == null) { const q = this.boundsSigned(); t = q ? D[1] * (q.z0 + q.z1) / 2 : 0; }
+    return { x: px, y: py, w: [0, 1, 2].map(i => o[i] + D[i] * t) };
+  }
+  settingsView() { return this.app.settings.view; }
+  orbitBy(dx, dy, px, py, piv) {
     const m = this.app.machine(); if (!m) return;
     const w = this.toWorld(px, py);
     const t = m.viewTilt || [0, 0];
     let yw = t[0] + dx, pt = Math.max(-90, Math.min(90, t[1] + dy));
     yw = ((yw + 180) % 360 + 360) % 360 - 180;
-    m.viewTilt = [Math.round(yw * 10) / 10, Math.round(pt * 10) / 10];
-    const [sx, sy] = this.W2S(w.wx, w.wy); this.ox += px - sx; this.oy += py - sy;
+    m.viewTilt = [Math.round(yw * 10) / 10, Math.round(pt * 10) / 10]; if (piv) { px = piv.x; py = piv.y; pivotDot(this.cv, px, py); }
+    const [sx, sy] = piv ? this.W3(...piv.w) : this.W2S(w.wx, w.wy); this.ox += px - sx; this.oy += py - sy;
     this.userMoved = true; this.render();
   }
   resetTilt() {
@@ -167,7 +175,7 @@ export class SimView {
   }
   bind() {
     const cv = this.cv;
-    cv.addEventListener('contextmenu', e => e.preventDefault()); noWheelClick(cv);
+    cv.addEventListener('contextmenu', e => e.preventDefault()); noWheelClick(cv); turnDouble(this);
     cv.addEventListener('wheel', e => {
       e.preventDefault();
       const r = cv.getBoundingClientRect();
@@ -193,8 +201,8 @@ export class SimView {
         if (!p.moved && Math.hypot(x - p.sx, y - p.sy) > 6) p.moved = true;
         if (p.moved && p.btn === turnBtn(this.app)) {
           // a forgató gomb: szabad 3D forgatás; Shift-tel a képernyő síkjában forgat
-          if (e.shiftKey) this.rotateBy((x - p.x) * 0.4, this.w / 2, this.h / 2);
-          else this.orbitBy((x - p.x) * 0.5, -(y - p.y) * 0.5, this.w / 2, this.h / 2);
+          if (e.shiftKey) this.rotateBy((x - p.x) * 0.4, p.sx, p.sy);
+          else this.orbitBy((x - p.x) * 0.5, -(y - p.y) * 0.5, p.sx, p.sy, p.piv ??= this.pivotAt(p.sx, p.sy));
         } else if (p.moved) { this.ox += x - p.x; this.oy += y - p.y; this.userMoved = true; this.render(); }
         p.x = x; p.y = y;
       } else if (this.pointers.size === 2) {
@@ -205,7 +213,7 @@ export class SimView {
           const s = this.pinch0, dd = Math.abs(n.d - s.d), dm = Math.hypot(n.mx - s.mx, n.my - s.my);
           if (!this.gest && Math.max(dd, dm) > 14) this.gest = dd > dm ? 'zoom' : 'orbit';
           if (this.gest === 'zoom') { this.ox += n.mx - o.mx; this.oy += n.my - o.my; this.zoomAt(n.mx, n.my, n.d / o.d); }
-          else if (this.gest === 'orbit') this.orbitBy((n.mx - o.mx) * 0.5, -(n.my - o.my) * 0.5, this.w / 2, this.h / 2);
+          else if (this.gest === 'orbit') this.orbitBy((n.mx - o.mx) * 0.5, -(n.my - o.my) * 0.5, s.mx, s.my, s.piv ??= this.pivotAt(s.mx, s.my));
         }
         this.pinch = n;
         for (const q of this.pointers.values()) q.moved = true;
@@ -213,7 +221,7 @@ export class SimView {
     });
     const up = e => {
       const p = this.pointers.get(e.pointerId); if (!p) return;
-      this.pointers.delete(e.pointerId);
+      this.pointers.delete(e.pointerId); pivotDot(cv);
       clearTimeout(this.holdT);
       if (this.pointers.size < 2) this.pinch = null;
       if (p.held) return;
@@ -244,7 +252,7 @@ export class SimView {
       }
     };
     cv.addEventListener('pointerup', up);
-    cv.addEventListener('pointercancel', e => { clearTimeout(this.holdT); this.pointers.delete(e.pointerId); this.pinch = null; });
+    cv.addEventListener('pointercancel', e => { pivotDot(cv); clearTimeout(this.holdT); this.pointers.delete(e.pointerId); this.pinch = null; });
     cv.addEventListener('pointermove', e => {
       if (this.pointers.size) return;
       const r = cv.getBoundingClientRect();
@@ -734,6 +742,7 @@ export class SimView {
     ctx.globalAlpha = al; ctx.strokeStyle = C.simText || '#fff'; ctx.lineWidth = 1; ctx.stroke(); ctx.restore();
   }
   drawStock(C) {
+    this._loops = null;
     const st = this.app.stock(); if (!st || this.app.settings.view.hideStock) return;
     const sim = this.app.stockSim && this.app.stockSim.st.R === st.R && this.app.stockSim.st.z1 === st.z1 && this.app.stockSim.st.z0 === st.z0 && this.app.stockSim.st.loops === st.loops ? this.app.stockSim : null;
     const T = this.app.time;
@@ -772,9 +781,10 @@ export class SimView {
   drawRevolved(st, sim, C) {
     // sima, árnyékolt kép WebGL-lel; ha a gépen nem érhető el, az alábbi egyszerűbb rajz
     const loops = sim ? sim.surface.outline(this.app.time) : st.loops ? st.loops.map(P => P.map(p => [p[0], p[1], p[2] ? 0 : 1])) : [[[st.Ri, st.z0], [st.R, st.z0], [st.R, st.z1], [st.Ri, st.z1]]], [m0, m1, m2, m3, m4, m5] = this.M3;
+    this._loops = loops;
     // metszet: a sík a szerszámpályák síkja, így a pálya a metszetlapon fut. Két oldalnál a negyed a néző felőli oldalon nyílik ki
     const cut = this.app.settings.view.cut, side = this.oneSided ? this.sg(this.sides[0]) : this._D3[0] < -0.02 ? -1 : 1;
-    const im = revolveImage(loops, { cut, side, M: [m0, m1, m2, m3, m4, m5], M0: this._M0, D: this._D3, k: this.k, ox: this.ox, oy: this.oy, w: this.w, h: this.h, dpr: this.cv.width / this.w, color: hexRgb(C.simStock), raw: st.loops ? hexRgb(C.simRaw || '#c08a5a') : null, fresh: this.app.freshOn(st.loops) ? hexRgb(C.simNew) : null, detail: this.app.settings.sim.detail ?? 1, small: COARSE });
+    const im = revolveImage(loops, { cut, side, M: [m0, m1, m2, m3, m4, m5], M0: this._M0, D: this._D3, k: this.k, ox: this.ox, oy: this.oy, w: this.w, h: this.h, dpr: this.cv.width / this.w, color: hexRgb(C.simStock), raw: st.loops ? hexRgb(C.simRaw || '#c08a5a') : null, fresh: this.app.freshOn(st.loops) ? hexRgb(C.simNew) : null, detail: this.app.settings.sim.detail ?? 1, small: COARSE, xray: !!this.app.settings.view.xray });
     if (im) { this.ctx.drawImage(im, 0, 0, im.width, im.height, 0, 0, this.w, this.h); return; }
     const ctx = this.ctx, [a, b, e, c, d, f] = this.M3, D = this._D3, N = 40, thinL = light(loops, 0.5 / this.k, 90), [A0, AL] = cutRange(cut, side, D[2]), an = i => A0 + i / N * AL, cs = [...Array(N + 1)].map((_, i) => [Math.cos(an(i)), Math.sin(an(i))]), mid = cs.slice(0, N).map((_, i) => [Math.cos(an(i + 0.5)), Math.sin(an(i + 0.5))]), fy = D[2] >= 0 ? 1 : -1;
     const P = (r, z, i) => { const x = r * cs[i][0], y = r * cs[i][1]; return [this.ox + this.k * (a * x + b * z + e * y), this.oy + this.k * (c * x + d * z + f * y), D[0] * x + D[1] * z + D[2] * y]; };

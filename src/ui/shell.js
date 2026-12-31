@@ -74,6 +74,7 @@ export class Shell {
     $('#btnTilt').onclick = e => this.popup(e.currentTarget, this.tiltItems());
     $('#btnCut').onclick = e => this.popup(e.currentTarget, this.app.isMill() ? this.app.mcut.items() : this.cutItems());
     $('#btnLabels').onclick = e => { if (this.v.hidePath) this.hidePath(false); this.popup(e.currentTarget, this.tipItems()); };
+    $('#btnXray').onclick = () => this.xray(false);
     $('#btnPath').onclick = () => this.hidePath(false);
     $('#btnSync').onclick = () => { if (this.v.hidePath) { this.v.showSync = true; return this.hidePath(false); } this.flip('showSync'); };
     $('#btnRotL').onclick = () => this.roll(-90);
@@ -173,10 +174,10 @@ export class Shell {
     if (dual) { add('Fájl', 'Megnyitás a bal oldalra', () => A.action('openL')); add('Fájl', 'Megnyitás a jobb oldalra', () => A.action('openR')); } else add('Fájl', 'Megnyitás', a('open'), { k: 'Ctrl O' });
     add('Fájl', 'Legutóbbi fájlok', () => this.popup({ x: 8, y: 56 }, this.recentItems()), { sub: () => this.recentItems() });
     add('Fájl', 'Könyvtár', () => A.action('lib'), { d: 'a gép programjai az adatmappában' });
-    const pj = A.projMain(A.docs[side]);   // projektből nyitott program: a Ctrl+S a projektet menti
-    if (pj) add('Fájl', 'Program kimentése külön fájlba', a('saveAs'), { sep: 1 }); else { add('Fájl', 'Program mentése', a('save'), { k: 'Ctrl S', sep: 1, d: 'csak a programot, G-kódként' }); add('Fájl', 'Program mentése másként', a('saveAs')); } add('Fájl', 'Program mentése a gép könyvtárába', a('toLib'));
+    const pj = A.projMain(A.docs[side]);   // projektből nyitott program
+    if (pj) add('Fájl', 'Program kimentése külön fájlba', a('saveAs'), { k: 'Ctrl Shift S', sep: 1 }); else { add('Fájl', 'Program mentése', a('save'), { k: 'Ctrl Shift S', sep: 1, d: 'csak a programot, G-kódként' }); add('Fájl', 'Program mentése másként', a('saveAs')); } add('Fájl', 'Program mentése a gép könyvtárába', a('toLib'));
     add('Fájl', 'Újratöltés a lemezről', a('reload'), { sep: 1, d: 'ha a fájl közben megváltozott' }); add('Fájl', 'Szóljon, ha a fájl megváltozik', () => { A.settings.watchFiles = A.settings.watchFiles === false; A.saveSettings(); }, { on: A.settings.watchFiles !== false });
-    add('Fájl', 'Projekt megnyitása', () => A.openProjectFile(), { sep: 1, h: 'Projekt: minden egy fájlban', d: 'kollégától kapott vagy saját projektfájl' }); add('Fájl', 'Projekt mentése', () => A.saveProject(), pj ? { k: 'Ctrl S', d: pj.name } : { d: (A.savedProj() || {}).name || PROJ_D }); if (pj || A.savedProj()) add('Fájl', 'Projekt mentése másként', () => A.saveProject(1));
+    add('Fájl', 'Projekt megnyitása', () => A.openProjectFile(), { sep: 1, h: 'Projekt: minden egy fájlban', d: 'kollégától kapott vagy saját projektfájl' }); add('Fájl', 'Projekt mentése', () => A.saveProject(), { k: 'Ctrl S', d: pj ? pj.name : (A.savedProj() || {}).name || PROJ_D }); if (pj || A.savedProj()) add('Fájl', 'Projekt mentése másként', () => A.saveProject(1));
     add('Fájl', 'Program beolvasása fényképről', () => A.action('ocr'), { g: 'Beolvasás', sep: 1, d: 'képernyőről vagy papírról' });
     add('Fájl', 'Programok szétválogatása egy fájlból', () => A.action('split'), { g: 'Beolvasás', d: 'a gépről egyben kimentett programok külön fájlokba' });
     add('Fájl', 'Példaprogram megnyitása', () => A.action('sample'), { g: 'Beolvasás' });
@@ -212,6 +213,7 @@ export class Shell {
     add('Nézet', 'Szinkronkódok', () => this.flip('showSync'), { g: SHOW, on: v.showSync !== false });
     add('Nézet', 'Szerszámpálya elrejtése', () => this.hidePath(!v.hidePath), { g: SHOW, on: !!v.hidePath, d: 'csak a darab látszik, buborék és szinkronjelölők nélkül' });
     if (this.hasStock()) add('Nézet', 'Nyersdarab elrejtése', () => this.hideStock(), { g: SHOW, on: !!v.hideStock });
+    if (this.hasStock()) add('Nézet', 'Áttetsző darab', () => this.xray(), { g: SHOW, on: !!v.xray, d: 'a térbeli rajzon a belső furatok és falak is látszanak' });
     add('Nézet', 'Hátralévő pálya halványan', () => this.flip('showFuture'), { g: SHOW, on: !!v.showFuture });
     add('Nézet', 'Korrekciós pálya (G41/G42)', () => this.flip('showComp'), { g: SHOW, on: v.showComp !== false, d: 'a szerszám tényleges, sugárral eltolt útja' });
     if (mill && !A.isMT()) add('Nézet', 'Megmunkált darab testként', () => { A.settings.view.solid = A.settings.view.solid === false; this.save(); A.renderViews(); }, { g: SHOW, on: A.settings.view.solid !== false, d: 'ha van megadva nyersdarab' });
@@ -265,8 +267,8 @@ export class Shell {
   saveItems() {
     const A = this.app, s = A.focusSide(), d = A.docs[s], both = A.activeSides().filter(x => A.docs[x].loaded).length === 2, nm = d.name || 'névtelen', pj = A.projMain(d), sv = A.savedProj();
     if (pj) return [{ head: 'Projekt: minden egy fájlban' }, { n: 'Projekt mentése', d: pj.name, k: this.phone ? '' : 'Ctrl S', run: () => A.saveProject() }, { n: 'Projekt mentése másként', run: () => A.saveProject(1) }, { head: 'Program: csak a G-kód', sep: 1 }, { n: 'Program kimentése külön fájlba', d: both ? `${s === 'L' ? 'bal' : 'jobb'}: ${nm}` : nm, run: () => A.action('saveAs' + s) }, { n: 'Program mentése a gép könyvtárába', run: () => A.action('toLib' + s) }];
-    return [{ head: 'Program: csak a G-kód' }, { n: 'Program mentése', d: both ? `${s === 'L' ? 'bal' : 'jobb'}: ${nm}` : nm, k: this.phone ? '' : 'Ctrl S', run: () => A.action('save' + s) }, ...(both ? [{ n: 'Mindkét program mentése', run: async () => { for (const x of ['L', 'R']) await A.saveProgram(x); } }] : []),
-      { n: 'Program mentése másként', run: () => A.action('saveAs' + s) }, { n: 'Program mentése a gép könyvtárába', run: () => A.action('toLib' + s) }, { head: 'Projekt: minden egy fájlban', sep: 1 }, { n: 'Projekt mentése', d: sv ? sv.name : PROJ_D, run: () => A.saveProject() }, ...(sv ? [{ n: 'Projekt mentése másként', run: () => A.saveProject(1) }] : [])];
+    return [{ head: 'Program: csak a G-kód' }, { n: 'Program mentése', d: both ? `${s === 'L' ? 'bal' : 'jobb'}: ${nm}` : nm, k: this.phone ? '' : 'Ctrl Shift S', run: () => A.action('save' + s) }, ...(both ? [{ n: 'Mindkét program mentése', run: async () => { for (const x of ['L', 'R']) await A.saveProgram(x); } }] : []),
+      { n: 'Program mentése másként', run: () => A.action('saveAs' + s) }, { n: 'Program mentése a gép könyvtárába', run: () => A.action('toLib' + s) }, { head: 'Projekt: minden egy fájlban', sep: 1 }, { n: 'Projekt mentése', d: sv ? sv.name : PROJ_D, k: this.phone ? '' : 'Ctrl S', run: () => A.saveProject() }, ...(sv ? [{ n: 'Projekt mentése másként', run: () => A.saveProject(1) }] : [])];
   }
   progItems(side) {
     const A = this.app, a = x => () => { A.lastEdSide = side; A.action(x + side); };
@@ -526,12 +528,13 @@ export class Shell {
     return [['lathe', 'Vízszintes eszterga: Z jobbra, X fel'], [vert, 'Függőleges eszterga: Z fel, X jobbra'], [plan, 'Maró felülnézet: X jobbra, Y fel'], ['iso', 'Térben (3D)', 1], ...['top', 'front', 'side', 'left', 'back'].filter(k => !skip.includes(k)).map(k => [k, lb[k]])].map(([k, n, sep]) => it(k, n, A.mview.preset === k, () => this.setMillView(k), sep));
   }
   hasStock() { const A = this.app; return A.isMill() ? !!A.blankDef().b : !!A.stock(); }
+  xray(on = !this.v.xray) { this.v.xray = !!on; this.app.renderViews(); this.layout(); this.save(); }
   hideStock() { const v = this.v; v.hideStock = !v.hideStock; this.app.renderViews(); this.updateCube(); this.save(); }
   // jobb klikk az elrendezés és a 3D gombon
   viewMenu() {
     const A = this.app, v = this.v, dual = A.activeSides().length === 2, cut = !A.isMill() && A.stock() && !v.hideStock ? this.cutItems() : [];
     return [...this.viewItems(), ...(dual ? this.sideItems().map((q, i) => ({ n: q.long, on: q.on, run: q.run, sep: !i })) : []), ...cut.map((q, i) => ({ n: q.n, on: q.on, run: q.run, sep: !i })),
-      ...(this.hasStock() ? [{ n: 'Nyersdarab elrejtése', sep: 1, on: !!v.hideStock, run: () => this.hideStock() }] : []), { n: 'Szerszámpálya elrejtése', sep: !this.hasStock(), on: !!v.hidePath, run: () => this.hidePath(!v.hidePath) }];
+      ...(this.hasStock() ? [{ n: 'Áttetsző darab', sep: 1, on: !!v.xray, run: () => this.xray() }, { n: 'Nyersdarab elrejtése', on: !!v.hideStock, run: () => this.hideStock() }] : []), { n: 'Szerszámpálya elrejtése', sep: !this.hasStock(), on: !!v.hidePath, run: () => this.hidePath(!v.hidePath) }];
   }
   // a kocka tengelyei [jobbra, lefelé, a néző felé]; két oldalnál a rajz tükrözött: a kocka mindig jobbsodrású rendszert mutasson
   cubeAxes() {
@@ -659,7 +662,7 @@ export class Shell {
     document.querySelectorAll('.tabsw button').forEach(b => b.classList.toggle('on', b.dataset.tab === tab));
     document.querySelectorAll('.side-tag').forEach(t => t.classList.toggle('off', !dual || kind === 'one'));
     B.classList.toggle('no-path', v.showPath === false || ph && kp);
-    $('#btnPath').classList.toggle('off', !v.hidePath); $('#btnSplit').classList.toggle('off', !dual); $('#btnSplit').textContent = { common: 'Két oldalon', fold: 'Egy oldalon', split: 'Külön' }[v.layout] || 'Két oldalon';
+    $('#btnPath').classList.toggle('off', !v.hidePath); $('#btnXray').classList.toggle('off', !v.xray || !this.hasStock()); $('#btnSplit').classList.toggle('off', !dual); $('#btnSplit').textContent = { common: 'Két oldalon', fold: 'Egy oldalon', split: 'Külön' }[v.layout] || 'Két oldalon';
     $('#btnLabels').classList.toggle('on', !!(v.showLabels || v.tipDock)); $('#btnLabels').textContent = v.tipDock && !v.showLabels && !this.phone ? 'Buborék lent' : 'Buborék'; B.classList.toggle('dock-block', (v.dock || 'block') === 'block'); $('#btnSync').classList.toggle('on', v.showSync !== false); $('#btnSync').classList.toggle('off', !dual && !A.isMT() && A.machine().turrets !== 2);
     for (const [k, id] of [['showSync', '#btnSync']]) $(id).setAttribute('aria-pressed', String(v[k] !== false && !!(v[k] ?? true)));
     $('#dockTabs').querySelectorAll('[data-k]').forEach(b => b.classList.toggle('on', this.dockOpen && b.dataset.k === (v.dock || 'block')));
@@ -864,7 +867,7 @@ export class Shell {
     btns.forEach(([n, f], i) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn' + (i === btns.length - 1 ? ' pri' : ''); b.textContent = n; b.onclick = () => { f(); if (i === btns.length - 1) B.classList.add('hidden'); }; B.append(b); });
   }
   keysHelp() {
-    const R = [['F5 vagy szóköz', 'lejátszás, megállítás (a szóköz akkor, ha épp nem a kódba írsz)'], ['Shift+F5', 'vissza a program legelejére'], ['F10, Shift+F10', 'következő, előző mondat'], ['F9', 'a kurzor sorának kiértékelése'], ['Ctrl+K', 'művelet keresése'], ['Ctrl+G', 'ugrás sorra vagy N számra'], ['Ctrl+S, Ctrl+O, Ctrl+N', 'mentés, megnyitás, új program'], ['Ctrl+Z, Ctrl+Y', 'visszavonás, újra'], ['Ctrl+F', 'keresés és csere a kódban'], ['Ctrl+E', 'a pálya szerkesztése a rajzon'], ['K', 'szerkesztés közben: kijelölés be / ki (kikapcsolva rögzítve van)'], ['Ctrl+A, Ctrl + kattintás, F', 'a nyersdarab rajzolójában: minden pont, több pont kijelölése, teljes képernyő'], ['O', 'szerkesztés közben: offset, nagyobb vagy kisebb kontúr'], ['X, Y, Z', 'szerkesztés közben: a kijelölt rész eltolása számmal'], ['Ctrl+Tab', 'következő fül'], ['Ctrl+W, Ctrl+Q', 'a program, minden program bezárása'], ['Ctrl + és Ctrl −', 'betűméret a kódban'], ['Esc', 'mérés vége, kijelölés törlése']];
+    const R = [['F5 vagy szóköz', 'lejátszás, megállítás (a szóköz akkor, ha épp nem a kódba írsz)'], ['Shift+F5', 'vissza a program legelejére'], ['F10, Shift+F10', 'következő, előző mondat'], ['F9', 'a kurzor sorának kiértékelése'], ['Ctrl+K', 'művelet keresése'], ['Ctrl+G', 'ugrás sorra vagy N számra'], ['Ctrl+S', 'a projekt mentése'], ['Ctrl+Shift+S', 'csak a program mentése'], ['Ctrl+O, Ctrl+N', 'megnyitás, új program'], ['Ctrl+Z, Ctrl+Y', 'visszavonás, újra'], ['Ctrl+F', 'keresés és csere a kódban'], ['Ctrl+E', 'a pálya szerkesztése a rajzon'], ['K', 'szerkesztés közben: kijelölés be / ki (kikapcsolva rögzítve van)'], ['Ctrl+A, Ctrl + kattintás, F', 'a nyersdarab rajzolójában: minden pont, több pont kijelölése, teljes képernyő'], ['O', 'szerkesztés közben: offset, nagyobb vagy kisebb kontúr'], ['X, Y, Z', 'szerkesztés közben: a kijelölt rész eltolása számmal'], ['Ctrl+Tab', 'következő fül'], ['Ctrl+W, Ctrl+Q', 'a program, minden program bezárása'], ['Ctrl + és Ctrl −', 'betűméret a kódban'], ['Esc', 'mérés vége, kijelölés törlése']];
     const M = [['Húzás', 'mozgatás'], ['Görgő, két ujj széthúzása', 'nagyítás'], ...(this.app.settings.view.mouse === 'cad' ? [['Jobb gombbal húzás', 'mozgatás'], ['Lenyomott görgővel húzás, két ujjal húzás', 'térbeli forgatás'], ['Shift + lenyomott görgővel húzás', 'forgatás a síkban']] : [['Jobb gombbal húzás, két ujjal húzás', 'térbeli forgatás'], ['Shift + jobb gombbal húzás', 'forgatás a síkban']]), ['Kattintás a pályán', 'kijelöli a sort a kódban'], ['Dupla kattintás a pályán', 'a szimuláció és a kód is odaugrik'], ['Dupla kattintás máshol', 'illesztés'], ['Dupla kattintás szerkesztés közben', 'az egész összefüggő kontúr kijelölése'], ['Jobb klikk, hosszú nyomás', 'menü'], ['Dupla kattintás a kódban', 'a szimuláció odaugrik'], ['Két ujj a kódban', 'betűméret'], ['Fájl behúzása az ablakba', 'megnyitás új fülön']];
     const tb = r => `<table class="kbd">${r.map(([a, b]) => `<tr><td>${a}</td><td>${b}</td></tr>`).join('')}</table>`;
     this.app.dialog({ title: 'Billentyűk és mozdulatok', body: `<h4>Billentyűk</h4>${tb(R)}<h4>A rajzon és a kódban</h4>${tb(M)}`, buttons: [['Bezár', 'ok', true]] });

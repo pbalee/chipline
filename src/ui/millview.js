@@ -1,5 +1,5 @@
 // Maró szerszámpálya: 3D ortografikus nézet (felül / elöl / oldal / 3D), forgatás, zoom, mérés
-import { turnBtn, noWheelClick } from './mouse.js';
+import { turnBtn, noWheelClick, turnDouble, rayPart, pivotDot } from './mouse.js';
 import { ctx2d } from './ctx2d.js';
 import { InfoBoxes, bubble } from './infobox.js';
 import { Crosshair, kindOf } from './crosshair.js';
@@ -103,8 +103,8 @@ export class MillView {
   }
   proj(p) { const r = this.rot(p); return [this.ox + r[0] * this.k, this.oy - r[1] * this.k, r[2]]; }
   // képernyőpont -> világ (a nézet síkjában, a nullponton át)
-  unproj(px, py) {
-    let X = (px - this.ox) / this.k, Y = (this.oy - py) / this.k; const Z = 0;
+  unproj(px, py, Z = 0) {
+    let X = (px - this.ox) / this.k, Y = (this.oy - py) / this.k;
     if (this.roll) { const cr = Math.cos(-this.roll * D2R), sr = Math.sin(-this.roll * D2R); [X, Y] = [X * cr - Y * sr, X * sr + Y * cr]; }
     const cy = Math.cos(this.yaw * D2R), sy = Math.sin(this.yaw * D2R), cp = Math.cos(this.pitch * D2R), sp = Math.sin(this.pitch * D2R);
     const y1 = Y * cp + Z * sp, z1 = -Y * sp + Z * cp;
@@ -129,6 +129,17 @@ export class MillView {
     this.fitted = !!b; this.userMoved = false;
     this.render();
   }
+  // a kurzor alatti pont, ami körül a nézet forog: a darab felülete, ha nincs ott darab, a pálya közepének mélységében
+  pivotAt(px, py) {
+    let Z = null;
+    const q = this.sol; if (q) { const { M, b0, b, cut } = q, v = [(px - this.ox) / this.k - b0[0], (this.oy - py) / this.k - b0[1], -b0[2]], T = w => [0, 1, 2].map(i => M[0][i] * w[0] + M[1][i] * w[1] + M[2][i] * w[2]); Z = rayPart(b.type === 'box' ? { box: b.box } : b, T(v), T([0, 0, 1]), cut.length ? p => !cut.every(([n, c]) => n[0] * p[0] + n[1] * p[1] + n[2] * p[2] > c + 1e-6) : null); }
+    if (Z == null) { const r = this.res, b = r && r.bounds[this.frame === 'mach' ? 'mach' : this.frame === 'prog' ? 'prog' : 'part']; Z = b && b.x0 <= b.x1 ? this.rot([(b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2, (b.z0 + b.z1) / 2])[2] : 0; }
+    return { x: px, y: py, w: this.unproj(px, py, Z) };
+  }
+  orbitBy(dx, dy, piv) {
+    this.yaw += dx * 0.4; this.pitch = Math.max(-180, Math.min(0, this.pitch + dy * 0.4)); this.preset = 'free';
+    const q = this.proj(piv.w); this.ox += piv.x - q[0]; this.oy += piv.y - q[1]; pivotDot(this.cv, piv.x, piv.y);
+  }
   zoomAt(px, py, f) {
     const nk = Math.min(Math.max(this.k * f, 0.005), 800); f = nk / this.k;
     this.ox = px - (px - this.ox) * f; this.oy = py - (py - this.oy) * f; this.k = nk; this.userMoved = true; this.render();
@@ -136,7 +147,7 @@ export class MillView {
 
   bind() {
     const cv = this.cv;
-    cv.addEventListener('contextmenu', e => e.preventDefault()); noWheelClick(cv);
+    cv.addEventListener('contextmenu', e => e.preventDefault()); noWheelClick(cv); turnDouble(this);
     cv.addEventListener('wheel', e => { e.preventDefault(); const r = cv.getBoundingClientRect(); this.zoomAt(e.clientX - r.left, e.clientY - r.top, Math.pow(1.0015, -e.deltaY)); }, { passive: false });
     cv.addEventListener('pointerdown', e => {
       cv.setPointerCapture(e.pointerId); const r = cv.getBoundingClientRect();
@@ -157,8 +168,7 @@ export class MillView {
         if (p.moved) {
           const orbit = (this.orbit && p.btn === 0 && !p.shift) || p.btn === turnBtn(this.app) || (p.btn === 0 && p.shift && !this.orbit);
           if (orbit) {
-            this.yaw += (x - p.x) * 0.4; this.pitch = Math.max(-180, Math.min(0, this.pitch + (y - p.y) * 0.4));
-            this.preset = 'free'; this.app.updateMillPresetUi && this.app.updateMillPresetUi();
+            this.orbitBy(x - p.x, y - p.y, p.piv ??= this.pivotAt(p.sx, p.sy)); this.app.updateMillPresetUi && this.app.updateMillPresetUi();
           } else { this.ox += x - p.x; this.oy += y - p.y; }
           this.userMoved = true; this.render();
         }
@@ -170,14 +180,14 @@ export class MillView {
           const s = this.pinch0, dd = Math.abs(n.d - s.d), dm = Math.hypot(n.mx - s.mx, n.my - s.my);
           if (!this.gest && Math.max(dd, dm) > 14) this.gest = dd > dm ? 'zoom' : 'orbit';
           if (this.gest === 'zoom') { this.ox += n.mx - o.mx; this.oy += n.my - o.my; this.zoomAt(n.mx, n.my, n.d / o.d); }
-          else if (this.gest === 'orbit') { this.yaw += (n.mx - o.mx) * 0.4; this.pitch = Math.max(-180, Math.min(0, this.pitch + (n.my - o.my) * 0.4)); this.preset = 'free'; this.userMoved = true; this.app.updateMillPresetUi(); this.render(); }
+          else if (this.gest === 'orbit') { this.orbitBy(n.mx - o.mx, n.my - o.my, s.piv ??= this.pivotAt(s.mx, s.my)); this.userMoved = true; this.app.updateMillPresetUi(); this.render(); }
         }
         this.pinch = n; for (const q of this.pointers.values()) q.moved = true;
       }
     });
     const up = e => {
       const p = this.pointers.get(e.pointerId); if (!p) return;
-      clearTimeout(this.holdT); this.pointers.delete(e.pointerId); if (this.pointers.size < 2) this.pinch = null;
+      pivotDot(cv); clearTimeout(this.holdT); this.pointers.delete(e.pointerId); if (this.pointers.size < 2) this.pinch = null;
       if (p.held) return;
       if (p.btn === 2 && !p.moved) { this.app.shell.simMenu(this, p.x, p.y, 12); return; }
       if (!p.moved && this.pointers.size === 0 && p.btn === 0) {
@@ -188,7 +198,7 @@ export class MillView {
       }
     };
     cv.addEventListener('pointerup', up);
-    cv.addEventListener('pointercancel', e => { this.pointers.delete(e.pointerId); this.pinch = null; });
+    cv.addEventListener('pointercancel', e => { pivotDot(cv); this.pointers.delete(e.pointerId); this.pinch = null; });
   }
   pinchInfo() { const [a, b] = [...this.pointers.values()]; return { d: Math.hypot(a.x - b.x, a.y - b.y), mx: (a.x + b.x) / 2, my: (a.y + b.y) / 2 }; }
 
@@ -261,7 +271,7 @@ export class MillView {
     const g = ctx.createLinearGradient(0, 0, 0, this.h); g.addColorStop(0, C.simBg1); g.addColorStop(1, C.simBg2);
     ctx.fillStyle = g; ctx.fillRect(0, 0, this.w, this.h);
     const r = this.res; const tl = this.app.timeline; const T = this.app.time; const view = this.app.settings.view;
-    const bare = this.app.settings.view.hideStock;
+    const bare = this.app.settings.view.hideStock; if (bare) this.sol = null;
     if (!bare && this.mt && this.frame === 'part') this.drawStock(C);
     if (!bare && !this.mt && !this.drawSolid(C, r, tl, T)) this.drawMillStock(C, r);
     // segédrács (bekapcsolható): a munkadarab-nullpont XY síkjában (esztergamarón a ZX síkban), a pálya körül
@@ -490,6 +500,7 @@ export class MillView {
   }
   // a darab testként, az adott pillanatig levett anyaggal; gépi nézetben az asztallal együtt dől. Mozgatás közben gyorsabb, megállva finomabb kép
   drawSolid(C, r, tl, T) {
+    this.sol = null;   // amit a forgáspont keresése lát
     const sim = this.app.millSolid(); if (!sim) return false; const off = this.app.settings.view.solid === false; if (off && !isDrawn(this.app.blankDef().b)) return false;
     const st = r && tl.ch.L ? stateAt(tl.ch.L, T) : null, m = st && st.pos, b = sim.base; let F = p => p;
     if (this.frame !== 'part' && r) {
@@ -499,10 +510,10 @@ if (!m) return false; F = this.partToFrame(r, m, st.e.wcs);
     const depth = Math.max(...[0, 1, 2, 3, 4, 5, 6, 7].map(i => V([B[i & 1], B[2 + (i >> 1 & 1)], B[4 + (i >> 2)]])[2])) + 10;
     if (off) return this.drawRings(b, V, C);
     if (b.type === 'rev' && (!b.segs || !b.lite && solidLite())) b.segs = ringSegs(thinTo(b.loops, .005, (b.lite = solidLite()) ? 60 : 200).map(P => P.map(p => [p[0], p[1], p[2] ? 0 : 1])));
-    const cut = this.app.mcut ? this.app.mcut.planes(b) : [], P = primsAt(sim, T), key = [M.flat().map(v => v.toFixed(5)), this.k, this.ox, this.oy, this.w, this.h, P.list.length, T, cut.flat(2)].join();
+    const xray = !!this.app.settings.view.xray, cut = this.app.mcut ? this.app.mcut.planes(b) : [], P = (this.sol = { b, M, b0, cut }) && primsAt(sim, T), key = [M.flat().map(v => v.toFixed(5)), this.k, this.ox, this.oy, this.w, this.h, P.list.length, T, cut.flat(2), xray].join();
     const det = this.app.settings.sim.detail ?? 1, lim = [0.5, 1, 1][det], calm = this.solidKey === key, fast = this.solidFast ??= Math.min(1, this.dpr) * lim, best = Math.min(2.4, this.dpr * (det ? 2 : 1), 3400 / Math.max(this.w, this.h)), scale = calm ? Math.max(fast, Math.min(best, (this.solidAt || fast) * Math.sqrt(1000 / Math.max(1, this.solidMs || 1)))) : fast;
     this.solidKey = key; clearTimeout(this.solidT); if (!calm) this.solidT = setTimeout(() => this.render(), 160);
-    const t0 = performance.now(), im = solidImage(b, b.segs, P.list, { M, b: b0, k: this.k, ox: this.ox, oy: this.oy, w: this.w, h: this.h, scale, depth, cut, sync: !calm, colM: hexRgb(C.simStock), colR: hexRgb(C.simRaw || '#c08a5a'), colN: hexRgb(this.app.freshOn(b.loops) ? C.simNew : C.simStock) }); this.solidSoft = !im; if (!im) return b.type === 'rev' && this.drawSoft(b, V, M, sim, T, C);
+    const t0 = performance.now(), im = solidImage(b, b.segs, P.list, { xray, M, b: b0, k: this.k, ox: this.ox, oy: this.oy, w: this.w, h: this.h, scale, depth, cut, sync: !calm, colM: hexRgb(C.simStock), colR: hexRgb(C.simRaw || '#c08a5a'), colN: hexRgb(this.app.freshOn(b.loops) ? C.simNew : C.simStock) }); this.solidSoft = !im; if (!im) return b.type === 'rev' && this.drawSoft(b, V, M, sim, T, C);
     this.ctx.imageSmoothingEnabled = true; this.ctx.imageSmoothingQuality = 'high'; this.ctx.drawImage(im, 0, 0, im.width, im.height, 0, 0, this.w, this.h);
     if (!calm) { const ms = this.solidMs = performance.now() - t0; this.solidAt = scale; if (ms > 45) this.solidFast = Math.max(0.25, fast * Math.max(0.6, Math.sqrt(30 / ms))); else if (ms < 14 && fast < Math.min(1.5, this.dpr) * lim) this.solidFast = Math.min(Math.min(1.5, this.dpr) * lim, fast * 1.15); }
     return true;

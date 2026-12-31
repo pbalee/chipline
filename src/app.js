@@ -58,7 +58,7 @@ const SIDE_HU = { L: 'Bal', R: 'Jobb' };
 // program címke: szám → O0012, név → <O77>
 const progLabel = n => (typeof n === 'string' ? `<${n}>` : 'O' + String(n).padStart(4, '0'));
 const refKeyOf = r => (r && ((r.tree && r.tree + '|' + r.path) || r.path || r.uri)) || null;
-const VERSION = '0.57.0';
+const VERSION = '0.58.0';
 
 class App {
   constructor() {
@@ -366,7 +366,7 @@ class App {
       if (mod && document.querySelector('dialog[open]')) return;        // párbeszédablak közben ne
       if (mod && k === 'k') { e.preventDefault(); this.shell.palette(); }
       else if (mod && k === 'g') { e.preventDefault(); this.shell.palette('N'); }
-      else if (mod && k === 's') { e.preventDefault(); this.action('save' + this.focusSide()); }
+      else if (mod && k === 's') { e.preventDefault(); const s = this.focusSide(), d = this.docs[s]; if (e.shiftKey) this.action((this.projMain(d) ? 'saveAs' : 'save') + s); else if (this.activeSides().some(x => this.docs[x].loaded)) this.saveProject(); else this.action('save' + s); }
       else if (mod && (k === 'tab' || e.code === 'Tab')) { e.preventDefault(); this.cycleTab(e.shiftKey ? -1 : 1); }
       else if (mod && k === 'w') { e.preventDefault(); this.closeUnit(); }
       else if (mod && k === 'e') { e.preventDefault(); this.setMode(this.mode === 'edit' ? 'info' : 'edit'); }

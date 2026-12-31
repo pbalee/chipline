@@ -1021,3 +1021,11 @@ M30
   { const { resolveTheme } = await import('../src/ui/themes.js'); assert.equal(resolveTheme({ theme: 'winxp' }).balloon, true); assert.equal(resolveTheme({ theme: 'acel' }).balloon, false); }
   console.log('OK új színvilágok');
 }
+// ---------- forgatás a kurzor alatti pont körül, más programmal mentett projektfájl ----------
+{
+  const { rayPart } = await import('../src/ui/mouse.js'), { fixUtf8 } = await import('../src/ui/project.js'), cyl = { loops: [[[10, 0], [30, 0], [30, -40], [10, -40]]] };
+  assert.equal(rayPart(cyl, [20, 0, 0], [0, 0, 1]), 0); assert.ok(Math.abs(rayPart(cyl, [0, 0, -20], [0, 1, 0]) - 30) < 1e-9); assert.equal(rayPart(cyl, [0, 0, 0], [0, 0, 1]), null, 'a furaton átlát');
+  assert.equal(rayPart({ box: [-5, 5, -5, 5, -8, 0] }, [1, 1, 3], [0, 0, 1]), -3); assert.equal(rayPart({ box: [-5, 5, -5, 5, -8, 0] }, [9, 1, 3], [0, 0, 1]), null);
+  for (const s of ['Maró', '…/ősz', 'Ø50', 'abc', 'Å']) { assert.equal(fixUtf8(Buffer.from(s, 'utf8').toString('latin1')), s); assert.equal(fixUtf8(s), s); }
+  console.log('OK forgáspont, projektfájl ékezetei');
+}

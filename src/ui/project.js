@@ -5,7 +5,7 @@ import { addRecent } from './recent.js';
 import { defaultMachine, defaultMillMachine, defaultMillTurnMachine } from './themes.js';
 const FORMAT = 'cnc-projekt', SIDES = ['L', 'R'], esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const lbl = n => (/^\d+$/.test(String(n)) ? 'O' + String(n).padStart(4, '0') : `<${n}>`), clone = x => JSON.parse(JSON.stringify(x));
-export const isProject = t => /^\uFEFF?\s*\{\s*"format"\s*:\s*"cnc-projekt"/.test(String(t || '').slice(0, 200));
+export const isProject = t => /^(?:\uFEFF|\u00ef\u00bb\u00bf)?\s*\{\s*"format"\s*:\s*"cnc-projekt"/.test(String(t || '').slice(0, 200));
 // ékezet és minden nem ASCII jel kódolva, így bármilyen kódolású mentésen és üzenetküldőn sértetlenül átmegy
 export const projectText = P => JSON.stringify(P, null, 1).replace(/[\u007f-\uffff]/g, c => '\\u' + c.charCodeAt(0).toString(16).padStart(4, '0')) + '\n';
 // idegen fájlból jövő adat: jelölőnyelvi jelek és a prototípus kulcsai nélkül
@@ -14,8 +14,10 @@ export function scrub(v, k = 0) {
   if (Array.isArray(v)) return v.slice(0, 20000).map(x => scrub(x, k + 1)); if (typeof v !== 'object') return null;
   const o = {}; for (const [q, x] of Object.entries(v).slice(0, 20000)) if (!/^(__proto__|constructor|prototype)$/.test(q)) o[scrub(q)] = scrub(x, k + 1); return o;
 }
+// UTF-8 szöveg, amit bájtonként (latin1) olvastunk be: a más programmal mentett projektfájl nevei így is jók maradnak
+export const fixUtf8 = s => { if (typeof s !== 'string' || !/[\u00c2-\u00f4][\u0080-\u00bf]/.test(s) || /[^\u0000-\u00ff]/.test(s)) return s; try { return new TextDecoder('utf-8', { fatal: true }).decode(Uint8Array.from(s, c => c.charCodeAt(0))); } catch { return s; } };
 export function parseProject(text) {
-  let P; try { P = JSON.parse(String(text).replace(/^\uFEFF/, '')); } catch { throw new Error('A projektfájl sérült, vagy nem teljes.'); }
+  let P; try { P = JSON.parse(String(text).replace(/^(\uFEFF|\u00ef\u00bb\u00bf)/, ''), (k, v) => fixUtf8(v)); } catch { throw new Error('A projektfájl sérült, vagy nem teljes.'); }
   if (!P || P.format !== FORMAT || !P.machine || !['lathe', 'mill'].includes(P.machine.type) || !Array.isArray(P.programs)) throw new Error('Ez nem projektfájl.');
   if (P.v > 1) throw new Error('A projektfájl újabb programmal készült, frissítsd ezt a programot.');
   const programs = P.programs.filter(q => q && SIDES.includes(q.side) && typeof q.text === 'string').slice(0, 2).map(q => ({ side: q.side, name: scrub(String(q.name || 'program')), text: q.text, from: scrub(String(q.from || '')).slice(0, 200), tooling: scrub(q.tooling) || null, blank: scrub(q.blank) || null, sheet: scrub(q.sheet) || null,
@@ -92,7 +94,7 @@ export const projectMixin = {
     if (!this.activeSides().some(s => this.docs[s].loaded)) { await this.alert('Projekt mentése', 'Előbb nyiss meg egy programot.'); return false; }
     const { P, missing } = this.buildProject(), m = this.machine(), pm = m.project ? m : null, sv = pm ? null : this.savedProj(), ref = pm ? this.projRefOf(m) : sv && sv.ref, done = (name, r) => {
       if (pm) { m.name = name.replace(/\.cncproj$/i, ''); this.setProjRef(m, r); m.projSig = this.projSig(m); } else { const id = (sv && !as && sv.id) || Date.now(), ok = r && /^(path|tree|uri|fsa)$/.test(r.type); for (const s of this.activeSides()) if (this.docs[s].loaded) this.docs[s].proj = ok ? { id, name, ref: r } : null; } for (const s of this.activeSides()) if (!this.docs[s].ref) this.docs[s].dirty = false;
-      addRecent(name, r, this.activeSides()[0]); this.saveSettings(); this.saveSessionSoon(); for (const s of SIDES) this.updateName(s); this.status(`Projekt mentve: ${name}${missing.length ? `. Hiányzó alprogram: ${missing.join(', ')}` : ''}`); return true;
+      addRecent(name, r, this.activeSides()[0]); this.saveSettings(); this.saveSessionSoon(); for (const s of SIDES) this.updateName(s); const own = this.activeSides().map(s => this.docs[s]).filter(d => d.loaded && d.ref && d.dirty).map(d => d.name); this.status(`Projekt mentve: ${name}${missing.length ? `. Hiányzó alprogram: ${missing.join(', ')}` : ''}${own.length ? `. A program saját fájlja (${own.join(', ')}) nem változott, az Ctrl+Shift+S-re mentődik` : ''}`); return true;
     };
     if (ref && !as) { try { const r = await this.platform.saveProgram(ref, projectText(P)); return done(ref.name || (ref.handle && ref.handle.name) || String(ref.path || '').split(/[\\/]/).pop() || P.name, r || ref); } catch (e) { await this.alert('A projekt nem menthető a helyére', `${esc(String((e && e.message) || e))}<br>Válassz neki másik helyet.`); } }
     if (sv) P.name = sv.name.replace(/\.cncproj$/i, ''); const mc = P.machine, nM = ['macrosL', 'macrosR'].reduce((a, k) => a + Object.keys(mc[k] || {}).length, 0), nT = P.programs.reduce((a, q) => a + Object.keys(q.tooling.lt || {}).length + (q.tooling.tools || []).length, 0), subs = P.programs.flatMap(q => q.subs);

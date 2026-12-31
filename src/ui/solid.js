@@ -28,20 +28,78 @@ bool wedge(vec3 x, vec3 v, vec4 t0, vec4 t1, vec4 t2, vec3 w, out float a, out f
   return b > a;
 }
 // metszet: a sugárnak a levágott térrészbe eső szakasza; w: melyik síknál lép ki
-bool clip(vec3 p, vec3 v, out float a, out float b, out int w) {
-  a = -1e9; b = 1e9; w = 0; if (nC == 0) return false;
-  for (int i = 0; i < nC; i++) { float d = dot(C[i].xyz, v), g = C[i].w - dot(C[i].xyz, p); if (abs(d) < 1e-7) { if (g >= 0.0) return false; continue; } float s = g / d; if (d > 0.0) a = max(a, s); else if (s < b) { b = s; w = i; } }
+bool clip(vec3 p, vec3 v, out float a, out float b, out int w, out int u) {
+  a = -1e9; b = 1e9; w = u = 0; if (nC == 0) return false;
+  for (int i = 0; i < nC; i++) { float d = dot(C[i].xyz, v), g = C[i].w - dot(C[i].xyz, p); if (abs(d) < 1e-7) { if (g >= 0.0) return false; continue; } float s = g / d; if (d > 0.0) { if (s > a) { a = s; u = i; } } else if (s < b) { b = s; w = i; } }
   return b > a;
+}
+// egy szerszámnyom szakasza(i) a sugáron: [a, b] és [a2, b2]; k: a felület, ahol az első végén kilép, q: ahol belép (100000 fölött a gyűrű belső fala)
+bool span(int h0, vec3 p, vec3 v, out float a, out float b, out float a2, out float b2, out int k, out int q) {
+  vec4 t3 = h(h0, 3), t0 = h(h0, 0), t1 = h(h0, 1), t2 = h(h0, 2); a2 = b2 = 0.0; k = q = h0;
+        if (t3.w > 1.5) { if (!wedge(p - t0.xyz, v, t0, t1, t2, t3.xyz, a, b)) return false; }
+        else if (t3.w > 0.5) { a = -1e9; b = 1e9; bool ok = true; for (int g = 0; g < 3; g++) { vec4 t = g == 0 ? t0 : g == 1 ? t1 : t2; float w = dot(t.xyz, v), z = dot(t.xyz, p), H1 = g == 0 ? t3.x : g == 1 ? t3.y : t3.z; if (abs(w) < 1e-7) { if (z < t.w || z > H1) ok = false; continue; } float x0 = (t.w - z) / w, x1 = (H1 - z) / w; a = max(a, min(x0, x1)); b = min(b, max(x0, x1)); } if (!ok || b <= a) return false; }
+        else {
+          vec3 y = p - t0.xyz - t1.xyz * (t1.w * 0.5); float g = dot(y, v); if (dot(y, y) - g * g > t3.y) return false;   // messze megy el mellette
+          if (!cone(p - t0.xyz, v, t1.xyz, t1.w, t2.x, t2.y, a, b)) return false;
+          float e0, e1; if (t2.z + t2.w > 1e-5 && cone(p - t0.xyz, v, t1.xyz, t1.w, t2.z, t2.w, e0, e1)) { if (e1 < b - 1e-4) { a2 = e1; b2 = b; } if (e0 > a + 1e-4) { b = e0; k += 100000; } else { a = a2; b = b2; b2 = 0.0; a2 = 0.0; q += 100000; if (b <= a) return false; } }
+        }
+  return true;
+}
+// a sugáron az első pont a from után, ahol még anyag van: s, hit (melyik felület), hole (szerszámnyom); end, endHit: ahol az alapdarab véget ér
+float S[24], s, end, ca, cb; int I[24], n = 0, hit = -1, endHit, cw, cv; bool hole = false, cut, full; ivec2 tl; float P0[32], P1[32]; int K[32];
+bool find(float from, vec3 p, vec3 v) {
+  bool found = false; s = 0.0; hit = -1; hole = false;
+  for (int i = 0; i < n && !found; i++) {
+    if (I[i] < 0) continue; int j = i + 1; for (; j < n; j++) if (I[j] < 0) break; if (j >= n) break; end = S[j]; endHit = -1 - I[j]; if (end - max(S[i], from) < 1e-4) continue;
+    s = S[i]; hit = I[i]; hole = false; if (from > s) s = from;
+    for (int pass = 0; pass < 60 && s < end - 1e-3; pass++) {
+      float s0 = s; int m = 0; full = false;
+      if (cut && ca < end && cb > s + 2e-3) { if (ca <= s + 2e-3) { s = cb; hit = -5; hole = true; if (s >= end - 1e-3) break; } else { P0[0] = ca; P1[0] = cb; K[0] = -5; m = 1; } }
+      for (int c = 0; c < tl.y; c++) {
+        int li = tl.x + c, h0 = texelFetch(L, ivec2(li & 1023, li >> 10), 0).x; float a, b, a2, b2; int k, q; if (!span(h0, p, v, a, b, a2, b2, k, q)) continue;
+        for (int g = 0; g < 2; g++) {
+          if (g == 1) { if (b2 <= a2) break; a = a2; b = b2; k = h0; }
+          if (b <= s + 2e-3 || a >= end) continue; if (a <= s + 2e-3) { s = b; hit = k; hole = true; } else if (m < 32) { P0[m] = a; P1[m] = b; K[m] = k; m++; } else full = true;
+        }
+      }
+      for (int r = 0; r < 34; r++) { bool go = false; for (int t = 0; t < m; t++) if (P0[t] <= s + 2e-3 && P1[t] > s + 2e-3) { s = P1[t]; hit = K[t]; hole = true; go = true; } if (!go || s >= end - 1e-3) break; }
+      if (!full || s == s0) break;
+    }
+    if (s < end - 1e-3) found = true; else i = j;
+  }
+  return found;
+}
+// a felület színe a találat helyén; al: áttetszőnél mennyit takar
+vec3 shade(int hit, bool hole, vec3 X, vec3 v, int cw, out float al) {
+  vec3 f; float raw = 0.0;
+  if (!hole) { if (isBox) { f = hit == 0 ? vec3(-sign(v.x), 0, 0) : hit == 1 ? vec3(0, -sign(v.y), 0) : vec3(0, 0, -sign(v.z)); raw = 1.0; } else { vec4 g = e(hit, 0), a = e(hit, 1); vec2 r = X.xy - c0; float l = max(length(r), 1e-6), dz = g.w - g.y, dr = g.z - g.x, u = clamp(abs(dz) > abs(dr) ? (X.z - g.y) / dz : (l - g.x) / dr, 0.0, 1.0); vec2 w = mix(a.xy, a.zw, u); f = vec3(r / l * w.x, w.y); raw = e(hit, 2).x; } }
+  else if (hit == -5) f = C[cw].xyz;
+  else {
+    bool inner = hit >= 100000; int i = inner ? hit - 100000 : hit; vec4 t3 = h(i, 3), t0 = h(i, 0), t1 = h(i, 1), t2 = h(i, 2);
+    if (t3.w > 1.5) { vec3 x = X - t0.xyz, n1 = cross(t1.xyz, t3.xyz); float k = (t2.y - t2.x) / t1.w, z = dot(x, t1.xyz), y = dot(x, n1), sd = abs(t2.x + k * z - abs(y)) / sqrt(1.0 + k * k); if (z < sd) f = t1.xyz; else if (t1.w - z < sd) f = -t1.xyz; else f = -(n1 * (y < 0.0 ? -1.0 : 1.0) - t1.xyz * k); }
+    else if (t3.w > 0.5) { float b = 1e9; for (int j = 0; j < 3; j++) { vec4 t = j == 0 ? t0 : j == 1 ? t1 : t2; float H1 = j == 0 ? t3.x : j == 1 ? t3.y : t3.z, z = dot(t.xyz, X); if (abs(z - t.w) < b) { b = abs(z - t.w); f = t.xyz; } if (abs(z - H1) < b) { b = abs(z - H1); f = -t.xyz; } } }
+    else { raw = t3.x; vec3 x = X - t0.xyz; float z = dot(x, t1.xyz), r0 = inner ? t2.z : t2.x, r1 = inner ? t2.w : t2.y, k = (r1 - r0) / t1.w, l = length(x - t1.xyz * z); vec3 w = (x - t1.xyz * z) / max(l, 1e-6); float ds = abs(l - (r0 + k * z)) / sqrt(1.0 + k * k); if (!inner && min(z, t1.w - z) < ds) f = z < t1.w - z ? t1.xyz : -t1.xyz; else f = (inner ? 1.0 : -1.0) * (w - t1.xyz * k); }
+  }
+  f = normalize(f); vec3 c = raw > 0.5 ? colR : hole && hit != -5 ? colN : colM; vec3 M = vec3(dot(f, U), dot(f, W), dot(f, N)); al = 1.0;
+#ifdef XRAY
+  if (M.z < 0.0) M = -M; al = hit == -5 ? 0.6 : mix(hole ? 0.38 : 0.15, 0.78, pow(1.0 - clamp(M.z, 0.0, 1.0), 2.5));
+#endif
+  if (M.z < 0.02) M = normalize(vec3(M.xy, 0.02));
+  float d1 = max(0.0, dot(M, normalize(vec3(-0.35, 0.75, 0.6)))), d2 = max(0.0, dot(M, normalize(vec3(0.85, 0.05, 0.5)))), sp = pow(max(0.0, dot(M, normalize(vec3(-0.18, 0.42, 0.89)))), 38.0), rim = pow(1.0 - M.z, 3.0);
+  c = c * (0.30 + 0.16 * M.y + 0.78 * d1 + 0.22 * d2) + vec3((raw > 0.5 ? 0.04 : 0.16) * sp) + c * 0.10 * rim; if (hole) c *= 0.92;
+  if (hit == -5) {   // a metszett felület vonalkázva
+    vec3 e1 = normalize(cross(f, abs(f.z) < 0.9 ? vec3(0, 0, 1) : vec3(1, 0, 0))), e2 = cross(f, e1); float hs = V.z * 11.0 * HS, t = dot(X, (e1 + e2) * 0.7071) / hs, d = abs(fract(t) - 0.5) * 11.0 * HS; c = colM * mix(0.62, 0.95, clamp(d - 0.5 * HS, 0.0, 1.0)) + 0.04;
+  }
+  return c;
 }
 void main() {
   vec2 q = gl_FragCoord.xy * V.zw + V.xy; vec3 p = O + U * q.x + W * q.y, v = -N;
   // a sugár a darab közepéhez legközelebbi pontjáról indul: kicsi számokkal a kártya kerekítése nem okoz szőrös peremet
   p -= v * dot(p - 0.5 * (lo + hi), v);
   // a kiinduló darab metszetei a sugár mentén
-  float S[24]; int I[24]; int n = 0;
   if (isBox) {
     vec3 iv = 1.0 / mix(v, vec3(1e-9), lessThan(abs(v), vec3(1e-9))), a = (lo - p) * iv, b = (hi - p) * iv, mn = min(a, b), mx = max(a, b); float s0 = max(mn.x, max(mn.y, mn.z)), s1 = min(mx.x, min(mx.y, mx.z)); if (s1 <= s0) discard;
-    S[0] = s0; I[0] = mn.x >= s0 ? 0 : mn.y >= s0 ? 1 : 2; S[1] = s1; I[1] = -1; n = 2;
+    S[0] = s0; I[0] = mn.x >= s0 ? 0 : mn.y >= s0 ? 1 : 2; S[1] = s1; I[1] = mx.x <= s1 ? -1 : mx.y <= s1 ? -2 : -3; n = 2;
   } else {
     // a forgástengelyhez legközelebbi pontból (de legfeljebb a darab méretéig eltolva) a diszkrimináns szorzatként írható, így érintő iránynál is pontos
     vec3 x = p - vec3(c0, 0.0); float vv = dot(v.xy, v.xy), sl = 0.5 * length(hi - lo), sa = vv > 1e-4 ? clamp(-dot(x.xy, v.xy) / vv, -sl, sl) : 0.0; vec3 xa = x + v * sa; float da = length(xa.xy), ba = abs(sa) < sl && vv > 1e-4 ? 0.0 : dot(xa.xy, v.xy);
@@ -57,61 +115,33 @@ void main() {
     for (int i = 1; i < n; i++) { float s = S[i]; int t = I[i], j = i - 1; for (; j >= 0 && S[j] > s; j--) { S[j + 1] = S[j]; I[j + 1] = I[j]; } S[j + 1] = s; I[j + 1] = t; }
   }
   if (n < 2) discard;
-  float ca, cb; int cw; bool cut = clip(p, v, ca, cb, cw);
-  float first = S[0], last = S[n - 1];
-  // az első pont, ahol még anyag van. Csak a képpont csempéjébe eső nyomokat nézi; ha egy sugáron sok nyom van, több menetben halad
-  ivec2 tl = texelFetch(T, ivec2(gl_FragCoord.xy) / TS, 0).xy; float P0[32], P1[32]; int K[32]; int hit = -1; bool hole = false, found = false, full = false; float s = 0.0;
-  for (int i = 0; i < n && !found; i++) {
-    if (I[i] < 0) continue; int j = i + 1; for (; j < n; j++) if (I[j] < 0) break; if (j >= n) break; float end = S[j]; if (end - S[i] < 1e-4) continue;
-    s = S[i]; hit = I[i]; hole = false;
-    for (int pass = 0; pass < 60 && s < end - 1e-3; pass++) {
-      float s0 = s; int m = 0; full = false;
-      if (cut && ca < end && cb > s + 2e-3) { if (ca <= s + 2e-3) { s = cb; hit = -5; hole = true; if (s >= end - 1e-3) break; } else { P0[0] = ca; P1[0] = cb; K[0] = -5; m = 1; } }
-      for (int c = 0; c < tl.y; c++) {
-        int li = tl.x + c, h0 = texelFetch(L, ivec2(li & 1023, li >> 10), 0).x; vec4 t3 = h(h0, 3), t0 = h(h0, 0), t1 = h(h0, 1), t2 = h(h0, 2); float a, b, a2 = 0.0, b2 = 0.0; int k = h0;
-        if (t3.w > 1.5) { if (!wedge(p - t0.xyz, v, t0, t1, t2, t3.xyz, a, b)) continue; }
-        else if (t3.w > 0.5) { a = -1e9; b = 1e9; bool ok = true; for (int g = 0; g < 3; g++) { vec4 t = g == 0 ? t0 : g == 1 ? t1 : t2; float w = dot(t.xyz, v), z = dot(t.xyz, p), H1 = g == 0 ? t3.x : g == 1 ? t3.y : t3.z; if (abs(w) < 1e-7) { if (z < t.w || z > H1) ok = false; continue; } float x0 = (t.w - z) / w, x1 = (H1 - z) / w; a = max(a, min(x0, x1)); b = min(b, max(x0, x1)); } if (!ok || b <= a) continue; }
-        else {
-          vec3 y = p - t0.xyz - t1.xyz * (t1.w * 0.5); float g = dot(y, v); if (dot(y, y) - g * g > t3.y) continue;   // messze megy el mellette
-          if (!cone(p - t0.xyz, v, t1.xyz, t1.w, t2.x, t2.y, a, b)) continue;
-          float e0, e1; if (t2.z + t2.w > 1e-5 && cone(p - t0.xyz, v, t1.xyz, t1.w, t2.z, t2.w, e0, e1)) { if (e1 < b - 1e-4) { a2 = e1; b2 = b; } if (e0 > a + 1e-4) { b = e0; k += 100000; } else { a = a2; b = b2; b2 = 0.0; a2 = 0.0; if (b <= a) continue; } }
-        }
-        for (int g = 0; g < 2; g++) {
-          if (g == 1) { if (b2 <= a2) break; a = a2; b = b2; k = h0; }
-          if (b <= s + 2e-3 || a >= end) continue; if (a <= s + 2e-3) { s = b; hit = k; hole = true; } else if (m < 32) { P0[m] = a; P1[m] = b; K[m] = k; m++; } else full = true;
-        }
-      }
-      for (int r = 0; r < 34; r++) { bool go = false; for (int t = 0; t < m; t++) if (P0[t] <= s + 2e-3 && P1[t] > s + 2e-3) { s = P1[t]; hit = K[t]; hole = true; go = true; } if (!go || s >= end - 1e-3) break; }
-      if (!full || s == s0) break;
-    }
-    if (s < end - 1e-3) found = true; else i = j;
+  cut = clip(p, v, ca, cb, cw, cv);
+  tl = texelFetch(T, ivec2(gl_FragCoord.xy) / TS, 0).xy;
+  if (!find(-1e9, p, v)) discard;
+#ifdef XRAY
+  // áttetsző: a sugár minden falon átmegy, elölről hátra haladva összegez; élben állva sűrűbb, mint az üveg
+  vec3 sum = vec3(0.0); float left = 1.0, a;
+  for (int lay = 0; lay < 9 && left > 0.03; lay++) {
+    vec3 c = shade(hit, hole, p + v * s, v, cw, a);
+    float e1 = end; int h1 = endHit; bool hx = false; int cx = 0;
+    if (cut && ca > s + 2e-3 && ca < e1) { e1 = ca; h1 = -5; hx = true; cx = cv; }
+    for (int t = 0; t < tl.y; t++) { int li = tl.x + t; float a1, b, a2, b2; int k, q; if (!span(texelFetch(L, ivec2(li & 1023, li >> 10), 0).x, p, v, a1, b, a2, b2, k, q)) continue; if (a1 > s + 2e-3 && a1 < e1) { e1 = a1; h1 = q; hx = true; } if (b2 > a2 && a2 > s + 2e-3 && a2 < e1) { e1 = a2; h1 = q + 100000; hx = true; } }
+    if (e1 - s > 0.02) { sum += left * a * c; left *= 1.0 - a; c = shade(h1, hx, p + v * e1, v, cx, a); sum += left * a * c; left *= 1.0 - a; }
+    if (!find(e1 + 1e-3, p, v)) break;
   }
-  if (!found) discard;
-  vec3 X = p + v * s, f; float raw = 0.0;
-  if (!hole) { if (isBox) { f = hit == 0 ? vec3(-sign(v.x), 0, 0) : hit == 1 ? vec3(0, -sign(v.y), 0) : vec3(0, 0, -sign(v.z)); raw = 1.0; } else { vec4 g = e(hit, 0), a = e(hit, 1); vec2 r = X.xy - c0; float l = max(length(r), 1e-6), dz = g.w - g.y, dr = g.z - g.x, u = clamp(abs(dz) > abs(dr) ? (X.z - g.y) / dz : (l - g.x) / dr, 0.0, 1.0); vec2 w = mix(a.xy, a.zw, u); f = vec3(r / l * w.x, w.y); raw = e(hit, 2).x; } }
-  else if (hit == -5) f = C[cw].xyz;
-  else {
-    bool inner = hit >= 100000; int i = inner ? hit - 100000 : hit; vec4 t3 = h(i, 3), t0 = h(i, 0), t1 = h(i, 1), t2 = h(i, 2);
-    if (t3.w > 1.5) { vec3 x = X - t0.xyz, n1 = cross(t1.xyz, t3.xyz); float k = (t2.y - t2.x) / t1.w, z = dot(x, t1.xyz), y = dot(x, n1), sd = abs(t2.x + k * z - abs(y)) / sqrt(1.0 + k * k); if (z < sd) f = t1.xyz; else if (t1.w - z < sd) f = -t1.xyz; else f = -(n1 * (y < 0.0 ? -1.0 : 1.0) - t1.xyz * k); }
-    else if (t3.w > 0.5) { float b = 1e9; for (int j = 0; j < 3; j++) { vec4 t = j == 0 ? t0 : j == 1 ? t1 : t2; float H1 = j == 0 ? t3.x : j == 1 ? t3.y : t3.z, z = dot(t.xyz, X); if (abs(z - t.w) < b) { b = abs(z - t.w); f = t.xyz; } if (abs(z - H1) < b) { b = abs(z - H1); f = -t.xyz; } } }
-    else { raw = t3.x; vec3 x = X - t0.xyz; float z = dot(x, t1.xyz), r0 = inner ? t2.z : t2.x, r1 = inner ? t2.w : t2.y, k = (r1 - r0) / t1.w, l = length(x - t1.xyz * z); vec3 w = (x - t1.xyz * z) / max(l, 1e-6); float ds = abs(l - (r0 + k * z)) / sqrt(1.0 + k * k); if (!inner && min(z, t1.w - z) < ds) f = z < t1.w - z ? t1.xyz : -t1.xyz; else f = (inner ? 1.0 : -1.0) * (w - t1.xyz * k); }
-  }
-  f = normalize(f); vec3 c = raw > 0.5 ? colR : hole && hit != -5 ? colN : colM; vec3 M = vec3(dot(f, U), dot(f, W), dot(f, N)); if (M.z < 0.02) M = normalize(vec3(M.xy, 0.02));
-  float d1 = max(0.0, dot(M, normalize(vec3(-0.35, 0.75, 0.6)))), d2 = max(0.0, dot(M, normalize(vec3(0.85, 0.05, 0.5)))), sp = pow(max(0.0, dot(M, normalize(vec3(-0.18, 0.42, 0.89)))), 38.0), rim = pow(1.0 - M.z, 3.0);
-  c = c * (0.30 + 0.16 * M.y + 0.78 * d1 + 0.22 * d2) + vec3((raw > 0.5 ? 0.04 : 0.16) * sp) + c * 0.10 * rim; if (hole) c *= 0.92;
-  if (hit == -5) {   // a metszett felület vonalkázva
-    vec3 e1 = normalize(cross(f, abs(f.z) < 0.9 ? vec3(0, 0, 1) : vec3(1, 0, 0))), e2 = cross(f, e1); float hs = V.z * 11.0 * HS, t = dot(X, (e1 + e2) * 0.7071) / hs, d = abs(fract(t) - 0.5) * 11.0 * HS; c = colM * mix(0.62, 0.95, clamp(d - 0.5 * HS, 0.0, 1.0)) + 0.04;
-  }
-  o = vec4(min(c, vec3(1.0)), 1.0);
+  o = vec4(min(sum, vec3(1.0 - left)), 1.0 - left);
+#else
+  float a; o = vec4(min(shade(hit, hole, p + v * s, v, cw, a), vec3(1.0)), 1.0);
+#endif
 }`;
 function init() {
   const cv = document.createElement('canvas'), gl = cv.getContext('webgl2', { antialias: false, alpha: true, preserveDrawingBuffer: true }); if (!gl) return null;
   const sh = (t, s) => { const x = gl.createShader(t); gl.shaderSource(x, s); gl.compileShader(x); if (!gl.getShaderParameter(x, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(x)); return x; };
-  const pr = gl.createProgram(); gl.attachShader(pr, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, FS)); gl.linkProgram(pr); if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(pr));
-  const u = {}; for (const k of ['E', 'H', 'T', 'L', 'TS', 'nE', 'O', 'U', 'W', 'N', 'colM', 'colR', 'colN', 'V', 'c0', 'lo', 'hi', 'isBox', 'nC', 'C', 'HS']) u[k] = gl.getUniformLocation(pr, k);
+  const link = fs => { const pr = gl.createProgram(); gl.attachShader(pr, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, fs)); gl.linkProgram(pr); if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(pr));
+  const u = {}; for (const k of ['E', 'H', 'T', 'L', 'TS', 'nE', 'O', 'U', 'W', 'N', 'colM', 'colR', 'colN', 'V', 'c0', 'lo', 'hi', 'isBox', 'nC', 'C', 'HS']) u[k] = gl.getUniformLocation(pr, k); return { pr, u }; };
   const tex = () => { const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); for (const [a, b] of [[gl.TEXTURE_MIN_FILTER, gl.NEAREST], [gl.TEXTURE_MAG_FILTER, gl.NEAREST], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, a, b); return t; };
   cv.addEventListener('webglcontextlost', e => { e.preventDefault(); if (G && G.cv === cv) lost(); });
-  return { cv, gl, pr, u, E: tex(), H: tex(), T: tex(), L: tex(), bE: null, vao: gl.createVertexArray() };
+  return { cv, gl, link, full: link(FS), E: tex(), H: tex(), T: tex(), L: tex(), bE: null, vao: gl.createVertexArray() };
 }
 // egy nyom 16 száma a kártyának
 function pack(p) {
@@ -146,7 +176,7 @@ export function solidImage(base, segs, prims, o) {
   if (dead || performance.now() < wait) return null;
   try {
     if (!G) G = init(); if (!G) { dead = true; return null; }
-    const { cv, gl, pr, u } = G, w = Math.max(1, Math.round(o.w * o.scale)), h = Math.max(1, Math.round(o.h * o.scale)); if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
+    const { cv, gl } = G, { pr, u } = o.xray ? (G.glass ||= G.link(FS.replace('es\n', 'es\n#define XRAY\n'))) : G.full, w = Math.max(1, Math.round(o.w * o.scale)), h = Math.max(1, Math.round(o.h * o.scale)); if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
     gl.viewport(0, 0, w, h); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); gl.useProgram(pr); gl.bindVertexArray(G.vao);
     const nE = segs ? segs.length / 9 : 0, nH = prims.length, put = (t, unit, d, rows) => { gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA32F, 1024, rows, 0, gl.RGBA, gl.FLOAT, d); };
     const rows = Math.max(1, Math.ceil(nE * 3 / 1024)), e = new Float32Array(1024 * rows * 4); for (let i = 0; i < nE; i++) { const s = i * 9, q = i * 12; for (let k = 0; k < 9; k++) e[q + k] = segs[s + k]; }

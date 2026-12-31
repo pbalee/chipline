@@ -41,6 +41,10 @@ Alprogramnál is szól. Ha mentenél, de a lemezen újabb változat van, előbb 
 
 **Másik gombbal forgatnál?** *Nézet → Egér a rajzokon* vagy *Beállítások → Megjelenés → Egér a rajzokon*: a **jobb gomb mozgat**, és a **lenyomott görgővel** húzva forgat. Minden rajzra érvényes, marón és esztergán is.
 
+**Mi körül forog?** A kurzor alatti pont körül: ahol a darabon lenyomod a forgató gombot, az a pont egy helyben marad, kis pötty jelzi. Ha ott nincs darab, a pálya mélységében lévő pont. **Dupla kattintás a forgató gombbal:** illesztés, mint az *Illesztés* gomb.
+
+**Áttetsző darab:** *Nézet → Mi látsszon a rajzon → Áttetsző darab*, vagy jobb klikk a rajzon. A térbeli képen a belső furatok, falak is látszanak, marón és esztergán, metszettel együtt is. A rajz fölötti *Áttetsző* gombbal kapcsolod vissza tömörre.
+
 A **3D** gomb térbeli nézetre vált és vissza. A **kocka** lapjaira kattintva a nevezetes nézetek jönnek elő, a **sarkaira** kattintva térbeli nézet, abból a sarokból nézve.
 
 A felső sáv **osztott téglalap** gombja:
@@ -74,8 +78,8 @@ Minden nyitott program egy közös sorban van, legfelül, akkor is, ha az egyik 
 
 ### Szerkesztés
 
-- **Program mentése:** Ctrl+S, vagy jobb fent a **Mentés** gomb listájából. Csak a programot írja ki, G-kódként, ahogy a gépre kerül.
-- **Projekt mentése:** a szerszámokkal, alprogramokkal, makrókkal és nyersdarabbal együtt, egyetlen fájlba, lásd a 15. fejezetet. Mindkettő a **Fájl** menüben is ott van. A jobb felső **Mentés** gomb gépen és telefonon is ugyanazt a listát nyitja: program, program másként, projekt. Projektből nyitott programnál a Ctrl+S a projektet menti.
+- **Program mentése:** Ctrl+Shift+S, vagy jobb fent a **Mentés** gomb listájából. Csak a programot írja ki, G-kódként, ahogy a gépre kerül.
+- **Projekt mentése:** Ctrl+S. A szerszámokkal, alprogramokkal, makrókkal és nyersdarabbal együtt, egyetlen fájlba, lásd a 15. fejezetet. Mindkettő a **Fájl** menüben is ott van. A jobb felső **Mentés** gomb gépen és telefonon is ugyanazt a listát nyitja: program, program másként, projekt. Ha csak a projektet mented, a program saját G-kód fájlja nem változik; erről az üzenet is szól.
 - Módosított program bezárásakor menteni is lehet, az Enter mentés nélkül zár be. A nem mentett programot a fülön pont jelzi, és kilépés után is megmarad.
 - **Visszavonás:** Ctrl+Z. A program műveleteinél is működik, például a kontúr eltolásánál.
 - **A program menüje:** jobb klikk vagy hosszú nyomás a fülre, vagy kattintás az aktív fülre. Két revolvernél az egyes programoké a kártyájuk fejlécében lévő három pont.
@@ -514,7 +518,7 @@ A méretek a programhoz tartoznak: újraindítás után is megvannak, és a proj
 A kolléga *Fájl → Projekt megnyitása* menüponttal nyitja meg, vagy behúzza az ablakba. Az Eszterga CNC Editorban készült projektet is megnyitja.
 
 - A nyitott projekt a saját fülén van, és a gépválasztó tetején, a *Nyitott projektek* között is látszik. A géplistát nem növeli: **bezáráskor eltűnik onnan**, mert minden benne van a fájljában. A saját gépeid, makróid és szerszámaid nem változnak.
-- **Mentés:** a projektből nyitott programnál a Ctrl+S a projektet menti vissza a saját fájljába, kérdés nélkül. Ha a programot magad nyitottad meg, csak az első *Projekt mentése* kérdez nevet és helyet, a következők ugyanazt a fájlt frissítik. Másik néven vagy helyre: *Projekt mentése másként*. Ha csak a G-kód kell, *Program kimentése külön fájlba*. Az alprogramok a projektben maradnak, ott szerkeszthetők és menthetők.
+- **Mentés:** a **Ctrl+S mindig a projektet menti**, vagyis a programot a szerszámokkal, makrókkal és nyersdarabbal együtt; az első mentésnél kér nevet és helyet, utána ugyanazt a fájlt frissíti. Csak a G-kódot a **Ctrl+Shift+S** menti. Másik néven vagy helyre: *Projekt mentése másként*. Ha csak a G-kód kell, *Program kimentése külön fájlba*. Az alprogramok a projektben maradnak, ott szerkeszthetők és menthetők.
 - **Bezáráskor** szól, ha bármi változott benne, a makró vagy a szerszám is. A két oldal programja és az alprogramok együtt záródnak.
 - **Sok gép, sok munka:** a felajánlott név a gép és a program neve, például *Eszterga 1 O1000*. Érdemes gépenként egy mappát tartani. A tallózó abból a mappából indul, ahol a nyitott program vagy projekt van, ha ilyen nincs, a legutóbb használtból.
 - Ha egy régebbi változatból maradt projekt a listában, a gépválasztóban a *Régi projektek a listában* pontnál egyszerre törölhetők.
@@ -586,7 +590,9 @@ A gépenkénti könyvtár a *CNC-Editor* mappában csak akkor jön létre, amiko
 | Ctrl+K | művelet keresése |
 | Ctrl+G | ugrás sorra vagy N számra |
 | Ctrl+E | a pálya szerkesztése a rajzon |
-| Ctrl+S, Ctrl+O, Ctrl+N | mentés, megnyitás, új program |
+| Ctrl+S | a projekt mentése |
+| Ctrl+Shift+S | csak a program (G-kód) mentése |
+| Ctrl+O, Ctrl+N | megnyitás, új program |
 | Ctrl+Z, Ctrl+Y | visszavonás, újra |
 | Ctrl+Tab, Ctrl+W, Ctrl+Q | következő fül, a program bezárása, minden program bezárása |
 | Ctrl+F | keresés és csere |
