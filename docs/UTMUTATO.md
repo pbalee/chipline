@@ -625,9 +625,11 @@ A rajz a programmal együtt megmarad, a projektbe is bekerül, így később fol
 - **Beírható méret**: rajzolás közben a lap alján megadható a hossz és a szög az előző ponttól, a kör átmérője, a téglalap szélessége és magassága, vagy az X és Y. Elég elkezdeni gépelni.
 - *Egyenes* és *Görbe*: több pont egymás után; az elsőre kattintva zárul, Enter, jobb gomb vagy dupla kattintás befejezi.
 - *Segédegyenes*: végtelen szerkesztővonal. A *Segédvonal* kapcsolóval bármelyik új elem szerkesztővonal lesz: ugrani lehet rá, megmunkálásra nem kerül.
-- Shift: 15 fokonként áll be az irány.
+- A beírt hossz a kurzor irányában él: írd be a számot, mutass az irányba, és Enter vagy kattintás.
+- *Érintő*: kattints egy körre azon az oldalán, ahol az egyenes érintse, majd a másik körre vagy egy pontra.
+- Shift: 15 fokonként áll be az irány. *Célkereszt*: teljes szélességű vízszintes és függőleges vonal a kurzornál.
 
-**Ugrás**: az egér a közeli végpontra, felezőre, középpontra, körnegyedre, metszéspontra, merőlegesre és érintőre ugrik, és kiírja, melyikre. Az *Ugrás…* gomb alatt egyenként kikapcsolhatók.
+**Ugrás**: az egér a közeli végpontra, felezőre, középpontra, körnegyedre, metszéspontra, merőlegesre és érintőre ugrik, és kiírja, melyikre. A nullpontot kiemelt jel mutatja, ha onnan indulsz. Az *Ugrás…* gomb alatt egyenként kikapcsolhatók.
 
 **Módosítás**
 - *Levágás*: a kattintott darab eltűnik a két szomszédos metszésig; előtte pirossal látszik, mi fog. *Meghosszabbítás*: a vonal vége a következő vonalig nyúlik. *Kettévágás*, *Sarokba* (két vonal összeér).
@@ -639,7 +641,18 @@ A rajz a programmal együtt megmarad, a projektbe is bekerül, így később fol
 **Méretek a rajzon** (*Méret* eszköz)
 - Kattints egy vonalra: a hossza. Körre vagy ívre: átmérő, sugár. Két elemre egymás után: a távolságuk vagy a szögük. Végül kattints oda, ahova a szám kerüljön.
 - **A szám átírására a rajz igazodik**: kattints a számra, írd be az újat, Enter. A másodiknak megadott oldal mozdul, a hozzá kapcsolódó vonalakkal és lekerekítésekkel együtt; *A másik vége mozduljon* kapcsolóval megfordítható. Ami a nullponton áll, az a helyén marad.
-- Egyszerre egy méret változik. A többi méret nem rögzít semmit, csak mutatja az új értékét.
+- **A méretek tartják egymást**: ha az egyiket átírod, a többi megmarad, és ami hozzájuk tartozik, velük mozdul. Húzni is csak addig lehet, amíg a méretek engedik. Ha az új érték ellentmond egy másiknak, a program kiírja, melyiknek.
+- **Egyetlen pont** is méretezhető a nullponttól, a görbék (spline) pontjai is: kattints a pontra, majd oldalra húzva a magassága, föl-le húzva a távolsága lesz a méret. Esztergált darabnál oldalra húzva átmérő, föl-le húzva Z hossz. A görbére bárhol kattinthatsz, a legközelebbi pontját fogja meg, és átíráskor csak az a pont mozdul.
+- **Minden méret egyszerre**: jelöld ki az elemet, és nyomd meg a *Méretek felrakása* gombot. Ami a többi méretből már következik, azt kihagyja. A felül lévő *Méretek* kapcsoló elrejti és visszahozza a méreteket, a PDF is ehhez igazodik.
+- A *Méret* eszközzel felrakott méret mindig a rajzon marad; a *Távolság* és a *Szög* csak mér.
+- *Csak tájékoztató*: az ilyen méret zárójelbe kerül, nem tart semmit, csak mutatja az értékét. Láncméretnél az egyik legyen ilyen.
+- **Lakat** (*Lakat* eszköz): a lakatolt elem nem mozdul, bármit méretezel. A nullponton álló pont magától is a helyén marad.
+- **Egybeesés**: egy végpontot vagy középpontot egy másik pontra tesz. Az összeérő pontok ezután húzáskor is együtt mennek; Alt billentyűvel húzva elválnak.
+- Mérésből is lehet méret: a *Távolság* vagy a *Szög* után nyomd meg a *Maradjon a rajzon* gombot, és a szám onnantól átírható.
+
+![Méretek felrakása egy tengelyre](utmutato/tervezo-osszes-meret.webp)
+
+![Lakat és egymást tartó méretek](utmutato/tervezo-lakat.webp)
 - A szám húzható, és szöveg is írható utána, például H7 vagy ±0,1. Ha a rajzot mozgatod vagy átalakítod, a méretek követik.
 
 ![Méretek a tervezőasztalon](utmutato/tervezo-meret.webp)
@@ -652,9 +665,9 @@ A rajz a programmal együtt megmarad, a projektbe is bekerül, így később fol
 
 **Mérés**: *Távolság* (X és Y irányban is), *Szög* két egyenes között, *Elem adatai* (hossz, terület, sugár).
 
-**Háttérkép**: fénykép vagy rajz a lap alá, méretre állítva kirajzolható. A kép csak a program bezárásáig marad meg, a rajz utána is. **DXF**: a *Fájl… → Megnyitás* gombbal, a pontok is bejönnek.
+**Háttérkép**: fénykép vagy rajz a lap alá, méretre állítva kirajzolható. Több kép is lehet: *Új kép hozzáadása*; a kis képekre vagy magára a képre kattintva választasz, a × vagy a Delete töröl, a visszavonás visszahozza. A kép csak a program bezárásáig marad meg, a rajz utána is. **DXF**: a *Fájl… → Megnyitás* gombbal, a pontok is bejönnek.
 
-**Szöveg**: a *Szöveg* eszközzel bárhova írhatsz, választható betűtípussal és mérettel. A PDF-re is felkerül, és gravírozható is.
+**Szöveg**: a *Szöveg* eszközzel bárhova írhatsz, választható betűtípussal és mérettel. A PDF-re is felkerül, és gravírozható is. *A szöveg alakja*: egyenes, köríven felül vagy alul, vagy bármilyen rajzolt vonalon, körön, görbén. Tükrözhető, forgatható, és közben szöveg marad, tehát átírható.
 
 **Megmunkálás a rajzból** (marógépen, *Megmunkálás* gomb)
 - *Új fúrás*: kattints a pontokra és körökre, vagy a felül lévő átmérő-gombokkal jelöld ki az összes egyformát. Ciklus: G81, G82, G73, G83, G84 (menet), G85.

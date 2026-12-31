@@ -946,3 +946,5 @@ dialog.bedlg:focus, dialog.bedlg:focus-visible { outline: none; }
 @media (max-width: 760px) { .mcm .dk-r { height: 250px; } }
 .dk-files label select { margin-left: 4px; } .dk-r .dk-more select { width: 100%; }
 .dkdlg:focus { outline: none; }
+.be-pics { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; } .be-pics:empty { display: none; } .be-pics span { position: relative; display: inline-flex; } .dlg-body .be-pics button { padding: 3px; min-height: 0; border: 2px solid transparent; border-radius: 6px; } .dlg-body .be-pics button.on { border-color: var(--c-uiAccent); background: var(--c-uiRaise) !important; } .be-pics canvas { display: block; position: static !important; width: auto !important; height: 40px !important; } .dlg-body .be-pics button.del { position: absolute; min-height: 0 !important; min-width: 0; right: -7px; top: -7px; width: 22px; height: 22px; padding: 0; border-radius: 11px; line-height: 1; font-size: 15px; background: var(--c-uiDanger, #c8493c) !important; color: #fff; justify-content: center; } .phone .dlg-body .be-pics button.del { width: 28px; height: 28px; border-radius: 14px; }
+.dk-r .gv-how { margin-bottom: 8px; }

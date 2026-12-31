@@ -26,16 +26,20 @@ const negative = c => { const n = document.createElement('canvas'); n.width = c.
 // h: { doc, slot, dlg, bar, S, size(): [w, h], draw(), fit(), changed(on), colors(), err(szöveg), wake(), spot }
 // slot: egy programhoz több kép is tartozhat (nyersdarab, szerszámonként egy). spot: a Helyére eszköz más koordinátákkal { html, hint, at(a, b) -> rajzpont }
 const getKept = h => (kept.get(h.doc) || {})[h.slot || ''] || null, setKept = (h, p) => { const o = kept.get(h.doc) || {}; o[h.slot || ''] = p; kept.set(h.doc, o); };
+const lists = new WeakMap(), getAll = h => { const o = lists.get(h.doc) || {}; lists.set(h.doc, o); return (o[h.slot || ''] ||= []); };   // több kép egy rajz alatt
 export class BlankImage {
-  constructor(h) { this.h = h; this.p = getKept(h); this.on = false; this.tool = null; this.pts = []; this.u = []; this.r = []; this.ui(); }
-  get shown() { return !!this.p && !this.p.hide; }
+  constructor(h) { this.h = h; this.p = getKept(h); this.all = h.multi ? getAll(h) : null; if (this.all && this.p && !this.all.includes(this.p)) this.all.push(this.p); this.on = false; this.tool = null; this.pts = []; this.u = []; this.r = []; this.ui(); }
+  get shown() { return this.all && !this._one ? this.all.some(p => !p.hide) : !!this.p && !this.p.hide; }
   // rajz → képernyő
   T() { const { S } = this.h; return S.up ? [0, -S.k, S.k, 0, S.ox, S.oy] : [S.k, 0, 0, -S.k, S.ox, S.oy]; }
   sm() { return mul(this.T(), this.p.m); }
   corners(m) { const a = this.p.img.width / 2, b = this.p.img.height / 2; return [[-a, -b], [a, -b], [a, b], [-a, b]].map(q => ap(m, q[0], q[1])); }
-  bounds() { return this.shown ? this.corners(this.p.m).map(q => [q[1], q[0]]) : []; }   // [sugár, Z] párok az illesztéshez
+  bounds() { if (this.all) return this.all.filter(p => !p.hide).flatMap(p => this.with(p, () => this.corners(p.m).map(q => [q[1], q[0]]))); return this.shown ? this.corners(this.p.m).map(q => [q[1], q[0]]) : []; }
+  with(p, f) { const o = this.p; this.p = p; try { return f(); } finally { this.p = o; } }
+  choose(p) { if (!p || p === this.p) return; this.p = p; setKept(this.h, p); this.u = this.u.filter(q => q.del); this.r = []; this.tool = null; this.pts = []; this.sync(); this.h.changed(this.on); }
+  drop(p) { const i = this.all.indexOf(p); if (i < 0) return; this.all.splice(i, 1); this.u.push({ del: p, i }); this.r = []; this.p = this.all[Math.min(i, this.all.length - 1)] || null; setKept(this.h, this.p); this.tool = null; this.pts = []; if (!this.p) return this.mode(false); this.sync(); this.h.changed(this.on); }   // [sugár, Z] párok az illesztéshez
   keep() { this.u.push(this.p.m); if (this.u.length > 100) this.u.shift(); this.r = []; }
-  undo(back) { const a = back ? this.r : this.u, b = back ? this.u : this.r; if (!a.length) return; b.push(this.p.m); this.p.m = a.pop(); this.sync(); this.h.draw(); }
+  undo(back) { const a = back ? this.r : this.u, b = back ? this.u : this.r; if (!a.length) return; if (a.at(-1).del) { const q = a.pop(); this.all.splice(q.i, 0, q.del); this.u = this.u.filter(z => z.del); this.r = []; this.p = q.del; setKept(this.h, this.p); this.sync(); return this.h.draw(); } b.push(this.p.m); this.p.m = a.pop(); this.sync(); this.h.draw(); }
   turn(G) { const T = this.T(); this.p.m = mul(mul(inv(T), G), this.sm()); }   // képernyőn mért mozgatás, forgatás, nagyítás
   mid() { const m = this.sm(); return [m[4], m[5]]; }
   angle() { const m = this.sm(), f = m[0] * m[3] - m[1] * m[2] < 0 ? -1 : 1; return Math.atan2(f * m[1], f * m[0]) / D; }
@@ -45,7 +49,7 @@ export class BlankImage {
     let img, mm = 0; try { if (isPdf(file)) { const p = await pickPdf(this.h.app, file); if (!p) return; img = p.img; mm = p.k; } else img = await load(file); } catch (e) { return this.h.err(e.message); } if (!this.h.dlg.isConnected) return; this.h.err('');
     const [W, H] = this.h.size(), k = mm ? mm * this.h.S.k : Math.min(W * .8 / img.width, H * .8 / img.height), old = this.p;
     this.p = { img, neg: null, inv: old ? old.inv : false, op: old ? old.op : .45, hide: false, m: null, mm: !!mm }; if (this.p.inv) this.p.neg = negative(img);
-    this.p.m = mul(inv(this.T()), [k, 0, 0, k, W / 2, H / 2]); setKept(this.h, this.p); this.u = []; this.r = []; this.tool = null; this.pts = []; this.h.wake(); this.mode(true); if (mm) this.h.fit();   // PDF: valódi méretben kerül be
+    this.p.m = mul(inv(this.T()), [k, 0, 0, k, W / 2, H / 2]); setKept(this.h, this.p); if (this.all) this.all.push(this.p); this.u = []; this.r = []; this.tool = null; this.pts = []; this.h.wake(); this.mode(true); if (mm) this.h.fit();   // PDF: valódi méretben kerül be
   }
   pick(photo) { const i = document.createElement('input'); i.type = 'file'; i.accept = photo ? 'image/*' : 'image/*,application/pdf,.pdf'; if (photo) i.capture = 'environment'; i.onchange = () => i.files[0] && this.open(i.files[0]); i.click(); }
   mode(on) { this.on = on && !!this.p; this.tool = null; this.pts = []; this.sync(); this.h.changed(this.on); }
@@ -56,7 +60,7 @@ export class BlankImage {
     b.innerHTML = `<div class="be-bar"><button type="button" data-i="line" title="Ferde fotó vagy rajz kiegyenesítése két pontból">Egyenesbe</button><button type="button" data-i="size" title="Két pont ismert távolságából">Méretre</button><button type="button" data-i="spot" title="Egy ismert pont a megadott Ø-re és Z-re">Helyére</button>
       <button type="button" data-i="r90" title="Forgatás negyed fordulattal">90°</button><button type="button" data-i="flip" title="Tükrözés vízszintesen">Tükrözés</button><label>Forgatás ° <input type="text" inputmode="decimal" data-i="ang"></label>
       <label>Erősség <input type="range" min="5" max="100" data-i="op"></label><label title="Fehér lapra készült rajzhoz sötét felületen"><input type="checkbox" data-i="inv"> Negatív</label>
-      <button type="button" data-i="new" title="Kép vagy PDF">Másik kép</button><button type="button" data-i="photo" class="be-photo">Fotó</button><button type="button" data-i="del">Kép törlése</button></div>`;
+      <button type="button" data-i="new" title="Kép vagy PDF">${this.all ? 'Új kép hozzáadása' : 'Másik kép'}</button><button type="button" data-i="photo" class="be-photo">Fotó</button><button type="button" data-i="del">Kép törlése</button></div>${this.all ? '<div class="be-pics" role="group" aria-label="Képek"></div>' : ''}`;
     const t = this.h.dlg.querySelector('.be-tool'), q = s => b.querySelector(s) || t.querySelector(s); this.q = q; this.bt = t; t.innerHTML = '<span></span><button type="button" data-i="ok" class="primary">Alkalmaz</button><button type="button" data-i="no">Mégse</button>';
     [...b.querySelectorAll('button'), ...t.querySelectorAll('button')].forEach(x => { x.onclick = () => this.act(x.dataset.i); });
     q('[data-i=op]').oninput = e => { this.p.op = e.target.value / 100; this.p.hide = false; this.h.draw(); }; q('[data-i=inv]').onchange = e => { this.p.inv = e.target.checked; if (this.p.inv && !this.p.neg) this.p.neg = negative(this.p.img); this.h.draw(); };
@@ -68,14 +72,20 @@ export class BlankImage {
   sync() {
     const { bar, dlg } = this.h, q = this.q, p = this.p, t = TOOLS[this.tool]; bar.hidden = !this.on; dlg.classList.toggle('imgmode', this.on);
     const s = dlg.querySelector('[data-a=img]'), v = dlg.querySelector('[data-a=eye]'); s.textContent = !p ? 'Háttérkép' : this.on ? 'Vissza a rajzoláshoz' : 'Kép igazítása'; s.classList.toggle('on', this.on); v.classList.toggle('hidden', !p || this.on); v.textContent = p && p.hide ? 'Kép mutatása' : 'Kép elrejtése';
+    if (this.all) { if (p && !this.on) { s.textContent = this.all.length > 1 ? `Háttérképek (${this.all.length})` : 'Háttérkép'; v.textContent = this.all.every(z => z.hide) ? 'Képek mutatása' : 'Képek elrejtése'; } this.thumbs(); }
     if (!p) return void (this.bt.hidden = true); q('[data-i=op]').value = p.op * 100; q('[data-i=inv]').checked = p.inv; const a = q('[data-i=ang]'); if (document.activeElement !== a) a.value = +this.angle().toFixed(2) || 0;
     for (const k of Object.keys(TOOLS)) q(`[data-i=${k}]`).classList.toggle('on', this.tool === k); this.bt.hidden = !this.on || !t || this.pts.length < t.n;
+  }
+  // kis képek: kattintásra kiválaszt, a × töröl
+  thumbs() {
+    const b = this.h.bar.querySelector('.be-pics'); if (!b) return; b.replaceChildren(...this.all.map((p, n) => { const d = document.createElement('span'), s = document.createElement('button'), x = document.createElement('button'); s.type = x.type = 'button'; s.className = p === this.p ? 'on' : ''; s.title = `${n + 1}. kép kiválasztása`; s.setAttribute('aria-label', s.title); x.className = 'del'; x.textContent = '×'; x.title = `${n + 1}. kép törlése`; x.setAttribute('aria-label', x.title);
+      p.th ||= (() => { const c = document.createElement('canvas'), k = Math.min(56 / p.img.width, 40 / p.img.height); c.width = Math.max(1, Math.round(p.img.width * k)); c.height = Math.max(1, Math.round(p.img.height * k)); c.getContext('2d').drawImage(p.img, 0, 0, c.width, c.height); return c; })(); s.append(p.th); s.onclick = () => this.choose(p); x.onclick = () => this.drop(p); d.append(s, x); return d; }));
   }
   def(k) { return k === 'spot' && this.h.spot ? { ...TOOLS.spot, ...this.h.spot } : TOOLS[k]; }
   hint() { const t = this.def(this.tool); return t ? this.pts.length < t.n ? (this.pts.length ? 'Most a másik pontra kattints.' : t.hint) : this.tool === 'size' ? 'Írd be a két pont valódi távolságát. A pontok húzhatók.' : this.tool === 'spot' ? 'Írd be, hol van ez a pont a darabon.' : 'Ha jó helyen vannak a pontok, nyomd meg az Alkalmaz gombot.' : matchMedia('(pointer: coarse)').matches ? 'Egy ujjal húzd, kettővel méretezd és forgasd.' : 'A kép húzható, a sarkainál méretezhető, a felső körnél forgatható. Pontosan az Egyenesbe, Méretre és Helyére gombokkal áll be.'; }
   act(a) {
     if (a === 'new' || a === 'photo') return this.pick(a === 'photo'); if (a === 'no') { this.tool = null; this.pts = []; }
-    if (a === 'del') { this.p = null; setKept(this.h, null); return this.mode(false); }
+    if (a === 'del' && this.all) return this.drop(this.p); if (a === 'del') { this.p = null; setKept(this.h, null); return this.mode(false); }
     if (TOOLS[a]) { this.tool = this.tool === a ? null : a; this.pts = []; if (this.tool) this.bt.querySelector('span').innerHTML = this.def(a).html; }
     if (a === 'r90' || a === 'flip') { this.keep(); const c = this.mid(); this.turn(a === 'r90' ? about(c[0], c[1], Math.PI / 2) : [-1, 0, 0, 1, 2 * c[0], 0]); }
     if (a === 'ok') {
@@ -88,7 +98,7 @@ export class BlankImage {
   }
 
   // ---- rajzolás ----
-  paint(ctx) { if (!this.shown) return; const p = this.p, i = p.inv ? p.neg : p.img; ctx.save(); ctx.globalAlpha = p.op; ctx.imageSmoothingQuality = 'high'; ctx.transform(...this.sm()); ctx.drawImage(i, -i.width / 2, -i.height / 2); ctx.restore(); }
+  paint(ctx) { if (this.all && !this._one) { this._one = true; for (const p of this.all) this.with(p, () => this.paint(ctx)); this._one = false; return; } if (!this.shown) return; const p = this.p, i = p.inv ? p.neg : p.img; ctx.save(); ctx.globalAlpha = p.op; ctx.imageSmoothingQuality = 'high'; ctx.transform(...this.sm()); ctx.drawImage(i, -i.width / 2, -i.height / 2); ctx.restore(); }
   handles() { const c = this.corners(this.sm()), t = [(c[0][0] + c[1][0]) / 2, (c[0][1] + c[1][1]) / 2], m = this.mid(), l = Math.hypot(t[0] - m[0], t[1] - m[1]) || 1, [W, H] = this.h.size(); return { c, t, r: [Math.max(14, Math.min(W - 14, t[0] + (t[0] - m[0]) / l * 28)), Math.max(14, Math.min(H - 14, t[1] + (t[1] - m[1]) / l * 28))] }; }
   overlay(ctx) {
     if (!this.on) return; const c = this.h.colors(); ctx.save(); ctx.lineWidth = 1.5; ctx.strokeStyle = c.measure;
@@ -109,6 +119,8 @@ export class BlankImage {
     const h = this.handles(); if (hit(h.r)) return { k: 'rot' }; const i = h.c.findIndex(hit); if (i >= 0) return { k: 'size', o: h.c[(i + 2) % 4] };
     const q = ap(inv(this.sm()), x, y); return Math.abs(q[0]) <= this.p.img.width / 2 && Math.abs(q[1]) <= this.p.img.height / 2 ? { k: 'move' } : null;
   }
+  // melyik képre kattintott: a felső számít
+  under(x, y) { return this.all && !this.tool ? [...this.all].reverse().find(p => this.with(p, () => { const q = ap(inv(this.sm()), x, y); return Math.abs(q[0]) <= p.img.width / 2 && Math.abs(q[1]) <= p.img.height / 2; })) : null; }
   cursor(x, y) { const g = this.grab(x, y); return g ? { pt: 'move', rot: 'grab', size: 'nwse-resize', move: 'move' }[g.k] : this.tool ? 'crosshair' : 'default'; }
   drag(g, a, b) {
     if (g.k === 'pt') { const q = ap(inv(this.sm()), b[0], b[1]); this.pts[g.i] = q; return this.h.draw(); }
@@ -135,7 +147,7 @@ export function toolImage(h) {
   const at = e => { const r = cv.getBoundingClientRect(), z = r.width / h.size()[0] || 1; return [(e.clientX - r.left) / z, (e.clientY - r.top) / z]; }, stop = e => { e.stopImmediatePropagation(); e.preventDefault(); };
   cv.addEventListener('pointerdown', e => {
     if (!pic.on) return; stop(e); if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur(); const p = at(e); P.set(e.pointerId, p); cv.setPointerCapture(e.pointerId);
-    if (P.size === 2) { pin = two(); if (!(g && g.g && g.g.kept)) pic.keep(); g = null; return; } g = { x: p[0], y: p[1], g: e.button ? null : pic.grab(p[0], p[1], e.pointerType === 'touch'), btn: e.button, moved: false };
+    if (P.size === 2) { pin = two(); if (!(g && g.g && g.g.kept)) pic.keep(); g = null; return; } if (P.size === 1 && !e.button && !pic.grab(p[0], p[1], e.pointerType === 'touch')) { const q = pic.under(p[0], p[1]); if (q) pic.choose(q); } g = { x: p[0], y: p[1], g: e.button ? null : pic.grab(p[0], p[1], e.pointerType === 'touch'), btn: e.button, moved: false };
   });
   cv.addEventListener('pointermove', e => {
     if (!pic.on && !P.size) return; stop(e); const p = at(e), o = P.get(e.pointerId); if (!P.size) { cv.style.cursor = pic.cursor(p[0], p[1]); return; } if (!o) return; P.set(e.pointerId, p);
@@ -146,7 +158,7 @@ export function toolImage(h) {
   cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
   dlg.addEventListener('keydown', e => {
     if (e.key === 'Enter' && e.target.matches('.be-img input, .be-tool input')) { stop(e); pic.enter(e.target); } else if (pic.on && e.key === 'Escape') { stop(e); if (pic.tool) pic.act('no'); else pic.mode(false); }
-    else if (pic.on && /^(Delete|Backspace)$/.test(e.key) && !e.target.matches('input')) stop(e);
+    else if (pic.on && /^(Delete|Backspace)$/.test(e.key) && !e.target.matches('input')) { stop(e); if (pic.all && e.key === 'Delete' && !pic.tool) pic.act('del'); }
   }, true);
   // Esc: előbb az eszközből, a képigazításból és a méretezésből lép ki; megkezdett rajznál rákérdez
   dlg.addEventListener('cancel', async e => {
@@ -157,7 +169,7 @@ export function toolImage(h) {
   pic.at = m => { if (m === undefined) return pic.p ? pic.p.m : null; if (pic.p) pic.p.m = m; }; pic.move = (dx, dy) => { if (pic.p) { pic.p.m = mul([1, 0, 0, 1, dx, dy], pic.p.m); pic.u = []; pic.r = []; } };
   // gombok; igaz, ha elintézte
   pic.button = a => {
-    if (a === 'img') { if (pic.p) pic.mode(!pic.on); else pic.pick(); return true; } if (a === 'eye') { pic.p.hide = !pic.p.hide; pic.sync(); h.draw(); return true; }
+    if (a === 'img') { if (pic.p) pic.mode(!pic.on); else pic.pick(); return true; } if (a === 'eye') { if (pic.all) { const v = !pic.all.every(p => p.hide); for (const p of pic.all) p.hide = v; } else pic.p.hide = !pic.p.hide; pic.sync(); h.draw(); return true; }
     if (!pic.on || a === 'fit') return false; if (a === 'undo' || a === 'redo') { pic.undo(a === 'redo'); h.changed(); return true; } pic.mode(false); return false;
   };
   return pic;

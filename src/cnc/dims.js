@@ -7,7 +7,7 @@
 import * as G from './geom2d.js';
 const hyp = Math.hypot, D = 180 / Math.PI, TAU = 2 * Math.PI, EPS = 1e-5, dist = (a, b) => hyp(a[0] - b[0], a[1] - b[1]), add = (a, b, k = 1) => [a[0] + b[0] * k, a[1] + b[1] * k], sub = (a, b) => [a[0] - b[0], a[1] - b[1]], dot = (a, b) => a[0] * b[0] + a[1] * b[1], crs = (a, b) => a[0] * b[1] - a[1] * b[0], norm = a => ((a % TAU) + TAU) % TAU, unit = v => { const l = hyp(...v); return l < 1e-12 ? null : [v[0] / l, v[1] / l]; }, N = v => typeof v === 'number' && Number.isFinite(v), pt = p => Array.isArray(p) && N(p[0]) && N(p[1]);
 export const fmt = v => String(+(+v).toFixed(3) + 0).replace('.', ',');
-export function cleanDims(L) { return (Array.isArray(L) ? L : []).slice(0, 2000).flatMap(d => { if (!d || !pt(d.m)) return []; const n = typeof d.n === 'string' && d.n ? { n: d.n.slice(0, 60) } : {}, P = p => [p[0], p[1]]; if (d.k === 'l' && pt(d.a) && pt(d.b) && /^[dxy]$/.test(d.d)) return [{ k: 'l', d: d.d, a: P(d.a), b: P(d.b), m: P(d.m), ...(d.f ? { f: 1 } : {}), ...(d.o && d.d === 'y' ? { o: 1 } : {}), ...n }]; if (d.k === 'r' && pt(d.c) && d.r > 0 && N(d.r)) return [{ k: 'r', d: d.d === 'r' ? 'r' : 'dia', c: P(d.c), r: d.r, ...(pt(d.sp) ? { sp: P(d.sp) } : {}), m: P(d.m), ...n }]; if (d.k === 'a' && [d.s, d.u].every(s => Array.isArray(s) && pt(s[0]) && pt(s[1]))) return [{ k: 'a', s: d.s.map(P), u: d.u.map(P), m: P(d.m), ...(d.f ? { f: 1 } : {}), ...n }]; return []; }); }
+export function cleanDims(L) { return (Array.isArray(L) ? L : []).slice(0, 2000).flatMap(d => { if (!d || !pt(d.m)) return []; const n = { ...(typeof d.n === 'string' && d.n ? { n: d.n.slice(0, 60) } : {}), ...(d.i ? { i: 1 } : {}) }, P = p => [p[0], p[1]]; if (d.k === 'l' && pt(d.a) && pt(d.b) && /^[dxy]$/.test(d.d)) return [{ k: 'l', d: d.d, a: P(d.a), b: P(d.b), m: P(d.m), ...(d.f ? { f: 1 } : {}), ...(d.o && d.d === 'y' ? { o: 1 } : {}), ...n }]; if (d.k === 'r' && pt(d.c) && d.r > 0 && N(d.r)) return [{ k: 'r', d: d.d === 'r' ? 'r' : 'dia', c: P(d.c), r: d.r, ...(pt(d.sp) ? { sp: P(d.sp) } : {}), m: P(d.m), ...n }]; if (d.k === 'a' && [d.s, d.u].every(s => Array.isArray(s) && pt(s[0]) && pt(s[1]))) return [{ k: 'a', s: d.s.map(P), u: d.u.map(P), m: P(d.m), ...(d.f ? { f: 1 } : {}), ...n }]; return []; }); }
 
 // ---- mihez tartozik egy pont ----
 const verts = s => s.q || s.p, lineSeg = S => !G.arcOf(...S), infinite = (A, B) => { const q = G.angle(A, B); return q && q.at; };
@@ -32,6 +32,7 @@ function findSeg(list, S) { for (let i = 0; i < list.length; i++) { const s = li
 const pts2 = S => [[S[0][0], S[0][1]], [S[1][0], S[1][1]]];
 
 // a rajz változását a méretek követik; amelyiknek eltűnt a gazdája, az is eltűnik
+export const signs = d => { const s = sector(d); if (!s) return null; const A = [d.s[1][0] - d.s[0][0], d.s[1][1] - d.s[0][1]], B = [d.u[1][0] - d.u[0][0], d.u[1][1] - d.u[0][1]]; return { sa: dot(A, s.a) < 0 ? -1 : 1, sb: dot(B, s.b) < 0 ? -1 : 1, w: s.w }; };
 export function link(list, dims) { return dims.map(d => (d.k === 'l' ? [attach(list, d.a), attach(list, d.b)] : d.k === 'r' ? findArc(list, d) : [findSeg(list, d.s), findSeg(list, d.u)])); }
 export function follow(old, dims, neu, L = link(old, dims)) {
   const same = old.length === neu.length, home = p => hyp(...p) < EPS, go = (P, A) => { if (same) for (const a of A) { if (!alike(old[a.i], neu[a.i])) continue; const q = place(neu[a.i], a); if (q && dist(q, P) > 1e-9) return q; } return P; };
@@ -45,9 +46,10 @@ export function follow(old, dims, neu, L = link(old, dims)) {
 // ---- mérés és kirajzolás ----
 const axis = d => (d.d === 'x' ? [1, 0] : d.d === 'y' ? [0, 1] : unit(sub(d.b, d.a)) || [1, 0]), mid = d => [(d.a[0] + d.b[0]) / 2, (d.a[1] + d.b[1]) / 2];
 // a szögtartomány, amelyikben a szám áll
-function sector(d) { const q = G.angle(d.s, d.u); if (!q || !q.at || q.h < 1e-6) return null; const A = unit(sub(d.s[1], d.s[0])), B = unit(sub(d.u[1], d.u[0])), k = crs(A, B), i = crs(d.m, B) / k, j = crs(A, d.m) / k, a = i < 0 ? [-A[0], -A[1]] : A, b = j < 0 ? [-B[0], -B[1]] : B, w = Math.atan2(crs(a, b), dot(a, b)); return { at: q.at, a, b, w }; }
+export function sector(d) { const q = G.angle(d.s, d.u); if (!q || !q.at || q.h < 1e-6) return null; const A = unit(sub(d.s[1], d.s[0])), B = unit(sub(d.u[1], d.u[0])), k = crs(A, B), i = crs(d.m, B) / k, j = crs(A, d.m) / k, a = i < 0 ? [-A[0], -A[1]] : A, b = j < 0 ? [-B[0], -B[1]] : B, w = Math.atan2(crs(a, b), dot(a, b)); return { at: q.at, a, b, w }; }
 export function value(d) { if (d.k === 'l') return (d.o ? 2 : 1) * (d.d === 'd' ? dist(d.a, d.b) : Math.abs(d.d === 'x' ? d.b[0] - d.a[0] : d.b[1] - d.a[1])); if (d.k === 'r') return d.d === 'r' ? d.r : 2 * d.r; const s = sector(d); return s ? Math.abs(s.w) * D : 0; }
-export const textOf = d => (d.k === 'r' ? (d.d === 'r' ? 'R' : 'Ø') : d.o ? 'Ø' : '') + fmt(value(d)) + (d.k === 'a' ? '°' : '') + (d.n ? ' ' + d.n : '');
+export const textOf = d => (d.i ? `(${plain(d)})` : plain(d));
+const plain = d => (d.k === 'r' ? (d.d === 'r' ? 'R' : 'Ø') : d.o ? 'Ø' : '') + fmt(value(d)) + (d.k === 'a' ? '°' : '') + (d.n ? ' ' + d.n : '');
 // középpontja: ehhez képest áll a szám
 export const base = d => (d.k === 'l' ? mid(d) : d.k === 'r' ? d.c : (sector(d) || { at: d.s[0] }).at);
 // h: a betű magassága a rajz mértékében -> { lines, arcs: [{ c, r, a, w }], tips: [{ at, v }], text, at, a }
@@ -81,7 +83,7 @@ export function drive(list, d, v) {
     return { list: shift(list, set, [1, 0, 0, 1, t[0] * k, t[1] * k]) };
   }
   if (d.k === 'r') {
-    const a = findArc(list, d), r = d.d === 'r' ? v : v / 2; if (!a) return { error: NO }; const s = list[a.i], put = q => ({ list: list.map((z, i) => (i === a.i ? { ...q, ...(s.g ? { g: 1 } : {}), ...(s.op ? { op: s.op } : {}) } : z)) }); if (a.j < 0) return put(G.xform(s, [r / a.r, 0, 0, r / a.r, a.x * (1 - r / a.r), a.y * (1 - r / a.r)]));
+    const a = findArc(list, d), r = d.d === 'r' ? v : v / 2; if (!a) return { error: NO }; const s = list[a.i], put = q => ({ list: list.map((z, i) => (i === a.i ? { ...q, ...(s.g ? { g: 1 } : {}), ...(s.op ? { op: s.op } : {}), ...(s.fx ? { fx: 1 } : {}) } : z)) }); if (a.j < 0) return put(G.xform(s, [r / a.r, 0, 0, r / a.r, a.x * (1 - r / a.r), a.y * (1 - r / a.r)]));
     const S = G.segsOf(s), n = S.length; if (!s.c && S.every(g => { const q = G.arcOf(...g); return q && hyp(q.x - a.x, q.y - a.y) < EPS; })) return put(G.xform(s, [r / a.r, 0, 0, r / a.r, a.x * (1 - r / a.r), a.y * (1 - r / a.r)]));
     if (s.c && n === 4 && S.filter(g => Math.abs(Math.abs(g[0][2] || 0) - 1) < 1e-6).length === 2) { const c = S.flatMap(g => { const q = G.arcOf(...g); return q ? [[q.x, q.y]] : []; }); if (c.length === 2) { return put(turn(G.slot(c[0], c[1], 2 * r), s)); } }
     if (s.c || (a.j > 0 && a.j < n - 1)) { const q = sharp(s, a.j); if (q) { const z = G.corner(q.s, q.v, 'fil', r); return z ? put(turn(z, s)) : { error: 'Ekkora sugár ide nem fér be.' }; } } return { error: 'Ennek az ívnek a sugara így nem írható át: nem két egyenes között van.' };
