@@ -1034,3 +1034,8 @@ M30
   assert.equal(new Set(smooth(ringSegs([[[10, 0], [30, 0], [30, -40], [10, -40]]]))).size, 4); assert.equal(new Set(smooth(ringSegs([[[10, 0], [10, -40], [30, -40], ...arc]]))).size, 3, 'a lekerekítés nem él');
   console.log('OK élek: sima részek');
 }
+{
+  const { mainVar } = await import('../src/ui/project.js');
+  assert.equal(mainVar('M98P#120', 15), 120); assert.equal(mainVar('G65 P[#101] A1.', 15), 101); assert.equal(mainVar('IF[#120EQ15.]GOTO5', 15), 120); assert.equal(mainVar('IF[#120EQ150]GOTO5\nM98P0015', 15), 0); assert.equal(mainVar('(M98P#5)\nM98P15', 15), 0);
+  console.log('OK főprogram: melyik makró hív');
+}

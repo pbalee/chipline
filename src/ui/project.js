@@ -26,6 +26,12 @@ export function parseProject(text) {
   return { name: scrub(String(P.name || programs[0].name)), machine: scrub(P.machine), programs };
 }
 
+// melyik makró választja ki az alprogramot: M98 P#120, vagy IF[#120 EQ 15]
+export function mainVar(text, num) {
+  const T = String(text).replace(/\([^()\n]*\)/g, ''), a = /(?:M98|M198|G65|G66)(?!\d)[^\n]*?P\s*\[?\s*#(\d+)/i.exec(T); if (a) return +a[1]; if (typeof num !== 'number') return 0;
+  const b = new RegExp(`#(\\d+)\\s*\\]?\\s*EQ\\s*\\[?\\s*0*${num}(?:\\.0*)?(?![\\d.])`, 'i').exec(T); return b ? +b[1] : 0;
+}
+
 // a mappa utolsó négy tagja: ebből látszik, melyik gépé, de a felhasználó saját mappája nem kerül a fájlba
 export const shortDir = s => { const p = String(s || '').split(/[\\/]+/).filter(Boolean); return (p.length > 4 ? '…/' : '') + p.slice(-4).join('/'); };
 
@@ -60,6 +66,7 @@ export const projectMixin = {
     const programs = this.activeSides().filter(s => this.docs[s].loaded).map(s => {
       const d = this.docs[s], text = this.docText(d), local = this.inFileNums(text), subs = [];
       for (const n of d.subCalls || []) { if (local.has(n)) continue; const t = this.subTextOf(s, n), i = (d.manualInfo && d.manualInfo.get(n)) || (d.subs && d.subs.get(n)) || {}; if (t) subs.push({ n: String(n), name: i.name || lbl(n), text: t }); else missing.push(lbl(n)); }
+      if (this.projMain(d)) for (const [n, q] of Object.entries((this.machine().projSubs || {})[this.projSide(this.machine(), s)] || {})) if (!subs.some(x => x.n === n) && q && q.text) subs.push({ n, name: q.name || lbl(n), text: q.text });   // amit épp nem hív (makrótól függ), az sem veszhet el
       return { side: s, name: d.name || 'program', text, from: d.ref ? shortDir(this.refDir(d.ref)) : d.from ? d.from.dir : '', subs, tooling: clone(this.ownTooling(s) || this.baseTooling(s)), blank: clone(this.projBlank(s) || null), sheet: clone(d.sheet || null) };
     });
     return { P: { format: FORMAT, v: 1, name: pj || projName(m.name, (programs[0] || {}).name), machine: m, programs }, missing };
@@ -103,6 +110,27 @@ export const projectMixin = {
       ${missing.length ? `<p class="pj-w"><b>Hiányzó alprogram: ${missing.map(esc).join(', ')}.</b> Nélküle a kollégánál is hiányozni fog.</p>` : ''}` }));
     if (!nm) return false; P.name = scrub(nm); const s0 = this.activeSides()[0], r = await this.platform.saveProgramAs(nm.replace(/\.cncproj$/i, '').replace(/[^\p{L}\p{N}._ -]+/gu, '_') + '.cncproj', projectText(P), this.platform.kind === 'android' ? s0 : this.dirHint(s0));
     return r ? done(r.name, r.ref) : false;
+  },
+  // főprogram a kész beállítások fölé: a mostani program az alprogramja lesz, a szerszámozás, a nyersdarab, a makrók és a gép beállítása marad. Új projekt nyílik, az eredeti érintetlen
+  async addMainProgram() {
+    const s = this.focusSide(), d = this.docs[s]; if (!d || !d.loaded) return this.alert('Főprogram behívása', 'Előbb nyisd meg a már beállított programot vagy projektet, amelyik az alprogram lesz.');
+    const r = await this.platform.openProgram(s); if (!r) return; if (isProject(r.text)) return this.alert('Főprogram behívása', `A(z) ${esc(r.name)} projektfájl. Itt a főprogram G-kódját válaszd ki.`);
+    const old = this.docText(d), idOf = (t, n) => { const m = /^[ \t]*%?\s*(?:<\s*([^<>\n]+?)\s*>|[O:]0*(\d+))/i.exec(t), q = m ? m[1] || m[2] : (/(\d+)/.exec(String(n || '').replace(/\.[a-z0-9]{1,5}$/i, '')) || [])[1] || String(n || '').replace(/\.[a-z0-9]{1,5}$/i, ''); return /^O?\d+$/i.test(q) ? +q.replace(/^O/i, '') : q.toUpperCase(); }, num = idOf(old, d.name);
+    if (idOf(r.text, r.name) === num) return this.alert('Főprogram behívása', `A kiválasztott program száma is ${esc(lbl(num))}, vagyis ugyanez. A hívó főprogramot válaszd ki.`);
+    const hint = mainVar(r.text, num), v = await new Promise(ok => this.dialog({ title: 'Főprogram behívása', buttons: [['Mégse', null], ['Behívás', 'ok', true]], onClose: (b, f) => ok(b === 'ok' ? [f.elements.mv.value, f.elements.mx.value] : null), body: `<p>Főprogram: <b>${esc(r.name)}</b><br>Alprogram: <b>${esc(lbl(num))}</b>, a mostani beállításaival.</p>
+      <label class="row">Makró, ami kiválasztja (#)<input type="text" inputmode="numeric" name="mv" value="${hint || ''}" placeholder="pl. 120" autocomplete="off"></label><label class="row">Értéke<input type="text" inputmode="decimal" name="mx" value="${typeof num === 'number' ? num : ''}" autocomplete="off"></label>
+      <p class="hint">Ha a főprogram makróból tudja, melyik programot hívja, itt add meg. Ha közvetlenül hívja, hagyd üresen a makró számát. Később a Makrók fülön átírható.</p><p class="hint">Új projektként nyílik meg: a szerszámok, a nyersdarab és a gép beállítása átkerül, a mostani projekt vagy program változatlan marad.</p>` })); if (!v) return;
+    const { P } = this.buildProject(), q = P.programs.find(x => x.side === s), mill = this.isMill(), T = clone(this.ownTooling(s) || this.baseTooling(s)), plain = t => { const { autoName, ...o } = t; return o; };
+    if (T.tools) T.tools = clone(this.millTools()).map(plain); if (T.lt) T.lt = clone(mill ? this.latheTools() : this.latheTools()[s] || {});   // ami eddig a megjegyzésből jött, az is beíródik: a főprogramban nincs ott
+    const have = new Map(q.subs.map(x => [String(x.n), x])); have.set(String(num), { n: String(num), name: d.name || lbl(num), text: old });
+    const miss = new Set(), local = this.inFileNums(r.text), m = this.machine(); let want = [...this.callNums(r.text)];
+    for (let k = 0; k < 6 && want.length; k++) { const need = [...new Set(want)].filter(n => !local.has(n) && !have.has(String(n)) && !miss.has(n)); if (!need.length) break; const got = this.platform.resolveSubs ? await this.platform.resolveSubs(r.ref, need, { machine: m.id, side: this.libSide(s), dirs: this.subDirsOf(m, s), trees: this.settings.accessTrees || [] }).catch(() => new Map()) : new Map(); want = []; for (const n of need) { const g = got.get(n), t = typeof g === 'string' ? g : g && g.text; if (!t) { miss.add(n); continue; } have.set(String(n), { n: String(n), name: (g && g.name) || lbl(n), text: t }); want.push(...this.callNums(t)); } }
+    Object.assign(q, { name: r.name, text: r.text, from: r.ref ? shortDir(this.refDir(r.ref)) : '', subs: [...have.values()], tooling: T });
+    const vn = parseInt(v[0], 10), vx = parseFloat(String(v[1]).replace(',', '.')); if (vn > 0 && Number.isFinite(vx)) { const k = s === 'R' && !mill ? 'macrosR' : 'macrosL'; P.machine[k] = { ...(P.machine[k] || {}), [vn]: vx }; }
+    P.name = scrub(`${String(r.name).replace(/\.[a-z0-9]{1,5}$/i, '')} ${typeof num === 'number' ? lbl(num) : num}`); await this.openProject(projectText(P), null, null);
+    const n = this.docs[s], pm = this.projMain(n); if (!pm) return; pm.projSig = ''; n.dirty = true; for (const x of SIDES) this.updateName(x); await new Promise(ok => setTimeout(ok, 400));
+    const runs = !!(n.res && n.res.trace && n.res.trace.some(e => e.prog === num || e.subProg === num));
+    this.status(runs ? `Kész: ${r.name} hívja ezt: ${lbl(num)}. Ctrl+S-sel mentsd új projektként.${miss.size ? ` Hiányzó alprogram: ${[...miss].map(lbl).join(', ')}.` : ''}` : `A főprogram megnyílt, de most nem hívja ezt: ${lbl(num)}. Nézd meg a Makrók fülön, milyen értékek kellenek a híváshoz.${miss.size ? ` Hiányzó alprogram: ${[...miss].map(lbl).join(', ')}.` : ''}`);
   },
   async openProjectFile() {
     const r = await this.platform.openProgram(this.activeSides()[0]); if (!r) return; if (!isProject(r.text)) return this.alert('Projekt megnyitása', `A(z) ${esc(r.name)} nem projektfájl. Programot a Megnyitás menüponttal nyiss meg.`);
