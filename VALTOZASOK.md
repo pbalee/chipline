@@ -2,6 +2,7 @@
 
 A legfrissebb van felül. A letöltés mindig a legújabb változatot adja.
 
+- **0.71.0** (2026-12-31): tervezőasztal: **fúrás és kontúrmarás a rajzból**, a rajz módosítása után egy gombbal frissíthető a programban; a PDF lapra **céglogó vagy kép** is tehető.
 - **0.70.0** (2026-12-31): tervezőasztal: **méretek a rajzon**, a szám átírására a rajz igazodik; mentés saját **.rajz** formátumba, **DXF**-be, **méretarányos PDF**-be, és ha kéred, a projektfájlba is.
 - **0.69.0** (2026-12-31): új **Tervezőasztal** (Eszközök menü): önálló rajzlap pontokkal, vonalakkal, körökkel, ívekkel, sokszöggel, segédvonalakkal; ugrás végpontra, metszésre, érintőre; levágás, meghosszabbítás, lekerekítés, letörés, párhuzamos, forgatás, tükrözés, sokszorozás; távolság- és szögmérés; DXF, háttérkép; a rajz megjeleníthető a darabon és átvihető gravírozásba.
 - **0.68.0** (2026-12-31): gravírozásnál **szöveg köríven, vagy bármilyen rajzolt vonalon és görbén**; új rajzeszközök: **Görbe** (pontokon átmenő, később is szerkeszthető) és **Szabadkézi**; a rajzlap nem ugrik el vonalhúzás közben.

@@ -2,7 +2,7 @@
 <h1 align="center">ChipLine</h1>
 <p align="center">CNC-programszerkesztő és szerszámpálya-szimulátor esztergához, marógéphez és esztergamaróhoz.<br>Androidra, Linuxra és Windowsra, internet nélkül is működik.</p>
 <p align="center"><a href="https://github.com/pbalee/chipline/releases/download/legujabb/ChipLine-Android.apk"><img src="docs/letoltes-android.svg" width="360" alt="Letöltés Androidra (APK)"></a></p>
-<p align="center">Verzió: <b>0.70.0</b>, készítő: <b>pbalee</b>, licenc: <a href="LICENSE">MIT</a></p>
+<p align="center">Verzió: <b>0.71.0</b>, készítő: <b>pbalee</b>, licenc: <a href="LICENSE">MIT</a></p>
 
 ![Eszterga térbeli nézetben, mellette a program, alatta a mondat adatai és a lejátszócsík](docs/kepek/eszterga.png)
 
@@ -99,6 +99,7 @@ A ChipLine az [Eszterga CNC Editor](https://github.com/pbalee/Eszterga) újragon
 - **Szerszámnév átírása a programban is**: a táblázatban átírt név a szerszámhívás zárójeles szövegét is cseréli.
 - **Külön korrekciók esztergán**: a T0404 és a T0405 külön alakot és helyzetet kaphat, például egy beszúró két bemért sarkához.
 - **Alakos esztergalapka**: a körvonala pontokkal rajzolható, sarokrádiusszal; az anyagleválasztás és a kész kontúr a homorú részeket is követi.
+- **Megmunkálás a rajzból** (`src/cnc/machining.js`): fúrás pontokra és körökre, kontúrmarás kívül, belül vagy a vonalon, G41 / G42-vel is; a rajz változása után egy gombbal frissíthető a programban.
 - **Méretek a tervezőasztalon** (`src/cnc/dims.js`, `src/cnc/drawio.js`): a szám átírására a rajz igazodik; mentés saját .rajz formátumba, DXF-be, méretarányos PDF-be és a projektfájlba.
 - **Tervezőasztal** (`src/ui/desk.js`, `src/cnc/geom2d.js`): önálló rajzlap pontos ugrással, levágással, lekerekítéssel, sokszorozással, méréssel, DXF-fel és háttérképpel.
 - **Szöveg köríven vagy rajzolt görbén**, sima görbe pontokból, szabadkézi rajzolás a gravírozásban.

@@ -29,7 +29,7 @@ export function pick(list, z, max, ok = () => true) { let b = null; list.forEach
 // ---- levágás, meghosszabbítás, kettévágás ----
 // a görbe szakaszai darabokra vágva a [szakasz + hely] értékek között (u0 < u1; zárt vonalnál u1 lehet a végén túl)
 function piece(s, u0, u1) { const G = segsOf(s), n = G.length, P = []; let u = u0; while (u < u1 - 1e-9) { const i = Math.floor(u + 1e-9), e = Math.min(u1, i + 1), t0 = Math.max(0, u - i), t1 = e - i, [a, b] = part(G[i % n], t0, t1); if (dist(a, b) > EPS) { P.push(a); u = e; if (u >= u1 - 1e-9) P.push(b); } else { u = e; if (u >= u1 - 1e-9 && P.length) P.push(b); } } return P.length > 1 ? { ...rest(s), k: 'path', c: false, p: P } : null; }
-const rest = s => { const o = {}; for (const k of ['g']) if (s[k]) o[k] = s[k]; return o; };
+const rest = s => { const o = {}; for (const k of ['g', 'op']) if (s[k]) o[k] = s[k]; return o; };
 // az i. alakzat vágási helyei a többi (és önmaga) vonalaival
 export function cuts(list, i) { const s = list[i], G = segsOf(s), n = G.length, U = []; G.forEach((A, j) => { list.forEach((o, k) => { if (o.k === 'text' || o.k === 'pt') return; segList(o).forEach((B, m) => { if (k === i && (m === j || (m === (j + 1) % n && (s.c || j + 1 < n)) || (j === (m + 1) % n && (s.c || m + 1 < n))) && n > 2) return; if (k === i && n <= 2) return; for (const c of cross(A, B)) U.push(j + Math.max(0, Math.min(1, c.a))); }); }); }); U.sort((a, b) => a - b); return U.filter((u, j) => !j || u - U[j - 1] > 1e-6); }
 // a kattintott darab törlése a két szomszédos metszés között -> az i. alakzat helyére kerülő alakzatok (üres: egészében törlendő)
@@ -77,7 +77,7 @@ export const meetTwo = (list, h1, h2) => cornerTwo(list, h1, h2, 'fil', 0);
 
 // ---- párhuzamos eltolás ----
 export function offset(s, d) {   // d > 0: a haladás bal oldalára
-  if (s.k === 'xl') { const a = s.a * Math.PI / 180; return { ...s, x: s.x - Math.sin(a) * d, y: s.y + Math.cos(a) * d }; } if (s.k !== 'path') return null; if (isCircle(s)) { const c = circleOf(s), r = c.r - d * Math.sign(s.p[0][2]); return r > 1e-3 ? { ...circle(c.x, c.y, r), ...rest(s) } : null; }
+  if (s.k === 'xl') { const a = s.a * Math.PI / 180; return { ...s, x: s.x - Math.sin(a) * d, y: s.y + Math.cos(a) * d }; } if (s.k !== 'path') return null; if (isCircle(s)) { const c = circleOf(s), r = c.r - d * Math.sign(s.p[0][2]); if (!(r > 1e-3)) return null; const o = { ...circle(c.x, c.y, r), ...rest(s) }; return s.p[0][2] < 0 ? reverse(o) : o; }
   const E = segsOf(s).filter(([a, b]) => dist(a, b) > 1e-7).map(([a, b]) => { const g = arcOf(a, b); return { a: [a[0], a[1]], b: [b[0], b[1]], ...(g ? { c: [g.x, g.y], r: g.r, sw: g.w } : {}) }; }); if (s.c && !isClosed(E)) return null; const R = offsetEls(E, d); if (R.error) return null; const p = [], els = []; R.els.forEach((e, i) => { els.push(e); const c = R.caps.find(q => q.after === e.i || q.after === i); if (c) els.push(c); });
   for (const e of els) p.push(pnt(e.a, e.c ? Math.tan(e.sw / 4) : 0)); if (!s.c) p.push([...els.at(-1).b.slice(0, 2)]); return p.length > 1 ? { ...rest(s), k: 'path', c: !!s.c, p } : null;
 }

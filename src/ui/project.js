@@ -2,6 +2,7 @@
 // Megnyitáskor külön gépként kerül be, így a fogadó fél saját gépeihez, makróihoz nem nyúl. A Chipline és az Eszterga CNC Editor közös formátuma.
 import { cleanDesk } from './desk.js';
 import { cleanDims } from '../cnc/dims.js';
+import { cleanOps } from '../cnc/machining.js';
 import { refKey } from './tooling.js';
 import { addRecent } from './recent.js';
 import { defaultMachine, defaultMillMachine, defaultMillTurnMachine } from './themes.js';
@@ -84,7 +85,7 @@ export const projectMixin = {
     return { P: { format: FORMAT, v: 1, name: pj || projName(m.name, (programs[0] || {}).name), machine: m, programs, ...(this.projDesk(this.machine()) || {}) }, missing };
   },
   // a tervezőasztal rajza, ha ehhez a projekthez van kapcsolva
-  projDesk(m) { const D = this.settings.desk; return D && D.proj === m.id && D.list && D.list.length ? { desk: clone({ name: D.name || '', list: D.list, dims: D.dims || [] }) } : null; },
+  projDesk(m) { const D = this.settings.desk; return D && D.proj === m.id && D.list && D.list.length ? { desk: clone({ name: D.name || '', list: D.list, dims: D.dims || [], ops: D.ops || [] }) } : null; },
   // a gép beállításaiban lévő egyszerű nyersdarab is a programhoz kerül
   projBlank(s) {
     if (this.blankDef) return s === this.activeSides()[0] ? this.blankDef(s).b : null; const m = this.machine(), q = m.stock || {}, z = m.mstock || {}; if (s !== this.activeSides()[0] || this.isMT()) return null;
@@ -223,7 +224,7 @@ export const projectMixin = {
       Object.assign(d, { name: q.name, from: { project: shown, dir: q.from || '' }, loaded: true, dirty: false, machineId: name, tooling: q.tooling && q.tooling.k ? { [name]: q.tooling } : null, blank: q.blank, sheet: q.sheet, dynCalls: new Set(), dynTried: new Set() }); d.state = d.editor.makeState(q.text.replace(/\r\n/g, '\n')); this.tabs[s].push(d); u[s] = d;
     }
     S.view.codeTab = act.includes(P.programs[0].side) ? P.programs[0].side : act[0]; if (S.view.hideCode && S.view.hideSim) S.view.hideCode = false;
-    if (u.L && u.R) this.pairDocs(u.L, u.R); await this.showUnit(u, { force: 1, focus: S.view.codeTab }); this.setTime(0); if (P.desk) { const q = { list: cleanDesk(P.desk.list), dims: cleanDims(P.desk.dims) }, now = S.desk || {}, own = now.list && now.list.length && JSON.stringify([now.list, now.dims || []]) !== JSON.stringify([q.list, q.dims]); if (q.list.length && (!own || await this.confirm('Rajz a projektben', 'Ehhez a projekthez rajz is tartozik. Betöltöd a tervezőasztalra a mostani rajzod helyére? Ha azt meg akarod tartani, előbb mentsd el a tervezőasztalon.'))) S.desk = { ...now, ...q, name: String(P.desk.name || '').slice(0, 100), ref: null, proj: name }; } this.setProjRef(m, ref); m.projSig = this.projSig(m); this.saveSettings(); this.saveSessionSoon();
+    if (u.L && u.R) this.pairDocs(u.L, u.R); await this.showUnit(u, { force: 1, focus: S.view.codeTab }); this.setTime(0); if (P.desk) { const q = { list: cleanDesk(P.desk.list), dims: cleanDims(P.desk.dims), ops: cleanOps(P.desk.ops) }, now = S.desk || {}, own = now.list && now.list.length && JSON.stringify([now.list, now.dims || []]) !== JSON.stringify([q.list, q.dims]); if (q.list.length && (!own || await this.confirm('Rajz a projektben', 'Ehhez a projekthez rajz is tartozik. Betöltöd a tervezőasztalra a mostani rajzod helyére? Ha azt meg akarod tartani, előbb mentsd el a tervezőasztalon.'))) S.desk = { ...now, ...q, name: String(P.desk.name || '').slice(0, 100), ref: null, proj: name }; } this.setProjRef(m, ref); m.projSig = this.projSig(m); this.saveSettings(); this.saveSessionSoon();
     this.status(`Projekt megnyitva: ${shown} (${P.programs.map(q => q.name).join(' és ')}${nS ? `, ${nS} alprogram` : ''}). ${notes.join(' ')}`);
   },
   projSide(m, s) { return m.type === 'mill' ? 'P' : s; },

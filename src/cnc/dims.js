@@ -81,7 +81,7 @@ export function drive(list, d, v) {
     return { list: shift(list, set, [1, 0, 0, 1, t[0] * k, t[1] * k]) };
   }
   if (d.k === 'r') {
-    const a = findArc(list, d), r = d.d === 'r' ? v : v / 2; if (!a) return { error: NO }; const s = list[a.i], put = q => ({ list: list.map((z, i) => (i === a.i ? { ...q, ...(s.g ? { g: 1 } : {}) } : z)) }); if (a.j < 0) return put(G.xform(s, [r / a.r, 0, 0, r / a.r, a.x * (1 - r / a.r), a.y * (1 - r / a.r)]));
+    const a = findArc(list, d), r = d.d === 'r' ? v : v / 2; if (!a) return { error: NO }; const s = list[a.i], put = q => ({ list: list.map((z, i) => (i === a.i ? { ...q, ...(s.g ? { g: 1 } : {}), ...(s.op ? { op: s.op } : {}) } : z)) }); if (a.j < 0) return put(G.xform(s, [r / a.r, 0, 0, r / a.r, a.x * (1 - r / a.r), a.y * (1 - r / a.r)]));
     const S = G.segsOf(s), n = S.length; if (!s.c && S.every(g => { const q = G.arcOf(...g); return q && hyp(q.x - a.x, q.y - a.y) < EPS; })) return put(G.xform(s, [r / a.r, 0, 0, r / a.r, a.x * (1 - r / a.r), a.y * (1 - r / a.r)]));
     if (s.c && n === 4 && S.filter(g => Math.abs(Math.abs(g[0][2] || 0) - 1) < 1e-6).length === 2) { const c = S.flatMap(g => { const q = G.arcOf(...g); return q ? [[q.x, q.y]] : []; }); if (c.length === 2) { return put(turn(G.slot(c[0], c[1], 2 * r), s)); } }
     if (s.c || (a.j > 0 && a.j < n - 1)) { const q = sharp(s, a.j); if (q) { const z = G.corner(q.s, q.v, 'fil', r); return z ? put(turn(z, s)) : { error: 'Ekkora sugár ide nem fér be.' }; } } return { error: 'Ennek az ívnek a sugara így nem írható át: nem két egyenes között van.' };

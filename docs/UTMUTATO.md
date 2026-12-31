@@ -647,14 +647,26 @@ A rajz a programmal együtt megmarad, a projektbe is bekerül, így később fol
 **Mentés és megnyitás** (*Fájl…* gomb)
 - *Mentés*: saját formátum (.rajz), később ugyanitt, a program *Megnyitás* menüjéből is tovább szerkeszthető.
 - *DXF mentése*: más rajzprogramokhoz. A segédvonalak és a méretek külön rétegre kerülnek (SEGED, MERET), a szöveg vonalakként megy át.
-- *PDF készítése*: méretarányos lap kerettel és szövegmezővel, A4, A3 vagy A2 méretben. Nyomtatásnál a „tényleges méret” beállítást válaszd.
+- *PDF készítése*: méretarányos lap kerettel és szövegmezővel, A4, A3 vagy A2 méretben. Céglogó vagy más kép is tehető rá, a szövegmezőbe vagy a lap felső sarkába; a program megjegyzi. Nyomtatásnál a „tényleges méret” beállítást válaszd.
 - *Kerüljön a projektfájlba is*: a rajz a projekttel együtt mentődik és nyílik meg.
 
 **Mérés**: *Távolság* (X és Y irányban is), *Szög* két egyenes között, *Elem adatai* (hossz, terület, sugár).
 
 **Háttérkép**: fénykép vagy rajz a lap alá, méretre állítva kirajzolható. A kép csak a program bezárásáig marad meg, a rajz utána is. **DXF**: a *Fájl… → Megnyitás* gombbal, a pontok is bejönnek.
 
-**Marógépen**: *Látszódjon a darabon*, ekkor a rajz a darab felső síkján is látszik; *Gravírozáshoz*, ekkor a kijelölt elemek (vagy az egész rajz) átkerülnek a Gravírozás ablakba.
+**Szöveg**: a *Szöveg* eszközzel bárhova írhatsz, választható betűtípussal és mérettel. A PDF-re is felkerül, és gravírozható is.
+
+**Megmunkálás a rajzból** (marógépen, *Megmunkálás* gomb)
+- *Új fúrás*: kattints a pontokra és körökre, vagy a felül lévő átmérő-gombokkal jelöld ki az összes egyformát. Ciklus: G81, G82, G73, G83, G84 (menet), G85.
+- *Új kontúrmarás*: kattints a vonalra, és válaszd ki, hogy kívül, belül vagy a vonalon menjen a maró. Íven áll rá és le, több fogásban is mehet, ráhagyással is. A *Sugárkorrekcióval* kapcsolóval G41 / G42 kerül a programba, ekkor a D rekesz száma megegyezik a szerszámszámmal.
+- *Gravírozás…*: a kijelölt elemek (vagy az egész rajz) átkerülnek a Gravírozás ablakba.
+- A pálya a rajzon előre látszik. A *Beszúrás a programba* a program végére teszi; ha a szerszám még nincs a táblában, azt is felveszi.
+- **Ha a rajz változik**, a lista jelzi, melyik megmunkálás avult el, és a *Program frissítése* gomb kicseréli a programban. Ha a programban kézzel átírtad azt a részt, előbb megkérdez.
+- A fordulat és az előtolás kiinduló érték, mindig írd át a szerszámhoz és az anyaghoz. Belső kontúrnál a maró függőlegesen merül az anyagba. A kész programot ellenőrizd a szimulációban.
+
+![Kontúrmarás a rajzból](utmutato/tervezo-megmunkalas.webp)
+
+*Látszódjon a darabon*: a rajz a darab felső síkján is látszik.
 
 ## 15. Teljes beállítás átadása egy fájlban
 
