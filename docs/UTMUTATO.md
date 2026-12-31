@@ -573,6 +573,8 @@ A gépenkénti könyvtár a *CNC-Editor* mappában csak akkor jön létre, amiko
 
 **Tizedes:** a számmezőkbe ponttal és vesszővel is írhatsz, a program ponttá alakítja. A programszövegben csak a pont jó, ahogy a gépen is.
 
+**Számolás a mezőkben:** bármelyik számmezőbe képletet is írhatsz, például `5-2`, `8*2,2` vagy `(120-35)/2`. A mező mellett rögtön látszik az eredmény, és Enterre, Tabra vagy a mezőt elhagyva az kerül be. Jó a `sqrt(2)` és a `sin(30)` is (fokban). Hibás képletnél a mező pirosan felvillan, és marad az előző érték. Telefonon a műveleti jelek a számbillentyűzet felső sorában vannak; a ± az előjelet váltja.
+
 ## Fontosabb billentyűk
 
 | Billentyű | Mit csinál |

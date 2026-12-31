@@ -2,7 +2,7 @@
 <h1 align="center">ChipLine</h1>
 <p align="center">CNC-programszerkesztő és szerszámpálya-szimulátor esztergához, marógéphez és esztergamaróhoz.<br>Androidra, Linuxra és Windowsra, internet nélkül is működik.</p>
 <p align="center"><a href="https://github.com/pbalee/chipline/releases/download/legujabb/ChipLine-Android.apk"><img src="docs/letoltes-android.svg" width="360" alt="Letöltés Androidra (APK)"></a></p>
-<p align="center">Verzió: <b>0.56.0</b>, készítő: <b>pbalee</b>, licenc: <a href="LICENSE">MIT</a></p>
+<p align="center">Verzió: <b>0.57.0</b>, készítő: <b>pbalee</b>, licenc: <a href="LICENSE">MIT</a></p>
 
 ![Eszterga térbeli nézetben, mellette a program, alatta a mondat adatai és a lejátszócsík](docs/kepek/eszterga.png)
 
@@ -73,7 +73,7 @@ A ChipLine az [Eszterga CNC Editor](https://github.com/pbalee/Eszterga) újragon
 - **Megmunkált darab marón**: téglatest, henger, X irányban fekvő rúd (osztófejhez, A tengellyel) vagy esztergált alak, amiből a szerszámtábla szerinti szerszámok döntött asztallal is anyagot vesznek le (fúrás, marás, letörés és furatmarás körinterpolációval, alakos maró). Gyorsjárat az anyagba: figyelmeztet. Program nélkül is látszik, így STEP-ből vett esztergált darabra is tervezhetsz furatokat.
 - **Metszet marón**: a mart darab az XZ, YZ vagy XY sík mentén elmetszhető, a sík eltolható, elforgatható, és a furatok közepére ugrik; negyed kivágás is van.
 - **Alakos szerszám** marón: a rajzolt vagy táblázatban megadott profil szerint vesz le anyagot, oldalra marva, fúrva és visszafelé húzva is (T-horony, lépcsős furat, hátoldali sorjázás). Ha a szerszámot másik H-val hívja a program, a két hossz különbségét is figyelembe veszi.
-- **Tizedesvessző és tizedespont** is jó minden számmezőben.
+- **Tizedesvessző és tizedespont** is jó minden számmezőben, és **képletet** is beírhatsz: `5-2`, `8*2,2`, `(120-35)/2`.
 - **Döntött asztal** (Döntés gomb): a furatok a darabon a helyükön látszanak, vagy a gép valós mozgása, dőlő asztallal. Az A tengely forgáspontját a program a döntött furatokból és a darab alakjából meg is keresi.
 - **Alsó panel**: mondat adatai, szerszámok, makrók, szerszámtábla, alprogramok, jelzések. Az aktív fülre kattintva összecsukódik. A fülek alul maradnak, a panel fölöttük nyílik; a Bezárás gombbal, telefonon lefelé húzva is záródik.
 - **Metszet**: a nyersdarab térben egészben, félnézet–félmetszetben vagy teljes metszetben, hogy a belsejében is látszódjon a pálya.

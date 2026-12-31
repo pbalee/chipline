@@ -9,7 +9,7 @@ import { drawGrid, gridStep, gridLabel } from './grid.js';
 import { millSegPoint } from '../cnc/mill.js';
 import { toolShape } from '../cnc/lathetool.js';
 import { turnToolNum } from './lathetools.js';
-import { toolProfile, toolBase, undercut, parseSingle, singleBody, sideDir, primsAt, toWorld, inBase } from '../cnc/millstock.js';
+import { toolProfile, toolBase, convexRuns, parseSingle, singleBody, sideDir, primsAt, toWorld, inBase } from '../cnc/millstock.js';
 import { latheDef, millDef, isDrawn } from '../cnc/blank.js';
 import { ringSegs, thinTo } from './revolve.js';
 import { solidImage, solidLite } from './solid.js';
@@ -426,8 +426,8 @@ export class MillView {
   // A vetülete a magasság-gyűrűk konvex burka (minden alak domború).
   drawToolBody(m, wcs, ti, C, sub, still) {
     const ctx = this.ctx; const R = ti.dia / 2; const prof = toolProfile(ti), z0 = toolBase(ti), dz = (ti.dz || 0) + z0, L = Math.max(ti.len - z0, prof[prof.length - 1][0] + 1);           // [[h, r], …] a csúcstól
-    const rings = prof.concat([[L, prof[prof.length - 1][1]]]), uc = undercut(prof);
-    const N = 40; const pts = []; const ringPts = [];
+    const rings = prof.concat([[L, prof[prof.length - 1][1]]]);
+    const N = 40; const ringPts = [];
     const ax = this.res && this.res.toolAxis ? this.res.toolAxis(m) : { d: [0, 0, 1], u: [1, 0, 0], v: [0, 1, 0] };
     // egyélű szerszám álló főorsóval: a fej és a nyak csak az él oldalán van
     const one = still && ti.shape === 'form' && parseSingle(ti.param), body = one && singleBody(prof, one), sv1 = one && sideDir(this.res, still, one, m); if (one) { const i = rings.findIndex(q => q[0] >= body.hs - 1e-9 && q[0] > 0); if (i >= 0 && body.hs < Infinity) rings.splice(i + 1, 0, [body.hs + 1e-6, rings[i][1]]); }
@@ -439,11 +439,11 @@ export class MillView {
       for (let k = 0; k < N; k++) {
         const a = k / N * Math.PI * 2;
         const p = this.proj(this.toFrame(b && b.c ? (q => ({ ...q, x: q.x + b.c * sv1[0], y: q.y + b.c * sv1[1], z: q.z + b.c * sv1[2] }))(at(r, a, h)) : at(r, a, h), wcs, sub));
-        ring.push(p); pts.push(p);
+        ring.push(p);
       }
       ringPts.push(ring);
     }
-    const hulls = uc ? ringPts.slice(1).map((q, i) => convexHull(ringPts[i].concat(q))) : [convexHull(pts)];   // alámetszett szerszám szakaszonként
+    const runs = one ? null : convexRuns(rings), hulls = one ? ringPts.slice(1).map((q, i) => convexHull(ringPts[i].concat(q))) : runs.map(([a, b]) => convexHull(ringPts.slice(a, b + 1).flat()));   // lépcsős vagy alámetszett szerszám domború részenként
     ctx.save();
     ctx.fillStyle = C.tool; ctx.strokeStyle = C.tool; ctx.lineWidth = 1.5;
     ctx.globalAlpha = .22; ctx.beginPath(); for (const hull of hulls) { hull.forEach((p, i) => i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])); ctx.closePath(); } ctx.fill();
@@ -451,7 +451,7 @@ export class MillView {
     // gyűrűk: a teljes átmérő kezdete és a szár teteje
     ctx.globalAlpha = .55; ctx.lineWidth = 1;
     const full = prof.findIndex(([, r]) => r >= R - 1e-9);
-    for (const ri of new Set([full >= 0 ? full : 0, rings.length - 1])) { const ring = ringPts[ri]; ctx.beginPath(); ring.forEach((p, i) => i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])); ctx.closePath(); ctx.stroke(); }
+    for (const ri of new Set([full >= 0 ? full : 0, rings.length - 1, ...(runs || []).slice(1).map(q => q[0])])) { const ring = ringPts[ri]; ctx.beginPath(); ring.forEach((p, i) => i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])); ctx.closePath(); ctx.stroke(); }
     // tengely
     const a0 = this.proj(this.toFrame(m, wcs, sub)), a1 = this.proj(this.toFrame(at(0, 0, L * 1.08), wcs, sub));
     ctx.setLineDash([6, 3, 1, 3]); ctx.beginPath(); ctx.moveTo(a0[0], a0[1]); ctx.lineTo(a1[0], a1[1]); ctx.stroke();
@@ -618,7 +618,7 @@ if (!m) return false; F = this.partToFrame(r, m, st.e.wcs);
 
 // csúcs és teljes átmérő közti magasság (fúró / letörő / gömb / sarokrádiusz)
 export { toolProfile };
-export function tipLength(ti) { const pr = toolProfile(ti); return pr[pr.length - 1][0]; }
+export function tipLength(ti) { const pr = toolProfile(ti), R = Math.max(...pr.map(q => q[1])); return pr.find(q => q[1] >= R - 1e-9)[0]; }
 
 function convexHull(P) {
   const pts = P.map(p => [p[0], p[1]]).sort((a, b) => a[0] - b[0] || a[1] - b[1]);

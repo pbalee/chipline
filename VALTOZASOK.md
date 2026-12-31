@@ -2,6 +2,7 @@
 
 A legfrissebb van felül. A letöltés mindig a legújabb változatot adja.
 
+- **0.57.0** (2026-12-31): a számmezőkbe képlet is írható (5-2, 8*2,2, (120-35)/2), az eredmény már gépelés közben látszik; telefonon a számbillentyűzeten is vannak műveleti jelek; a lépcsős alakos szerszám (például vállas fúró) térben is a megrajzolt alakjával látszik, nem kúpként, és a buborékban a teljes átmérő ott kezdődik, ahol a profil eléri.
 - **0.56.0** (2026-12-31): az egérgombok a rajzokon átállíthatók: a jobb gomb mozgat, a lenyomott görgő forgat; ha egy marószerszám menet közben másik H-ra vált, a mozgás a valódi helyéről indul a rajzon és az anyagleválasztásnál is; a rajzolt nyersdarab pereme körül nincs többé szálkás, pontozott szél a térbeli nézetben.
 - **0.55.1** (2026-12-31): az alakos maró profilja a bemérési pont alá is rajzolható, mínusz magassággal; *Bemérés ide* gomb; az álló főorsó M-kódjai gépenként megadhatók (M5, M19, M150), az M13 nem számít indításnak; jelzi, ha egy szerszám második hosszkorrekciójához hiányzik a hossz.
 - **0.55.0** (2026-12-31): egyélű (J) szerszám a marón: álló főorsóval oldalra tolva átmegy a furaton és nem vág, forogva visszafelé süllyeszt; jelzi, ha állva a darabba érne.

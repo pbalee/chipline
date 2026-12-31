@@ -465,6 +465,14 @@ M30
   assert.equal(calcFmt(0.1 + 0.2), '0.3');
   console.log('OK – számológép');
 }
+// ---------- képlet a számmezőkben ----------
+{
+  const { isFormula, formulaValue } = await import('../src/ui/mathfield.js');
+  for (const [s, v] of [['5-2', '3'], ['8*2,2', '17.6'], ['(120-35)/2', '42.5'], ['-7,5+4', '-3.5'], ['10/3', '3.3333'], ['8x2', '16'], ['0,3-0,1*3', '0'], ['5--2', '7']]) { assert.ok(isFormula(s), s); assert.equal(formulaValue(s), v, s); }
+  for (const s of ['', '5', '-5', '−5', '5,2', '-', '.5', '1e-5', '#100', 'G54', '10x0 10x20 J', 'abc']) assert.ok(!isFormula(s), s);
+  for (const s of ['5-', '5/0', '(2))']) { assert.ok(isFormula(s), s); assert.equal(formulaValue(s), null, s); } assert.equal(formulaValue('7/2', true), '4');
+  console.log('OK képlet a számmezőkben');
+}
 // ---------- ChipLine: nyersdarab a megjegyzésből, régi beállítások átvétele, szinkron-jelölések ----------
 {
   const { stockFromText } = await import('../src/cnc/stock.js');
@@ -885,6 +893,7 @@ M30
       const st = { dia: 20, len: 60, shape: 'form', param: '10x0 10x20 20x20 20x40' }, dz = h => (h === 11 ? -20 : 0), z = sim('T1M6\nM3S500\nG90G54G43G0X0Y0Z5.H1\nG1Z-10.F200\nG1Z-3.H11\nG0Z50.H1\nM30', { T1: e => ({ ...st, dz: dz(e.Hl), dz0: dz(e.Hp ?? e.Hl) }) });
       assert.ok(!at(z, 9, 0, -2.5) && at(z, 9, 0, -3.5) && !at(z, 4, 0, -15), 'H váltás menet közben');
     }
+    { const { convexRuns } = await import('../src/cnc/millstock.js'), R = t => convexRuns(parseProfile(t)); assert.deepEqual(R('0x-5 8x-2.6 8x10 14x10 16x11 16x40'), [[0, 2], [2, 5]], 'lépcsős fúró: hegy és váll külön'); assert.equal(R('0x0 10x3 10x40').length, 1); assert.equal(R('24x0 24x5 10x5 10x36 20x36 20x50').length, 3); }
     // a horog felső élénél bemérve: a csúcs a bemérési pont alatt van; az álló főorsó kódja gépenként más, az M13 nem indítja el
     assert.deepEqual(parseProfile('20x-5 24x-4,5 24x0'), [[-5, 10], [-4.5, 12], [0, 12]]); const low = () => ({ dia: 24, len: 60, shape: 'form', param: '24x-5 24x0 10x0 10x55 J' });
     const n2 = m => nc('M3S800').replace(/Z-28\./g, 'Z-23.').replace('Z-20.F50', 'Z-15.F50').replace(/M5\nM19|M19/g, m + '\nM13'), l = sim(n2('M150S0'), { T1: dr, T2: low }); assert.equal(l.hits.length, 0); assert.ok(at(l, 9, 0, -14.5) && !at(l, 9, 0, -15.5) && at(l, -9, 0, -5) && at(l, 9, 0, -5), 'felül bemérve');

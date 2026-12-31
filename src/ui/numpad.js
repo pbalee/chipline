@@ -1,9 +1,9 @@
 // Számbillentyűzet érintőképernyőre: számmezőknél a telefon billentyűzete helyett ez a három sor jön fel, így a mező és a környéke látszik.
 const NUM = 'input[type=number], input[inputmode=decimal], input[inputmode=numeric]';
-const KEYS = ['7', '8', '9', '-', 'del', 'prev', '4', '5', '6', '.', 'clr', 'next', '1', '2', '3', '0', 'os', 'ok'];
-const LAND = ['1', '2', '3', '4', '5', '-', 'del', 'clr', 'prev', '6', '7', '8', '9', '0', '.', 'os', 'ok', 'next'];
+const KEYS = ['(', ')', '+', 'sub', '*', '/', '7', '8', '9', '-', 'del', 'prev', '4', '5', '6', '.', 'clr', 'next', '1', '2', '3', '0', 'os', 'ok'];
+const LAND = ['1', '2', '3', '4', '5', '-', '+', 'sub', '(', 'del', 'clr', 'prev', '6', '7', '8', '9', '0', '.', '*', '/', ')', 'os', 'ok', 'next'], OP = { '+': '+', sub: '-', '*': '*', '/': '/' };
 const ico = d => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
-const FACE = { del: [ico('<path d="M9 5h11v14H9l-6-7zM12 9l5 6M17 9l-5 6"/>'), 'Törlés'], clr: ['C', 'Mező ürítése'], prev: [ico('<path d="M5 15l7-7 7 7"/>'), 'Előző mező'], next: [ico('<path d="M5 9l7 7 7-7"/>'), 'Következő mező'], os: ['Telefoné', 'A telefon billentyűzete'], ok: ['Kész', 'Kész'], '-': ['−', 'Előjel'], '.': [',', 'Tizedesvessző'] };
+const FACE = { del: [ico('<path d="M9 5h11v14H9l-6-7zM12 9l5 6M17 9l-5 6"/>'), 'Törlés'], clr: ['C', 'Mező ürítése'], prev: [ico('<path d="M5 15l7-7 7 7"/>'), 'Előző mező'], next: [ico('<path d="M5 9l7 7 7-7"/>'), 'Következő mező'], os: ['Telefoné', 'A telefon billentyűzete'], ok: ['Kész', 'Kész'], '-': ['±', 'Előjel'], '+': ['+', 'Összeadás'], sub: ['−', 'Kivonás'], '*': ['×', 'Szorzás'], '/': ['÷', 'Osztás'], '(': ['(', 'Zárójel nyitása'], ')': [')', 'Zárójel zárása'], '.': [',', 'Tizedesvessző'] };
 
 export class NumPad {
   constructor() {
@@ -29,7 +29,7 @@ export class NumPad {
     const R = this.root; this.inp = i; this.dirty = false;
     const host = i.closest('dialog') || document.body; if (R.parentNode !== host) host.append(R);   // párbeszédablaknál csak az ablakon belül kattintható
     const land = innerWidth > innerHeight; R.classList.toggle('wide', land);
-    R.innerHTML = (land ? LAND : KEYS).map(k => `<button type="button" tabindex="-1" data-k="${k}" class="${/^\d$/.test(k) ? 'num' : k === 'ok' ? 'pri' : ''}" aria-label="${(FACE[k] || [])[1] || k}">${(FACE[k] || [k])[0]}</button>`).join('');
+    R.innerHTML = (land ? LAND : KEYS).map(k => `<button type="button" tabindex="-1" data-k="${k}" class="${/^\d$/.test(k) ? 'num' : k === 'ok' ? 'pri' : OP[k] || k === '(' || k === ')' ? 'op' : ''}" aria-label="${(FACE[k] || [])[1] || k}">${(FACE[k] || [k])[0]}</button>`).join('');
     R.classList.remove('hidden'); document.documentElement.style.setProperty('--np', R.offsetHeight + 'px'); document.body.classList.add('np-open');
     setTimeout(() => { if (this.inp !== i || document.activeElement !== i) return; try { i.select(); } catch { /* */ } i.scrollIntoView({ block: 'nearest' }); }, 60);
   }
@@ -50,7 +50,8 @@ export class NumPad {
     if (k === 'clr') i.value = '';
     else if (k === 'del') { if (a === b) a = Math.max(0, a - 1); i.setRangeText('', a, b, 'end'); }
     else if (k === '-' && (a !== b || /^-?[\d.,]*$/.test(v))) { if (b - a === v.length && v) { i.value = '-'; } else i.value = v[0] === '-' ? v.slice(1) : '-' + v; i.setSelectionRange(i.value.length, i.value.length); }
-    else i.setRangeText(k, a, b, 'end');
+    else if (OP[k] && v && a === 0 && b === v.length) { i.value = v + OP[k]; i.setSelectionRange(i.value.length, i.value.length); }   // a kijelölt értékkel számol tovább
+    else i.setRangeText(OP[k] || k, a, b, 'end');
     this.dirty = true; i.dispatchEvent(new Event('input', { bubbles: true }));
   }
 }

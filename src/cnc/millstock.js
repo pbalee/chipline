@@ -31,6 +31,13 @@ const radAt = (prof, h) => { for (let i = 0; i + 1 < prof.length; i++) if (h >= 
 // alámetszett szerszám: valahol a szár felé haladva vékonyodik (T-maró, visszahúzva sorjázó), ezért felfelé is vág
 export const undercut = prof => prof.some((q, i) => i && q[1] < prof[i - 1][1] - 1e-6);
 
+// a profil domború részei [első, utolsó pont]: a lépcsős fúró hegye és válla külön test, egyetlen burokkal kúpnak látszana
+export function convexRuns(prof) {
+  const out = []; let a = 0;
+  for (let i = 1; i + 1 < prof.length; i++) { const p = prof[i - 1], q = prof[i], r = prof[i + 1]; if (i > a && (q[0] - p[0]) * (r[1] - q[1]) - (q[1] - p[1]) * (r[0] - q[0]) > 1e-9) { out.push([a, i]); a = i; } }
+  out.push([a, prof.length - 1]); return out;
+}
+
 // ---- egyélű szerszám (J szerszám, hátrasüllyesztő) ----
 // álló főorsóval, oldalra tolva megy át a furaton, alul kiáll középre, és forogva dolgozik visszafelé. A profil mögé írva: "J" vagy "J13.5@180"
 // (a furat, amin átfér, és hogy az él merre áll). Állva egy oldalra eső test, forogva a megrajzolt forgástest.
