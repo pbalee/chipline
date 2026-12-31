@@ -555,6 +555,10 @@ A rajzhoz grafikus gyorsítás (WebGL) kell. Ha nincs, a lapra a szerszámpálya
 - **F** félkövér, **D** dőlt, mellette az igazítás: balra, középre, jobbra. A betűmagasság a nagybetűk magassága; csúszkával vagy számmal állítható. Van sortáv, betűköz és szög is.
 - **Kézírásos betűk** a programban: Caveat, Dancing Script és Great Vibes. Ezek minden gépen és telefonon ugyanúgy megvannak.
 - **Szövegdoboz**: a sarkait húzva a doboz mérete változik, a szöveg ehhez **tördelődik**, a betű mérete marad. Ha a szöveg nem fér bele, a keret piros. A *Betű a dobozhoz* a legnagyobb beleférő betűt állítja be, a *Doboz a szöveghez* leveszi a tördelést. Megadott magasságnál a szöveg fent, középen vagy lent állhat.
+- **A szöveg alakja**: *Köríven, felül* vagy *alul*, ekkor a kör átmérője és közepe megadható; vagy *Rajzolt vonalon vagy görbén*, ekkor rákattintasz arra a vonalra, körre vagy görbére, amelyre kerüljön. Állítható a *Távolság a vonaltól* és az *Eltolás a vonalon*, a *Másik oldalára* gomb átfordítja. A betűk alapból csak fordulnak; *A betűk hajoljanak a vonallal* kapcsolóval a vonalat követve hajlanak is, ez összekötött kézíráshoz való. *A vonal is legyen gravírozva*: a vonalat is kimarja. A *Leválasztás a vonalról* külön elemmé teszi őket. A szöveg alatti görbe pontjai húzhatók, a szöveg követi.
+
+![Szöveg köríven és görbén](utmutato/gravir-iv.webp)
+
 - Később is módosítható: kattints a szövegre, vagy dupla kattintással rögtön írhatsz bele. A doboz húzható. *Vízszintesen középre* és *Függőlegesen középre*: a darab közepéhez igazít.
 - **Gravírozás módja**: *Körvonal*; *Kitöltve*, ekkor a betűk belsejét is kimarja sűrű vonalakkal, a sorköz a szerszám vonalához igazodik, de átírható; *Egy vonal, a betűk közepén*, ez kézíráshoz a legszebb és a leggyorsabb. Az *Egyvonalas (beépített)* betű eleve egyetlen vonal, csak nagybetűs.
 - Ha a betűtípus egy másik gépen nincs meg, a program szól, és nem készít hibás pályát.
@@ -563,6 +567,8 @@ A rajzhoz grafikus gyorsítás (WebGL) kell. Ha nincs, a lapra a szerszámpálya
 ### Rajz és DXF
 
 - **Vonal**: kattints pontról pontra, vagy írd be a *Hossz* és *Szög* értékét. Az első pontra kattintva zárul, Enter vagy dupla kattintás befejezi. **Téglalap**, **Kör**: két kattintás.
+- **Görbe**: kattints sorban pontokra, a görbe simán átmegy rajtuk. Az elsőre kattintva zárul, Enter vagy dupla kattintás befejezi. A pontjai később is húzhatók, törölhetők, és új is tehető melléjük.
+- **Szabadkézi**: nyomd le és rajzolj, elengedéskor sima, pontokkal szerkeszthető görbe lesz belőle. Ha a végét a kezdeténél engeded el, bezárul. Telefonon ujjal is megy, két ujjal nagyíthatsz.
 - A kattintás a rácsra, a rajz pontjaira, a nullpontra és a **darab éleire** ugrik.
 - **Kijelölés**: a kijelölt elem húzható, méretezhető, forgatható, tükrözhető, másolható. Egy vonal pontjai külön is húzhatók. Egy szakaszra újra rákattintva a hossza, a szöge és az **ív sugara** írható be.
 - **Méretezés**: kattints két pontra, írd be a valódi távolságukat, és az egész rajz arányosan méreteződik, vagy csak a második pont mozdul.

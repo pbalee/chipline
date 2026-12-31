@@ -501,6 +501,13 @@ M30
     }
     const c = E.cleanEngrave({ list: [{ ...t, f: 'A"b\\', b: true, al: 'x', ls: -1, sp: .1 }] }).list[0]; assert.deepEqual(c, { ...t, f: 'Ab', b: 1, sp: .1 });
   }
+  {   // görbe a pontokon át, szabadkézi, szöveg köríven és görbén
+    const q = [[0, 0], [10, 8], [22, -4], [30, 3]], g = E.rebuild({ k: 'path', c: false, q, p: q }), P = [g.p[0], ...E.segsOf(g).flatMap(([a, b]) => E.flat(a, b, .005))]; for (const z of q) assert.ok(Math.min(...P.map(p => Math.hypot(p[0] - z[0], p[1] - z[1]))) < .15, 'átmegy a ponton'); assert.ok(g.p.length < 60 && g.p.some(p => p[2]), 'ívekből áll');
+    const kor = Array.from({ length: 200 }, (_, i) => [20 * Math.cos(i / 200 * 2 * Math.PI) + (i % 2 ? .02 : -.02), 20 * Math.sin(i / 200 * 2 * Math.PI)]), f = E.smoothPoints(kor, .15, true); assert.ok(f.length > 8 && f.length < 60);
+    const t = { k: 'text', s: 'OHO', x: 0, y: 0, h: 5, a: 0, al: 'c', cv: E.circle(0, 0, 20), rv: 1 }, R = l => l.flatMap(z => z.p.map(p => Math.hypot(p[0], p[1]))), A = E.textPaths(t), b = E.bounds([t]); assert.ok(Math.min(...R(A)) > 19.6 && Math.max(...R(A)) < 25.6, 'a körön kívül'); assert.ok(b[2] > 0 && Math.abs(b[0] + b[1]) < .2, 'felül, középen');
+    const D = E.textPaths({ ...t, rv: undefined }); assert.ok(Math.max(...R(D)) < 20.3 && E.bounds([{ ...t, rv: undefined }])[3] < 0, 'alul, belül'); const Bd = E.textPaths({ ...t, bend: 1, cg: 1 }); assert.ok(Math.min(...R(Bd)) > 19.95 && Bd.length === A.length + 1); assert.ok(E.textBox({ ...t, s: 'O'.repeat(60) }).full);
+    const M = E.move(t, E.about(0, 0, 2)), c = E.cleanEngrave({ list: [t, g] }).list; assert.ok(Math.abs(E.bounds([M])[3] - 2 * b[3]) < .1); assert.deepEqual([c[0].rv, c[0].cv.c, c[1].q.length], [1, true, 4]); assert.ok(!E.offCurve(t).cv); assert.equal(E.onCurve({ ...t, cv: undefined }, { c: false, p: [[10, 0], [0, 0]] }).rv, 1, 'balról jobbra olvasható');
+  }
   console.log('OK gravírozás: pálya, betűk, DXF, vonal a képből');
   // domborzat: a gömbvégű maró sehol sem mehet a kívánt felület alá, a magasságmező ugyanazt az anyagot hagyja, mint a külön nyomok
   const Rl = await import('../src/cnc/relief.js'), MS = await import('../src/cnc/millstock.js'), { buildTimeline } = await import('../src/cnc/timeline.js'), n = 80, hg = new Float32Array(n * n), want = (x, y) => 2 * (1 - Math.exp(-(x * x + y * y) / 18)); for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const u = (x + .5) / 4 - 10, v = 10 - (y + .5) / 4; hg[y * n + x] = 1 - want(u, v) / 2; }

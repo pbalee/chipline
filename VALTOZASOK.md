@@ -2,6 +2,7 @@
 
 A legfrissebb van felül. A letöltés mindig a legújabb változatot adja.
 
+- **0.68.0** (2026-12-31): gravírozásnál **szöveg köríven, vagy bármilyen rajzolt vonalon és görbén**; új rajzeszközök: **Görbe** (pontokon átmenő, később is szerkeszthető) és **Szabadkézi**; a rajzlap nem ugrik el vonalhúzás közben.
 - **0.67.0** (2026-12-31): gravírozásnál a szöveg lehet **körvonal, kitöltve vagy egyetlen vonal**; három beépített **kézírásos betű**; a szövegdoboz méretezésekor a szöveg tördelődik, és egy gombbal a dobozhoz igazítható; a fénykép egy kattintással törölhető, a gravírozás a programból is; kiemelt sorköz; alapból a szerszámtábla szerszámát választja.
 - **0.66.0** (2026-12-31): egyszerűbb **gravírozás**: indulásnál kiválasztod, mit szeretnél, és csak az látszik, ami kell; **többsoros szöveg bármelyik telepített betűtípussal**, igazítással, utólag is módosítható szövegdobozzal; a mélység és a simítás csúszkával állítható; képcsere egy lépésben.
 - **0.65.0** (2026-12-31): **domborzat és árnyalat a gravírozásban**: fényképből változó mélységű vonalak, szürke magasságképből vagy STL testből domborzat (érme, dísz), állítható legnagyobb mélységgel, sorközzel és fogással; a szimuláció nagyon hosszú, sűrű programokat is elbír.

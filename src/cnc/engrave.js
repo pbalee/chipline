@@ -1,6 +1,7 @@
 // Gravírozás: vonalas rajz (egyenesek, ívek, szöveg), DXF beolvasás, és belőle marópálya.
 // Alakzat: { k: 'path', p: [[x, y, b], …], c: zárt-e } vagy { k: 'text', s, x, y, h, a }. b: a pontból induló szakasz domborulata (a negyed szög tangense,
 // + az óramutatóval ellentétes ív), mint a DXF-ben; így a körívek a programban is ívek maradnak.
+import { fit } from './imgtrace.js';
 const D2R = Math.PI / 180, hyp = Math.hypot, r4 = v => Math.round(v * 1e4) / 1e4 + 0;
 
 // ---- ívek ----
@@ -12,13 +13,30 @@ export const segsOf = s => { const n = s.p.length; return Array.from({ length: s
 // a szakasz pontjai rajzoláshoz (a kezdőpont nélkül)
 export function flat(p, q, tol = .02) { const g = arcOf(p, q); if (!g) return [[q[0], q[1]]]; const n = Math.max(2, Math.ceil(Math.abs(g.w) / Math.max(.05, 2 * Math.acos(Math.max(-1, 1 - tol / g.r)) || .05))); return Array.from({ length: n }, (_, i) => (i === n - 1 ? [q[0], q[1]] : [g.x + g.r * Math.cos(g.a + g.w * (i + 1) / n), g.y + g.r * Math.sin(g.a + g.w * (i + 1) / n)])); }
 export const circle = (x, y, r) => ({ k: 'path', c: true, p: [[x + r, y, 1], [x - r, y, 1]] });
+// sima görbe a megadott pontokon át (centripetális Catmull–Rom), egyenesekre és ívekre illesztve
+export function splinePath(q, c) {
+  const n = q.length; if (n < 3) return q.map(p => [p[0], p[1]]); const at = i => (c ? q[(i + n) % n] : i < 0 ? [2 * q[0][0] - q[1][0], 2 * q[0][1] - q[1][1]] : i >= n ? [2 * q[n - 1][0] - q[n - 2][0], 2 * q[n - 1][1] - q[n - 2][1]] : q[i]), P = [[q[0][0], q[0][1]]];
+  for (let i = 0; i < (c ? n : n - 1); i++) {
+    const [a, b, d, e] = [at(i - 1), at(i), at(i + 1), at(i + 2)], k = (u, v) => Math.max(1e-6, Math.sqrt(hyp(u[0] - v[0], u[1] - v[1]))), t1 = k(a, b), t2 = t1 + k(b, d), t3 = t2 + k(d, e), m = Math.max(8, Math.min(60, Math.ceil(hyp(d[0] - b[0], d[1] - b[1]) / .15))), mix = (u, v, x, y, t) => [0, 1].map(j => (u[j] * (y - t) + v[j] * (t - x)) / (y - x));
+    for (let j = 1; j <= m; j++) { const t = t1 + (t2 - t1) * j / m, A = mix(a, b, 0, t1, t), B = mix(b, d, t1, t2, t), D = mix(d, e, t2, t3, t); P.push(mix(mix(A, B, 0, t2, t), mix(B, D, t1, t3, t), t1, t2, t)); }
+  }
+  if (c) P.pop(); return fit({ c: !!c, p: P }, .006).p;
+}
+// kézzel húzott vonal pontjai: remegés nélkül, annyi ponttal, amennyi tol eltérésen belül elég
+export function smoothPoints(P, tol, c) {
+  let p = P.filter((q, i) => !i || hyp(q[0] - P[i - 1][0], q[1] - P[i - 1][1]) > tol * .2); for (let k = 0; k < 3; k++) p = p.map((q, i) => { const a = p[i - 1], b = p[i + 1]; return a && b ? [(a[0] + 2 * q[0] + b[0]) / 4, (a[1] + 2 * q[1] + b[1]) / 4] : q; }); if (p.length < 3) return p;
+  const keep = new Set([0, p.length - 1]), S = [[0, p.length - 1]]; while (S.length) { const [a, b] = S.pop(), l = hyp(p[b][0] - p[a][0], p[b][1] - p[a][1]); let m = tol, k = -1; for (let i = a + 1; i < b; i++) { const d = l < 1e-9 ? hyp(p[i][0] - p[a][0], p[i][1] - p[a][1]) : Math.abs((p[b][0] - p[a][0]) * (p[a][1] - p[i][1]) - (p[a][0] - p[i][0]) * (p[b][1] - p[a][1])) / l; if (d > m) { m = d; k = i; } } if (k > 0) { keep.add(k); S.push([a, k], [k, b]); } }
+  const o = p.filter((_, i) => keep.has(i)).map(q => [r4(q[0]), r4(q[1])]); if (c && o.length > 3) o.pop(); return o;
+}
+// a görbe pontjai változtak: q a megadott pontok, p a belőlük számolt vonal
+export const rebuild = s => { if (s.q) s.p = splinePath(s.q, s.c); return s; };
 export const arcPath = (x, y, r, a, w) => { if (Math.abs(w) > 359.99) return circle(x, y, r); const n = Math.abs(w) > 180 ? 2 : 1, b = Math.tan(w * D2R / n / 4); return { k: 'path', c: false, p: Array.from({ length: n + 1 }, (_, i) => { const t = (a + w * i / n) * D2R; return [x + r * Math.cos(t), y + r * Math.sin(t), i < n ? b : 0]; }) }; };
 // hasonlósági leképezés: M = [a, b, c, d, e, f] (x' = a·x + c·y + e, y' = b·x + d·y + f)
 export const about = (x, y, k, deg = 0) => { const c = Math.cos(deg * D2R) * k, s = Math.sin(deg * D2R) * k; return [c, s, -s, c, x - c * x + s * y, y - s * x - c * y]; };
 const ap = (M, p) => [M[0] * p[0] + M[2] * p[1] + M[4], M[1] * p[0] + M[3] * p[1] + M[5]];
 export function move(s, M) {
-  const det = M[0] * M[3] - M[1] * M[2]; if (s.k === 'text' && det > 0) { const [x, y] = ap(M, [s.x, s.y]); return { ...s, x, y, h: s.h * Math.sqrt(det), ...(s.w ? { w: s.w * Math.sqrt(det) } : {}), ...(s.bh ? { bh: s.bh * Math.sqrt(det) } : {}), a: r4((s.a || 0) + Math.atan2(M[1], M[0]) / D2R) }; }
-  return s.k === 'text' ? textPaths(s).map(q => move(q, M)) : { ...s, p: s.p.map(p => { const q = ap(M, p); return p[2] ? [...q, det < 0 ? -p[2] : p[2]] : q; }) };
+  const det = M[0] * M[3] - M[1] * M[2]; if (s.k === 'text' && det > 0) { const [x, y] = ap(M, [s.x, s.y]); return { ...s, x, y, ...(s.cv ? { cv: move({ k: 'path', ...s.cv }, M), of: (s.of || 0) * Math.sqrt(det), st: (s.st || 0) * Math.sqrt(det) } : {}), h: s.h * Math.sqrt(det), ...(s.w ? { w: s.w * Math.sqrt(det) } : {}), ...(s.bh ? { bh: s.bh * Math.sqrt(det) } : {}), a: r4((s.a || 0) + (s.cv ? 0 : Math.atan2(M[1], M[0]) / D2R)) }; }
+  return s.k === 'text' ? textPaths(s).map(q => move(q, M)) : { ...s, ...(s.q ? { q: s.q.map(p => ap(M, p)) } : {}), p: s.p.map(p => { const q = ap(M, p); return p[2] ? [...q, det < 0 ? -p[2] : p[2]] : q; }) };
 }
 export function bounds(list) {
   let a = Infinity, b = -Infinity, c = Infinity, d = -Infinity; const put = (x, y) => { a = Math.min(a, x); b = Math.max(b, x); c = Math.min(c, y); d = Math.max(d, y); };
@@ -57,6 +75,7 @@ export function wrap(t) {
 }
 const TOP = 1.15, LOW = .25, alignOf = t => (t.al === 'c' ? .5 : t.al === 'r' ? 1 : 0), local = t => { const a = (t.a || 0) * D2R, c = Math.cos(a) * t.h, s = Math.sin(a) * t.h; return (u, v) => [t.x + u * c - v * s, t.y + u * s + v * c]; }, tall = (t, n) => TOP + LOW + (n - 1) * (t.ls || LS), drop = (t, n) => (t.bh > 0 ? (t.bh / t.h - tall(t, n)) * (t.va === 'm' ? .5 : t.va === 'b' ? 1 : 0) : 0);
 export function textPaths(t) {
+  if (t.cv) return curveText(t);
   const L = wrap(t), at = local(t), k = alignOf(t), d = drop(t, L.length), out = []; L.forEach((line, n) => { const { P, w } = oneLine(line, t), v0 = -n * (t.ls || LS) - d, add = q => out.push({ k: 'path', c: q.c, p: q.p.map(([u, v, b]) => [...at(u - w * k, v + v0), ...(b ? [b] : [])]) }); for (const q of P) add(q); if (t.m === 'fill' && t.f && P.length) for (const q of hatch(P, Math.max(.02, t.fp || .2) / t.h)) add(q); }); return out;
 }
 // kitöltés vízszintes sorokkal a zárt körvonalakon belül; az egymás alatti sorok, ahol lehet, egy vonallá fűzve
@@ -66,11 +85,36 @@ function hatch(P, pitch) {
   const out = []; let open = []; rows.forEach((X, r) => { X.sort((a, b) => a - b); const y = lo + (r + .5) * st, next = [], used = new Set(); for (let i = 0; i + 1 < X.length; i += 2) { const [a, b] = [X[i], X[i + 1]]; if (b - a < 1e-4) continue; let g = null; for (const q of open) { if (used.has(q)) continue; const e = q.p.at(-1), near = q.dir > 0 ? b : a; if (Math.abs(near - e[0]) < 2 * st) { g = q; break; } } if (g) { used.add(g); if (g.dir > 0) g.p.push([b, y], [a, y]); else g.p.push([a, y], [b, y]); g.dir = -g.dir; } else { g = { c: false, dir: 1, p: [[a, y], [b, y]] }; out.push(g); used.add(g); } next.push(g); } open = next; }); return out;
 }
 // a szövegdoboz négy sarka (bal alsó, jobb alsó, jobb felső, bal felső), a szöggel együtt; full: a szöveg nem fér a dobozba
-export function textBox(t) { const L = wrap(t), W = Math.max(.3, ...L.map(l => (t.f && lineW ? lineW(l, t) : oneLine(l, t).w))), w = t.w > 0 ? t.w / t.h : W, k = alignOf(t), at = local(t), H = tall(t, L.length), lo = TOP - (t.bh > 0 ? t.bh / t.h : H), Q = [at(-w * k, lo), at(w * (1 - k), lo), at(w * (1 - k), TOP), at(-w * k, TOP)]; Q.full = t.bh > 0 && H > t.bh / t.h + .02 || t.w > 0 && W > w + .02; return Q; }
+export function textBox(t) { if (t.cv) { const P = curveText({ ...t, cg: 0 }), b = bounds(P) || [t.cv.p[0][0], t.cv.p[0][0] + 1, t.cv.p[0][1], t.cv.p[0][1] + 1], Q = [[b[0], b[2]], [b[1], b[2]], [b[1], b[3]], [b[0], b[3]]]; Q.full = P.full; return Q; } const L = wrap(t), W = Math.max(.3, ...L.map(l => (t.f && lineW ? lineW(l, t) : oneLine(l, t).w))), w = t.w > 0 ? t.w / t.h : W, k = alignOf(t), at = local(t), H = tall(t, L.length), lo = TOP - (t.bh > 0 ? t.bh / t.h : H), Q = [at(-w * k, lo), at(w * (1 - k), lo), at(w * (1 - k), TOP), at(-w * k, TOP)]; Q.full = t.bh > 0 && H > t.bh / t.h + .02 || t.w > 0 && W > w + .02; return Q; }
 // a doboz bal felső sarka a helyén marad, miközben a mérete, a betűje vagy az igazítása változik
-export function reshape(t, ch) { const A = textBox(t)[3], n = { ...t, ...ch }; for (const k in n) if (n[k] === undefined) delete n[k]; const B = textBox(n)[3]; n.x += A[0] - B[0]; n.y += A[1] - B[1]; return n; }
+export function reshape(t, ch) { if (t.cv) return { ...t, ...ch }; const A = textBox(t)[3], n = { ...t, ...ch }; for (const k in n) if (n[k] === undefined) delete n[k]; const B = textBox(n)[3]; n.x += A[0] - B[0]; n.y += A[1] - B[1]; return n; }
 // a legnagyobb betű, amivel a szöveg még a dobozba fér
-export function fitText(t) { if (!(t.w > 0 && t.bh > 0)) return t; let a = .1, b = t.bh; for (let i = 0; i < 22; i++) { const m = (a + b) / 2; if (textBox({ ...t, h: m }).full || wrap({ ...t, h: m }).length > String(t.s).split(/\s+/).length + String(t.s).split('\n').length) b = m; else a = m; } return reshape(t, { h: Math.floor(a * 100) / 100 }); }
+export function fitText(t) { if (t.cv || !(t.w > 0 && t.bh > 0)) return t; let a = .1, b = t.bh; for (let i = 0; i < 22; i++) { const m = (a + b) / 2; if (textBox({ ...t, h: m }).full || wrap({ ...t, h: m }).length > String(t.s).split(/\s+/).length + String(t.s).split('\n').length) b = m; else a = m; } return reshape(t, { h: Math.floor(a * 100) / 100 }); }
+// ---- szöveg görbén ----
+// cv: { p, c, q? } a görbe, rv: fordított irányban, of: távolság a görbétől, st: eltolás a görbe mentén, bend: a betűk hajlanak, nem csak fordulnak, cg: a görbe is gravírozódik
+// a görbe eltolt mása: hely és irány az ívhossz függvényében; a végein túl egyenesen megy tovább
+function track(cv, rv, off) {
+  let P = [[cv.p[0][0], cv.p[0][1]]]; for (const [a, b] of segsOf(cv)) P.push(...flat(a, b, .004)); if (rv) P = P.reverse(); P = P.filter((q, i) => !i || hyp(q[0] - P[i - 1][0], q[1] - P[i - 1][1]) > 1e-6); const n = P.length, dir = P.slice(1).map((q, i) => { const l = hyp(q[0] - P[i][0], q[1] - P[i][1]); return [(q[0] - P[i][0]) / l, (q[1] - P[i][1]) / l]; });
+  const Q = P.map((q, i) => { const a = dir[i - 1] || (cv.c ? dir[n - 2] : dir[0]), b = dir[i] || (cv.c ? dir[0] : dir[n - 2]); let x = -(a[1] + b[1]), y = a[0] + b[0]; const l = hyp(x, y) || 1; x /= l; y /= l; const k = Math.max(.35, x * -a[1] + y * a[0]); return [q[0] + x * off / k, q[1] + y * off / k]; }), at = [0]; for (let i = 1; i < n; i++) at.push(at[i - 1] + hyp(Q[i][0] - Q[i - 1][0], Q[i][1] - Q[i - 1][1])); const L = at[n - 1];
+  // zárt görbén a kezdőhely ott van, ahol a vonal a leginkább balról jobbra halad
+  let top = 0, best = -Infinity; if (cv.c) for (let i = 0; i + 1 < n; i++) { const v = dir[i][0] + (at[i + 1] - at[i]) / L * .01; if (v > best) { best = v; top = (at[i] + at[i + 1]) / 2; } }
+  return { L, top, at: s => { if (cv.c) s = ((s % L) + L) % L; let a = 0, b = n - 2; while (a < b) { const m = (a + b + 1) >> 1; if (at[m] <= s) a = m; else b = m - 1; } const l = at[a + 1] - at[a] || 1e-9, t = (s - at[a]) / l; return [Q[a][0] + (Q[a + 1][0] - Q[a][0]) * t, Q[a][1] + (Q[a + 1][1] - Q[a][1]) * t]; } };
+}
+const memo = new Map(); export const clearText = () => memo.clear();
+function curveText(t) {
+  const key = JSON.stringify(t); if (memo.has(key)) return memo.get(key); const out = [], h = t.h; let full = false; const W = l => (t.f && lineW ? lineW(l, t) : oneLine(l, t).w), body = l => { const { P, w } = oneLine(l, t); return { w, P: t.m === 'fill' && t.f && P.length ? [...P, ...hatch(P, Math.max(.02, t.fp || .2) / h)] : P }; };
+  String(t.s).split('\n').forEach((line, n) => {
+    const C = track(t.cv, t.rv, (t.of || 0) - n * (t.ls || LS) * h), w = W(line) * h, k = alignOf(t), s0 = (t.cv.c ? C.top : C.L * k) - w * k + (t.st || 0); if (w > C.L + .01) full = true; if (!line.trim()) return;
+    if (t.bend) for (const q of body(line).P) { const p = [], put = (u, v) => { const s = s0 + u * h, a = C.at(s), e = .02 * h, b = C.at(s - e), d = C.at(s + e), l = hyp(d[0] - b[0], d[1] - b[1]) || 1; p.push([a[0] - (d[1] - b[1]) / l * v * h, a[1] + (d[0] - b[0]) / l * v * h]); }; put(q.p[0][0], q.p[0][1]); for (const [a, b] of segsOf(q)) { let o = a; for (const f of flat(a, b, .002)) { const m = Math.max(1, Math.ceil(hyp(f[0] - o[0], f[1] - o[1]) / .06)); for (let i = 1; i <= m; i++) put(o[0] + (f[0] - o[0]) * i / m, o[1] + (f[1] - o[1]) * i / m); o = f; } } if (q.c) p.pop(); out.push(fit({ c: q.c, p }, Math.max(.003, Math.min(.01, h * .002)))); }
+    else { let pre = ''; for (const ch of line) { pre += ch; if (!ch.trim()) continue; const g = body(ch), u = W(pre) - g.w, a = C.at(s0 + u * h), b = C.at(s0 + (u + g.w) * h), m = C.at(s0 + (u + g.w / 2) * h); let x = b[0] - a[0], y = b[1] - a[1], l = hyp(x, y); if (l < 1e-6) { const e = C.at(s0 + (u + g.w / 2) * h + .01), d = C.at(s0 + (u + g.w / 2) * h - .01); x = e[0] - d[0]; y = e[1] - d[1]; l = hyp(x, y) || 1; } x /= l; y /= l; for (const q of g.P) out.push({ k: 'path', c: q.c, p: q.p.map(([i, v, bb]) => { const e = (i - g.w / 2) * h, d = v * h; return [m[0] + e * x - d * y, m[1] + e * y + d * x, ...(bb ? [bb] : [])]; }) }); } }
+  });
+  if (t.cg) out.push({ k: 'path', c: !!t.cv.c, p: t.cv.p.map(p => [...p]) }); out.full = full; if (memo.size > 60) memo.delete(memo.keys().next().value); memo.set(key, out); return out;
+}
+// egyenes szövegből köríves: up a kör tetején, különben az alján; akkora körrel, hogy a szöveg nagyjából a harmadát foglalja el
+export function onArc(t, up) { const b = bounds([t]) || [t.x, t.x, t.y, t.y], w = Math.max(b[1] - b[0], t.h * 2), r = r4(Math.max(t.h * 1.5, w / 2.2)), x = (b[0] + b[1]) / 2, y = (b[2] + b[3]) / 2, n = { ...t, al: 'c', a: 0, cv: circle(x, up ? y - r : y + r, r) }; for (const k of ['w', 'bh', 'va', 'st', 'of', 'rv']) delete n[k]; if (up) n.rv = 1; return n; }
+export function onCurve(t, cv) { const c = structuredClone({ k: 'path', c: !!cv.c, p: cv.p, ...(cv.q ? { q: cv.q } : {}) }), n = { ...t, a: 0, cv: c }; for (const k of ['w', 'bh', 'va', 'st', 'of', 'rv']) delete n[k]; let A = 0; const P = [c.p[0]]; for (const [a, b] of segsOf(c)) P.push(...flat(a, b, .1)); if (c.c) { P.forEach((p, i) => { const q = P[(i + 1) % P.length]; A += p[0] * q[1] - q[0] * p[1]; }); if (A > 0) n.rv = 1; n.al = 'c'; } else if (P.at(-1)[0] < P[0][0] - 1e-6) n.rv = 1; return n; }
+export function offCurve(t) { const b = bounds([{ ...t, cg: 0 }]) || [t.x, t.x, t.y, t.y], n = { ...t }; for (const k of ['cv', 'rv', 'of', 'st', 'bend', 'cg']) delete n[k]; n.x = (b[0] + b[1]) / 2; n.y = (b[2] + b[3]) / 2 - t.h / 2; n.al = 'c'; return n; }
+
 export const toPaths = list => list.flatMap(s => (s.k === 'text' ? textPaths(s) : [s])).filter(s => s.p.length > 1);
 
 // ---- DXF ----
@@ -165,7 +209,8 @@ export function findBlock(text, name = NAME) { const L = String(text).split(/\r?
 const r3 = v => Math.round(v * 1000) / 1000 + 0;
 // a tárolt vagy idegen adatból csak az marad, ami rajzolható
 const N = v => typeof v === 'number' && Number.isFinite(v);
+const pts = p => Array.isArray(p) && p.length > 1 && p.every(v => Array.isArray(v) && N(v[0]) && N(v[1])), okPath = s => (s && typeof s === 'object' && pts(s.p) ? { k: 'path', c: !!s.c, ...(pts(s.q) && s.q.length < 2000 ? { q: s.q.map(p => [p[0], p[1]]) } : {}), p: s.p.map(p => (N(p[2]) && p[2] ? [p[0], p[1], p[2]] : [p[0], p[1]])) } : null);
 export function cleanEngrave(q) {
-  if (!q || typeof q !== 'object' || !Array.isArray(q.list)) return null; const list = q.list.map(s => (s && s.k === 'text' && [s.x, s.y, s.h].every(N) && s.h > 0 ? { k: 'text', s: String(s.s ?? '').slice(0, 1000), x: s.x, y: s.y, h: s.h, a: N(s.a) ? s.a : 0, ...(typeof s.f === 'string' && s.f ? { f: s.f.replace(/["\\\n]/g, '').slice(0, 100) } : {}), ...(s.b ? { b: 1 } : {}), ...(s.i ? { i: 1 } : {}), ...(/^[cr]$/.test(s.al) ? { al: s.al } : {}), ...(N(s.ls) && s.ls > 0 ? { ls: s.ls } : {}), ...(N(s.sp) ? { sp: s.sp } : {}), ...(N(s.w) && s.w > 0 ? { w: s.w } : {}), ...(N(s.bh) && s.bh > 0 ? { bh: s.bh } : {}), ...(/^[mb]$/.test(s.va) ? { va: s.va } : {}), ...(/^(fill|mid)$/.test(s.m) ? { m: s.m } : {}), ...(N(s.fp) && s.fp > 0 ? { fp: s.fp } : {}), ...(s.fm ? { fm: 1 } : {}) } : s && s.k === 'path' && Array.isArray(s.p) && s.p.length > 1 && s.p.every(p => Array.isArray(p) && N(p[0]) && N(p[1])) ? { k: 'path', c: !!s.c, p: s.p.map(p => (N(p[2]) && p[2] ? [p[0], p[1], p[2]] : [p[0], p[1]])) } : null)).filter(Boolean);
+  if (!q || typeof q !== 'object' || !Array.isArray(q.list)) return null; const list = q.list.map(s => (s && s.k === 'text' && [s.x, s.y, s.h].every(N) && s.h > 0 ? { k: 'text', s: String(s.s ?? '').slice(0, 1000), x: s.x, y: s.y, h: s.h, a: N(s.a) ? s.a : 0, ...(typeof s.f === 'string' && s.f ? { f: s.f.replace(/["\\\n]/g, '').slice(0, 100) } : {}), ...(s.b ? { b: 1 } : {}), ...(s.i ? { i: 1 } : {}), ...(/^[cr]$/.test(s.al) ? { al: s.al } : {}), ...(N(s.ls) && s.ls > 0 ? { ls: s.ls } : {}), ...(N(s.sp) ? { sp: s.sp } : {}), ...(N(s.w) && s.w > 0 ? { w: s.w } : {}), ...(N(s.bh) && s.bh > 0 ? { bh: s.bh } : {}), ...(/^[mb]$/.test(s.va) ? { va: s.va } : {}), ...(/^(fill|mid)$/.test(s.m) ? { m: s.m } : {}), ...(N(s.fp) && s.fp > 0 ? { fp: s.fp } : {}), ...(s.fm ? { fm: 1 } : {}), ...(okPath(s.cv) ? { cv: okPath(s.cv), ...(s.rv ? { rv: 1 } : {}), ...(s.bend ? { bend: 1 } : {}), ...(s.cg ? { cg: 1 } : {}), ...(N(s.of) ? { of: s.of } : {}), ...(N(s.st) ? { st: s.st } : {}) } : {}) } : s && s.k === 'path' ? okPath(s) : null)).filter(Boolean);
   const o = {}; for (const k in DEF) { const v = q.o && q.o[k]; o[k] = typeof DEF[k] === 'number' ? (N(v) ? v : DEF[k]) : typeof DEF[k] === 'boolean' ? (typeof v === 'boolean' ? v : DEF[k]) : /^G5\d(\.1P\d+|\.1 P\d+)?$/.test(v) ? v : DEF[k]; } return { list, o };
 }

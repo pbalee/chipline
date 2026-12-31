@@ -1,12 +1,13 @@
 // Telepített betűtípusok a gravírozáshoz: a neveik listája, és egy szövegsor körvonala.
 // A sort a rendszer rajzolja ki nagyban, a körvonalát a képből vonallá alakító számítás adja, ezért bármilyen telepített betű jó, betűolvasó könyvtár nélkül.
 import { contours, centerlines, fit } from '../cnc/imgtrace.js';
-import { setFontLine, setLineWidth } from '../cnc/engrave.js';
+import { setFontLine, setLineWidth, clearText } from '../cnc/engrave.js';
 const COMMON = ['Arial', 'Arial Black', 'Bahnschrift', 'Calibri', 'Cambria', 'Cantarell', 'Comic Sans MS', 'Consolas', 'Courier New', 'DejaVu Sans', 'DejaVu Sans Mono', 'DejaVu Serif', 'Droid Sans', 'Fira Code', 'Fira Sans', 'Franklin Gothic Medium', 'Georgia', 'Helvetica', 'Impact', 'JetBrains Mono', 'Liberation Mono', 'Liberation Sans', 'Liberation Serif', 'Noto Sans', 'Noto Serif', 'Open Sans', 'Oxanium', 'Palatino Linotype', 'Roboto', 'Roboto Condensed', 'Segoe Print', 'Segoe Script', 'Segoe UI', 'Tahoma', 'Times New Roman', 'Trebuchet MS', 'Ubuntu', 'Verdana'], GENERIC = { 'sans-serif': 'Talpatlan (rendszer)', serif: 'Talpas (rendszer)', monospace: 'Írógép (rendszer)', cursive: 'Kézírás (rendszer)' };
 // a programhoz csomagolt betűk (SIL Open Font License)
 const OWN = { Caveat: 'Kézírás: Caveat', 'Dancing Script': 'Kézírás: Dancing Script', 'Great Vibes': 'Díszes kézírás: Great Vibes' }, ready = new Set();
+export const isScript = f => !!OWN[f];
 export const needFonts = L => [...new Set(L.map(t => t.f).filter(f => OWN[f] && !ready.has(f)))];
-export async function loadFonts(L) { for (const f of L) { try { for (const w of ['', 'bold ']) await document.fonts.load(`${w}72px "${f}"`, 'aáőűŐŰ'); } catch { /* */ } ready.add(f); } cache.clear(); }
+export async function loadFonts(L) { for (const f of L) { try { for (const w of ['', 'bold ']) await document.fonts.load(`${w}72px "${f}"`, 'aáőűŐŰ'); } catch { /* */ } ready.add(f); } cache.clear(); clearText(); }
 let list = null, full = false; const files = new Set(); let cv = null; const ctx = () => (cv ||= document.createElement('canvas')).getContext('2d', { willReadFrequently: true });
 const css = f => (GENERIC[f] ? f : `"${f}"`), known = new Map();
 export const fontLabel = f => (f ? OWN[f] || GENERIC[f] || f : 'Egyvonalas (beépített)');
@@ -17,7 +18,7 @@ export async function fontNames() {
   if (!list || !full) { const S = new Set(); try { if (window.cncNative && window.cncNative.listFonts) for (const n of await window.cncNative.listFonts()) S.add(n); } catch { /* */ } try { if (window.queryLocalFonts) for (const f of await window.queryLocalFonts()) S.add(f.family); } catch { /* nem engedélyezte vagy nem támogatott */ } full = S.size > 0; if (!full) for (const n of COMMON) if (hasFont(n)) S.add(n); list = [...S].filter(n => !/^\./.test(n)).sort((a, b) => a.localeCompare(b, 'hu')); known.clear(); }
   return { names: ['', ...Object.keys(OWN), ...files, ...Object.keys(GENERIC), ...list.filter(n => !OWN[n])], full };
 }
-export async function addFontFile(file) { const n = file.name.replace(/\.[^.]*$/, '').replace(/["\\]/g, '').slice(0, 80) || 'Betű'; let f; try { f = await new FontFace(n, await file.arrayBuffer()).load(); } catch { throw new Error('Ezt a betűfájlt nem tudom megnyitni. TTF, OTF vagy WOFF kell.'); } document.fonts.add(f); files.add(n); known.delete(n); cache.clear(); return n; }
+export async function addFontFile(file) { const n = file.name.replace(/\.[^.]*$/, '').replace(/["\\]/g, '').slice(0, 80) || 'Betű'; let f; try { f = await new FontFace(n, await file.arrayBuffer()).load(); } catch { throw new Error('Ezt a betűfájlt nem tudom megnyitni. TTF, OTF vagy WOFF kell.'); } document.fonts.add(f); files.add(n); known.delete(n); cache.clear(); clearText(); return n; }
 
 const cache = new Map();
 // egy sor körvonala egységnyi nagybetű-magassággal, alapvonaltól felfelé
