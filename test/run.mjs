@@ -1029,3 +1029,8 @@ M30
   for (const s of ['Maró', '…/ősz', 'Ø50', 'abc', 'Å']) { assert.equal(fixUtf8(Buffer.from(s, 'utf8').toString('latin1')), s); assert.equal(fixUtf8(s), s); }
   console.log('OK forgáspont, projektfájl ékezetei');
 }
+{
+  const { smooth } = await import('../src/ui/solid.js'), { ringSegs } = await import('../src/ui/revolve.js'), arc = Array.from({ length: 11 }, (_, i) => [28 + 2 * Math.cos(i * Math.PI / 20), -2 + 2 * Math.sin(i * Math.PI / 20)]);
+  assert.equal(new Set(smooth(ringSegs([[[10, 0], [30, 0], [30, -40], [10, -40]]]))).size, 4); assert.equal(new Set(smooth(ringSegs([[[10, 0], [10, -40], [30, -40], ...arc]]))).size, 3, 'a lekerekítés nem él');
+  console.log('OK élek: sima részek');
+}

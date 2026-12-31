@@ -6,7 +6,13 @@ const VS = `#version 300 es
 void main() { vec2 p = vec2((gl_VertexID << 1) & 2, gl_VertexID & 2); gl_Position = vec4(p * 2.0 - 1.0, 0.0, 1.0); }`;
 const FS = `#version 300 es
 precision highp float; precision highp int; precision highp sampler2D;
-precision highp isampler2D; uniform sampler2D E, H; uniform isampler2D T, L; uniform int nE, TS; uniform vec3 O, U, W, N, colM, colR, colN; uniform vec4 V; uniform vec2 c0; uniform vec3 lo, hi; uniform bool isBox; uniform float HS; uniform int nC; uniform vec4 C[2]; out vec4 o;
+precision highp isampler2D; uniform sampler2D E, H; uniform isampler2D T, L; uniform int nE, TS; uniform vec3 O, U, W, N, colM, colR, colN; uniform vec4 V; uniform vec2 c0; uniform vec3 lo, hi; uniform bool isBox; uniform float HS; uniform int nC; uniform vec4 C[2];
+#ifdef EDGE
+layout(location=0) out vec4 o; layout(location=1) out uvec4 g0; layout(location=2) out uvec4 g1;   // g0, g1: felületirány és mélység az élek kereséséhez
+#else
+out vec4 o;
+#endif
+vec3 gf; float gid;   // a legutóbb árnyalt felület iránya a nézethez képest és a száma: pozitív az alapdarab sima része, negatív a szerszámnyom
 vec4 e(int i, int k) { return texelFetch(E, ivec2((i * 3 + k) & 1023, (i * 3 + k) >> 10), 0); }
 vec4 h(int i, int k) { return texelFetch(H, ivec2((i * 4 + k) & 1023, (i * 4 + k) >> 10), 0); }
 // csonkakúp és sugár: a közös szakasz
@@ -84,7 +90,7 @@ vec3 shade(int hit, bool hole, vec3 X, vec3 v, int cw, out float al) {
 #ifdef XRAY
   if (M.z < 0.0) M = -M; al = hit == -5 ? 0.6 : mix(hole ? 0.38 : 0.15, 0.78, pow(1.0 - clamp(M.z, 0.0, 1.0), 2.5));
 #endif
-  if (M.z < 0.02) M = normalize(vec3(M.xy, 0.02));
+  gf = M; gid = hit == -5 ? 9000.0 + float(cw) : hole ? -1.0 : isBox ? float(hit + 1) : e(hit, 2).y; if (M.z < 0.02) M = normalize(vec3(M.xy, 0.02));
   float d1 = max(0.0, dot(M, normalize(vec3(-0.35, 0.75, 0.6)))), d2 = max(0.0, dot(M, normalize(vec3(0.85, 0.05, 0.5)))), sp = pow(max(0.0, dot(M, normalize(vec3(-0.18, 0.42, 0.89)))), 38.0), rim = pow(1.0 - M.z, 3.0);
   c = c * (0.30 + 0.16 * M.y + 0.78 * d1 + 0.22 * d2) + vec3((raw > 0.5 ? 0.04 : 0.16) * sp) + c * 0.10 * rim; if (hole) c *= 0.92;
   if (hit == -5) {   // a metszett felület vonalkázva
@@ -120,20 +126,53 @@ void main() {
   if (!find(-1e9, p, v)) discard;
 #ifdef XRAY
   // áttetsző: a sugár minden falon átmegy, elölről hátra haladva összegez; élben állva sűrűbb, mint az üveg
-  vec3 sum = vec3(0.0); float left = 1.0, a;
+  vec3 sum = vec3(0.0); float left = 1.0, a; bool free = true;
+#ifdef EDGE
+  g0 = g1 = uvec4(0u);
+#endif
   for (int lay = 0; lay < 9 && left > 0.03; lay++) {
     vec3 c = shade(hit, hole, p + v * s, v, cw, a);
     float e1 = end; int h1 = endHit; bool hx = false; int cx = 0;
     if (cut && ca > s + 2e-3 && ca < e1) { e1 = ca; h1 = -5; hx = true; cx = cv; }
     for (int t = 0; t < tl.y; t++) { int li = tl.x + t; float a1, b, a2, b2; int k, q; if (!span(texelFetch(L, ivec2(li & 1023, li >> 10), 0).x, p, v, a1, b, a2, b2, k, q)) continue; if (a1 > s + 2e-3 && a1 < e1) { e1 = a1; h1 = q; hx = true; } if (b2 > a2 && a2 > s + 2e-3 && a2 < e1) { e1 = a2; h1 = q + 100000; hx = true; } }
-    if (e1 - s > 0.02) { sum += left * a * c; left *= 1.0 - a; c = shade(h1, hx, p + v * e1, v, cx, a); sum += left * a * c; left *= 1.0 - a; }
+#ifdef EDGE
+    if (lay == 0) g0 = floatBitsToUint(vec4(gf.xy, gid, s)); if (free && hole && hit != -5) { free = false; g1 = floatBitsToUint(vec4(gf.xy, gid, s)); }
+#endif
+    if (e1 - s > 0.02) { sum += left * a * c; left *= 1.0 - a; c = shade(h1, hx, p + v * e1, v, cx, a); sum += left * a * c; left *= 1.0 - a;
+#ifdef EDGE
+      if (free && hx && h1 != -5) { free = false; g1 = floatBitsToUint(vec4(gf.xy, gid, e1)); }
+#endif
+    }
     if (!find(e1 + 1e-3, p, v)) break;
   }
   o = vec4(min(sum, vec3(1.0 - left)), 1.0 - left);
 #else
   float a; o = vec4(min(shade(hit, hole, p + v * s, v, cw, a), vec3(1.0)), 1.0);
+#ifdef EDGE
+  g0 = floatBitsToUint(vec4(gf.xy, gid, s)); g1 = uvec4(0u);
+#endif
 #endif
 }`;
+// élek: ahol a szomszéd képponton a felület iránya megtörik, vagy a mélység ugrik. A második képen csak a szerszámnyomok vannak (áttetszőnél a belső furatok)
+const FE = `#version 300 es
+precision highp float; precision highp int; precision highp usampler2D; uniform usampler2D A, B; uniform sampler2D K; uniform int w; uniform float px; out vec4 o;
+vec4 at(usampler2D t, ivec2 p) { return uintBitsToFloat(texelFetch(t, clamp(p, ivec2(0), textureSize(t, 0) - 1), 0)); }
+vec3 nrm(vec4 a) { return vec3(a.xy, sqrt(max(0.0, 1.0 - dot(a.xy, a.xy)))); }
+float ang(vec4 a, vec4 b) { return a.z == 0.0 || b.z == 0.0 ? 0.0 : acos(clamp(dot(nrm(a), nrm(b)), -1.0, 1.0)); }
+bool edge(usampler2D t, ivec2 p) {
+  vec4 c = at(t, p); if (c.z == 0.0) return false; float nz = max(nrm(c).z, 0.05);
+  for (int i = 0; i < 4; i++) {
+    vec2 d = i == 0 ? vec2(1, 0) : i == 1 ? vec2(-1, 0) : i == 2 ? vec2(0, 1) : vec2(0, -1); ivec2 e = ivec2(d); vec4 q = at(t, p + e * w); if (q.z == 0.0) return true;
+    float sl = dot(c.xy, d) / nz, m = float(w) * px, far = q.w - c.w - sl * m; if (far > m * (6.0 + 4.0 * abs(sl))) return true;
+    // törés: az alapdarabnál a sima szakaszcsoportok határa (pozitív szám); két szerszámnyomnál (negatív) az egyetlen lépésben elforduló irány
+    for (int j = 0; j < w; j++) {
+      vec4 a = at(t, p + e * j), b = at(t, p + e * (j + 1)); if (a.z == 0.0 || b.z == 0.0) return true; if (a.z > 0.0 && b.z > 0.0) { if (a.z != b.z) return true; continue; }
+      float k = ang(a, b); if (a.z * b.z < 0.0 ? k > 0.15 : k > 0.35 && k > 2.2 * max(ang(at(t, p + e * (j - 1)), a), ang(b, at(t, p + e * (j + 2))))) return true;
+    }
+  }
+  return false;
+}
+void main() { ivec2 p = ivec2(gl_FragCoord.xy); vec4 c = texelFetch(K, p, 0); float e = edge(A, p) ? 0.9 : edge(B, p) ? 0.7 : 0.0; o = vec4(c.rgb * (1.0 - e), c.a * (1.0 - e) + e); }`;
 function init() {
   const cv = document.createElement('canvas'), gl = cv.getContext('webgl2', { antialias: false, alpha: true, preserveDrawingBuffer: true }); if (!gl) return null;
   const sh = (t, s) => { const x = gl.createShader(t); gl.shaderSource(x, s); gl.compileShader(x); if (!gl.getShaderParameter(x, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(x)); return x; };
@@ -141,7 +180,7 @@ function init() {
   const u = {}; for (const k of ['E', 'H', 'T', 'L', 'TS', 'nE', 'O', 'U', 'W', 'N', 'colM', 'colR', 'colN', 'V', 'c0', 'lo', 'hi', 'isBox', 'nC', 'C', 'HS']) u[k] = gl.getUniformLocation(pr, k); return { pr, u }; };
   const tex = () => { const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); for (const [a, b] of [[gl.TEXTURE_MIN_FILTER, gl.NEAREST], [gl.TEXTURE_MAG_FILTER, gl.NEAREST], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, a, b); return t; };
   cv.addEventListener('webglcontextlost', e => { e.preventDefault(); if (G && G.cv === cv) lost(); });
-  return { cv, gl, link, full: link(FS), E: tex(), H: tex(), T: tex(), L: tex(), bE: null, vao: gl.createVertexArray() };
+  return { cv, gl, link, sh, full: link(FS), E: tex(), H: tex(), T: tex(), L: tex(), tex, bE: null, vao: gl.createVertexArray() };
 }
 // egy nyom 16 száma a kártyának
 function pack(p) {
@@ -172,14 +211,30 @@ function bins(prims, o, w, h) {
   }
 }
 // o: { M: 3×3 nézetmátrix sorai (jobbra, fel, a néző felé), b: eltolás, k, ox, oy, w, h, scale, colM, colR }
+// a körvonal sima részei: szakaszonként egy szám, 20 foknál nagyobb törésnél új rész kezdődik
+export function smooth(S) {
+  const n = S.length / 9, up = Array.from({ length: n }, (_, i) => i), top = i => { while (up[i] !== i) i = up[i]; return i; }, at = new Map(), key = (r, z) => r.toFixed(4) + ' ' + z.toFixed(4); for (let i = 0; i < n; i++) at.set(key(S[i * 9], S[i * 9 + 1]), i);
+  for (let i = 0; i < n; i++) { const a = i * 9, j = at.get(key(S[a + 2], S[a + 3])); if (j == null || j === i) continue; const b = j * 9, x = S[a + 2] - S[a], y = S[a + 3] - S[a + 1], u = S[b + 2] - S[b], v = S[b + 3] - S[b + 1]; if (x * u + y * v > 0.94 * Math.hypot(x, y) * Math.hypot(u, v)) up[top(i)] = top(j); }
+  return up.map((_, i) => top(i) + 1);
+}
+// az élekhez a kép előbb textúrákba készül (szín, irány és mélység kétszer)
+function edgeTarget(gl, w, h) {
+  let q = G.edge; if (!q) { gl.activeTexture(gl.TEXTURE4); const pr = gl.createProgram(); gl.attachShader(pr, G.sh(gl.VERTEX_SHADER, VS)); gl.attachShader(pr, G.sh(gl.FRAGMENT_SHADER, FE)); gl.linkProgram(pr); if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(pr)); q = G.edge = { pr, u: Object.fromEntries(['A', 'B', 'K', 'w', 'px'].map(k => [k, gl.getUniformLocation(pr, k)])), fb: gl.createFramebuffer(), t: [G.tex(), G.tex(), G.tex()], w: 0, h: 0 }; }
+  gl.bindFramebuffer(gl.FRAMEBUFFER, q.fb);
+  if (q.w !== w || q.h !== h) {
+    q.t.forEach((t, i) => { gl.activeTexture(gl.TEXTURE4 + i); gl.bindTexture(gl.TEXTURE_2D, t); if (i) gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA32UI, w, h, 0, gl.RGBA_INTEGER, gl.UNSIGNED_INT, null); else gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0 + i, gl.TEXTURE_2D, t, 0); }); q.w = w; q.h = h;
+    gl.drawBuffers([gl.COLOR_ATTACHMENT0, gl.COLOR_ATTACHMENT1, gl.COLOR_ATTACHMENT2]); if (gl.checkFramebufferStatus(gl.FRAMEBUFFER) !== gl.FRAMEBUFFER_COMPLETE) { gl.bindFramebuffer(gl.FRAMEBUFFER, null); G.noEdge = true; return null; }
+  }
+  gl.clearBufferfv(gl.COLOR, 0, [0, 0, 0, 0]); for (const i of [1, 2]) gl.clearBufferuiv(gl.COLOR, i, [0, 0, 0, 0]); return q;
+}
 export function solidImage(base, segs, prims, o) {
   if (dead || performance.now() < wait) return null;
   try {
     if (!G) G = init(); if (!G) { dead = true; return null; }
-    const { cv, gl } = G, { pr, u } = o.xray ? (G.glass ||= G.link(FS.replace('es\n', 'es\n#define XRAY\n'))) : G.full, w = Math.max(1, Math.round(o.w * o.scale)), h = Math.max(1, Math.round(o.h * o.scale)); if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
+    const { cv, gl } = G, ed = !!o.edges && !G.noEdge, { pr, u } = o.xray || ed ? ((G.alt ||= {})[`${!!o.xray}${ed}`] ||= G.link(FS.replace('es\n', `es\n${o.xray ? '#define XRAY\n' : ''}${ed ? '#define EDGE\n' : ''}`))) : G.full, w = Math.max(1, Math.round(o.w * o.scale)), h = Math.max(1, Math.round(o.h * o.scale)); if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
     gl.viewport(0, 0, w, h); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); gl.useProgram(pr); gl.bindVertexArray(G.vao);
     const nE = segs ? segs.length / 9 : 0, nH = prims.length, put = (t, unit, d, rows) => { gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA32F, 1024, rows, 0, gl.RGBA, gl.FLOAT, d); };
-    const rows = Math.max(1, Math.ceil(nE * 3 / 1024)), e = new Float32Array(1024 * rows * 4); for (let i = 0; i < nE; i++) { const s = i * 9, q = i * 12; for (let k = 0; k < 9; k++) e[q + k] = segs[s + k]; }
+    const rows = Math.max(1, Math.ceil(nE * 3 / 1024)), e = new Float32Array(1024 * rows * 4); for (let i = 0; i < nE; i++) { const s = i * 9, q = i * 12; for (let k = 0; k < 9; k++) e[q + k] = segs[s + k]; } if (o.edges && nE) smooth(segs).forEach((v, i) => { e[i * 12 + 9] = v; });
     put(G.E, 0, e, rows);
     const hr = Math.max(1, Math.ceil(nH * 4 / 1024)), H = new Float32Array(1024 * hr * 4); for (let i = 0; i < nH; i++) H.set(prims[i].pk ||= pack(prims[i]), i * 16);
     put(G.H, 1, H, hr);
@@ -195,8 +250,11 @@ export function solidImage(base, segs, prims, o) {
     gl.uniform1i(u.isBox, base.type === 'box' ? 1 : 0); gl.uniform2f(u.c0, base.c[0], base.c[1]); const x = base.box; gl.uniform3f(u.lo, x[0], x[2], x[4]); gl.uniform3f(u.hi, x[1], x[3], x[5]);
     gl.uniform3f(u.colM, ...o.colM.map(v => v / 255)); gl.uniform3f(u.colR, ...o.colR.map(v => v / 255)); gl.uniform3f(u.colN, ...(o.colN || o.colM).map(v => v / 255));
     { const L = o.cut || [], F = new Float32Array(8); L.slice(0, 2).forEach(([n, c], i) => F.set([...n, c], i * 4)); gl.uniform1i(u.nC, Math.min(2, L.length)); gl.uniform4fv(u.C, F); gl.uniform1f(u.HS, w / o.w); }
-    gl.drawArrays(gl.TRIANGLES, 0, 3); const er = gl.getError(); if (er && !gl.isContextLost()) throw new Error('GL ' + er); if (o.sync) gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4));   // megvárja a kártyát, hogy az idő mérhető legyen
+    const q = ed && edgeTarget(gl, w, h); if (ed && !q) return solidImage(base, segs, prims, o);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+    if (q) { gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.useProgram(q.pr); q.t.forEach((t, i) => { gl.activeTexture(gl.TEXTURE4 + i); gl.bindTexture(gl.TEXTURE_2D, t); }); gl.uniform1i(q.u.K, 4); gl.uniform1i(q.u.A, 5); gl.uniform1i(q.u.B, 6); gl.uniform1i(q.u.w, Math.max(1, Math.round(w / o.w * 0.8))); gl.uniform1f(q.u.px, o.w / w / o.k); gl.drawArrays(gl.TRIANGLES, 0, 3); }
+    const er = gl.getError(); if (er && !gl.isContextLost()) throw new Error('GL ' + er); if (o.sync) gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4));   // megvárja a kártyát, hogy az idő mérhető legyen
     if (gl.isContextLost()) { if (G) lost(); return null; } return cv;
-  } catch (x) { console.warn('WebGL:', x); if (losses.length || (G && G.gl.isContextLost())) { if (G) lost(); } else dead = true; return null; }
+  } catch (x) { console.warn('WebGL:', x); if (o.edges && G && !G.noEdge && !G.gl.isContextLost()) { G.noEdge = true; G.gl.bindFramebuffer(G.gl.FRAMEBUFFER, null); return solidImage(base, segs, prims, o); } if (losses.length || (G && G.gl.isContextLost())) { if (G) lost(); } else dead = true; return null; }
 }
 export const solidLite = () => losses.length > 0;

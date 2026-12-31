@@ -2,6 +2,7 @@
 
 A legfrissebb van felül. A letöltés mindig a legújabb változatot adja.
 
+- **0.59.0** (2026-12-31): a darab élei feketével megjeleníthetők a térbeli rajzon (*Nézet → Élek megjelenítése*, jobb klikk), marón és esztergán, áttetszőnél a belső furatoké is.
 - **0.58.1** (2026-12-31): a görgővel dupla kattintás illeszt, bármelyik gomb forgat is; a nullpontok jele elrejthető a rajzon; az Áttetsző darab is kapcsolóként látszik a menükben.
 - **0.58.0** (2026-12-31): a megmunkált darab áttetszővé tehető (*Nézet → Áttetsző darab*), így a belső furatok és falak is látszanak; a Ctrl+S mindig a projektet menti, a Ctrl+Shift+S csak a programot; térben a nézet a kurzor alatti pont körül forog; dupla kattintás a forgató gombbal illeszt; a más programmal, UTF-8 kódolással mentett projektfájl ékezetei is jók.
 - **0.57.0** (2026-12-31): a számmezőkbe képlet is írható (5-2, 8*2,2, (120-35)/2), az eredmény már gépelés közben látszik; telefonon a számbillentyűzeten is vannak műveleti jelek; a lépcsős alakos szerszám (például vállas fúró) térben is a megrajzolt alakjával látszik, nem kúpként, és a buborékban a teljes átmérő ott kezdődik, ahol a profil eléri.
