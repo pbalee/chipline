@@ -109,6 +109,9 @@ ipcMain.handle('requestAccess', async (e, p) => {
   return allowed(p);
 });
 
+// a telepített betűtípusok neve (Linux, macOS: fontconfig); máshol a felület a böngészőmotortól kéri
+ipcMain.handle('listFonts', () => new Promise(ok => { if (process.platform === 'win32') return ok([]); require('child_process').execFile('fc-list', [':', 'family'], { timeout: 8000, maxBuffer: 8e6 }, (e, out) => ok(e ? [] : [...new Set(String(out).split('\n').flatMap(l => l.split(',')).map(n => n.replace(/\\/g, '').trim()).filter(n => n && n.length < 100))].slice(0, 5000))); }));
+
 function createWindow() {
   const win = new BrowserWindow({
     width: 1500, height: 900, minWidth: 700, minHeight: 500,

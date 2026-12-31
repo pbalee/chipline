@@ -44,7 +44,7 @@ export class BlankImage {
   async open(file) {
     let img, mm = 0; try { if (isPdf(file)) { const p = await pickPdf(this.h.app, file); if (!p) return; img = p.img; mm = p.k; } else img = await load(file); } catch (e) { return this.h.err(e.message); } if (!this.h.dlg.isConnected) return; this.h.err('');
     const [W, H] = this.h.size(), k = mm ? mm * this.h.S.k : Math.min(W * .8 / img.width, H * .8 / img.height), old = this.p;
-    this.p = { img, neg: null, inv: old ? old.inv : false, op: old ? old.op : .45, hide: false, m: null }; if (this.p.inv) this.p.neg = negative(img);
+    this.p = { img, neg: null, inv: old ? old.inv : false, op: old ? old.op : .45, hide: false, m: null, mm: !!mm }; if (this.p.inv) this.p.neg = negative(img);
     this.p.m = mul(inv(this.T()), [k, 0, 0, k, W / 2, H / 2]); setKept(this.h, this.p); this.u = []; this.r = []; this.tool = null; this.pts = []; this.h.wake(); this.mode(true); if (mm) this.h.fit();   // PDF: valódi méretben kerül be
   }
   pick(photo) { const i = document.createElement('input'); i.type = 'file'; i.accept = photo ? 'image/*' : 'image/*,application/pdf,.pdf'; if (photo) i.capture = 'environment'; i.onchange = () => i.files[0] && this.open(i.files[0]); i.click(); }

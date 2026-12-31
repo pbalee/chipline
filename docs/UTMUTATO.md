@@ -543,47 +543,59 @@ A rajzhoz grafikus gyorsítás (WebGL) kell. Ha nincs, a lapra a szerszámpálya
 
 ## 14/B. Gravírozás
 
-**Program → Gravírozás** (marógépen). A darab felülnézetére rajzolsz, és a rajzból kész programrész lesz.
+**Program → Gravírozás** (marógépen). Először kiválasztod, mit szeretnél, utána csak az látszik, ami ahhoz kell. A felső füleken bármikor átválthatsz, a kész részek a rajzon maradnak.
 
-![Gravírozás](utmutato/gravirozas.webp)
+![A gravírozás kezdőlapja](utmutato/gravir-indul.webp)
 
-**Rajzolás**
+### Szöveg
+
+![Többsoros szöveg telepített betűtípussal](utmutato/gravirozas.webp)
+
+- Írd be jobb oldalt a szöveget, több sorban is. A **betűtípus** gombra kattintva kereshetsz a gépre telepített betűk között, mindegyik a saját alakjával látszik. Ott van a *Betűfájl megnyitása* is (TTF, OTF, WOFF).
+- **F** félkövér, **D** dőlt, mellette az igazítás: balra, középre, jobbra. A betűmagasság a nagybetűk magassága; csúszkával vagy számmal állítható. Van sortáv, betűköz és szög is.
+- Később is módosítható: kattints a szövegre, vagy dupla kattintással rögtön írhatsz bele. A szövegdoboz húzható, a sarkainál fogva átméretezhető. *Vízszintesen középre* és *Függőlegesen középre*: a darab közepéhez igazít.
+- A telepített betűknek a **körvonala** készül el. Az *Egyvonalas (beépített)* betű egyetlen vonal, ez a leggyorsabb; csak nagybetűs.
+- Ha a betűtípus egy másik gépen nincs meg, a program szól, és nem készít hibás pályát.
+- Böngészőben a betűk listájához egyszer engedélyt kérhet. Telefonon és egyes böngészőkben csak az ismertebb betűk választhatók, ott a betűfájl a jó út.
+
+### Rajz és DXF
 
 - **Vonal**: kattints pontról pontra, vagy írd be a *Hossz* és *Szög* értékét. Az első pontra kattintva zárul, Enter vagy dupla kattintás befejezi. **Téglalap**, **Kör**: két kattintás.
-- **Szöveg**: egyvonalas betűk, ékezetekkel. Jobb oldalt a szöveg, a betűmagasság és a szög állítható. A kisbetű is nagybetűként megy ki.
 - A kattintás a rácsra, a rajz pontjaira, a nullpontra és a **darab éleire** ugrik.
 - **Kijelölés**: a kijelölt elem húzható, méretezhető, forgatható, tükrözhető, másolható. Egy vonal pontjai külön is húzhatók. Egy szakaszra újra rákattintva a hossza, a szöge és az **ív sugara** írható be.
 - **Méretezés**: kattints két pontra, írd be a valódi távolságukat, és az egész rajz arányosan méreteződik, vagy csak a második pont mozdul.
+- **DXF megnyitása**: egyenes, ív, kör, vonallánc, ellipszis, spline, szöveg és blokk olvasható. A kikapcsolt rétegek és a kitöltések kimaradnak. A DWG zárt formátum, azt a rajzprogramból DXF-ként mentsd el.
+- **Háttérkép**: fénykép, rajz vagy PDF a rajz mögé, körberajzoláshoz. Az *Egyenesbe*, *Méretre* és *Helyére* gombokkal áll pontosan a helyére.
 
-**DXF megnyitása**: egyenes, ív, kör, vonallánc, ellipszis, spline, szöveg és blokk olvasható. A kikapcsolt rétegek és a kitöltések kimaradnak. A DWG zárt formátum, azt a rajzprogramból DXF-ként mentsd el.
+### Logó képből
 
-**Háttérkép**: fénykép, rajz vagy PDF a rajz mögé. Az *Egyenesbe*, *Méretre* és *Helyére* gombokkal áll pontosan a helyére, aztán körberajzolható.
+![Logó képből](utmutato/gravir-kep.webp)
 
-**Vonalak a képből**: a háttérbe tett kétszínű képből (logó, felirat, rajz) magától készül vonal.
+1. Nyiss meg egy kétszínű képet. A darab közepére kerül, a vonalak rögtön látszanak.
+2. A *Mi számít sötétnek* csúszkával állítsd be, amíg jól kirajzolódik. *A sötét foltok széle* a körvonalat adja, *a vonalak közepe* egyetlen vonalat, például tollrajznál.
+3. **Vonalak átvétele a rajzra** után ugyanúgy szerkeszthető, mint a rajzolt vonal. Egyenesekből és valódi körívekből áll.
 
-![Vonalak a képből](utmutato/gravir-kep.webp)
+A *További beállítások* alatt az *Eltérhet* mező szabja meg, mennyire egyszerűsítsen.
 
-1. Tedd be a képet a *Háttérkép* gombbal, és állítsd méretre.
-2. Nyomd meg a **Vonalak a képből** gombot. A *küszöb* dönti el, mi számít sötétnek.
-3. *A sötét foltok széle* a körvonalat adja, *a vonalak közepe* egyetlen vonalat, például tollrajznál.
-4. Az *Eltérhet* mező szabja meg, mennyire egyszerűsítsen. A vonalak egyenesekből és valódi körívekből állnak, a programban G1, G2 és G3 lesz belőlük.
-5. **Vonalak átvétele** után ugyanúgy szerkeszthető, mint a rajzolt vonal.
-
-**Domborzat, árnyalat**: a felület minden pontján más a mélység. Két módja van, a **Legnagyobb mélység** mindkettőnél állítható.
+### Fénykép és domborzat
 
 ![Árnyalatos fénykép](utmutato/arnyalat.webp)
 
-- **Árnyalat** (igazi fénykép): sűrű párhuzamos vonalak hegyes tűvel. A sötét részen mélyebb, ezért szélesebb a vonal, a világoson alig ér a darabhoz.
-- **Domborzat** (érme, dísz): szürke magasságképből vagy **STL testből**. Ami világos vagy magas, az marad magasan. A program a szerszám alakjával számol, így nem mar a kívánt felület alá. Gömbvégű maró való hozzá. A *Fogás* mezővel több lépésben mélyít, az utolsó kör simít.
-- **Sorköz**: kisebb sorköz szebb felület, de hosszabb program. A *javasolt sorköz* a szerszámhoz és a mélységhez igazítja.
-- **Sorok iránya**, **Simítás** (zajos képnél), **Tónus** (2: világosabb), **Kör alakban** (érme), **Fordítva**.
-- Egy közönséges fényképből domborzat is készülhet, de a fény és az árnyék nem valódi magasság, ezért torz lesz. Arcképhez az árnyalat vagy egy STL a jó út.
+- **Fénykép**: sűrű párhuzamos vonalak hegyes tűvel. A sötét részen mélyebb, ezért szélesebb a vonal, a világoson alig ér a darabhoz.
+- **Domborzat** (érme, dísz): szürke magasságképből vagy **STL testből**. Ami világos vagy magas, az marad magasan. A program a szerszám alakjával számol, így nem mar a kívánt felület alá. Gömbvégű maró való hozzá, új rajznál ezt ajánlja fel. A *Fogás* mezővel több lépésben mélyít, az utolsó kör simít.
+- **Mélység** és **Simítás**: csúszkával vagy számmal. A mélység húzása közben az előnézet rögtön változik, elengedéskor számol pontosan. A simítás a zajos képen segít.
+- **Kép cseréje**: a *Másik kép* gombbal az új kép a régi helyére és méretében kerül, ugyanazokkal a beállításokkal.
+- A kép mérete és helye jobb oldalt számmal állítható, vagy egérrel a *Kép igazítása egérrel* gombbal.
+- *További beállítások*: a **sorköz** magától a szerszámhoz és a mélységhez igazodik, amíg át nem írod. Kisebb sorköz szebb felület, de hosszabb program. Itt van a sorok iránya, a tónus és a fordított mélység is.
+- Egy közönséges fényképből domborzat is készülhet, de a fény és az árnyék nem valódi magasság, ezért torz lesz. Arcképhez a *Fénykép* vagy egy STL a jó út.
 
 ![STL-ből készült domborzat a szimulációban](utmutato/domborzat.webp)
 
 **Mekkora lehet?** Az ablak kiírja a sorok számát, a fájl méretét és a várható időt. 60 ezer sor fölött figyelmeztet, 300 ezer a határ. A szimuláció 280 ezer soros programmal is kipróbált, de ekkora programnál a megnyitás több másodperc, és telefonon már nem ajánlott. A gépnél a vezérlő memóriája a szűkebb határ: hosszú programot kártyáról vagy DNC-vel kell futtatni. A sok rövid mondat miatt az előtolás is eshet, ha a vezérlő nem olvas elég gyorsan előre.
 
-**Megmunkálás**: válassz szerszámot a szerszámtáblából, vagy adj meg egy *Új gravírozó tűt* (csúcsszög, hegy átmérője). A program kiírja a várható vonalszélességet. A *Fogás* több lépésben mélyít, 0-nál egyben. A *Szerszámcserével* kapcsoló nélkül csak a pálya kerül a programba.
+### Megmunkálás és beszúrás
+
+Válassz szerszámot a szerszámtáblából, vagy adj meg egy *Új gravírozó tűt* (csúcsszög, hegy átmérője) vagy *Új gömbvégű marót*. A program kiírja a várható vonalszélességet. A *Fogás* több lépésben mélyít, 0-nál egyben. A *Szerszámcserével* kapcsoló nélkül csak a pálya kerül a programba.
 
 - **Beszúrás a kurzorhoz**: a mostani programba kerül. Ha a kurzor még az első soron áll, a program vége elé.
 - **Új program**: külön fülön, ugyanazzal a nyersdarabbal és szerszámtáblával.

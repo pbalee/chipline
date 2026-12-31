@@ -35,6 +35,7 @@ function dirname(p) {
 }
 
 contextBridge.exposeInMainWorld('cncNative', {
+  listFonts: inv('listFonts'),
   quit: inv('quit'), getConfig: inv('getConfig'), setConfig: inv('setConfig'), defaultFolder: inv('defaultFolder'),
   readAppFile: inv('readAppFile'), readAppFileBin: inv('readAppFileBin'), requestAccess: inv('requestAccess'),
   readFile: inv('readFile'), writeFile: inv('writeFile'), mkdirp: inv('mkdirp'), listDir: inv('listDir'),

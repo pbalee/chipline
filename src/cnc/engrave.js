@@ -35,16 +35,24 @@ const G = {
 const ACC = { Á: 'A1', É: 'E1', Í: 'I1', Ó: 'O1', Ö: 'O2', Ő: 'O3', Ú: 'U1', Ü: 'U2', Ű: 'U3', Ä: 'A2' }, B = { c: Math.SQRT2 - 1, a: 1 - Math.SQRT2, C: 1, A: -1 }, done = new Map();
 function glyph(ch) {
   if (done.has(ch)) return done.get(ch); const m = ACC[ch], src = G[m ? m[0] : ch]; if (!src) return null;
-  const P = src.split(';').map(l => l.split(' ').map(t => { const q = /^(-?[\d.]+),(-?[\d.]+)([caCA])?(?:\*(-?[\d.]+))?$/.exec(t); return [+q[1], +q[2], q[3] ? B[q[3]] : q[4] ? +q[4] : 0]; })); const w = Math.max(...P.flat().map(p => p[0])), x = w / 2;
+  const P = src.split(';').map(l => l.split(' ').map(t => { const q = /^(-?[\d.]+),(-?[\d.]+)([caCA])?(?:\*(-?[\d.]+))?$/.exec(t); return [+q[1], +q[2], q[3] ? B[q[3]] : q[4] ? +q[4] : 0]; })); const w = Math.max(...P.flatMap(q => q.flatMap((p, i) => [p[0], ...(q[i + 1] ? flat(p, q[i + 1]).map(v => v[0]) : [])]))), x = w / 2;
   if (m) for (const d of { 1: [[-.2, .5]], 2: [[-.8, -.8], [.8, .8]], 3: [[-.9, -.3], [.3, .9]] }[m[1]]) P.push(m[1] === '2' ? [[x + d[0], 7.1, 0], [x + d[0], 7.5, 0]] : [[x + d[0], 6.8, 0], [x + d[1], 8, 0]]);
   const g = { P, w }; done.set(ch, g); return g;
 }
 export const badChars = s => [...new Set([...String(s).toUpperCase()].filter(c => !/\s/.test(c) && !glyph(c)))].join('');
-export function textPaths(t) {
-  const k = t.h / 6, a = (t.a || 0) * D2R, c = Math.cos(a) * k, s = Math.sin(a) * k, out = []; let y = 0;
-  for (const line of String(t.s).split('\n')) { let x = 0; for (const ch of line.toUpperCase()) { const g = glyph(ch); if (!g) { x += /\s/.test(ch) ? 3 : 0; continue; } for (const P of g.P) { const shut = P.length > 2 && hyp(P[0][0] - P.at(-1)[0], P[0][1] - P.at(-1)[1]) < 1e-6; out.push({ k: 'path', c: shut, p: (shut ? P.slice(0, -1) : P).map(([u, v, b]) => [t.x + (x + u) * c - (y + v) * s, t.y + (x + u) * s + (y + v) * c, ...(b ? [b] : [])]) }); } x += g.w + 1.4; } y -= 10; }
-  return out;
+// t: { s, x, y, h (nagybetű magassága), a (szög), f (betűtípus, üresen a beépített egyvonalas), b, i (félkövér, dőlt), al ('l' | 'c' | 'r'), ls (sortáv a betűmagasság szorosában), sp (betűköz, ugyanúgy) }
+// az x, y az első sor alapvonala, az igazítás szerinti ponton. A betűtípus körvonalát a felület adja: fontLine(szöveg, t) -> { P: vonalak egységnyi nagybetűvel, w: szélesség }
+let fontLine = null; export const setFontLine = f => { fontLine = f; };
+export const LS = 1.6;
+function textLines(t) {
+  return String(t.s).split('\n').map(line => { if (t.f) return fontLine ? fontLine(line, t) : { P: [], w: 0 }; const P = [], sp = 1.4 + (t.sp || 0) * 6; let x = 0; for (const ch of line.toUpperCase()) { const g = glyph(ch); if (!g) { x += /\s/.test(ch) ? 3 + (t.sp || 0) * 6 : 0; continue; } for (const q of g.P) { const shut = q.length > 2 && hyp(q[0][0] - q.at(-1)[0], q[0][1] - q.at(-1)[1]) < 1e-6; P.push({ c: shut, p: (shut ? q.slice(0, -1) : q).map(([u, v, b]) => [(x + u) / 6, v / 6, ...(b ? [b] : [])]) }); } x += g.w + sp; } return { P, w: Math.max(0, x - sp) / 6 }; });
 }
+const alignOf = t => (t.al === 'c' ? .5 : t.al === 'r' ? 1 : 0), local = t => { const a = (t.a || 0) * D2R, c = Math.cos(a) * t.h, s = Math.sin(a) * t.h; return (u, v) => [t.x + u * c - v * s, t.y + u * s + v * c]; };
+export function textPaths(t) {
+  const L = textLines(t), at = local(t), k = alignOf(t), out = []; L.forEach(({ P, w }, n) => { for (const q of P) out.push({ k: 'path', c: q.c, p: q.p.map(([u, v, b]) => [...at(u - w * k, v - n * (t.ls || LS)), ...(b ? [b] : [])]) }); }); return out;
+}
+// a szövegdoboz négy sarka (bal alsó, jobb alsó, jobb felső, bal felső), a szöggel együtt
+export function textBox(t) { const L = textLines(t), w = Math.max(.3, ...L.map(l => l.w)), k = alignOf(t), at = local(t), lo = -(L.length - 1) * (t.ls || LS) - .25; return [at(-w * k, lo), at(w * (1 - k), lo), at(w * (1 - k), 1.15), at(-w * k, 1.15)]; }
 export const toPaths = list => list.flatMap(s => (s.k === 'text' ? textPaths(s) : [s])).filter(s => s.p.length > 1);
 
 // ---- DXF ----
@@ -140,6 +148,6 @@ const r3 = v => Math.round(v * 1000) / 1000 + 0;
 // a tárolt vagy idegen adatból csak az marad, ami rajzolható
 const N = v => typeof v === 'number' && Number.isFinite(v);
 export function cleanEngrave(q) {
-  if (!q || typeof q !== 'object' || !Array.isArray(q.list)) return null; const list = q.list.map(s => (s && s.k === 'text' && [s.x, s.y, s.h].every(N) && s.h > 0 ? { k: 'text', s: String(s.s ?? '').slice(0, 400), x: s.x, y: s.y, h: s.h, a: N(s.a) ? s.a : 0 } : s && s.k === 'path' && Array.isArray(s.p) && s.p.length > 1 && s.p.every(p => Array.isArray(p) && N(p[0]) && N(p[1])) ? { k: 'path', c: !!s.c, p: s.p.map(p => (N(p[2]) && p[2] ? [p[0], p[1], p[2]] : [p[0], p[1]])) } : null)).filter(Boolean);
+  if (!q || typeof q !== 'object' || !Array.isArray(q.list)) return null; const list = q.list.map(s => (s && s.k === 'text' && [s.x, s.y, s.h].every(N) && s.h > 0 ? { k: 'text', s: String(s.s ?? '').slice(0, 1000), x: s.x, y: s.y, h: s.h, a: N(s.a) ? s.a : 0, ...(typeof s.f === 'string' && s.f ? { f: s.f.replace(/["\\\n]/g, '').slice(0, 100) } : {}), ...(s.b ? { b: 1 } : {}), ...(s.i ? { i: 1 } : {}), ...(/^[cr]$/.test(s.al) ? { al: s.al } : {}), ...(N(s.ls) && s.ls > 0 ? { ls: s.ls } : {}), ...(N(s.sp) ? { sp: s.sp } : {}) } : s && s.k === 'path' && Array.isArray(s.p) && s.p.length > 1 && s.p.every(p => Array.isArray(p) && N(p[0]) && N(p[1])) ? { k: 'path', c: !!s.c, p: s.p.map(p => (N(p[2]) && p[2] ? [p[0], p[1], p[2]] : [p[0], p[1]])) } : null)).filter(Boolean);
   const o = {}; for (const k in DEF) { const v = q.o && q.o[k]; o[k] = typeof DEF[k] === 'number' ? (N(v) ? v : DEF[k]) : typeof DEF[k] === 'boolean' ? (typeof v === 'boolean' ? v : DEF[k]) : /^G5\d(\.1P\d+|\.1 P\d+)?$/.test(v) ? v : DEF[k]; } return { list, o };
 }
