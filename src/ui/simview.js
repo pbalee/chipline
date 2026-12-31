@@ -1,4 +1,5 @@
 // Szerszámpálya rajzoló vászon: zoom, mozgatás, mérés, technológia-info
+import { deskLines } from './desk.js';
 import { turnBtn, noWheelClick, wheelDouble, rayPart, pivotDot } from './mouse.js';
 import { ctx2d, COARSE, onScreen } from './ctx2d.js';
 import { InfoBoxes, bubble } from './infobox.js';
@@ -436,6 +437,7 @@ export class SimView {
     }
     if (zero) this.drawZero(this.ox, this.oy, C);
     this.drawStock(C);
+    this.drawDesk();
 
     // elrejtett pályánál csak a darab és a szerszám látszik, a program végén már a szerszám sem
     const hide = tl && view.hidePath;
@@ -823,6 +825,11 @@ export class SimView {
       ctx.fillText(n, ox + u * (L + 7) - 4, oy + v * (L + 7) + 4);
     }
     ctx.restore();
+  }
+  // a tervezőasztal Z–X rajza a darabon
+  drawDesk() {
+    const D = this.app.settings.deskT, ctx = this.ctx; if (!this.app.settings.view.deskT || !D || !D.list || !D.list.length) return; if (!this._dk || this._dk.of !== D.list) this._dk = { of: D.list, L: deskLines(D.list) };
+    ctx.save(); ctx.lineJoin = 'round'; ctx.beginPath(); for (const s of this.sides) for (const L of this._dk.L) L.forEach((p, i) => { const q = this.P(s, p[1], p[0]); if (i) ctx.lineTo(q[0], q[1]); else ctx.moveTo(q[0], q[1]); }); for (const [c, w, a] of [['#14181c', 4, .6], ['#ffe08a', 1.6, 1]]) { ctx.strokeStyle = c; ctx.lineWidth = w; ctx.globalAlpha = a; ctx.stroke(); } ctx.restore();
   }
   drawZero(x, y, C) {
     const ctx = this.ctx, R = 10;

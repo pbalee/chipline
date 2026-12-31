@@ -668,6 +668,23 @@ A rajz a programmal együtt megmarad, a projektbe is bekerül, így később fol
 
 *Látszódjon a darabon*: a rajz a darab felső síkján is látszik.
 
+### Esztergált darab: Z–X sík
+
+Esztergán a tervezőasztal eleve a **Z–X síkban** nyílik: vízszintesen a Z, függőlegesen az X, középen a forgástengely. Az X mindenhol **átmérőben** olvasható és írható. A síkot a *Fájl…* gomb alatt válthatod; a két síknak külön rajza van.
+
+- **Papírrajzról**: *Háttérkép*, válaszd ki a fotót, a beolvasott lapot vagy a PDF-et. Az *Egyenesbe*, *Méretre* és *Helyére* gombokkal állítsd be, és rajzold át. Még pontosabb, ha csak nagyjából rajzolod meg, aztán a *Méret* eszközzel beírod a rajzon szereplő számokat.
+- **DXF-ből**: *Fájl… → Megnyitás*, majd a *Nullpont* eszközzel kattints arra a pontra, ahol a program nullpontja lesz (a tengelyen). Ha a darab függőlegesen áll, a *90°* gomb elfordítja.
+- Átmérőt úgy méretezel, hogy a palást vonalára, majd a tengelyvonalra kattintasz.
+- Elég a fél keresztmetszet. Ha a rajz a teljes darabot mutatja, a program a felső felét használja.
+
+**Simítás**: *Megmunkálás → Új simítás*, és kattints a kontúr vonalaira (a végeik érjenek össze).
+- *Felület*: külső vagy furat. *Kezdőpont…* és *Végpont…*: a kontúr egy része is megmunkálható.
+- *Sugárkorrekcióval*: G41 vagy G42 kerül a programba, a kontúr a rajz szerinti. Kikapcsolva a program a csúcssugárral számolja át a pályát, az elméleti csúcsra. **Vagy az egyik, vagy a másik**: ha a gépen is be van írva a sugár, és átszámolt pályát használsz, G41, G42 ne legyen bekapcsolva.
+- A lapkát a Szerszámtáblából veszi, vagy újat választasz. A kezdő- és a végpontnál látszik, és szól, ha az oldala belemetszene a kontúrba, vagy a csúcssugár nagyobb egy belső ívnél.
+- Csak simít: a nagyolást előtte el kell végezni. A forgácsolási adatok kiinduló értékek, a kész programot nézd meg a szimulációban.
+
+![Simítás a rajzból](utmutato/tervezo-eszterga.webp)
+
 ## 15. Teljes beállítás átadása egy fájlban
 
 *Fájl → Projekt mentése*: egyetlen `.cncproj` fájlba kerül a program (két revolvernél mindkettő), az alprogramok, a makrók, a szerszámozás, a nyersdarab és a gép beállítása a referenciaponttal együtt. Mentés előtt látod, mi kerül bele, és szól, ha hiányzik egy alprogram.

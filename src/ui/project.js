@@ -26,7 +26,7 @@ export function parseProject(text) {
   const programs = P.programs.filter(q => q && SIDES.includes(q.side) && typeof q.text === 'string').slice(0, 2).map(q => ({ side: q.side, name: scrub(String(q.name || 'program')), text: q.text, from: scrub(String(q.from || '')).slice(0, 200), tooling: scrub(q.tooling) || null, blank: scrub(q.blank) || null, sheet: scrub(q.sheet) || null, prod: q.prod && q.prod.set && typeof q.prod.set === 'object' ? { cur: q.prod.cur == null ? null : String(q.prod.cur), set: scrub(q.prod.set) } : null,
     subs: (Array.isArray(q.subs) ? q.subs : []).filter(x => x && typeof x.text === 'string' && /^(\d+|[^<>"&]{1,60})$/.test(String(x.n))).map(x => ({ n: String(x.n), name: scrub(String(x.name || '')), text: x.text })) }));
   if (!programs.length) throw new Error('A projektben nincs program.');
-  return { name: scrub(String(P.name || programs[0].name)), machine: scrub(P.machine), programs, desk: P.desk && Array.isArray(P.desk.list) ? P.desk : null };
+  return { name: scrub(String(P.name || programs[0].name)), machine: scrub(P.machine), programs, ...Object.fromEntries(['desk', 'deskT'].map(k => [k, P[k] && Array.isArray(P[k].list) ? P[k] : null])) };
 }
 
 // a program száma vagy neve: az első O-sorból, különben a fájlnévből
@@ -85,7 +85,7 @@ export const projectMixin = {
     return { P: { format: FORMAT, v: 1, name: pj || projName(m.name, (programs[0] || {}).name), machine: m, programs, ...(this.projDesk(this.machine()) || {}) }, missing };
   },
   // a tervezőasztal rajza, ha ehhez a projekthez van kapcsolva
-  projDesk(m) { const D = this.settings.desk; return D && D.proj === m.id && D.list && D.list.length ? { desk: clone({ name: D.name || '', list: D.list, dims: D.dims || [], ops: D.ops || [] }) } : null; },
+  projDesk(m) { const o = {}; for (const k of ['desk', 'deskT']) { const D = this.settings[k]; if (D && D.proj === m.id && D.list && D.list.length) o[k] = clone({ name: D.name || '', list: D.list, dims: D.dims || [], ops: D.ops || [] }); } return Object.keys(o).length ? o : null; },
   // a gép beállításaiban lévő egyszerű nyersdarab is a programhoz kerül
   projBlank(s) {
     if (this.blankDef) return s === this.activeSides()[0] ? this.blankDef(s).b : null; const m = this.machine(), q = m.stock || {}, z = m.mstock || {}; if (s !== this.activeSides()[0] || this.isMT()) return null;
@@ -224,7 +224,7 @@ export const projectMixin = {
       Object.assign(d, { name: q.name, from: { project: shown, dir: q.from || '' }, loaded: true, dirty: false, machineId: name, tooling: q.tooling && q.tooling.k ? { [name]: q.tooling } : null, blank: q.blank, sheet: q.sheet, dynCalls: new Set(), dynTried: new Set() }); d.state = d.editor.makeState(q.text.replace(/\r\n/g, '\n')); this.tabs[s].push(d); u[s] = d;
     }
     S.view.codeTab = act.includes(P.programs[0].side) ? P.programs[0].side : act[0]; if (S.view.hideCode && S.view.hideSim) S.view.hideCode = false;
-    if (u.L && u.R) this.pairDocs(u.L, u.R); await this.showUnit(u, { force: 1, focus: S.view.codeTab }); this.setTime(0); if (P.desk) { const q = { list: cleanDesk(P.desk.list), dims: cleanDims(P.desk.dims), ops: cleanOps(P.desk.ops) }, now = S.desk || {}, own = now.list && now.list.length && JSON.stringify([now.list, now.dims || []]) !== JSON.stringify([q.list, q.dims]); if (q.list.length && (!own || await this.confirm('Rajz a projektben', 'Ehhez a projekthez rajz is tartozik. Betöltöd a tervezőasztalra a mostani rajzod helyére? Ha azt meg akarod tartani, előbb mentsd el a tervezőasztalon.'))) S.desk = { ...now, ...q, name: String(P.desk.name || '').slice(0, 100), ref: null, proj: name }; } this.setProjRef(m, ref); m.projSig = this.projSig(m); this.saveSettings(); this.saveSessionSoon();
+    if (u.L && u.R) this.pairDocs(u.L, u.R); await this.showUnit(u, { force: 1, focus: S.view.codeTab }); this.setTime(0); for (const kd of ['desk', 'deskT']) if (P[kd]) { const q = { list: cleanDesk(P[kd].list), dims: cleanDims(P[kd].dims), ops: cleanOps(P[kd].ops) }, now = S[kd] || {}, own = now.list && now.list.length && JSON.stringify([now.list, now.dims || []]) !== JSON.stringify([q.list, q.dims]); if (q.list.length && (!own || await this.confirm('Rajz a projektben', 'Ehhez a projekthez rajz is tartozik. Betöltöd a tervezőasztalra a mostani rajzod helyére? Ha azt meg akarod tartani, előbb mentsd el a tervezőasztalon.'))) S[kd] = { ...now, ...q, name: String(P[kd].name || '').slice(0, 100), ref: null, proj: name }; } this.setProjRef(m, ref); m.projSig = this.projSig(m); this.saveSettings(); this.saveSessionSoon();
     this.status(`Projekt megnyitva: ${shown} (${P.programs.map(q => q.name).join(' és ')}${nS ? `, ${nS} alprogram` : ''}). ${notes.join(' ')}`);
   },
   projSide(m, s) { return m.type === 'mill' ? 'P' : s; },

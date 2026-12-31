@@ -2,12 +2,15 @@
 // A rajz elemein az op lista mondja meg, melyik megmunkáláshoz tartoznak: { …, op: [1, 3] }.
 import * as G from './geom2d.js';
 import { join } from './engrave.js';
+import { TURN, turn } from './turning.js';
 const hyp = Math.hypot, D = Math.PI / 180, r3 = v => Math.round(v * 1000) / 1000 + 0, N = v => typeof v === 'number' && Number.isFinite(v), dist = (a, b) => hyp(a[0] - b[0], a[1] - b[1]), num = v => { const s = String(r3(v)); return s.includes('.') ? s.replace(/^(-?)0\./, '$1.') : s + '.'; };
 export const BASE = { t: 1, nd: 0, top: 0, safe: 50, w: 'G54', cool: true, home: true }, DRILL = { ...BASE, k: 'drill', s: 1500, f: 150, cyc: 'G81', d: 10, q: 3, r: 2, dw: 0, p: 1, rigid: true, tip: false }, MILL = { ...BASE, k: 'mill', s: 3000, f: 500, fz: 150, side: 'out', d: 5, q: 0, al: 0, lead: 3, up: 2, comp: false, conv: false };
 export const CYC = { G81: 'Fúrás', G82: 'Fúrás kivárással', G73: 'Forgácstörő fúrás', G83: 'Mélyfúrás kiemeléssel', G84: 'Menetfúrás', G85: 'Dörzsölés' };
-export const nameOf = o => `RAJZ ${o.id} ${o.k === 'drill' ? 'FURAS' : 'KONTUR'}`;
+export { TURN };
+export const nameOf = o => `RAJZ ${o.id} ${o.k === 'drill' ? 'FURAS' : o.k === 'turn' ? 'SIMITAS' : 'KONTUR'}`;
+export const KIND = { drill: 'Fúrás', mill: 'Kontúrmarás', turn: 'Simítás' };
 export const members = (list, id) => list.filter(s => (s.op || []).includes(id));
-export function cleanOps(L) { const seen = new Set(); return (Array.isArray(L) ? L : []).slice(0, 200).flatMap(o => { if (!o || !(o.id > 0) || !Number.isInteger(o.id) || seen.has(o.id) || !/^(drill|mill)$/.test(o.k)) return []; seen.add(o.id); const B = o.k === 'drill' ? DRILL : MILL, q = { id: o.id }; for (const k in B) q[k] = typeof o[k] === typeof B[k] && (typeof B[k] !== 'number' || N(o[k])) ? o[k] : B[k]; q.k = o.k; if (!CYC[q.cyc]) q.cyc = o.k === 'drill' ? 'G81' : undefined; if (q.cyc === undefined) delete q.cyc; if (!/^G5\d(\.1 ?P\d+)?$/.test(q.w)) q.w = 'G54'; if (o.k === 'mill' && !/^(out|in|on|flip)$/.test(q.side)) q.side = 'out'; if (N(o.h)) q.h = o.h; return [q]; }); }
+export function cleanOps(L) { const seen = new Set(); return (Array.isArray(L) ? L : []).slice(0, 200).flatMap(o => { if (!o || !(o.id > 0) || !Number.isInteger(o.id) || seen.has(o.id) || !/^(drill|mill|turn)$/.test(o.k)) return []; seen.add(o.id); const B = o.k === 'drill' ? DRILL : o.k === 'turn' ? TURN : MILL, q = { id: o.id }; for (const k in B) q[k] = typeof o[k] === typeof B[k] && (typeof B[k] !== 'number' || N(o[k])) ? o[k] : B[k]; q.k = o.k; if (!CYC[q.cyc]) q.cyc = o.k === 'drill' ? 'G81' : undefined; if (q.cyc === undefined) delete q.cyc; if (!/^G5\d(\.1 ?P\d+)?$/.test(q.w)) q.w = o.k === 'turn' ? '' : 'G54'; if (o.k === 'turn') { for (const k of ['a', 'b']) if (Array.isArray(o[k]) && N(o[k][0]) && N(o[k][1])) q[k] = [o[k][0], o[k][1]]; if (!/^M[34]$/.test(q.dir)) q.dir = 'M3'; if (!/^(C80|D55|V35)$/.test(q.nt)) q.nt = 'D55'; } if (o.k === 'mill' && !/^(out|in|on|flip)$/.test(q.side)) q.side = 'out'; if (N(o.h)) q.h = o.h; return [q]; }); }
 // szöveg ujjlenyomata: ebből látszik, hogy a programban kézzel átírták-e
 export const hash = t => { let h = 5381; for (const c of String(t).replace(/\r/g, '')) h = (h * 33 ^ c.charCodeAt(0)) >>> 0; return h; };
 
@@ -58,4 +61,4 @@ function mill(list, o, tool) {
   }); out.push(...tail(o)); return { lines: out, n: L.length, len, tracks: L, short: L.some(q => q.short) };
 }
 // a megmunkálás programsorai: { lines, … } vagy { error }
-export function codeOf(list, o, tool) { const e = check(o, tool); if (e) return { error: e }; const q = (o.k === 'drill' ? drill : mill)(members(list, o.id), o, tool); if (q.error) return q; const n = nameOf(o); return { ...q, lines: [`(${n})`, ...q.lines, `(${n} VEGE)`] }; }
+export function codeOf(list, o, tool) { const e = o.k === 'turn' ? '' : check(o, tool); if (e) return { error: e }; const q = (o.k === 'drill' ? drill : o.k === 'turn' ? turn : mill)(members(list, o.id), o, tool); if (q.error) return q; const n = nameOf(o); return { ...q, lines: [`(${n})`, ...q.lines, `(${n} VEGE)`] }; }

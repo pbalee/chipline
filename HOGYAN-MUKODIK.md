@@ -2,7 +2,7 @@
 
 Ez a leírás azt mutatja be, mi történik a program belsejében: hogyan lesz egy NC programból kirajzolt pálya, idő és technológiai adat. A használatról a [README](README.md) szól.
 
-Érvényes a **0.71.0**-s verzióra.
+Érvényes a **0.72.0**-s verzióra.
 
 ---
 
@@ -179,6 +179,7 @@ A lejátszás ezután csak annyi: egy adott időpontra kikeresi (bináris keres�
 - **A felületek színe**: a körvonal minden pontja jelzi, milyen az innen induló szakasz: `p[2]` nyers, `p[3]` ez a program munkálta meg (`src/cnc/surface.js`), különben a nyersdarab már megmunkált felülete. A `freshOn()` dönti el, hogy a friss felület külön színt kapjon-e; marón a nyomok felülete a friss (`src/ui/solid.js`).
 - **Témák** (`src/ui/themes.js`): egy téma csak színek listája (CSS-változók), amit a program a felületre és a rajzra is alkalmaz. A Windows XP témák ezen felül a felület formáját is átállítják (lásd lent). A szerkesztő fejlécének gombjai rajzolt (SVG) ikonok, amelyek a téma betűszínét veszik fel – így sötét témán is látszanak, és minden rendszeren egyformák. Telefonon a ritkább gombok egy „⋯” menübe kerülnek.
 - **Szerszámlista és beállítólap** (`src/ui/toollist.js`): a lefutott pályát szerszámonként (egymás utáni, azonos T-jű mondatok) összesíti az idővonal idejeivel. Az alapanyag sorát a `src/cnc/blanktext.js` írja: a beírt név és a beállított nyersdarab fajtája, mérete. A beállítólap egy egyszerű HTML lap; nyomtatáskor a program minden mást elrejt (nyomtatási stíluslap), a szimuláció képét a rajzvászonból veszi.
+- **Simítás a Z–X rajzból** (`src/cnc/turning.js`): a rajz vízszintes tengelye a Z, a függőleges a sugár. A csúcssugár közepének pályája a sugárral eltolt kontúr; G41 / G42 nélkül ebből az elméleti csúcs (`noseOf`) eltolásával lesz a program. A rá- és leállás a teljes keresztmetszethez van ellenőrizve. A rajz a `settings.deskT`-ben mentődik.
 - **Megmunkálás a rajzból** (`src/cnc/machining.js`): az elemek `op` listája mondja meg, melyik megmunkáláshoz tartoznak. A programrészt `(RAJZ n FURAS)` és `(RAJZ n FURAS VEGE)` megjegyzés határolja; az utoljára beírt szöveg ujjlenyomatából látszik, hogy a rajz változott-e vagy kézzel írták át. A kontúr pályája a sugárral és a ráhagyással eltolt vonal, negyedkör rá- és leállással; ha az ív nem fér el, kisebb lesz.
 - **Méretek és rajzfájlok** (`src/cnc/dims.js`, `src/cnc/drawio.js`): a méret nem sorszámra hivatkozik, hanem ahhoz a ponthoz tartozik, amelyiken áll (végpont, középpont, vonal, lekerekített sarok éles metszése). Átíráskor a mozdított ponttal együtt megy minden, ami hozzá kapcsolódik; csak a mozgással párhuzamos egyenesek nyúlnak. Nincs kényszermegoldó: egyszerre egy méret változik. A .rajz (JSON), a DXF (R12) és a PDF is csak ASCII jeleket tartalmaz, a PDF szövege egyvonalas betűkkel, vonalként kerül a lapra.
 - **Tervezőasztal** (`src/cnc/geom2d.js`, `src/ui/desk.js`): az alakzatok ugyanazok, mint a gravírozásnál (vonallánc domborulattal), kiegészülve ponttal (`pt`) és végtelen segédegyenessel (`xl`). A vágási hely „szakasz + hely a szakaszon” alakú szám, így az egyenes, az ív, a kör és a lánc ugyanazzal a kóddal vágható. A lekerekítés középpontja a két eltolt vonal metszése. A rajz a beállításokban mentődik (`settings.desk`, legfeljebb 20 000 pont).
