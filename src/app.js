@@ -1,4 +1,5 @@
 // ChipLine – fő alkalmazás (programok, értelmezés, lejátszás); a felület kerete: ui/shell.js
+import { MOUSE } from './ui/mouse.js';
 import { commaDecimals } from './ui/decimal.js';
 import { interpret } from './cnc/interp.js';
 import { buildTimeline, stateAt, nextBoundary, prevBoundary } from './cnc/timeline.js';
@@ -57,7 +58,7 @@ const SIDE_HU = { L: 'Bal', R: 'Jobb' };
 // program címke: szám → O0012, név → <O77>
 const progLabel = n => (typeof n === 'string' ? `<${n}>` : 'O' + String(n).padStart(4, '0'));
 const refKeyOf = r => (r && ((r.tree && r.tree + '|' + r.path) || r.path || r.uri)) || null;
-const VERSION = '0.55.1';
+const VERSION = '0.56.0';
 
 class App {
   constructor() {
@@ -1810,8 +1811,8 @@ class App {
     // a teljes szerszámhossz (befogóval) helyett ésszerű kinyúlás, ha nagyon hosszú
     if (!(len > 0)) len = Math.max(30, dia * 3);
     // másik H-val hívott hosszkorrekció (pl. T7 mellett H47): ennyivel van lejjebb vagy feljebb a szerszám, ha mindkét hossz meg van adva
-    const lenOf = n => { const q = this.millTools().find(x => +x.t === n); return q ? parseFloat(q.len) || 0 : 0; }, Tn = +e.tool.slice(1), Lt = lenOf(Tn), Lh = e.Hl && e.Hl !== Tn ? lenOf(e.Hl) : 0, dz = Lt > 0 && Lh > 0 ? Lh - Lt : 0;
-    return { dz, dia, len, shape: g && (!t || !t.shape || t.shape === 'flat') ? g.shape : (t && t.shape) || 'flat', param: g && !(t && t.param) ? g.param : t && t.param, tipDia: (t && parseFloat(t.tipDia)) || 0, name: (t && t.name) || e.toolName };
+    const lenOf = n => { const q = this.millTools().find(x => +x.t === n); return q ? parseFloat(q.len) || 0 : 0; }, Tn = +e.tool.slice(1), Lt = lenOf(Tn), dzOf = h => { const Lh = h && h !== Tn ? lenOf(h) : 0; return Lt > 0 && Lh > 0 ? Lh - Lt : 0; }, dz = dzOf(e.Hl), dz0 = e.Hp ? dzOf(e.Hp) : dz;
+    return { dz, dz0, dia, len, shape: g && (!t || !t.shape || t.shape === 'flat') ? g.shape : (t && t.shape) || 'flat', param: g && !(t && t.param) ? g.param : t && t.param, tipDia: (t && parseFloat(t.tipDia)) || 0, name: (t && t.name) || e.toolName };
   }
   millTechLines(e, m, st) {
     const L = [];
@@ -1963,6 +1964,7 @@ class App {
         <label class="row">Kódszínezés <select name="lineMode">${opt('', S.lineMode || '', 'A téma szerint')}${opt('motion', S.lineMode || '', 'Teljes sor a mozgás színével')}${opt('token', S.lineMode || '', 'Kódonként (Notepad++)')}</select></label>
         <label class="row">Betűtípus (CSS) <input type="text" name="font" value="${esc(S.font || '')}" placeholder="${esc(THEMES[S.theme]?.font || '')}"></label>
         <label class="row">Betűméret a szerkesztőben (px) <input type="number" name="fontSize" min="7" max="32" value="${S.fontSize}"></label>
+        <label class="row">Egér a rajzokon <select name="mouse">${MOUSE.map(([v, n]) => opt(v, S.view.mouse || '', n)).join('')}</select></label>
         <label class="row">A megmunkált darab rajza <select name="simDetail">${opt(0, S.sim.detail ?? 1, 'Gyors (gyengébb gépre)')}${opt(1, S.sim.detail ?? 1, 'Normál')}${opt(2, S.sim.detail ?? 1, 'Finom (részletes, lassabban számol)')}</select></label>
         <label class="row">Felület mérete (%) <input type="number" name="uiScale" min="60" max="150" step="5" value="${S.uiScale || 100}"></label>
         <p class="hint">A szerkesztő betűmérete gyorsan is állítható: Szerkesztés menü, Ctrl + / Ctrl −, vagy érintőképernyőn két ujjal csippentve a kódban.</p>
@@ -1987,7 +1989,7 @@ class App {
       title: 'Beállítások', body, buttons: [['Mégse', 'cancel'], ['Mentés', 'ok', true]],
       onClose: (v, form) => {
         if (v !== 'ok') { this.settings = JSON.parse(before); this.theme = applyThemeCss(this.settings); this.fillMachineSel(); this.applyLayout(); this.docs.L.editor.refresh(); this.docs.R.editor.refresh(); return; }
-        this.readMachineForm(form);
+        this.readMachineForm(form); this.settings.view.mouse = form.elements.mouse.value;
         this.saveSettings();
         this.afterMachineChange();
       },

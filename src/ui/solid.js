@@ -35,19 +35,24 @@ bool clip(vec3 p, vec3 v, out float a, out float b, out int w) {
 }
 void main() {
   vec2 q = gl_FragCoord.xy * V.zw + V.xy; vec3 p = O + U * q.x + W * q.y, v = -N;
+  // a sugár a darab közepéhez legközelebbi pontjáról indul: kicsi számokkal a kártya kerekítése nem okoz szőrös peremet
+  p -= v * dot(p - 0.5 * (lo + hi), v);
   // a kiinduló darab metszetei a sugár mentén
   float S[24]; int I[24]; int n = 0;
   if (isBox) {
     vec3 iv = 1.0 / mix(v, vec3(1e-9), lessThan(abs(v), vec3(1e-9))), a = (lo - p) * iv, b = (hi - p) * iv, mn = min(a, b), mx = max(a, b); float s0 = max(mn.x, max(mn.y, mn.z)), s1 = min(mx.x, min(mx.y, mx.z)); if (s1 <= s0) discard;
     S[0] = s0; I[0] = mn.x >= s0 ? 0 : mn.y >= s0 ? 1 : 2; S[1] = s1; I[1] = -1; n = 2;
   } else {
-    vec3 x = p - vec3(c0, 0.0);
+    // a forgástengelyhez legközelebbi pontból (de legfeljebb a darab méretéig eltolva) a diszkrimináns szorzatként írható, így érintő iránynál is pontos
+    vec3 x = p - vec3(c0, 0.0); float vv = dot(v.xy, v.xy), sl = 0.5 * length(hi - lo), sa = vv > 1e-4 ? clamp(-dot(x.xy, v.xy) / vv, -sl, sl) : 0.0; vec3 xa = x + v * sa; float da = length(xa.xy), ba = abs(sa) < sl && vv > 1e-4 ? 0.0 : dot(xa.xy, v.xy);
     for (int i = 0; i < nE && n < 23; i++) {
       vec4 g = e(i, 0); float dz = g.w - g.y; vec4 m = e(i, 1);
       if (abs(dz) < 1e-5) { if (abs(v.z) < 1e-7) continue; float s = (g.y - x.z) / v.z; vec2 r = x.xy + v.xy * s; float l = length(r); if (l < min(g.x, g.z) - 1.5e-3 || l > max(g.x, g.z) + 1.5e-3) continue; S[n] = s; I[n] = (g.z > g.x ? -1.0 : 1.0) * v.z < 0.0 ? i : -1 - i; n++; continue; }
-      float k = (g.z - g.x) / dz, R = g.x + k * (x.z - g.y), A = dot(v.xy, v.xy) - k * k * v.z * v.z, B = dot(x.xy, v.xy) - k * v.z * R, C = dot(x.xy, x.xy) - R * R, s1, s2; int c = 2;
-      if (abs(A) < 1e-7) { if (abs(B) < 1e-9) continue; s1 = s2 = -C / (2.0 * B); c = 1; } else { float D = B * B - A * C; if (D < 0.0) continue; D = sqrt(D); s1 = (-B - D) / A; s2 = (-B + D) / A; }
-      for (int j = 0; j < c && n < 23; j++) { float s = j == 0 ? s1 : s2, z = x.z + v.z * s; if (z < min(g.y, g.w) - 1.5e-3 || z > max(g.y, g.w) + 1.5e-3) continue; float r = g.x + k * (z - g.y); if (r < 0.0) continue; vec2 w = (x.xy + v.xy * s) / max(r, 1e-6); float o1 = dz > 0.0 ? 1.0 : -1.0; vec3 f = vec3(w, -k) * o1; S[n] = s; I[n] = dot(f, v) < 0.0 ? i : -1 - i; n++; }
+      // a kúp egyenlete dz, dr egységhosszú párral (lapos szakasznál sem nagy szám), a gyökök kivonás nélkül
+      float hl = length(vec2(dz, g.z - g.x)), cz = dz / hl, cr = (g.z - g.x) / hl, R = cz * g.x + cr * (xa.z - g.y), A = cz * cz * vv - cr * cr * v.z * v.z, B = cz * cz * ba - cr * v.z * R, C = (cz * da - R) * (cz * da + R), s1, s2, tol; int c = 2;   // tol: érintő iránynál a gyök hibája megnő, a szomszédos szakaszok között ettől ne maradjon rés
+      { float D = B * B - A * C; if (D < -abs(A) * da * da * 1e-6) continue; D = sqrt(max(D, 0.0)); tol = 1.5e-3 + min(0.3, 4e-7 * da * da / max(D, 1e-6)); float q = B > 0.0 ? -B - D : -B + D; if (abs(q) < 1e-12) continue; float u = C / q; if (abs(A) < 1e-8) { s1 = s2 = u; c = 1; } else if (B > 0.0) { s1 = q / A; s2 = u; } else { s1 = u; s2 = q / A; } }
+      for (int j = 0; j < c && n < 23; j++) { float s = j == 0 ? s1 : s2, z = xa.z + v.z * s; if ((cz * g.x + cr * (z - g.y)) * cz < 0.0) continue; float al = (length(xa.xy + v.xy * s) - g.x) * cr + (z - g.y) * cz; if (al < -tol || al > hl + tol) continue;   // a tűrés a szakasz mentén értendő, nem magasságban
+        float o1 = dz > 0.0 ? 1.0 : -1.0, up = c == 1 ? B : j == 0 ? -1.0 : 1.0; S[n] = s + sa; I[n] = up * o1 < 0.0 ? i : -1 - i; n++; }
     }
     for (int i = 1; i < n; i++) { float s = S[i]; int t = I[i], j = i - 1; for (; j >= 0 && S[j] > s; j--) { S[j + 1] = S[j]; I[j + 1] = I[j]; } S[j + 1] = s; I[j + 1] = t; }
   }

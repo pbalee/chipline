@@ -1,4 +1,5 @@
 // Maró szerszámpálya: 3D ortografikus nézet (felül / elöl / oldal / 3D), forgatás, zoom, mérés
+import { turnBtn, noWheelClick } from './mouse.js';
 import { ctx2d } from './ctx2d.js';
 import { InfoBoxes, bubble } from './infobox.js';
 import { Crosshair, kindOf } from './crosshair.js';
@@ -135,7 +136,7 @@ export class MillView {
 
   bind() {
     const cv = this.cv;
-    cv.addEventListener('contextmenu', e => e.preventDefault());
+    cv.addEventListener('contextmenu', e => e.preventDefault()); noWheelClick(cv);
     cv.addEventListener('wheel', e => { e.preventDefault(); const r = cv.getBoundingClientRect(); this.zoomAt(e.clientX - r.left, e.clientY - r.top, Math.pow(1.0015, -e.deltaY)); }, { passive: false });
     cv.addEventListener('pointerdown', e => {
       cv.setPointerCapture(e.pointerId); const r = cv.getBoundingClientRect();
@@ -154,7 +155,7 @@ export class MillView {
       if (this.pointers.size === 1) {
         if (!p.moved && Math.hypot(x - p.sx, y - p.sy) > 6) p.moved = true;
         if (p.moved) {
-          const orbit = (this.orbit && p.btn === 0 && !p.shift) || p.btn === 2 || (p.btn === 0 && p.shift && !this.orbit);
+          const orbit = (this.orbit && p.btn === 0 && !p.shift) || p.btn === turnBtn(this.app) || (p.btn === 0 && p.shift && !this.orbit);
           if (orbit) {
             this.yaw += (x - p.x) * 0.4; this.pitch = Math.max(-180, Math.min(0, this.pitch + (y - p.y) * 0.4));
             this.preset = 'free'; this.app.updateMillPresetUi && this.app.updateMillPresetUi();
@@ -371,7 +372,7 @@ export class MillView {
     if (st && st.pos && !end) {   // elrejtett pályánál a program végén a szerszám sincs a darab előtt
       const e = st.e, m0 = st.pos, m = compMillPos(e.segs[st.segIdx], st.segU, m0) || m0;   // G41/G42: a szerszám az eltolt pályán
       const tip = this.proj(this.toFrame(m, e.wcs, e.sub));
-      const ti = this.app.toolInfo(e);
+      let ti = this.app.toolInfo(e); if (ti && !st.segIdx && ti.dz0 !== undefined && ti.dz0 !== ti.dz) ti = { ...ti, dz: ti.dz0 + (ti.dz - ti.dz0) * (st.segU ?? 1) };
       const sg0 = e.segs[st.segIdx], turn = this.mt && !(sg0 ? sg0.mm : e.millMode), all = turn && this.app.latheTools(), def = all && all[side] && all[side][turnToolNum(this.app, e.tool)], shp = def && toolShape(def);
       if (turn && (shp || !(ti && ti.dia > 0))) this.drawTurnTool(m, e, shp, C);   // esztergálásnál a lapka és a szár, vagy egyszerű jelölő
       else if (ti && ti.dia > 0) this.drawToolBody(m, e.wcs, ti, C, e.sub, e.run === false ? e.segs[st.segIdx] || {} : null);

@@ -881,6 +881,10 @@ M30
     const off = sim(nc('M8'), { T1: dr, T2: J(' J') }); assert.deepEqual(off.idle, ['T2']); assert.ok(at(off, 9, 0, -17));
     assert.ok(sim(nc('M3S800', 6), { T1: dr, T2: J(' J@0') }).hits.some(h => h.still), 'rossz oldalra tolva beleér'); assert.equal(sim(nc('M3S800', 6), { T1: dr, T2: J(' J') }).hits.length, 0);
     const r = interpretMill(nc('M3S800'), { kin: {} }), D = sideDirs(r); assert.ok(r.trace.filter(e => e.tool === 'T2' && !e.run).every(e => e.segs.every(s => D.get(s)[0] > .99))); 
+    {   // két élű szerszám: H1 a csúcs, H11 a 20-szal följebb lévő váll; a H-váltás utáni mozgás a valódi helyről indul
+      const st = { dia: 20, len: 60, shape: 'form', param: '10x0 10x20 20x20 20x40' }, dz = h => (h === 11 ? -20 : 0), z = sim('T1M6\nM3S500\nG90G54G43G0X0Y0Z5.H1\nG1Z-10.F200\nG1Z-3.H11\nG0Z50.H1\nM30', { T1: e => ({ ...st, dz: dz(e.Hl), dz0: dz(e.Hp ?? e.Hl) }) });
+      assert.ok(!at(z, 9, 0, -2.5) && at(z, 9, 0, -3.5) && !at(z, 4, 0, -15), 'H váltás menet közben');
+    }
     // a horog felső élénél bemérve: a csúcs a bemérési pont alatt van; az álló főorsó kódja gépenként más, az M13 nem indítja el
     assert.deepEqual(parseProfile('20x-5 24x-4,5 24x0'), [[-5, 10], [-4.5, 12], [0, 12]]); const low = () => ({ dia: 24, len: 60, shape: 'form', param: '24x-5 24x0 10x0 10x55 J' });
     const n2 = m => nc('M3S800').replace(/Z-28\./g, 'Z-23.').replace('Z-20.F50', 'Z-15.F50').replace(/M5\nM19|M19/g, m + '\nM13'), l = sim(n2('M150S0'), { T1: dr, T2: low }); assert.equal(l.hits.length, 0); assert.ok(at(l, 9, 0, -14.5) && !at(l, 9, 0, -15.5) && at(l, -9, 0, -5) && at(l, 9, 0, -5), 'felül bemérve');

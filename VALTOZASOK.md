@@ -2,6 +2,7 @@
 
 A legfrissebb van felül. A letöltés mindig a legújabb változatot adja.
 
+- **0.56.0** (2026-12-31): az egérgombok a rajzokon átállíthatók: a jobb gomb mozgat, a lenyomott görgő forgat; ha egy marószerszám menet közben másik H-ra vált, a mozgás a valódi helyéről indul a rajzon és az anyagleválasztásnál is; a rajzolt nyersdarab pereme körül nincs többé szálkás, pontozott szél a térbeli nézetben.
 - **0.55.1** (2026-12-31): az alakos maró profilja a bemérési pont alá is rajzolható, mínusz magassággal; *Bemérés ide* gomb; az álló főorsó M-kódjai gépenként megadhatók (M5, M19, M150), az M13 nem számít indításnak; jelzi, ha egy szerszám második hosszkorrekciójához hiányzik a hossz.
 - **0.55.0** (2026-12-31): egyélű (J) szerszám a marón: álló főorsóval oldalra tolva átmegy a furaton és nem vág, forogva visszafelé süllyeszt; jelzi, ha állva a darabba érne.
 - **0.54.0** (2026-12-30): az alakos maró és az alakos esztergalapka rajzolójában is lehet háttérkép (fénykép, rajz, PDF), kiegyenesíthető és méretre állítható; az alakos maró rajza az előtte kiválasztott fúró vagy maró alakjából indul; Esc-re nem vész el a megkezdett rajz; ha egyszer már elmentetted a projektet, a Projekt mentése ugyanabba a fájlba ment, tallózás nélkül.

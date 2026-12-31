@@ -838,6 +838,8 @@ export function interpretMill(text, opts = {}) {
   for (const t of externals.values()) for (const q of t.lines) for (const m of (q.raw || '').matchAll(/#\s*(\d+)/g)) usedVars.add(parseInt(m[1], 10));
   const subsCalled = [...new Set(trace.filter(e => e.subCall != null).map(e => e.subCall))];
   // használt nullpontok (eltolások) összegzése
+  // ha ugyanaz a szerszám menet közben másik H-ra vált: az első mozgás onnan indul, ahol az előző H-val állt
+  { let q = null; for (const e of trace) { if (!e.segs.length) continue; if (q && q.tool === e.tool && q.Hl && e.Hl && q.Hl !== e.Hl) e.Hp = q.Hl; q = e; } }
   for (const x of limitWarnings(trace, { lathe: false })) warn(x.line, x.msg, x.kind);
   const zero = {};
   for (const e of trace) if (e.segs.some(s => s.type !== 'ref')) {

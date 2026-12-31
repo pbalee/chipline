@@ -2,7 +2,7 @@
 <h1 align="center">ChipLine</h1>
 <p align="center">CNC-programszerkesztő és szerszámpálya-szimulátor esztergához, marógéphez és esztergamaróhoz.<br>Androidra, Linuxra és Windowsra, internet nélkül is működik.</p>
 <p align="center"><a href="https://github.com/pbalee/chipline/releases/download/legujabb/ChipLine-Android.apk"><img src="docs/letoltes-android.svg" width="360" alt="Letöltés Androidra (APK)"></a></p>
-<p align="center">Verzió: <b>0.55.1</b>, készítő: <b>pbalee</b>, licenc: <a href="LICENSE">MIT</a></p>
+<p align="center">Verzió: <b>0.56.0</b>, készítő: <b>pbalee</b>, licenc: <a href="LICENSE">MIT</a></p>
 
 ![Eszterga térbeli nézetben, mellette a program, alatta a mondat adatai és a lejátszócsík](docs/kepek/eszterga.png)
 
@@ -114,6 +114,7 @@ A ChipLine az [Eszterga CNC Editor](https://github.com/pbalee/Eszterga) újragon
 | Görgő, két ujj széthúzása | nagyítás |
 | Jobb gombbal húzás, két ujjal húzás | térbeli forgatás |
 | Shift + jobb gombbal húzás | forgatás a síkban |
+| *Nézet → Egér a rajzokon* | átállítva a jobb gomb mozgat, a lenyomott görgő forgat |
 | Kattintás a pályán | kijelöli a sort a kódban |
 | Dupla kattintás a pályán | a szimuláció és a kód is odaugrik |
 | Dupla kattintás máshol a rajzon | illesztés |

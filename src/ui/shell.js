@@ -1,5 +1,6 @@
 // A felület kerete: fejléc, menüsor, kereső, kártyák elrendezése, lejátszócsík, alsó panel,
 // nézetkocka, helyi menük, színek, számológép, telefonos kezelés. A program logikája: app.js.
+import { MOUSE } from './mouse.js';
 import { stateAt, motionNow } from '../cnc/timeline.js';
 import { techAt } from '../cnc/interp.js';
 import { tilted } from '../cnc/findpivot.js';
@@ -221,6 +222,7 @@ export class Shell {
     if (this.phone && !dual) add('Nézet', 'Csak a kód', () => { v.hideSim = !v.hideSim; v.hideCode = false; A.applyLayout(); this.save(); }, { g: 'Elrendezés', on: !!v.hideSim });
     add('Nézet', 'A fájl helye a kód fölött', () => { v.showPath = v.showPath === false; this.layout(); this.save(); }, { g: 'Elrendezés', sep: 1, on: v.showPath !== false });
     if (!this.phone) add('Nézet', 'Menüsor', () => { v.menubar = !this.menubarOn; this.layout(); this.save(); }, { g: 'Elrendezés', on: this.menubarOn });
+    for (const [v2, n] of MOUSE) add('Nézet', n, () => { A.settings.view.mouse = v2; this.save(); }, { g: 'Egér a rajzokon', on: (v.mouse || '') === v2 });
     add('Nézet', 'A darab és a kés színe', () => this.openColors('A darab és a kés színei'), { sep: 1, d: 'nyersdarab, most megmunkált felület, lapka, késszár' });
     add('Nézet', 'Stílus és színek', () => this.openColors(), { d: 'GNOME-os, KDE-s, Windows 11-es forma, színvilágok, saját színek' });
 
@@ -863,7 +865,7 @@ export class Shell {
   }
   keysHelp() {
     const R = [['F5 vagy szóköz', 'lejátszás, megállítás (a szóköz akkor, ha épp nem a kódba írsz)'], ['Shift+F5', 'vissza a program legelejére'], ['F10, Shift+F10', 'következő, előző mondat'], ['F9', 'a kurzor sorának kiértékelése'], ['Ctrl+K', 'művelet keresése'], ['Ctrl+G', 'ugrás sorra vagy N számra'], ['Ctrl+S, Ctrl+O, Ctrl+N', 'mentés, megnyitás, új program'], ['Ctrl+Z, Ctrl+Y', 'visszavonás, újra'], ['Ctrl+F', 'keresés és csere a kódban'], ['Ctrl+E', 'a pálya szerkesztése a rajzon'], ['K', 'szerkesztés közben: kijelölés be / ki (kikapcsolva rögzítve van)'], ['Ctrl+A, Ctrl + kattintás, F', 'a nyersdarab rajzolójában: minden pont, több pont kijelölése, teljes képernyő'], ['O', 'szerkesztés közben: offset, nagyobb vagy kisebb kontúr'], ['X, Y, Z', 'szerkesztés közben: a kijelölt rész eltolása számmal'], ['Ctrl+Tab', 'következő fül'], ['Ctrl+W, Ctrl+Q', 'a program, minden program bezárása'], ['Ctrl + és Ctrl −', 'betűméret a kódban'], ['Esc', 'mérés vége, kijelölés törlése']];
-    const M = [['Húzás', 'mozgatás'], ['Görgő, két ujj széthúzása', 'nagyítás'], ['Jobb gombbal húzás, két ujjal húzás', 'térbeli forgatás'], ['Shift + jobb gombbal húzás', 'forgatás a síkban'], ['Kattintás a pályán', 'kijelöli a sort a kódban'], ['Dupla kattintás a pályán', 'a szimuláció és a kód is odaugrik'], ['Dupla kattintás máshol', 'illesztés'], ['Dupla kattintás szerkesztés közben', 'az egész összefüggő kontúr kijelölése'], ['Jobb klikk, hosszú nyomás', 'menü'], ['Dupla kattintás a kódban', 'a szimuláció odaugrik'], ['Két ujj a kódban', 'betűméret'], ['Fájl behúzása az ablakba', 'megnyitás új fülön']];
+    const M = [['Húzás', 'mozgatás'], ['Görgő, két ujj széthúzása', 'nagyítás'], ...(this.app.settings.view.mouse === 'cad' ? [['Jobb gombbal húzás', 'mozgatás'], ['Lenyomott görgővel húzás, két ujjal húzás', 'térbeli forgatás'], ['Shift + lenyomott görgővel húzás', 'forgatás a síkban']] : [['Jobb gombbal húzás, két ujjal húzás', 'térbeli forgatás'], ['Shift + jobb gombbal húzás', 'forgatás a síkban']]), ['Kattintás a pályán', 'kijelöli a sort a kódban'], ['Dupla kattintás a pályán', 'a szimuláció és a kód is odaugrik'], ['Dupla kattintás máshol', 'illesztés'], ['Dupla kattintás szerkesztés közben', 'az egész összefüggő kontúr kijelölése'], ['Jobb klikk, hosszú nyomás', 'menü'], ['Dupla kattintás a kódban', 'a szimuláció odaugrik'], ['Két ujj a kódban', 'betűméret'], ['Fájl behúzása az ablakba', 'megnyitás új fülön']];
     const tb = r => `<table class="kbd">${r.map(([a, b]) => `<tr><td>${a}</td><td>${b}</td></tr>`).join('')}</table>`;
     this.app.dialog({ title: 'Billentyűk és mozdulatok', body: `<h4>Billentyűk</h4>${tb(R)}<h4>A rajzon és a kódban</h4>${tb(M)}`, buttons: [['Bezár', 'ok', true]] });
   }

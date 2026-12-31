@@ -39,6 +39,8 @@ Alprogramnál is szól. Ha mentenél, de a lemezen újabb változat van, előbb 
 | Mindent látni | dupla kattintás az üres részen | dupla koppintás |
 | Menüt nyitni | jobb klikk | hosszú nyomás |
 
+**Másik gombbal forgatnál?** *Nézet → Egér a rajzokon* vagy *Beállítások → Megjelenés → Egér a rajzokon*: a **jobb gomb mozgat**, és a **lenyomott görgővel** húzva forgat. Minden rajzra érvényes, marón és esztergán is.
+
 A **3D** gomb térbeli nézetre vált és vissza. A **kocka** lapjaira kattintva a nevezetes nézetek jönnek elő, a **sarkaira** kattintva térbeli nézet, abból a sarokból nézve.
 
 A felső sáv **osztott téglalap** gombja:
@@ -389,7 +391,7 @@ A fotót szemből, minél messzebbről készítsd, mert közelről torzít. A po
 
 **Ha nem a csúcsa van bemérve:** a 0 magasság a bemérési pont, vagyis a program Z-je, a rajzon szaggatott vonal jelzi. Ami lejjebb van nála, annak a magassága **mínusz**: például egy vállánál bemért lépcsős fúró csúcsa −40. Rajzolhatsz a vonal alá is, vagy jelöld ki a megfelelő pontot, és nyomd meg a **Bemérés ide** gombot.
 
-**Két hosszkorrekció egy szerszámhoz** (például H7 a csúcshoz, H47 a vállhoz): a profil nulla pontja az legyen, amit a szerszám **saját száma** mér (T7-nél a H7). A szerszámtáblában töltsd ki a *Hossz* oszlopot a T7 és a T47 sorban is. A kettő különbségét a program a H47-tel hívott mozgásoknál figyelembe veszi. Ha valamelyik hiányzik, jelzi.
+**Két hosszkorrekció egy szerszámhoz** (például H7 a csúcshoz, H47 a vállhoz): a profil nulla pontja az legyen, amit a szerszám **saját száma** mér (T7-nél a H7). A szerszámtáblában töltsd ki a *Hossz* oszlopot a T7 és a T47 sorban is. A kettő különbségét a program a H47-tel hívott mozgásoknál figyelembe veszi, akkor is, ha menet közben vált a H-k között. Csak a különbség számít, a pontos teljes hossz nem. Ha valamelyik hiányzik, jelzi.
 
 **Egyélű szerszám (J szerszám, hátrasüllyesztő):** álló főorsóval, oldalra tolva megy át a furaton, alul kiáll középre, aztán forogva, visszafelé süllyeszt.
 
