@@ -74,7 +74,7 @@ export class Shell {
     $('#btnTilt').onclick = e => this.popup(e.currentTarget, this.tiltItems());
     $('#btnCut').onclick = e => this.popup(e.currentTarget, this.app.isMill() ? this.app.mcut.items() : this.cutItems());
     $('#btnLabels').onclick = e => { if (this.v.hidePath) this.hidePath(false); this.popup(e.currentTarget, this.tipItems()); };
-    $('#btnXray').onclick = () => this.xray(false);
+    $('#btnXray').onclick = () => this.xray();
     $('#btnPath').onclick = () => this.hidePath(false);
     $('#btnSync').onclick = () => { if (this.v.hidePath) { this.v.showSync = true; return this.hidePath(false); } this.flip('showSync'); };
     $('#btnRotL').onclick = () => this.roll(-90);
@@ -666,7 +666,7 @@ export class Shell {
     document.querySelectorAll('.tabsw button').forEach(b => b.classList.toggle('on', b.dataset.tab === tab));
     document.querySelectorAll('.side-tag').forEach(t => t.classList.toggle('off', !dual || kind === 'one'));
     B.classList.toggle('no-path', v.showPath === false || ph && kp);
-    $('#btnPath').classList.toggle('off', !v.hidePath); $('#btnXray').classList.toggle('off', !v.xray || !this.hasStock()); $('#btnSplit').classList.toggle('off', !dual); $('#btnSplit').textContent = { common: 'Két oldalon', fold: 'Egy oldalon', split: 'Külön' }[v.layout] || 'Két oldalon';
+    $('#btnPath').classList.toggle('off', !v.hidePath); { const b = $('#btnXray'); b.classList.toggle('off', !(v.xray || !v.hideModel && this.app.modelOf()) || !this.hasStock()); b.classList.toggle('on', !!v.xray); b.title = v.xray ? 'A darab a térbeli rajzon áttetsző. Kattints ide, hogy tömör legyen.' : 'A darab a térbeli rajzon tömör. Kattints ide, hogy átlátszódjon rajta a kész darab és a furatok.'; } $('#btnSplit').classList.toggle('off', !dual); $('#btnSplit').textContent = { common: 'Két oldalon', fold: 'Egy oldalon', split: 'Külön' }[v.layout] || 'Két oldalon';
     $('#btnLabels').classList.toggle('on', !!(v.showLabels || v.tipDock)); $('#btnLabels').textContent = v.tipDock && !v.showLabels && !this.phone ? 'Buborék lent' : 'Buborék'; B.classList.toggle('dock-block', (v.dock || 'block') === 'block'); $('#btnSync').classList.toggle('on', v.showSync !== false); $('#btnSync').classList.toggle('off', !dual && !A.isMT() && A.machine().turrets !== 2);
     for (const [k, id] of [['showSync', '#btnSync']]) $(id).setAttribute('aria-pressed', String(v[k] !== false && !!(v[k] ?? true)));
     $('#dockTabs').querySelectorAll('[data-k]').forEach(b => b.classList.toggle('on', this.dockOpen && b.dataset.k === (v.dock || 'block')));

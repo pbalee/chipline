@@ -440,7 +440,8 @@ export class SimView {
       ctx.restore();
     }
     if (zero) this.drawZero(this.ox, this.oy, C);
-    this.drawStock(C); const cmp = this.app.cmpNow && this.app.cmpNow(); if (!cmp) this.drawModel(C, null);
+    const cmp = this.app.cmpNow && this.app.cmpNow(), solid = !cmp && this.tiltAng && !view.xray && !view.hideStock && this.app.stock();   // tömör darabnál a modell a test mögé kerül, csak ami kilóg belőle, az látszik
+    if (solid) this.drawModel(C, null, 1); this.drawStock(C); if (!cmp) this.drawModel(C, null, solid ? 2 : 0);
     this.drawDesk();
 
     // elrejtett pályánál csak a darab és a szerszám látszik, a program végén már a szerszám sem
@@ -832,13 +833,13 @@ export class SimView {
     ctx.restore();
   }
   // a kész darab: áttetsző test térben, kontúr a síkban; összehasonlításkor az eltérés színével
-  drawModel(C, cmp) {
-    const A = this.app, m = A.modelOf && A.modelOf(); if (!m || !m.loops || (A.settings.view.hideModel && !cmp)) return; const ctx = this.ctx, both = this.oneSided ? [1, -1] : [1], col = C.simModel || '#7fb7ff';
-    if (this.tiltAng && !cmp) {
+  drawModel(C, cmp, lay = 0) {   // lay: 1 a darab mögé, 2 elé (csak a metszetlapra eső kontúr), 0 minden
+    const A = this.app, m = A.modelOf && A.modelOf(); if (!m || !m.loops || (A.settings.view.hideModel && !cmp)) return; const ctx = this.ctx, cutOn = /^(full|half)$/.test(A.settings.view.cut), both = this.oneSided && !(lay && A.settings.view.cut !== 'full') ? [1, -1] : [1], col = C.simModel || '#7fb7ff';
+    if (this.tiltAng && !cmp && lay < 2) {
       const L = m._rev ||= m.loops.map(P => P.map(p => [p[0], p[1], 1])), [a, b, e, c, d, f] = this.M3, cut = A.settings.view.cut, side = this.oneSided ? this.sg(this.sides[0]) : this._D3[0] < -0.02 ? -1 : 1, im = revolveImage(L, { cut: cut === 'half' || cut === 'full' ? cut : '', side, M: [a, b, e, c, d, f], M0: this._M0, D: this._D3, k: this.k, ox: this.ox, oy: this.oy, w: this.w, h: this.h, dpr: this.cv.width / this.w, color: hexRgb(col), raw: null, fresh: null, detail: A.settings.sim.detail ?? 1, small: COARSE, xray: true, edges: true });
       if (im) { ctx.save(); ctx.globalAlpha = A.stock() && !A.settings.view.hideStock ? 0.55 : 0.9; ctx.drawImage(im, 0, 0, im.width, im.height, 0, 0, this.w, this.h); ctx.restore(); }
     }
-    ctx.save(); ctx.lineJoin = ctx.lineCap = 'round';
+    if (lay === 1 || lay && !cutOn) return; ctx.save(); ctx.lineJoin = ctx.lineCap = 'round';
     for (const s of this.sides) for (const g of both) {
       if (!cmp) { ctx.beginPath(); for (const P of m.loops) { P.forEach((p, i) => { const q = this.P(s, g * p[0], p[1]); if (i) ctx.lineTo(q[0], q[1]); else ctx.moveTo(q[0], q[1]); }); ctx.closePath(); } ctx.strokeStyle = col; ctx.lineWidth = g > 0 ? 1.8 : 1; ctx.globalAlpha = g > 0 ? 0.95 : 0.5; ctx.stroke(); continue; }
       for (const [w, dark] of [[g > 0 ? 6 : 4, 1], [g > 0 ? 3.2 : 2, 0]]) for (const R of cmp.runs) for (let i = 0; i < R.length;) { let j = i; while (j + 1 < R.length && R[j + 1][3] === R[i][3]) j++; ctx.beginPath(); for (let k = i; k <= Math.min(j + 1, R.length - 1); k++) { const q = this.P(s, g * R[k][0], R[k][1]); if (k === i) ctx.moveTo(q[0], q[1]); else ctx.lineTo(q[0], q[1]); } ctx.strokeStyle = dark ? '#10161c' : CMPCOL[R[i][3]]; ctx.lineWidth = w; ctx.globalAlpha = g > 0 ? dark ? 0.6 : 1 : 0.5; ctx.stroke(); i = j + 1; }

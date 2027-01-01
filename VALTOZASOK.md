@@ -2,6 +2,7 @@
 
 A legfrissebb van felül. A letöltés mindig a legújabb változatot adja.
 
+- **0.79.0** (2027-01-01): a nyersdarab **áttetsző vagy tömör** is lehet, ha kész darab van betöltve: az *Áttetsző* gomb a rajz fölött kapcsolja; a **tervezőasztalon van *Kész darab* gomb**, és esztergán üres lapra a modell kontúrja magától felkerül.
 - **0.78.0** (2027-01-01): a **kész darab a nyersdarab rajzolásánál is látszik**, így körberajzolható; az új pont ráugrik a modell sarkaira, és egy kapcsolóval elrejthető. Esztergán és marón is.
 - **0.77.1** (2027-01-01): a **beállítólap nyomtatása telefonon is működik**: az Android nyomtatóablaka nyílik meg, ahonnan nyomtatóra vagy PDF-be mehet.
 - **0.77.0** (2027-01-01): **kész darab (modell) marón is**: a STEP test kattintással beforgatható (felső oldal, Z0, X irány, X0 Y0), a **furatok és falak a testen kijelölhetők**, és fúrásként, kontúrmarásként a tervezőasztalra, onnan egy gombbal a programba kerülnek; **térbeli összehasonlítás** a megmunkált darabbal. Javítva: kis furat belső kontúrmarásánál a ráállási ív nem vág bele a falba.

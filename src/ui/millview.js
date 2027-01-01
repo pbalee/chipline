@@ -275,6 +275,7 @@ export class MillView {
     ctx.fillStyle = g; ctx.fillRect(0, 0, this.w, this.h);
     const r = this.res; const tl = this.app.timeline; const T = this.app.time; const view = this.app.settings.view;
     const bare = this.app.settings.view.hideStock; if (bare) this.sol = null;
+    const under = !bare && !this.mt && !view.xray && !(this.app.mcut && this.app.mcut.on); if (under) this.drawModel(ctx, C, r);   // tömör darabnál a modell élei mögé kerülnek
     if (!bare && this.mt && this.frame === 'part') this.drawStock(C);
     if (!bare && !this.mt && !this.drawSolid(C, r, tl, T)) this.drawMillStock(C, r);
     // segédrács (bekapcsolható): a munkadarab-nullpont XY síkjában (esztergamarón a ZX síkban), a pálya körül
@@ -296,7 +297,7 @@ export class MillView {
     if (view.hideZero && this.app.mode !== 'zero') { /* elrejtve */ }
     else if (this.frame !== 'mach') this.drawTriad([0, 0, 0], C, (r && r.partZero) || 'G54');
     else if (r) for (const [k, z] of Object.entries(r.zero || {})) this.drawTriad([z.off.x, z.off.y, z.off.z], C, k);
-    if (!this.mt) this.drawModel(ctx, C, r); this.drawDesk(ctx, C, r);
+    if (!this.mt && !under) this.drawModel(ctx, C, r); this.drawDesk(ctx, C, r);
     if (!r) {
       ctx.fillStyle = C.simText; ctx.globalAlpha = .6; ctx.font = '14px sans-serif'; ctx.fillText('Nyiss meg egy programot, vagy húzd ide a fájlt.', 10, this.h - (view.grid ? 46 : 20)); ctx.globalAlpha = 1;
       return;

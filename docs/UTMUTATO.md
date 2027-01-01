@@ -43,7 +43,7 @@ Alprogramnál is szól. Ha mentenél, de a lemezen újabb változat van, előbb 
 
 **Mi körül forog?** A kurzor alatti pont körül: ahol a darabon lenyomod a forgató gombot, az a pont egy helyben marad, kis pötty jelzi. Ha ott nincs darab, a pálya mélységében lévő pont. **Dupla kattintás a görgővel:** illesztés, mint az *Illesztés* gomb, bármelyik gomb forgat is.
 
-**Áttetsző darab:** *Nézet → Mi látsszon a rajzon → Áttetsző darab*, vagy jobb klikk a rajzon. A térbeli képen a belső furatok, falak is látszanak, marón és esztergán, metszettel együtt is. A rajz fölötti *Áttetsző* gombbal kapcsolod vissza tömörre.
+**Áttetsző darab:** *Nézet → Mi látsszon a rajzon → Áttetsző darab*, vagy jobb klikk a rajzon. A térbeli képen a belső furatok, falak is látszanak, marón és esztergán, metszettel együtt is. A rajz fölötti *Áttetsző* gombbal kapcsolod vissza tömörre. Ha kész darab is be van töltve, a gomb mindig ott van: **áttetszőn** a kész darab átlátszik a nyersdarabon, **tömören** csak az látszik belőle, ami kilóg, vagy amit a program már kimunkált. Esztergán a metszetlapon a kontúrja tömör darabnál is látszik.
 
 **Élek megjelenítése:** ugyanitt. A térbeli rajzon a darab sarkai, a furatok pereme és a körvonala feketével látszik; áttetsző darabnál a furatoké belül is. A lekerekítésekre nem húz vonalat.
 
@@ -337,7 +337,7 @@ Ha megvan a kész darab STEP fájlja (`.stp`, `.step`), a program tudja, mit kel
 
 **Mit lehet vele kezdeni** (*Program → Kész darab*):
 
-- **Kontúr a tervezőasztalra:** a metszet valódi egyenesekkel és ívekkel kerül a lapra. *Megmunkálás → Új nagyolás* vagy *Új simítás*, és mehet a programba.
+- **Kontúr a tervezőasztalra:** a metszet valódi egyenesekkel és ívekkel kerül a lapra. Ha a lap üres, a tervezőasztal megnyitásakor magától felkerül. Ha már van rajta rajz, a lap fölötti *Kész darab* gombbal teheted rá. *Megmunkálás → Új nagyolás* vagy *Új simítás*, és mehet a programba.
 - **Nyersdarab a modell köré:** rúd, 2 mm ráhagyással az átmérőn, 1 mm-rel a homlokon és 10 mm-rel hátul.
 - **Összehasonlítás:** a program végére áll, és a modell kontúrját kiszínezi.
 
@@ -369,7 +369,7 @@ A számra kattintva a legnagyobb eltéréshez ugrik, a kontúrra mutatva pedig l
 3. **X irány:** kattints arra az oldalra, amelyik az X+ felé nézzen. Újabb kattintásra 90 fokkal továbbmegy, a szög be is írható.
 4. **X0 Y0:** kattints egy furatra, és a közepe lesz a nullpont. Vagy két oldalra: az egyik az X0, a másik az Y0.
 
-**Megmunkálás a testről** (*Program → Kész darab*, *Megmunkálás* fül):
+**Megmunkálás a testről** (*Program → Kész darab*, *Megmunkálás* fül, vagy a tervezőasztalon a *Kész darab* gomb):
 
 1. Ha nincs még nyersdarab, *Nyersdarab a modell köré*: tégla, körben 2 mm, felül 1 mm ráhagyással.
 2. Kattints a testen arra, amit meg kell munkálni: egy furatra, a darab oldalára vagy egy zseb falára. Újabb kattintás leveszi. *Az összes függőleges furat* egyszerre kijelöli mindet, a több egyforma furat egy sorba kerül.

@@ -63,7 +63,7 @@ const SIDE_HU = { L: 'Bal', R: 'Jobb' };
 // program címke: szám → O0012, név → <O77>
 const progLabel = n => (typeof n === 'string' ? `<${n}>` : 'O' + String(n).padStart(4, '0'));
 const refKeyOf = r => (r && ((r.tree && r.tree + '|' + r.path) || r.path || r.uri)) || null;
-const VERSION = '0.78.0';
+const VERSION = '0.79.0';
 
 class App {
   constructor() {
@@ -964,7 +964,7 @@ class App {
   setBlank(side, b) {
     for (const s of this.activeSides()) if (s !== side) this.keepBlank(this.docs[s], null);   // két revolvernél is egy darab van
     this.keepBlank(this.docs[side], b); if (b && b.kind !== 'none') this.settings.view.hideStock = false; this.saveSettings(); this.saveSessionSoon();
-    this.pause(); if (this.timeline) this.rebuildTimeline(); else if (this.isMill()) this.mview.fit(); this.renderViews(); this.shell.renderDock();
+    this.pause(); if (this.timeline) this.rebuildTimeline(); else if (this.isMill()) this.mview.fit(); this.shell.layout(); this.renderViews(); this.shell.renderDock();
     this.status(b && b.kind !== 'none' ? 'A nyersdarab beállítva.' : 'Nincs nyersdarab.');
   }
   keepBlank(d, b) {

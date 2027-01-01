@@ -12,11 +12,11 @@ export const modelMixin = {
   modelOf(side = this.activeSides()[0]) { if (this.isMT()) return null; const mill = this.isMill(); for (const s of [side, ...this.activeSides()]) { const m = this.docs[s] && this.docs[s].model; if (m && !!m.mill === mill) return m; } return null; },
   keepModel(d, m) { d.model = m || null; const k = this.blankKey(d.ref), S = this.settings; if (!k) return; const o = { ...(S.models || {}) }; delete o[k]; if (m) o[k] = meshRef(m); const K = Object.keys(o); while (K.length > 20) delete o[K.shift()]; S.models = o; },
   // a háló nélkül visszatöltött marós modellhez a háló az adattárból
-  async wakeModel(d) { const m = d.model; if (!m || !m.mill || m.S) return; const q = cleanModel(await getMesh(m.id)); if (d.model !== m) return; d.model = q && q.S ? q : null; if (!d.model) this.status(`A kész darab modellje (${m.name || 'modell'}) nincs meg ezen a gépen, nyisd meg újra a STEP fájlt.`); if (this.isMill()) this.renderViews(); },
+  async wakeModel(d) { const m = d.model; if (!m || !m.mill || m.S) return; const q = cleanModel(await getMesh(m.id)); if (d.model !== m) return; d.model = q && q.S ? q : null; if (!d.model) this.status(`A kész darab modellje (${m.name || 'modell'}) nincs meg ezen a gépen, nyisd meg újra a STEP fájlt.`); if (this.isMill()) { this.shell.layout(); this.renderViews(); } },
   modelFor(ref) { const M = this.settings.models || {}; return cleanModel(M[this.blankKey(ref)] || (ref && ref.tree && M[ref.path])); },
   setModel(side, m) {
-    for (const s of this.activeSides()) this.keepModel(this.docs[s], s === side ? m : null); if (m) this.settings.view.hideModel = false; else this.setCompare(false);
-    this.saveSettings(); this.saveSessionSoon(); this._cmp = null; this.visibleViews().forEach(v => { if (!this.timeline) v.fit(); }); this.renderViews(); this.cmpCard();
+    for (const s of this.activeSides()) this.keepModel(this.docs[s], s === side ? m : null); if (m) { this.settings.view.hideModel = false; this.settings.view.xray = true; } else this.setCompare(false);   // betöltéskor látszódjon a nyersdarabon át is
+    this.saveSettings(); this.saveSessionSoon(); this._cmp = null; this.visibleViews().forEach(v => { if (!this.timeline) v.fit(); }); this.shell.layout(); this.renderViews(); this.cmpCard();
   },
   // STEP behúzva vagy megnyitva: kész darab vagy előgyártmány
   async stepFor(side, file) {
@@ -69,5 +69,5 @@ export function openModel(app, side = app.activeSides()[0]) {
     <label class="row sw">Látszódjon a rajzon<input type="checkbox" data-a="show" ${app.settings.view.hideModel ? '' : 'checked'}></label>
     <div class="mdl-f"><button type="button" data-a="new">Másik modell…</button><button type="button" data-a="del" class="danger">Modell törlése</button></div></div>` });
   dlg.addEventListener('click', async e => { const a = e.target.closest('button[data-a]'); if (!a) return; const k = a.dataset.a; if (k === 'rod') { app.rodForModel(side); dlg.close('cancel'); return void openModel(app, side); } dlg.close('cancel'); if (k === 'desk') app.modelToDesk(); else if (k === 'blank') app.editBlank(side); else if (k === 'cmp') app.startCompare(side); else if (k === 'new') app.pickModel(side); else if (k === 'del') { app.setModel(side, null); app.status('A modell törölve.'); } });
-  dlg.querySelector('[data-a=show]').onchange = e => { app.settings.view.hideModel = !e.target.checked; app.saveSettings(); app.renderViews(); };
+  dlg.querySelector('[data-a=show]').onchange = e => { app.settings.view.hideModel = !e.target.checked; app.saveSettings(); app.shell.layout(); app.renderViews(); };
 }
