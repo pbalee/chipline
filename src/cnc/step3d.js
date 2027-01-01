@@ -77,12 +77,12 @@ export function section(S, ax, ang = 0, exact = false) {
   return { loops: (exact ? loops.map(rings) : loops).map(tidy).filter(l => l.length > 2), open };
 }
 // a húron fekvő pontok ki, ha a két szomszédos valódi pont között tényleg egy vonalon vannak
-function rings(L) {
+export function rings(L) {
   const n = L.length, st = L.findIndex(p => !p[3]); if (st < 0) return L; const P = Array.from({ length: n + 1 }, (_, i) => L[(st + i) % n]), O = []; let i = 0;
   while (i < n) { O.push(P[i].slice(0, 3)); let j = i + 1; while (j < n && P[j][3]) j++; const a = P[i], b = P[j], dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy), M = P.slice(i + 1, j); if (!(l > 1e-6 && M.every(p => Math.abs((p[0] - a[0]) * dy - (p[1] - a[1]) * dx) / l < .04 && (p[0] - a[0]) * dx + (p[1] - a[1]) * dy > -1e-6))) O.push(...M.map(p => p.slice(0, 3))); i = j; } return O;
 }
 // egy egyenesre eső fölösleges pontok ki (a síklapok háromszögeléséből jönnek)
-function tidy(L) {
+export function tidy(L) {
   let P = L.filter((p, i) => { const q = L[(i + L.length - 1) % L.length]; return Math.hypot(p[0] - q[0], p[1] - q[1]) > 1e-4; });
   for (let k = 0; k < 2; k++) { const O = []; P.forEach((p, i) => { const a = O[O.length - 1] || P[P.length - 1], b = P[(i + 1) % P.length], dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy); if (l > 1e-6 && Math.abs((p[0] - a[0]) * dy - (p[1] - a[1]) * dx) / l < 2e-4 && (p[0] - a[0]) * dx + (p[1] - a[1]) * dy > 0) return; O.push(p); }); P = O; }
   return P;
@@ -107,6 +107,8 @@ export function nearZ(loops, r, z, tol) {
   return b;
 }
 
+export const prep = S => ({ Q: samples(S), K: circles(S) });
+
 // ---- beforgatás kattintással: f a lap sorszáma az összes test lapjai között ----
 export const faceBase = (S, k) => S.slice(0, k).reduce((n, s) => n + s.n, 0);
 const facePts = (S, f) => { let b = 0; for (const s of S) { if (f < b + s.n) { const T = s.T.filter(t => t.f === f - b); return { s, T }; } b += s.n; } return { s: null, T: [] }; };
@@ -124,8 +126,8 @@ export function faceAxis(S, mem, f) {
 }
 export const sameAxis = (a, b) => !!a && !!b && Math.abs(dot(a.d, b.d)) > .99999 && off(a.p, b) < .01 && off(b.p, a) < .01;
 // a beforgatott rendszer: z a tengely mentén (megfordítva is jobbsodrású), a C nulla az X+ irány. to: pont, dir: irány
-export function frame(ax, { flip = false, z = 0, c = 0 } = {}) {
-  const u = perp(ax.d), v = cross(ax.d, u), g = flip ? -1 : 1, C = Math.cos(c), N = Math.sin(c), X = u.map((w, i) => w * C + g * v[i] * N), Y = u.map((w, i) => -w * N + g * v[i] * C), Z = ax.d.map(w => w * g), o = [dot(ax.p, X), dot(ax.p, Y), z];
+export function frame(ax, { flip = false, z = 0, c = 0, x = 0, y = 0 } = {}) {
+  const u = perp(ax.d), v = cross(ax.d, u), g = flip ? -1 : 1, C = Math.cos(c), N = Math.sin(c), X = u.map((w, i) => w * C + g * v[i] * N), Y = u.map((w, i) => -w * N + g * v[i] * C), Z = ax.d.map(w => w * g), o = [dot(ax.p, X) + x, dot(ax.p, Y) + y, z];
   return { X, Y, Z, o, to: p => [dot(p, X) - o[0], dot(p, Y) - o[1], dot(p, Z) - o[2]], dir: d => [dot(d, X), dot(d, Y), dot(d, Z)] };
 }
 // a beforgatott rendszerben mért metszetszög (fok) és a section() szöge (radián) között

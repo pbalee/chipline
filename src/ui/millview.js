@@ -1,4 +1,5 @@
 // Maró szerszámpálya: 3D ortografikus nézet (felül / elöl / oldal / 3D), forgatás, zoom, mérés
+import { meshOf, edgesOf } from '../cnc/feat3d.js';
 import { deskLines } from './desk.js';
 import { turnBtn, noWheelClick, wheelDouble, rayPart, pivotDot } from './mouse.js';
 import { ctx2d } from './ctx2d.js';
@@ -121,6 +122,7 @@ export class MillView {
     const ms = !this.mt && this.app.millSolid(), sb = ms && (ms.base.wbox || ms.base.box); if (sb && r && this.frame !== 'part') {   // a dőlő darab minden helyzetben férjen a képbe
       const seen = new Set(); for (const e of r.trace) for (const s of e.segs) { if (s.type !== 'feed' && s.type !== 'arc') continue; const k = [s.from.a, this.frame === 'prog' ? e.wcs : ''].join(); if (seen.has(k) || seen.size > 11) continue; seen.add(k); const F = this.partToFrame(r, s.from, e.wcs); for (let i = 0; i < 8; i++) corners.push(F([sb[i & 1], sb[2 + (i >> 1 & 1)], sb[4 + (i >> 2)]])); }
     } else if (sb) { if (!b) corners.length = 0; for (let i = 0; i < 8; i++) corners.push([sb[i & 1], sb[2 + (i >> 1 & 1)], sb[4 + (i >> 2)]]); }
+    { const m = !this.mt && this.frame !== 'mach' && this.app.modelOf && !this.app.settings.view.hideModel && this.app.modelOf(); if (m && m.mill) { if (!b && !sb) corners.length = 0; for (let i = 0; i < 8; i++) corners.push([m.box[i & 1][0], m.box[i >> 1 & 1][1], m.box[i >> 2][2]]); } }
     for (const c of corners) { const q = this.rot(c); x0 = Math.min(x0, q[0]); x1 = Math.max(x1, q[0]); y0 = Math.min(y0, q[1]); y1 = Math.max(y1, q[1]); }
     const bw = Math.max(x1 - x0, 10), bh = Math.max(y1 - y0, 10), pad = 0.1, rp = (this.app.shell && this.app.shell.cubeWidth()) || 8, top = document.body.matches('.pe-on.phone') ? 84 : 50;
     const W = Math.max(20, this.w - rp), H = Math.max(20, this.h - top - 30);
@@ -294,7 +296,7 @@ export class MillView {
     if (view.hideZero && this.app.mode !== 'zero') { /* elrejtve */ }
     else if (this.frame !== 'mach') this.drawTriad([0, 0, 0], C, (r && r.partZero) || 'G54');
     else if (r) for (const [k, z] of Object.entries(r.zero || {})) this.drawTriad([z.off.x, z.off.y, z.off.z], C, k);
-    this.drawDesk(ctx, C, r);
+    if (!this.mt) this.drawModel(ctx, C, r); this.drawDesk(ctx, C, r);
     if (!r) {
       ctx.fillStyle = C.simText; ctx.globalAlpha = .6; ctx.font = '14px sans-serif'; ctx.fillText('Nyiss meg egy programot, vagy húzd ide a fájlt.', 10, this.h - (view.grid ? 46 : 20)); ctx.globalAlpha = 1;
       return;
@@ -529,6 +531,11 @@ if (!m) return false; F = this.partToFrame(r, m, st.e.wcs);
     ctx.save(); ctx.strokeStyle = C.simText; ctx.lineWidth = 1; ctx.globalAlpha = .4; ctx.setLineDash([4, 4]);
     for (const P of thinTo(b.loops, .05, 40)) { for (const p of P) if (p[0] > 1e-3) line(Array.from({ length: 49 }, (_, k) => at(p[0], p[1], k / 24 * Math.PI))); for (let k = 0; k < 4; k++) line([...P, P[0]].map(p => at(p[0], p[1], k * Math.PI / 2))); }
     ctx.restore(); return true;
+  }
+  // a kész darab élei a rajzon
+  drawModel(ctx, C, r) {
+    const A = this.app, m = A.modelOf && !A.settings.view.hideModel && A.modelOf(), M = m && meshOf(m); if (!M) return; const E = edgesOf(M); if (E.length > 40000) return; let o = [0, 0, 0]; if (this.frame === 'mach' && r) { const z = Object.values(r.zero || {}).find(z => z.off); if (z) o = [z.off.x, z.off.y, z.off.z]; }
+    const P = p => this.proj([p[0] + o[0], p[1] + o[1], p[2] + o[2]]); ctx.save(); ctx.beginPath(); for (const e of E) { const a = P(e.a), b = P(e.b); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); } ctx.strokeStyle = C.simModel || '#7fb7ff'; ctx.lineWidth = 1; ctx.globalAlpha = .7; ctx.stroke(); ctx.restore();
   }
   // a tervezőasztal rajza a darab felső síkján
   drawDesk(ctx, C, r) {

@@ -259,3 +259,14 @@ export function primsAt(sim, T, max = 60000) {
 }
 // anyag van-e a pontban a T pillanatban (próbákhoz, ütközéshez)
 export const solidAt = (sim, w, T = Infinity, p = toLocal(sim.base, w)) => { if (!inBase(sim.base, p)) return false; const L = primsAt(sim, T, Infinity).list; return !L.some(s => inPrim(s, p)) && !(L.field && L.field.removed(p)); };
+
+// gyors változat sok ponthoz: a nyomok rácsba rendezve; a pont a darab saját rendszerében (toLocal)
+export function probe(sim, T = Infinity) {
+  const { list } = primsAt(sim, T, Infinity), B = sim.base.box, n = Math.max(4, Math.min(40, Math.ceil(Math.cbrt(list.length * 6)))), c = [0, 1, 2].map(i => Math.max(1e-6, (B[2 * i + 1] - B[2 * i]) / n)), G = new Map(), ix = (v, i) => Math.max(0, Math.min(n - 1, Math.floor((v - B[2 * i]) / c[i])));
+  for (const s of list) {
+    let P, r; if (s.box) { P = [s.pq[0], s.pq[1], add(s.pq[0], s.d, s.h), add(s.pq[1], s.d, s.h)]; r = s.r; } else { P = [s.a, add(s.a, s.d, s.h)]; if (s.wedge) P.push(add(P[0], s.w, s.l), add(P[1], s.w, s.l)); r = Math.max(s.r0, s.r1); }
+    const L = [0, 1, 2].map(i => { const e = r * (s.box ? 1 : Math.sqrt(Math.max(0, 1 - s.d[i] * s.d[i]))) + .02, V = P.map(p => p[i]); return [Math.min(...V) - e, Math.max(...V) + e]; }); if (L.some((l, i) => l[1] < B[2 * i] || l[0] > B[2 * i + 1])) continue; const [a, b, d] = L.map((l, i) => [ix(l[0], i), ix(l[1], i)]);
+    for (let x = a[0]; x <= a[1]; x++) for (let y = b[0]; y <= b[1]; y++) for (let z = d[0]; z <= d[1]; z++) { const k = (x * n + y) * n + z; let l = G.get(k); if (!l) G.set(k, l = []); l.push(s); }
+  }
+  return p => { if (!inBase(sim.base, p)) return false; const l = G.get((ix(p[0], 0) * n + ix(p[1], 1)) * n + ix(p[2], 2)); return !(l && l.some(s => inPrim(s, p))) && !(list.field && list.field.removed(p)); };
+}

@@ -1,8 +1,9 @@
 // A kész darab (modell) esztergán: a STEP testből vett fél metszet zárt kontúrjai [sugár, Z], a program nullpontjához állítva.
 // Ebből lesz a tervezőasztal kontúrja (valódi ívekkel), és ehhez hasonlítja a program azt, ami a megmunkálás után megmaradt.
+import { cleanMesh } from './feat3d.js';
 const hyp = Math.hypot, r4 = v => Math.round(v * 1e4) / 1e4, N = v => typeof v === 'number' && Number.isFinite(v) && Math.abs(v) < 1e5;
 export function cleanModel(m) {
-  if (!m || typeof m !== 'object' || !Array.isArray(m.loops)) return null; const loops = m.loops.slice(0, 60).filter(Array.isArray).map(L => L.slice(0, 8000).filter(p => Array.isArray(p) && N(p[0]) && N(p[1])).map(p => [Math.max(0, r4(p[0])), r4(p[1])])).filter(L => L.length > 2);
+  if (m && m.mill) return cleanMesh(m); if (!m || typeof m !== 'object' || !Array.isArray(m.loops)) return null; const loops = m.loops.slice(0, 60).filter(Array.isArray).map(L => L.slice(0, 8000).filter(p => Array.isArray(p) && N(p[0]) && N(p[1])).map(p => [Math.max(0, r4(p[0])), r4(p[1])])).filter(L => L.length > 2);
   return loops.length ? { name: String(m.name || '').slice(0, 120), loops, round: !!m.round, ang: N(m.ang) ? m.ang : 0 } : null;
 }
 export const makeModel = (loops, o = {}) => cleanModel({ loops: loops.map(L => L.map(p => [p[0], p[1]])), ...o });

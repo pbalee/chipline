@@ -312,9 +312,11 @@ A ferdén készült fotó torzít, ezért szemből és távolabbról fényképez
 
 ## 7/B. Kész darab (modell)
 
-Ha megvan a kész darab STEP fájlja (`.stp`, `.step`), a program tudja, mit kell kapnod a végén. A kontúrjából programot készíthetsz, és megnézheted, mennyire egyezik vele a megmunkált darab. Egyelőre esztergán működik.
+Ha megvan a kész darab STEP fájlja (`.stp`, `.step`), a program tudja, mit kell kapnod a végén. A kontúrjából, furataiból programot készíthetsz, és megnézheted, mennyire egyezik vele a megmunkált darab. Esztergán és marón is működik, esztergamaró gépen még nem.
 
 **Betöltés:** húzd be a fájlt az ablakba, és válaszd a *Kész darab* gombot, vagy *Program → Kész darab (modell)*. Az előgyártmány ettől külön van, a kettő egyszerre is bent lehet.
+
+### Esztergán
 
 **Beforgatás**, kattintással. Húzással forgatsz, görgővel nagyítasz. Minden lépést jobb klikk vagy a *Tovább* gomb nyugtáz, telefonon a *Tovább*.
 
@@ -349,6 +351,37 @@ A számra kattintva a legnagyobb eltéréshez ugrik, a kontúrra mutatva pedig l
 - Akkor pontos, ha a Szerszámtáblában minden késnek megvan a lapkája. Ha valamelyiké hiányzik, a tábla szól.
 - Belső sarokban a lapka csúcssugara miatt mindig marad egy kevés anyag, ez kéken látszik.
 - A modell metszete a programmal és a projektfájllal együtt mentődik, maga a STEP fájl nem.
+
+### Marón
+
+**Beforgatás** kattintással, négy lépésben. Mindegyiket jobb klikk vagy a *Tovább* nyugtázza:
+
+1. **Felső oldal:** kattints arra a lapra, amelyik felfelé nézzen, ahonnan a szerszám jön. Ha ugyanarra újra rákattintasz, a darab átfordul.
+2. **Z0:** kattints arra a lapra, ahol a Z0 legyen. Ha nem kattintasz, a legfelső lap az.
+3. **X irány:** kattints arra az oldalra, amelyik az X+ felé nézzen. Újabb kattintásra 90 fokkal továbbmegy, a szög be is írható.
+4. **X0 Y0:** kattints egy furatra, és a közepe lesz a nullpont. Vagy két oldalra: az egyik az X0, a másik az Y0.
+
+**Megmunkálás a testről** (*Program → Kész darab*, *Megmunkálás* fül):
+
+1. Ha nincs még nyersdarab, *Nyersdarab a modell köré*: tégla, körben 2 mm, felül 1 mm ráhagyással.
+2. Kattints a testen arra, amit meg kell munkálni: egy furatra, a darab oldalára vagy egy zseb falára. Újabb kattintás leveszi. *Az összes függőleges furat* egyszerre kijelöli mindet, a több egyforma furat egy sorba kerül.
+3. Furatnál válaszd ki, hogy *Fúrás* vagy *Kontúrmarás belül* legyen.
+4. **Tovább a tervezőasztalra:** a vonalak és a megmunkálások készen kerülnek oda. Nézd át a szerszámot, a fordulatot, az előtolást és a fogásmélységet, aztán *Mind beszúrása*.
+
+![Furatok és falak kijelölése a testen](utmutato/modell-maro.webp)
+
+Minden megmunkálás a nyersdarab tetejétől indul, akkor is, ha a furat egy süllyesztés alján kezdődik. Az átmenő furat 1 mm-rel a darab alá ér, fúrónál a csúcsa ezen felül: nézd meg, van-e alatta hely. A külső kontúr pontosan a darab aljáig megy.
+
+**Összehasonlítás** fül: a program végén megmaradó darabot hasonlítja a modellhez, a színek ugyanazok, mint esztergán. Mutass egy felületre, és látod az ott mért eltérést. A számra kattintva odafordul a legnagyobbhoz. A *Tűrés* itt 0,1 mm-ről indul.
+
+![Összehasonlítás marón: két furat rossz helyre került](utmutato/modell-maro-osszehasonlitas.webp)
+
+**Mire nem jó még:**
+
+- Csak függőleges furatot és falat lehet róla felvenni. Ferde furathoz és szabad felülethez nem készül program, az összehasonlítás viszont azokat is méri.
+- A zseb falát járja körbe, a közepét nem üríti ki. Nagyobb zsebnél ott anyag marad, ezt az összehasonlítás is mutatja.
+- A felső él letörését külön kell megírni.
+- 1 mm-nél több megmaradt anyagnál már csak a szürke szín látszik, pontos szám nem.
 
 ## 8. Nézd meg belülről
 

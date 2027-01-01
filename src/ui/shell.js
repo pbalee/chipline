@@ -243,7 +243,7 @@ export class Shell {
     if (!mill) add('Program', 'Referenciapont (G28) megadása', () => A.action('ref'));
     add('Program', 'Nyersdarab', () => A.editBlank(side), { sep: 1, d: A.isMT() ? 'rúd vagy cső' : mill ? 'tégla, henger, furattal, rajzolt vagy előző megmunkálásból' : 'rúd, cső, rajzolt alak vagy előző megmunkálásból' });
     if (mill && !A.isMT()) add('Program', 'Gravírozás', () => A.action('engrave'), { d: 'vonalak, szöveg vagy DXF a darab felülnézetén, ebből kész programrész' });
-    if (!mill) add('Program', 'Kész darab (modell)', () => A.action('model'), { d: 'STEP fájlból: kontúr a programhoz, összehasonlítás a megmunkált darabbal' }); if (!mill && A.modelOf(side)) add('Program', 'Összehasonlítás a modellel', () => A.action('modelcmp'), { on: !!A.cmpOn, d: 'hol jó, hol maradt anyag, hol mart bele' });
+    if (!A.isMT()) add('Program', 'Kész darab (modell)', () => A.action('model'), { d: mill ? 'STEP fájlból: furatok és kontúrok kijelölése, összehasonlítás a megmunkált darabbal' : 'STEP fájlból: kontúr a programhoz, összehasonlítás a megmunkált darabbal' }); if (A.modelOf(side)) add('Program', 'Összehasonlítás a modellel', () => A.action('modelcmp'), { on: !!A.cmpOn, d: 'hol jó, hol maradt anyag, hol mart bele' });
     if (!mill) add('Program', 'Megmunkált darab mentése', () => A.saveRest(side), { d: 'nyersdarabnak a következő felfogáshoz' });
 
     add('Eszközök', 'Tervezőasztal', () => A.action('desk'), { d: 'rajzolás, méretezés, mérés, DXF, a programtól független lapon' }); add('Eszközök', 'Számológép', () => this.openCalc('calc'), { sep: 1 }); add('Eszközök', 'Vágósebesség, fordulat, előtolás', () => this.openCalc('cut'), { d: 'forgácsolási számoló' });

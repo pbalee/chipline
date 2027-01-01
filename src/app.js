@@ -63,7 +63,7 @@ const SIDE_HU = { L: 'Bal', R: 'Jobb' };
 // program címke: szám → O0012, név → <O77>
 const progLabel = n => (typeof n === 'string' ? `<${n}>` : 'O' + String(n).padStart(4, '0'));
 const refKeyOf = r => (r && ((r.tree && r.tree + '|' + r.path) || r.path || r.uri)) || null;
-const VERSION = '0.76.0';
+const VERSION = '0.77.0';
 
 class App {
   constructor() {
@@ -179,7 +179,7 @@ class App {
   // egy elmentett program visszaállítása
   async docFrom(s, t) {
     const d = this.newDoc(s);
-    d.name = t.name; d.ref = t.ref; d.loaded = true; d.dirty = !!t.dirty; d.machineId = t.machine || null; d.tooling = this.toolingFor(t.ref) || t.tooling || null; d.sheet = t.sheet || this.sheetFor(t.ref); d.blank = t.blank || null; d.model = cleanModel(t.model); d.from = t.from || null; d.proj = t.proj || null;
+    d.name = t.name; d.ref = t.ref; d.loaded = true; d.dirty = !!t.dirty; d.machineId = t.machine || null; d.tooling = this.toolingFor(t.ref) || t.tooling || null; d.sheet = t.sheet || this.sheetFor(t.ref); d.blank = t.blank || null; d.model = cleanModel(t.model); this.wakeModel(d); d.from = t.from || null; d.proj = t.proj || null;
     d.pair = t.pair || null; d.subOf = t.subOf || null; d.ord = t.ord ?? d.ord; d.homeSide = t.home || null; d.manualSubs = new Map(t.subs || []); d.manualInfo = new Map(t.subInfo || []);
     let text = t.text || '';
     // nem módosított fájl: friss tartalom a lemezről, ha elérhető
@@ -586,7 +586,7 @@ class App {
   // A gépet a program tartalma vagy a legutóbbi választásod adja; két revolvernél a szomszéd oldalra nyitott program a mostani párja lesz
   async loadDoc(side, name, text, ref, opt = {}) {
     if (isProject(text)) { addRecent(name, ref, side); this._lastLoadMsg = true; return this.openProject(text, ref, name); }
-    if (/\.(stp|step|p21)$/i.test(name || '')) { if (!this.activeSides().includes(side)) side = this.activeSides()[0]; this._lastLoadMsg = true; const f = { name, bytes: new TextEncoder().encode(text) }, v = this.isMill() ? 'blank' : await this.stepFor(side, f); return void (v === 'model' ? this.loadModel(side, f) : v && openBlankEditor(this, side, f)); }   // STEP test: a nyitott program nyersdarabja
+    if (/\.(stp|step|p21)$/i.test(name || '')) { if (!this.activeSides().includes(side)) side = this.activeSides()[0]; this._lastLoadMsg = true; const f = { name, bytes: new TextEncoder().encode(text) }, v = this.isMT() ? 'blank' : await this.stepFor(side, f); return void (v === 'model' ? this.loadModel(side, f) : v && openBlankEditor(this, side, f)); }   // STEP test: a nyitott program nyersdarabja
     if (isDraw(text)) { addRecent(name, ref, side); this._lastLoadMsg = true; return void openDesk(this, { text, name, ref }); }   // a tervezőasztal rajza
     if (/\.alak$/i.test(name || '')) return this.loadBlank(side, text, name);   // nyersdarab-alak: a nyitott programhoz
     addRecent(name, ref, side);
@@ -606,7 +606,7 @@ class App {
     }
     if (d.model && !d.loaded) d.modelFirst = d.model; if (d.blank && !d.loaded) d.blankFirst = d.blank;   // előbb a nyersdarab, aztán a program: a darab megmarad
     if (refKeyOf(d.ref) !== refKeyOf(ref)) d.proj = null;
-    d.name = name; d.ref = ref; d.tooling = this.toolingFor(ref); d.sheet = this.sheetFor(ref); d.blank = (this.settings.blanks || {})[this.blankKey(ref)] || (ref && ref.tree && (this.settings.blanks || {})[ref.path]) || null; d.model = this.modelFor(ref) || d.modelFirst || null; if (d.modelFirst) { this.keepModel(d, d.model); d.modelFirst = null; } if (!d.blank && d.blankFirst) this.keepBlank(d, d.blankFirst); d.blankFirst = null; d.loaded = true; d.dirty = false; d.subs = null; d.manualSubs = new Map(); d.manualInfo = new Map(); d.res = null; d.dynCalls = new Set(); d.dynTried = new Set();
+    d.name = name; d.ref = ref; d.tooling = this.toolingFor(ref); d.sheet = this.sheetFor(ref); d.blank = (this.settings.blanks || {})[this.blankKey(ref)] || (ref && ref.tree && (this.settings.blanks || {})[ref.path]) || null; d.model = this.modelFor(ref) || d.modelFirst || null; this.wakeModel(d); if (d.modelFirst) { this.keepModel(d, d.model); d.modelFirst = null; } if (!d.blank && d.blankFirst) this.keepBlank(d, d.blankFirst); d.blankFirst = null; d.loaded = true; d.dirty = false; d.subs = null; d.manualSubs = new Map(); d.manualInfo = new Map(); d.res = null; d.dynCalls = new Set(); d.dynTried = new Set();
     const nRest = await this.restoreSubs(d, side);
     if (nRest) setTimeout(() => this.status(`${name}: ${nRest} megjegyzett alprogram újra betöltve.`), 600);
     if (!same) d.machineId = M.id;

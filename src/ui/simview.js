@@ -110,7 +110,7 @@ export class SimView {
     }
     // a nyersdarab is férjen el
     const sk = b && this.app.stock && this.app.stock();
-    { const m = this.app.modelOf && !this.app.settings.view.hideModel && this.app.modelOf(); if (m) { const q = modelBox(m); b ||= { x0: 0, x1: 0, z0: 0, z1: 0 }; b = { x0: b.x0, x1: b.x1, z0: Math.min(b.z0, q.z0), z1: Math.max(b.z1, q.z1) }; for (const s of this.sides) for (const g of this.oneSided ? [1, -1] : [1]) { const x = g * this.sg(s) * q.R; b.x0 = Math.min(b.x0, x); b.x1 = Math.max(b.x1, x); } } }
+    { const m = this.app.modelOf && !this.app.settings.view.hideModel && this.app.modelOf(); if (m && m.loops) { const q = modelBox(m); b ||= { x0: 0, x1: 0, z0: 0, z1: 0 }; b = { x0: b.x0, x1: b.x1, z0: Math.min(b.z0, q.z0), z1: Math.max(b.z1, q.z1) }; for (const s of this.sides) for (const g of this.oneSided ? [1, -1] : [1]) { const x = g * this.sg(s) * q.R; b.x0 = Math.min(b.x0, x); b.x1 = Math.max(b.x1, x); } } }
     if (sk) { b.z0 = Math.min(b.z0, sk.z0); b.z1 = Math.max(b.z1, sk.z1); for (const s of this.sides) { const x = this.sg(s) * sk.R; b.x0 = Math.min(b.x0, x); b.x1 = Math.max(b.x1, x); } if (this.oneSided) { const x = -this.sg(this.sides[0]) * sk.R; b.x0 = Math.min(b.x0, x); b.x1 = Math.max(b.x1, x); } }
     // a munkadarab nullpontja (X0 Z0) mindig a nézetben legyen
     if (b) b = { x0: Math.min(b.x0, 0), x1: Math.max(b.x1, 0), z0: Math.min(b.z0, 0), z1: Math.max(b.z1, 0) };
@@ -833,7 +833,7 @@ export class SimView {
   }
   // a kész darab: áttetsző test térben, kontúr a síkban; összehasonlításkor az eltérés színével
   drawModel(C, cmp) {
-    const A = this.app, m = A.modelOf && A.modelOf(); if (!m || (A.settings.view.hideModel && !cmp)) return; const ctx = this.ctx, both = this.oneSided ? [1, -1] : [1], col = C.simModel || '#7fb7ff';
+    const A = this.app, m = A.modelOf && A.modelOf(); if (!m || !m.loops || (A.settings.view.hideModel && !cmp)) return; const ctx = this.ctx, both = this.oneSided ? [1, -1] : [1], col = C.simModel || '#7fb7ff';
     if (this.tiltAng && !cmp) {
       const L = m._rev ||= m.loops.map(P => P.map(p => [p[0], p[1], 1])), [a, b, e, c, d, f] = this.M3, cut = A.settings.view.cut, side = this.oneSided ? this.sg(this.sides[0]) : this._D3[0] < -0.02 ? -1 : 1, im = revolveImage(L, { cut: cut === 'half' || cut === 'full' ? cut : '', side, M: [a, b, e, c, d, f], M0: this._M0, D: this._D3, k: this.k, ox: this.ox, oy: this.oy, w: this.w, h: this.h, dpr: this.cv.width / this.w, color: hexRgb(col), raw: null, fresh: null, detail: A.settings.sim.detail ?? 1, small: COARSE, xray: true, edges: true });
       if (im) { ctx.save(); ctx.globalAlpha = A.stock() && !A.settings.view.hideStock ? 0.55 : 0.9; ctx.drawImage(im, 0, 0, im.width, im.height, 0, 0, this.w, this.h); ctx.restore(); }

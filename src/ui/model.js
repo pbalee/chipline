@@ -1,14 +1,18 @@
 // Kész darab (modell) esztergán: betöltés STEP fájlból, a kontúrja a tervezőasztalra, és a megmunkált darab összehasonlítása vele.
-import { importStep, isStep } from './stepimport.js';
+import { importStep, importMill, isStep } from './stepimport.js';
 import { openDesk } from './desk.js';
 import { cleanModel, modelBox, modelPaths, compare } from '../cnc/model.js';
-import { stockOf } from '../cnc/stock.js';
+import { meshOf, meshRef } from '../cnc/feat3d.js';
+import { putMesh, getMesh } from './meshstore.js';
+import { openMillModel } from './millmodel.js';
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])), fmt = (v, n = 2) => String(+v.toFixed(n)).replace('.', ',');
 export const CMP = ['Jó', 'Anyag maradt rajta', 'Belemarás', 'A nyersdarab kisebb', 'Több mint 1 mm anyag'], CMPCOL = ['#35c46a', '#4d9fff', '#ff4d4d', '#c79bff', '#93a1b3'], ORDER = [0, 1, 2, 3, 4];
 
 export const modelMixin = {
-  modelOf(side = this.activeSides()[0]) { if (this.isMill()) return null; for (const s of [side, ...this.activeSides()]) if (this.docs[s] && this.docs[s].model) return this.docs[s].model; return null; },
-  keepModel(d, m) { d.model = m || null; const k = this.blankKey(d.ref), S = this.settings; if (!k) return; const o = { ...(S.models || {}) }; delete o[k]; if (m) o[k] = m; const K = Object.keys(o); while (K.length > 20) delete o[K.shift()]; S.models = o; },
+  modelOf(side = this.activeSides()[0]) { if (this.isMT()) return null; const mill = this.isMill(); for (const s of [side, ...this.activeSides()]) { const m = this.docs[s] && this.docs[s].model; if (m && !!m.mill === mill) return m; } return null; },
+  keepModel(d, m) { d.model = m || null; const k = this.blankKey(d.ref), S = this.settings; if (!k) return; const o = { ...(S.models || {}) }; delete o[k]; if (m) o[k] = meshRef(m); const K = Object.keys(o); while (K.length > 20) delete o[K.shift()]; S.models = o; },
+  // a háló nélkül visszatöltött marós modellhez a háló az adattárból
+  async wakeModel(d) { const m = d.model; if (!m || !m.mill || m.S) return; const q = cleanModel(await getMesh(m.id)); if (d.model !== m) return; d.model = q && q.S ? q : null; if (!d.model) this.status(`A kész darab modellje (${m.name || 'modell'}) nincs meg ezen a gépen, nyisd meg újra a STEP fájlt.`); if (this.isMill()) this.renderViews(); },
   modelFor(ref) { const M = this.settings.models || {}; return cleanModel(M[this.blankKey(ref)] || (ref && ref.tree && M[ref.path])); },
   setModel(side, m) {
     for (const s of this.activeSides()) this.keepModel(this.docs[s], s === side ? m : null); if (m) this.settings.view.hideModel = false; else this.setCompare(false);
@@ -20,7 +24,9 @@ export const modelMixin = {
     return v === 'model' || v === 'blank' ? v : null;
   },
   async loadModel(side, file) {
-    let r; try { r = await importStep(this, { name: file.name, bytes: file instanceof Blob ? new Uint8Array(await file.arrayBuffer()) : file.bytes }, { model: true }); } catch (e) { this.status(e.message); await this.alert('A modell nem nyitható meg', esc(e.message)); return; }
+    const data = { name: file.name, bytes: file instanceof Blob ? new Uint8Array(await file.arrayBuffer()) : file.bytes }; if (this.isMT()) return this.status('A kész darab modellje esztergamarón még nem használható.');
+    if (this.isMill()) { let r; try { r = await importMill(this, data); } catch (e) { await this.alert('A modell nem nyitható meg', esc(e.message)); return; } if (!r) return; const m = cleanModel(r.model); if (!m || !meshOf(m)) return void this.alert('A modell nem nyitható meg', 'Ez a test túl nagy vagy hibás.'); if (!(await putMesh(m))) this.status('A modell csak addig marad meg, amíg a program nyitva van. A projektfájlba így is bekerül.'); this.setModel('L', m); this.visibleViews().forEach(v => v.fit()); return openMillModel(this); }
+    let r; try { r = await importStep(this, data, { model: true }); } catch (e) { this.status(e.message); await this.alert('A modell nem nyitható meg', esc(e.message)); return; }
     if (!r || !r.model) return; this.setModel(this.activeSides().includes(side) ? side : this.activeSides()[0], r.model); this.visibleViews().forEach(v => v.fit()); this.status(`Kész darab betöltve: ${r.model.name}.`); openModel(this, side);
   },
   pickModel(side) { const i = document.createElement('input'); i.type = 'file'; if (!matchMedia('(pointer: coarse)').matches) i.accept = '.stp,.step,.p21'; i.onchange = () => { const f = i.files[0]; if (!f) return; if (!isStep(f.name)) return this.status('STEP fájl kell (.stp vagy .step).'); this.loadModel(side, f); }; i.click(); },
@@ -28,9 +34,11 @@ export const modelMixin = {
   modelToDesk() { const m = this.modelOf(); if (m) openDesk(this, null, 'zx', { add: modelPaths(m), name: m.name }); },
   // rúd a modell köré: +2 mm átmérőben, 1 mm a homlokon; a hátsó végén a befogáshoz 10 mm
   rodForModel(side) { const b = modelBox(this.modelOf()), d = Math.ceil(2 * b.R + 2), z = Math.ceil(b.z1 * 10) / 10 + 1; this.setBlank(side, { kind: 'rod', d, l: Math.ceil(z - b.z0 + 10), di: 0, z }); this.status(`Nyersdarab: Ø${d} rúd a modell köré.`); },
+  boxForModel() { const [a, b] = this.modelOf().box, f = Math.floor, c = Math.ceil, z = c(b[2] + 1); this.setBlank('L', { kind: 'box', x0: f(a[0] - 2), x1: c(b[0] + 2), y0: f(a[1] - 2), y1: c(b[1] + 2), z, h: +(z - a[2]).toFixed(3) }); this.status('Nyersdarab: tégla a modell köré.'); },
   // ---- összehasonlítás ----
   setCompare(on) { this.cmpOn = !!on; this._cmp = null; if (on) this.settings.view.hideModel = false; this.cmpCard(); this.renderViews(); },
   startCompare(side) {
+    if (this.isMill()) return this.modelOf() ? openMillModel(this, 'cmp') : openModel(this);
     const m = this.modelOf(side); if (!m) return openModel(this, side); if (!this.timeline) return this.status('Nyiss meg hozzá egy programot.'); if (!this.stockSim) return openModel(this, side);
     this.pause(); this.toEnd(); this.setCompare(true); this.cmpNow(); this.cmpCard(); this.visibleViews().forEach(v => v.fit());
   },
@@ -52,7 +60,7 @@ export const modelMixin = {
 };
 
 export function openModel(app, side = app.activeSides()[0]) {
-  if (app.isMill()) return app.status('A kész darab modellje egyelőre esztergán használható.'); const m = app.modelOf(side); if (!m) return app.pickModel(side);
+  if (app.isMT()) return app.status('A kész darab modellje esztergamarón még nem használható.'); if (app.isMill()) return app.modelOf() ? openMillModel(app) : app.pickModel('L'); const m = app.modelOf(side); if (!m) return app.pickModel(side);
   const b = modelBox(m), prog = !!app.timeline, blank = !!app.stock();
   const dlg = app.dialog({ title: 'Kész darab', buttons: [['Bezárás', 'cancel', true]], body: `<div class="mdl"><p><b>${esc(m.name || 'modell')}</b><br><span class="hint">Ø${fmt(2 * b.R)} × ${fmt(b.z1 - b.z0)} mm, Z${fmt(b.z0)} és Z${fmt(b.z1)} között. ${m.round ? 'Forgástest.' : `Nem teljesen forgástest, a ${fmt(m.ang, 1)}° szögben vett metszete számít.`}</span></p>
     <button type="button" data-a="desk"><b>Kontúr a tervezőasztalra</b><small>Kattints a vonalaira, és mehet rá a nagyolás vagy a simítás.</small></button>

@@ -2,7 +2,7 @@
 <h1 align="center">LemonNC</h1>
 <p align="center">CNC-programszerkesztő és szerszámpálya-szimulátor esztergához, marógéphez és esztergamaróhoz.<br>Androidra, Linuxra és Windowsra, internet nélkül is működik.</p>
 <p align="center"><a href="https://github.com/pbalee/chipline/releases/download/legujabb/LemonNC-Android.apk"><img src="docs/letoltes-android.svg" width="360" alt="Letöltés Androidra (APK)"></a></p>
-<p align="center">Verzió: <b>0.76.0</b>, készítő: <b>pbalee</b>, licenc: <a href="LICENSE">MIT</a></p>
+<p align="center">Verzió: <b>0.77.0</b>, készítő: <b>pbalee</b>, licenc: <a href="LICENSE">MIT</a></p>
 
 ![Eszterga térbeli nézetben, mellette a program, alatta a mondat adatai és a lejátszócsík](docs/kepek/eszterga.png)
 
@@ -70,7 +70,7 @@ A LemonNC (0.74.0-ig ChipLine) az [Eszterga CNC Editor](https://github.com/pbale
 - **Kártyák**: a köztük lévő rés húzható, dupla kattintásra visszaáll az alapméret.
 - **Lejátszócsík**: a szerszámok időarányosan, két revolvernél két sávban, a várakozásokkal és a szinkronkódokkal.
 - **Nyersdarab** (Program menü, nem kötelező): esztergán rúd, cső vagy rajzolt alak, marón tégla, henger (furattal), fekvő rúd vagy rajzolt forgástest, a méret a pályából is felvehető. **STEP fájlból** (.stp, .step) is felvehető: a program megkeresi a forgástengelyt, és a metszetből szerkeszthető kontúrt csinál. A rajzolt alakhoz fotó, műszaki rajz vagy PDF lapja tehető a háttérbe, ami kiegyenesíthető, két ismert pontból méretre állítható és körberajzolható. A programhoz tartozik, de a gép alapértelmezettje is lehet. Kész alakhoz is adhatók pontok, és több különálló test is rajzolható. A rajzolt alak sarokrádiusszal, letöréssel, `.alak` fájlba menthető, megfordítható; átvehető egy másik megnyitott program kész darabja is. A nyersen maradt és a megmunkált felület más színű.
-- **Kész darab modellje esztergán** (STEP fájlból): kattintással beforgatható (hengerre kattintva Z tengelyre kerül, újra kattintva átfordul, aztán homlok és C nulla), a kontúrja a tervezőasztalra kerül, ahonnan nagyolás és simítás készül rá, a megmunkált darab pedig **összehasonlítható** vele: színek mutatják, hol jó, hol maradt anyag és hol mart bele, mm-ben.
+- **Kész darab modellje** (STEP fájlból): kattintással beforgatható (hengerre kattintva Z tengelyre kerül, újra kattintva átfordul, aztán homlok és C nulla), a kontúrja a tervezőasztalra kerül, ahonnan nagyolás és simítás készül rá. **Marón** a testen kattintasz a furatokra és a falakra, ebből fúrás és kontúrmarás lesz. A megmunkált darab mindkettőn **összehasonlítható** vele: színek mutatják, hol jó, hol maradt anyag és hol mart bele, mm-ben.
 - **Megmunkált darab marón**: téglatest, henger, X irányban fekvő rúd (osztófejhez, A tengellyel) vagy esztergált alak, amiből a szerszámtábla szerinti szerszámok döntött asztallal is anyagot vesznek le (fúrás, marás, letörés és furatmarás körinterpolációval, alakos maró). Gyorsjárat az anyagba: figyelmeztet. Program nélkül is látszik, így STEP-ből vett esztergált darabra is tervezhetsz furatokat.
 - **Metszet marón**: a mart darab az XZ, YZ vagy XY sík mentén elmetszhető, a sík eltolható, elforgatható, és a furatok közepére ugrik; negyed kivágás is van.
 - **Alakos szerszám** marón: a rajzolt vagy táblázatban megadott profil szerint vesz le anyagot, oldalra marva, fúrva és visszafelé húzva is (T-horony, lépcsős furat, hátoldali sorjázás). Ha a szerszámot másik H-val hívja a program, a két hossz különbségét is figyelembe veszi.
@@ -167,7 +167,7 @@ src/app.js          programok, fülek, mentés, lejátszás, alprogramok, beáll
 src/ui/shell.js     a felület kerete: menü, kereső, elrendezés, lejátszócsík, panel, kocka, színek
 src/ui/simview.js   eszterga rajza · src/ui/millview.js  maró és esztergamaró rajza
 src/ui/blankedit.js nyersdarab rajzolója · src/ui/blankimg.js  háttérkép a körberajzoláshoz
-src/ui/stepimport.js, src/ui/meshview.js, src/cnc/step3d.js  STEP test beforgatása · src/ui/model.js, src/cnc/model.js  kész darab, összehasonlítás · src/ui/pdfpick.js  PDF lapja a háttérbe
+src/ui/stepimport.js, src/ui/meshview.js, src/cnc/step3d.js  STEP test beforgatása · src/ui/model.js, src/cnc/model.js  kész darab, összehasonlítás · src/ui/millmodel.js, src/cnc/feat3d.js, src/ui/meshstore.js  ugyanez marón · src/ui/pdfpick.js  PDF lapja a háttérbe
 src/ui/revolve.js   esztergált darab térben · src/ui/solid.js  mart darab (WebGL2)
 src/cnc/pathedit.js, src/ui/pathedit.js  a pálya szerkesztése a rajzon
 src/cnc/offset.js                        a kontúr offsetje (párhuzamos kontúr)

@@ -1,6 +1,7 @@
 // Fülek: a nyitott programok egy közös sorban, legfelül. Két revolvernél az összetartozó bal és jobb program egy fül.
 // A gép a program adata (d.machineId): fülváltáskor a gép, a rajz, a szerszámok és a nyersdarab együtt vált.
 // Belül oldalanként külön lista van (this.tabs.L / R), a párt a közös d.pair jelöli; amelyik oldalon nincs program, ott egy üres lap áll.
+import { meshRef } from '../cnc/feat3d.js';
 import { guessProgMode, isPureTurning } from '../cnc/guessmode.js';
 import { refKey as refKeyOf } from './tooling.js';
 
@@ -190,7 +191,7 @@ export const tabsMixin = {
   // ---- munkamenet ----
   serTabs() {
     const out = {};
-    for (const s of SIDES) out[s] = { tabs: this.tabs[s].filter(has).map(d => ({ name: d.name, ref: this.serRef(d.ref), text: this.docText(d), dirty: !!d.dirty, disk: d.disk || undefined, blank: d.blank || undefined, model: d.model || undefined, from: d.from || undefined, proj: d.proj && d.proj.ref.type !== 'fsa' ? d.proj : undefined, subOf: d.subOf || undefined, tooling: d.tooling || undefined, sheet: d.sheet || undefined, subs: [...(d.manualSubs || new Map())], subInfo: [...(d.manualInfo || new Map())].map(([n, i]) => [n, { name: i.name, ref: this.serRef(i.ref) }]), machine: d.machineId || null, pair: this.mate(d) ? d.pair : undefined, ord: d.ord, on: d === this.docs[s] || undefined, home: d.homeSide || undefined })) };
+    for (const s of SIDES) out[s] = { tabs: this.tabs[s].filter(has).map(d => ({ name: d.name, ref: this.serRef(d.ref), text: this.docText(d), dirty: !!d.dirty, disk: d.disk || undefined, blank: d.blank || undefined, model: meshRef(d.model) || undefined, from: d.from || undefined, proj: d.proj && d.proj.ref.type !== 'fsa' ? d.proj : undefined, subOf: d.subOf || undefined, tooling: d.tooling || undefined, sheet: d.sheet || undefined, subs: [...(d.manualSubs || new Map())], subInfo: [...(d.manualInfo || new Map())].map(([n, i]) => [n, { name: i.name, ref: this.serRef(i.ref) }]), machine: d.machineId || null, pair: this.mate(d) ? d.pair : undefined, ord: d.ord, on: d === this.docs[s] || undefined, home: d.homeSide || undefined })) };
     return out;
   },
   async restoreSession() {
