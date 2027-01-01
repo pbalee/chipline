@@ -2,6 +2,7 @@
 
 A legfrissebb van felül. A letöltés mindig a legújabb változatot adja.
 
+- **0.76.0** (2027-01-01): esztergán **kész darab (modell) STEP fájlból**, az előgyártmánytól külön: **beforgatás kattintással** a térbeli nézetben (henger: Z tengely, újra kattintva átfordul; homlok: Z0; furat vagy lapolás: C nulla), a nyersdarabhoz is; a **kontúrja a tervezőasztalra** kerül, nagyoláshoz és simításhoz; **összehasonlítás**: színek mutatják, hol jó, hol maradt anyag és hol mart bele a program, mm-ben.
 - **0.75.3** (2027-01-01): a *Példaprogram megnyitása* marón is marós programot nyit (kontúr, zseb, furatok, letörés, nyersdarabbal), és nem vált át esztergára.
 - **0.75.2** (2027-01-01): a használati útmutató és a README képein is az új név és fejléc látszik.
 - **0.75.1** (2027-01-01): az Arch-csomag, a terminálparancs és a telepítési mappa neve is **lemonnc** (`/opt/LemonNC`); ha a régi `chipline` csomag fent van, a pacman rákérdez a cserére, a beállítások megmaradnak.

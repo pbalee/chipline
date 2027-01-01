@@ -36,12 +36,14 @@ import { openInsert } from './ui/insertdraw.js';
 import { tabsMixin, has as hasDoc } from './ui/tabs.js';
 import { sheetMixin } from './ui/sketch.js';
 import { diskMixin, print as diskPrint } from './ui/diskwatch.js';
+import { modelMixin, openModel } from './ui/model.js';
 import { projectMixin, isProject } from './ui/project.js';
 import { resetMixin } from './ui/reset.js';
 import { stockOf, stockFromText, simulateStock, rapidWarnings } from './cnc/stock.js';
 import { openToolList } from './ui/toollist.js';
 import { openEngrave } from './ui/engrave.js';
 import { openDesk } from './ui/desk.js';
+import { cleanModel } from './cnc/model.js';
 import { isDraw } from './cnc/drawio.js';
 import { renumber } from './cnc/renumber.js';
 import { openSplit } from './ui/splitfile.js';
@@ -61,7 +63,7 @@ const SIDE_HU = { L: 'Bal', R: 'Jobb' };
 // program címke: szám → O0012, név → <O77>
 const progLabel = n => (typeof n === 'string' ? `<${n}>` : 'O' + String(n).padStart(4, '0'));
 const refKeyOf = r => (r && ((r.tree && r.tree + '|' + r.path) || r.path || r.uri)) || null;
-const VERSION = '0.75.3';
+const VERSION = '0.76.0';
 
 class App {
   constructor() {
@@ -177,7 +179,7 @@ class App {
   // egy elmentett program visszaállítása
   async docFrom(s, t) {
     const d = this.newDoc(s);
-    d.name = t.name; d.ref = t.ref; d.loaded = true; d.dirty = !!t.dirty; d.machineId = t.machine || null; d.tooling = this.toolingFor(t.ref) || t.tooling || null; d.sheet = t.sheet || this.sheetFor(t.ref); d.blank = t.blank || null; d.from = t.from || null; d.proj = t.proj || null;
+    d.name = t.name; d.ref = t.ref; d.loaded = true; d.dirty = !!t.dirty; d.machineId = t.machine || null; d.tooling = this.toolingFor(t.ref) || t.tooling || null; d.sheet = t.sheet || this.sheetFor(t.ref); d.blank = t.blank || null; d.model = cleanModel(t.model); d.from = t.from || null; d.proj = t.proj || null;
     d.pair = t.pair || null; d.subOf = t.subOf || null; d.ord = t.ord ?? d.ord; d.homeSide = t.home || null; d.manualSubs = new Map(t.subs || []); d.manualInfo = new Map(t.subInfo || []);
     let text = t.text || '';
     // nem módosított fájl: friss tartalom a lemezről, ha elérhető
@@ -465,7 +467,7 @@ class App {
       if (a === 'calc') return openCutCalc(this);
       if (a === 'tools') return openToolList(this);
       if (a === 'engrave') return openEngrave(this);
-      if (a === 'desk') return openDesk(this);
+      if (a === 'desk') return openDesk(this); if (a === 'model') return openModel(this); if (a === 'modelcmp') return this.cmpOn ? this.setCompare(false) : this.startCompare();
       if (a === 'cof') return this.cof.open();
       if (a === 'pathOfs') { if (this.mode !== 'edit') this.setMode('edit'); return this.pe.act('offset'); }
       if (a === 'moveMode') return this.moveDialog();
@@ -584,7 +586,7 @@ class App {
   // A gépet a program tartalma vagy a legutóbbi választásod adja; két revolvernél a szomszéd oldalra nyitott program a mostani párja lesz
   async loadDoc(side, name, text, ref, opt = {}) {
     if (isProject(text)) { addRecent(name, ref, side); this._lastLoadMsg = true; return this.openProject(text, ref, name); }
-    if (/\.(stp|step|p21)$/i.test(name || '')) { if (!this.activeSides().includes(side)) side = this.activeSides()[0]; this._lastLoadMsg = true; return void openBlankEditor(this, side, { name, bytes: new TextEncoder().encode(text) }); }   // STEP test: a nyitott program nyersdarabja
+    if (/\.(stp|step|p21)$/i.test(name || '')) { if (!this.activeSides().includes(side)) side = this.activeSides()[0]; this._lastLoadMsg = true; const f = { name, bytes: new TextEncoder().encode(text) }, v = this.isMill() ? 'blank' : await this.stepFor(side, f); return void (v === 'model' ? this.loadModel(side, f) : v && openBlankEditor(this, side, f)); }   // STEP test: a nyitott program nyersdarabja
     if (isDraw(text)) { addRecent(name, ref, side); this._lastLoadMsg = true; return void openDesk(this, { text, name, ref }); }   // a tervezőasztal rajza
     if (/\.alak$/i.test(name || '')) return this.loadBlank(side, text, name);   // nyersdarab-alak: a nyitott programhoz
     addRecent(name, ref, side);
@@ -602,9 +604,9 @@ class App {
       if (free && (!cu || ok.length === 2)) { d = this.docs[side]; d.ord = UID++; d.pair = null; if (cu) this.pairDocs(this.unitDocs(cu)[0], d); }
       else this.tabs[side].push(d = this.newDoc(side));
     }
-    if (d.blank && !d.loaded) d.blankFirst = d.blank;   // előbb a nyersdarab, aztán a program: a darab megmarad
+    if (d.model && !d.loaded) d.modelFirst = d.model; if (d.blank && !d.loaded) d.blankFirst = d.blank;   // előbb a nyersdarab, aztán a program: a darab megmarad
     if (refKeyOf(d.ref) !== refKeyOf(ref)) d.proj = null;
-    d.name = name; d.ref = ref; d.tooling = this.toolingFor(ref); d.sheet = this.sheetFor(ref); d.blank = (this.settings.blanks || {})[this.blankKey(ref)] || (ref && ref.tree && (this.settings.blanks || {})[ref.path]) || null; if (!d.blank && d.blankFirst) this.keepBlank(d, d.blankFirst); d.blankFirst = null; d.loaded = true; d.dirty = false; d.subs = null; d.manualSubs = new Map(); d.manualInfo = new Map(); d.res = null; d.dynCalls = new Set(); d.dynTried = new Set();
+    d.name = name; d.ref = ref; d.tooling = this.toolingFor(ref); d.sheet = this.sheetFor(ref); d.blank = (this.settings.blanks || {})[this.blankKey(ref)] || (ref && ref.tree && (this.settings.blanks || {})[ref.path]) || null; d.model = this.modelFor(ref) || d.modelFirst || null; if (d.modelFirst) { this.keepModel(d, d.model); d.modelFirst = null; } if (!d.blank && d.blankFirst) this.keepBlank(d, d.blankFirst); d.blankFirst = null; d.loaded = true; d.dirty = false; d.subs = null; d.manualSubs = new Map(); d.manualInfo = new Map(); d.res = null; d.dynCalls = new Set(); d.dynTried = new Set();
     const nRest = await this.restoreSubs(d, side);
     if (nRest) setTimeout(() => this.status(`${name}: ${nRest} megjegyzett alprogram újra betöltve.`), 600);
     if (!same) d.machineId = M.id;
@@ -2288,7 +2290,7 @@ function mergeSettings(def, s) {
   return out;
 }
 
-Object.assign(App.prototype, tabsMixin, toolingMixin, sheetMixin, diskMixin, projectMixin, resetMixin);
+Object.assign(App.prototype, tabsMixin, toolingMixin, sheetMixin, diskMixin, projectMixin, resetMixin, modelMixin);
 commaDecimals();
 const app = new App();
 window.cncApp = app;

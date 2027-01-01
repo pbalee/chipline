@@ -259,8 +259,8 @@ Ezekből számol az anyagleválasztás, a G41/G42 pálya és a *Nézet → Mi l�
 **Előgyártmány STEP fájlból** (*STEP fájlból* gomb): ha a tervezőtől kaptál `.stp` vagy `.step` testet, nem kell rajzolni.
 
 1. *STEP fájlból*, majd válaszd ki a fájlt. Be is húzhatod az ablakba.
-2. A program megkeresi a forgástengelyt, és mutatja a metszetet. Ha nem azt találta meg, válassz másik tengelyt.
-3. **Kattints arra a felületre vagy sarokra, ahol a Z0 legyen.** Ha nem kattintasz, a homlok lesz a Z0; a *Z nullpont* listában a fájl saját nullpontja is választható. **Megfordítás**: ha a másik vége a homlok. A kijelölt pont megfordítás után is a Z0-n marad.
+2. Forgasd be a testet kattintással: tengely, homlok, C nulla. A lépések ugyanazok, mint a kész darabnál, lásd [Kész darab](#7b-kész-darab-modell).
+3. Az utolsó lépésben a metszetet látod. Itt is áttehető a Z0: kattints arra a felületre vagy sarokra.
 4. Ha több test van benne, kapcsold ki, ami nem a darab, például a készüléket.
 5. **Átvétel**. A kontúr pontjai a rajzolóba kerülnek, a sarokrádiuszokkal együtt, és mind átírható. A nullpont utólag is áthelyezhető: jelölj ki egy pontot, és nyomd meg a *Pont a Z0-ra* gombot. Ha a fájl a kész darab, az *Egész alak vastagítása* mezővel adhatsz rá ráhagyást.
 
@@ -309,6 +309,46 @@ A ferdén készült fotó torzít, ezért szemből és távolabbról fényképez
 **Teljes képernyő:** gépen az ablak jobb felső gombjával vagy az **F** billentyűvel a rajzoló kitölti a képernyőt. Az állását megjegyzi.
 
 **Offset a rajzolt nyersdarabon:** a ponttáblázat alatt írd be a távolságot, és nyomd meg a **+** (nagyobb) vagy a **−** (kisebb) gombot. Az egész alakra vagy egy szakaszra is mehet: utóbbinál jelöld ki az első pontot, és írd be az utolsó pont sorszámát. A lekerekítések sugara és a letörések mérete is igazodik, a tengelyen fekvő oldal marad.
+
+## 7/B. Kész darab (modell)
+
+Ha megvan a kész darab STEP fájlja (`.stp`, `.step`), a program tudja, mit kell kapnod a végén. A kontúrjából programot készíthetsz, és megnézheted, mennyire egyezik vele a megmunkált darab. Egyelőre esztergán működik.
+
+**Betöltés:** húzd be a fájlt az ablakba, és válaszd a *Kész darab* gombot, vagy *Program → Kész darab (modell)*. Az előgyártmány ettől külön van, a kettő egyszerre is bent lehet.
+
+**Beforgatás**, kattintással. Húzással forgatsz, görgővel nagyítasz. Minden lépést jobb klikk vagy a *Tovább* gomb nyugtáz, telefonon a *Tovább*.
+
+1. **Forgástengely:** a program magától felismeri. Ha másik kell, kattints egy hengeres felületre, és a tengelye a Z tengelyre kerül. **Ha ugyanarra a hengerre újra rákattintasz, a darab átfordul**, így választod ki, melyik vége legyen a megmunkálás felé. A Z+ nyíl mutatja, merről jön a szerszám.
+2. **Homlok, Z0:** kattints arra a homlokra, ahol a Z0 legyen. Ha nem kattintasz, az első homlok az.
+3. **C nulla:** kattints egy furatra, zsebre vagy lapolásra, és az a C0 irányba (X+) fordul. Újabb kattintásra 90 fokkal továbbmegy, és a szög be is írható. Sima forgástestnél ez a lépés kimarad.
+4. **Metszet:** esztergán a darab egy síkban vett metszete számít. Ha a darab nem teljesen forgástest, itt állíthatod a szögét, a C0-tól mérve.
+
+![A kész darab beforgatása](utmutato/modell-beforgatas.webp)
+
+**Mit lehet vele kezdeni** (*Program → Kész darab*):
+
+- **Kontúr a tervezőasztalra:** a metszet valódi egyenesekkel és ívekkel kerül a lapra. *Megmunkálás → Új nagyolás* vagy *Új simítás*, és mehet a programba.
+- **Nyersdarab a modell köré:** rúd, 2 mm ráhagyással az átmérőn, 1 mm-rel a homlokon és 10 mm-rel hátul.
+- **Összehasonlítás:** a program végére áll, és a modell kontúrját kiszínezi.
+
+| Szín | Jelentés |
+|---|---|
+| zöld | tűrésen belül jó |
+| kék | legfeljebb 1 mm anyag maradt rajta |
+| szürke | több mint 1 mm anyag van rajta, általában még nincs megmunkálva |
+| piros | belemarás: a darab kisebb lett a modellnél |
+| lila | a nyersdarab már eleve kisebb volt |
+
+A számra kattintva a legnagyobb eltéréshez ugrik, a kontúrra mutatva pedig látod az ottani eltérést. A *Tűrés* átírható. Lejátszás közben is követi a megmunkálást.
+
+![Összehasonlítás a modellel](utmutato/modell-osszehasonlitas.webp)
+
+**Jó tudni:**
+
+- A szimulált darabot méri, nem a valódit: a kopást, a kihajlást és a bemérés hibáját nem látja.
+- Akkor pontos, ha a Szerszámtáblában minden késnek megvan a lapkája. Ha valamelyiké hiányzik, a tábla szól.
+- Belső sarokban a lapka csúcssugara miatt mindig marad egy kevés anyag, ez kéken látszik.
+- A modell metszete a programmal és a projektfájllal együtt mentődik, maga a STEP fájl nem.
 
 ## 8. Nézd meg belülről
 
@@ -711,7 +751,7 @@ Esztergán a tervezőasztal eleve a **Z–X síkban** nyílik: vízszintesen a Z
 
 ## 15. Teljes beállítás átadása egy fájlban
 
-*Fájl → Projekt mentése*: egyetlen `.cncproj` fájlba kerül a program (két revolvernél mindkettő), az alprogramok, a makrók, a szerszámozás, a nyersdarab és a gép beállítása a referenciaponttal együtt. Mentés előtt látod, mi kerül bele, és szól, ha hiányzik egy alprogram.
+*Fájl → Projekt mentése*: egyetlen `.cncproj` fájlba kerül a program (két revolvernél mindkettő), az alprogramok, a makrók, a szerszámozás, a nyersdarab, a kész darab modellje és a gép beállítása a referenciaponttal együtt. Mentés előtt látod, mi kerül bele, és szól, ha hiányzik egy alprogram.
 
 A kolléga *Fájl → Projekt megnyitása* menüponttal nyitja meg, vagy behúzza az ablakba. Az Eszterga CNC Editorban készült projektet is megnyitja.
 

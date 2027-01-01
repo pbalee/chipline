@@ -1,4 +1,6 @@
 // Szerszámpálya rajzoló vászon: zoom, mozgatás, mérés, technológia-info
+import { CMP, CMPCOL } from './model.js';
+import { modelBox } from '../cnc/model.js';
 import { deskLines } from './desk.js';
 import { turnBtn, noWheelClick, wheelDouble, rayPart, pivotDot } from './mouse.js';
 import { ctx2d, COARSE, onScreen } from './ctx2d.js';
@@ -108,6 +110,7 @@ export class SimView {
     }
     // a nyersdarab is férjen el
     const sk = b && this.app.stock && this.app.stock();
+    { const m = this.app.modelOf && !this.app.settings.view.hideModel && this.app.modelOf(); if (m) { const q = modelBox(m); b ||= { x0: 0, x1: 0, z0: 0, z1: 0 }; b = { x0: b.x0, x1: b.x1, z0: Math.min(b.z0, q.z0), z1: Math.max(b.z1, q.z1) }; for (const s of this.sides) for (const g of this.oneSided ? [1, -1] : [1]) { const x = g * this.sg(s) * q.R; b.x0 = Math.min(b.x0, x); b.x1 = Math.max(b.x1, x); } } }
     if (sk) { b.z0 = Math.min(b.z0, sk.z0); b.z1 = Math.max(b.z1, sk.z1); for (const s of this.sides) { const x = this.sg(s) * sk.R; b.x0 = Math.min(b.x0, x); b.x1 = Math.max(b.x1, x); } if (this.oneSided) { const x = -this.sg(this.sides[0]) * sk.R; b.x0 = Math.min(b.x0, x); b.x1 = Math.max(b.x1, x); } }
     // a munkadarab nullpontja (X0 Z0) mindig a nézetben legyen
     if (b) b = { x0: Math.min(b.x0, 0), x1: Math.max(b.x1, 0), z0: Math.min(b.z0, 0), z1: Math.max(b.z1, 0) };
@@ -119,14 +122,15 @@ export class SimView {
     if (!b) b = { x0: -100, x1: 100, z0: -50, z1: 50 };
     const pad = 0.08;
     const rp = this.rightPad(), top = document.body.classList.contains('phone') ? document.body.classList.contains('pe-on') ? 84 : 42 : 50, bot = 22;
-    const W = Math.max(20, this.w - rp), H = Math.max(20, this.h - top - bot);
+    const cc = this.app.cmpOn && document.querySelector('#cmpCard'), lp = cc && !cc.classList.contains('mini') ? cc.offsetWidth + 14 : 0, bp = cc && !lp ? cc.offsetHeight + 8 : 0;   // az összehasonlítás táblája ne takarja a darabot
+    const W = Math.max(20, this.w - rp - lp), H = Math.max(20, this.h - top - bot - bp);
     // a határoló téglalap sarkai a képernyő irányaiban (k = 1)
     const [a, bb, c, d] = this.M;
     const cs = [[b.x0, b.z0], [b.x1, b.z0], [b.x0, b.z1], [b.x1, b.z1]].map(([x, z]) => [a * x + bb * z, c * x + d * z]);
     const u0 = Math.min(...cs.map(q => q[0])), u1 = Math.max(...cs.map(q => q[0])), v0 = Math.min(...cs.map(q => q[1])), v1 = Math.max(...cs.map(q => q[1]));
     const bw = Math.max(u1 - u0, 10), bh = Math.max(v1 - v0, 10);
     this.k = Math.min(W / (bw * (1 + 2 * pad)), H / (bh * (1 + 2 * pad)));
-    this.ox = W / 2 - (u0 + u1) / 2 * this.k; this.oy = top + H / 2 - (v0 + v1) / 2 * this.k;
+    this.ox = lp + W / 2 - (u0 + u1) / 2 * this.k; this.oy = top + H / 2 - (v0 + v1) / 2 * this.k;
     this.fitted = !!this.boundsSigned();
     this.userMoved = false;
     this.render();
@@ -256,7 +260,7 @@ export class SimView {
     cv.addEventListener('pointercancel', e => { pivotDot(cv); clearTimeout(this.holdT); this.pointers.delete(e.pointerId); this.pinch = null; });
     cv.addEventListener('pointermove', e => {
       if (this.pointers.size) return;
-      const r = cv.getBoundingClientRect();
+      const r = cv.getBoundingClientRect(); if (this.app.cmpOn && e.pointerType !== 'touch') this.cmpHover(e.clientX - r.left, e.clientY - r.top);
       const { wx, wy } = this.toWorld(e.clientX - r.left, e.clientY - r.top);
       this.app.setCursorCoords(this.fold ? '' : this.sideAt(wx), wx, wy);
     });
@@ -358,7 +362,7 @@ export class SimView {
     }
   }
   // az egér alatti mondat teljes pályája a képernyőn
-  hitEntry(px, py, tol) { const h = this.nearestOnSegs(px, py, tol); return h && { side: h.side, idx: h.idx, pts: h.e.segs.map(sg => this.segScreenPts(h.side, sg)) }; }
+  hitEntry(px, py, tol) { if (this.app.cmpOn && !this.app.cof.picking) return null; const h = this.nearestOnSegs(px, py, tol); return h && { side: h.side, idx: h.idx, pts: h.e.segs.map(sg => this.segScreenPts(h.side, sg)) }; }
   hoverInfo(px, py, free) {
     const sn = this.snap(px, py, 12, free), p = this.ptInfo(sn), lines = [`X${(2 * p.r).toFixed(3)}  Z${p.z.toFixed(3)}`, p.label], one = this.app.mode === 'measure' && this.measure.length === 1 ? this.measure[0] : null;
     if (one) lines.push(`Távolság: ${(one.side === p.side ? Math.hypot(p.r - one.r, p.z - one.z) : Math.hypot(p.wx - one.wx, p.wy - one.wy)).toFixed(3)}`);
@@ -436,7 +440,7 @@ export class SimView {
       ctx.restore();
     }
     if (zero) this.drawZero(this.ox, this.oy, C);
-    this.drawStock(C);
+    this.drawStock(C); const cmp = this.app.cmpNow && this.app.cmpNow(); if (!cmp) this.drawModel(C, null);
     this.drawDesk();
 
     // elrejtett pályánál csak a darab és a szerszám látszik, a program végén már a szerszám sem
@@ -474,6 +478,7 @@ export class SimView {
       const ref = this.app.refFor(s);
       if (ref) this.drawRef(...this.P(s, ref.x / 2, ref.z), C, 'REF ' + (s === 'L' ? 'B' : 'J'));
     }
+    if (cmp) this.drawModel(C, cmp);   // a pályák fölé
     if (this.pick && !hide) this.drawPick(C);
     if (this.tiltAng) this.drawTriad3(C);
     // nullpont eltérés kiemelése
@@ -708,7 +713,7 @@ export class SimView {
     }
     ctx.restore();
     // fektetett telefonon, a két kód között nincs hely a buboréknak: az adatok a rajz alatt vannak
-    if (view.showLabels && !document.body.matches('.pe-on.phone') && !(this.sides.length === 2 && this.h < 230 && this.w < 520)) this.drawBox(this.techLines(side, st.e, st.pos, st), x, y, side, C, false);
+    if (view.showLabels && !this.app.cmpOn && !document.body.matches('.pe-on.phone') && !(this.sides.length === 2 && this.h < 230 && this.w < 520)) this.drawBox(this.techLines(side, st.e, st.pos, st), x, y, side, C, false);
   }
   // a rögzített dobozok alaphelye és a szabad terület
   boxArea() { return { top: this.w < 520 ? 42 : 52, padBelow: 160, round: true, right: k => k === 'R' || this.sides.length === 1, y: (k, h) => this.h - h - (this.sides.length === 2 && this.w < 700 ? 44 : k === 'L' && this.sides.length === 2 ? 44 : 28) }; }
@@ -826,6 +831,28 @@ export class SimView {
     }
     ctx.restore();
   }
+  // a kész darab: áttetsző test térben, kontúr a síkban; összehasonlításkor az eltérés színével
+  drawModel(C, cmp) {
+    const A = this.app, m = A.modelOf && A.modelOf(); if (!m || (A.settings.view.hideModel && !cmp)) return; const ctx = this.ctx, both = this.oneSided ? [1, -1] : [1], col = C.simModel || '#7fb7ff';
+    if (this.tiltAng && !cmp) {
+      const L = m._rev ||= m.loops.map(P => P.map(p => [p[0], p[1], 1])), [a, b, e, c, d, f] = this.M3, cut = A.settings.view.cut, side = this.oneSided ? this.sg(this.sides[0]) : this._D3[0] < -0.02 ? -1 : 1, im = revolveImage(L, { cut: cut === 'half' || cut === 'full' ? cut : '', side, M: [a, b, e, c, d, f], M0: this._M0, D: this._D3, k: this.k, ox: this.ox, oy: this.oy, w: this.w, h: this.h, dpr: this.cv.width / this.w, color: hexRgb(col), raw: null, fresh: null, detail: A.settings.sim.detail ?? 1, small: COARSE, xray: true, edges: true });
+      if (im) { ctx.save(); ctx.globalAlpha = A.stock() && !A.settings.view.hideStock ? 0.55 : 0.9; ctx.drawImage(im, 0, 0, im.width, im.height, 0, 0, this.w, this.h); ctx.restore(); }
+    }
+    ctx.save(); ctx.lineJoin = ctx.lineCap = 'round';
+    for (const s of this.sides) for (const g of both) {
+      if (!cmp) { ctx.beginPath(); for (const P of m.loops) { P.forEach((p, i) => { const q = this.P(s, g * p[0], p[1]); if (i) ctx.lineTo(q[0], q[1]); else ctx.moveTo(q[0], q[1]); }); ctx.closePath(); } ctx.strokeStyle = col; ctx.lineWidth = g > 0 ? 1.8 : 1; ctx.globalAlpha = g > 0 ? 0.95 : 0.5; ctx.stroke(); continue; }
+      for (const [w, dark] of [[g > 0 ? 6 : 4, 1], [g > 0 ? 3.2 : 2, 0]]) for (const R of cmp.runs) for (let i = 0; i < R.length;) { let j = i; while (j + 1 < R.length && R[j + 1][3] === R[i][3]) j++; ctx.beginPath(); for (let k = i; k <= Math.min(j + 1, R.length - 1); k++) { const q = this.P(s, g * R[k][0], R[k][1]); if (k === i) ctx.moveTo(q[0], q[1]); else ctx.lineTo(q[0], q[1]); } ctx.strokeStyle = dark ? '#10161c' : CMPCOL[R[i][3]]; ctx.lineWidth = w; ctx.globalAlpha = g > 0 ? dark ? 0.6 : 1 : 0.5; ctx.stroke(); i = j + 1; }
+    }
+    if (cmp && this.cmpAt) { const w = this.cmpAt, q = this.P(this.sides[this.sides.length - 1], w[0], w[1]), t = `${w[3] ? `${CMP[w[3]]}: ` : 'Jó: '}${w[2] >= 0 ? '+' : '−'}${Math.abs(w[2]).toFixed(3).replace('.', ',')} mm`, u = `X${(2 * w[0]).toFixed(2)} Z${w[1].toFixed(2)}`; ctx.globalAlpha = 1; ctx.strokeStyle = CMPCOL[w[3]]; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(q[0], q[1], 7, 0, 7); ctx.stroke(); ctx.font = '600 13px sans-serif'; const W = Math.max(ctx.measureText(t).width, ctx.measureText(u).width) + 18, x = Math.max(4, Math.min(this.w - W - 70, q[0] + 14)), y = Math.max(50, Math.min(this.h - 46, q[1] - 50)); ctx.fillStyle = C.uiPanel || '#1b232b'; ctx.globalAlpha = 0.94; ctx.fillRect(x, y, W, 42); ctx.globalAlpha = 1; ctx.strokeRect(x, y, W, 42); ctx.fillStyle = C.uiText || C.simText || '#fff'; ctx.fillText(t, x + 9, y + 17); ctx.font = '13px sans-serif'; ctx.fillText(u, x + 9, y + 34); }
+    ctx.restore();
+  }
+  // összehasonlításkor a kurzorhoz közeli kontúrpont eltérése
+  cmpHover(px, py, tol = 14) {
+    const c = this.app.cmpOn && this.app._cmp, was = this.cmpAt; let b = null, d = tol * tol; if (c) for (const R of c.r.runs) for (const w of R) for (const s of this.sides) for (const g of this.oneSided ? [1, -1] : [1]) { const q = this.P(s, g * w[0], w[1]), e = (q[0] - px) ** 2 + (q[1] - py) ** 2; if (e < d) { d = e; b = w; } }
+    this.cmpAt = b; if (b !== was) this.render();
+  }
+  // a pont a kép közepére, közelről
+  lookAt(r, z) { this.k = Math.max(this.k, Math.min(this.w, this.h) / 24); const q = this.P(this.sides[this.sides.length - 1], r, z); const cc = document.querySelector('#cmpCard'), mini = cc && cc.classList.contains('mini'); this.ox += (this.w + (cc && !mini ? cc.offsetWidth : 0)) / 2 - q[0]; this.oy += (this.h - (mini ? cc.offsetHeight : 0)) / 2 - q[1]; this.userMoved = true; this.render(); }
   // a tervezőasztal Z–X rajza a darabon
   drawDesk() {
     const D = this.app.settings.deskT, ctx = this.ctx; if (!this.app.settings.view.deskT || !D || !D.list || !D.list.length) return; if (!this._dk || this._dk.of !== D.list) this._dk = { of: D.list, L: deskLines(D.list) };

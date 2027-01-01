@@ -55,25 +55,31 @@ export function axes(S) {
   const Q = samples(S), K = circles(S), B = bounds(S), mid = B.lo.map((v, i) => Math.round((v + B.hi[i]) * 50) / 100), C = [], add = c => { if (!C.some(o => Math.abs(dot(o.d, c.d)) > .9999999 && off(c.p, o) < 2e-3)) C.push(c); }, out = {};
   for (const c of K) { if (C.length > 11) break; const k = near(c.d); add({ d: k ? AX[k] : c.d, p: c.p }); }
   for (const k of ['Z', 'X', 'Y']) add({ d: AX[k], p: mid }); const R = C.map(c => score(Q, K, c)), top = L => L.reduce((a, b) => (b.s > a.s + 1e-6 ? b : a));
-  for (const k of Object.keys(AX)) out[k] = top([...R.filter(r => near(r.d) === k)].reverse()); const best = top(R), k = near(best.d), g = best.d.reduce((a, v) => (Math.abs(v) > Math.abs(a) + 1e-9 ? v : a), 0);
+  out.mem = { Q, K }; for (const k of Object.keys(AX)) out[k] = top([...R.filter(r => near(r.d) === k)].reverse()); const best = top(R), k = near(best.d), g = best.d.reduce((a, v) => (Math.abs(v) > Math.abs(a) + 1e-9 ? v : a), 0);
   out.auto = best.s > .2 ? { ...best, d: k ? AX[k] : g < 0 ? best.d.map(v => -v) : best.d, k } : null; return out;
 }
 
 // fél metszet a tengelyen át, adott szögnél: zárt kontúrok [sugár, z, 1]; z a tengely mentén
-export function section(S, ax, ang = 0) {
+// exact: a forgásfelületek háromszögeinek átlóin keletkező, húron fekvő pontok nélkül (ívek illesztéséhez)
+export function section(S, ax, ang = 0, exact = false) {
   const u0 = perp(ax.d), v0 = cross(ax.d, u0), c = Math.cos(ang + 1.7e-6), s = Math.sin(ang + 1.7e-6), u = u0.map((x, i) => x * c + v0[i] * s), v = v0.map((x, i) => x * c - u0[i] * s), loops = []; let base = 0, open = 0;
   for (const b of S) {
     const Q = b.P.map(p => { const q = p.map((x, i) => x - ax.p[i]), x = dot(q, u), y = dot(q, v); return [x, y, dot(p, ax.d), Math.hypot(x, y)]; }), N = new Map(), E = [], N0 = b.P.length;
     // él és sík metszéspontja; forgásfelület élénél a húr helyett a valódi sugár
-    const node = (i, j, round) => { if (i > j) [i, j] = [j, i]; const k = i * N0 + j; let o = N.get(k); if (!o) { const A = Q[i], B = Q[j], t = A[1] / (A[1] - B[1]); N.set(k, o = { x: A[0] + (B[0] - A[0]) * t, z: A[2] + (B[2] - A[2]) * t, r: A[3] + (B[3] - A[3]) * t, round: false, e: [] }); } if (round) o.round = true; return o; };
+    const node = (i, j, round) => { if (i > j) [i, j] = [j, i]; const k = i * N0 + j; let o = N.get(k); if (!o) { const A = Q[i], B = Q[j], t = A[1] / (A[1] - B[1]); N.set(k, o = { x: A[0] + (B[0] - A[0]) * t, z: A[2] + (B[2] - A[2]) * t, r: A[3] + (B[3] - A[3]) * t, round: false, ring: Math.abs(A[2] - B[2]) < 1e-5 && Math.abs(A[3] - B[3]) < 1e-4, e: [] }); } if (round) o.round = true; return o; };
     for (const t of b.T) { const y = t.v.map(i => Q[i][1] >= 0), r = ax.round && ax.round.has(base + t.f), h = []; for (const [i, j] of [[0, 1], [1, 2], [2, 0]]) if (y[i] !== y[j]) h.push(node(t.v[i], t.v[j], r)); if (h.length === 2 && h[0] !== h[1]) E.push(h); }
     base += b.n; const eps = 1e-6, ends = [], link = (p, q) => { p.e.push(q); q.e.push(p); };
     for (const [p, q] of E) { const a = p.x > eps, d = q.x > eps; if (!a && !d) continue; if (a && d) { link(p, q); continue; } const o = a ? p : q, w = a ? q : p, t = o.x === w.x ? 0 : o.x / (o.x - w.x), m = { x: 0, r: 0, z: o.z + (w.z - o.z) * Math.min(1, t), round: true, e: [], end: true }; ends.push(m); link(o, m); }
-    const seen = new Set(), walk = n => { const L = []; let p = null; while (n && !seen.has(n)) { seen.add(n); L.push([n.round ? n.r : n.x, n.z, 1]); const q = n.e.find(x => x !== p && !seen.has(x)); p = n; n = q; } return { L, last: p }; };
+    const seen = new Set(), walk = n => { const L = []; let p = null; while (n && !seen.has(n)) { seen.add(n); L.push([n.round ? n.r : n.x, n.z, 1, ...(exact && n.round && !n.ring && !n.end ? [1] : [])]); const q = n.e.find(x => x !== p && !seen.has(x)); p = n; n = q; } return { L, last: p }; };
     for (const m of ends) if (!seen.has(m)) { const w = walk(m); if (w.last.end && w.last !== m) loops.push(w.L); else open++; }
     for (const n of N.values()) if (n.e.length && !seen.has(n)) { const w = walk(n); if (w.L.length > 2 && w.last.e.includes(n)) loops.push(w.L); else open++; }
   }
-  return { loops: loops.map(tidy).filter(l => l.length > 2), open };
+  return { loops: (exact ? loops.map(rings) : loops).map(tidy).filter(l => l.length > 2), open };
+}
+// a húron fekvő pontok ki, ha a két szomszédos valódi pont között tényleg egy vonalon vannak
+function rings(L) {
+  const n = L.length, st = L.findIndex(p => !p[3]); if (st < 0) return L; const P = Array.from({ length: n + 1 }, (_, i) => L[(st + i) % n]), O = []; let i = 0;
+  while (i < n) { O.push(P[i].slice(0, 3)); let j = i + 1; while (j < n && P[j][3]) j++; const a = P[i], b = P[j], dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy), M = P.slice(i + 1, j); if (!(l > 1e-6 && M.every(p => Math.abs((p[0] - a[0]) * dy - (p[1] - a[1]) * dx) / l < .04 && (p[0] - a[0]) * dx + (p[1] - a[1]) * dy > -1e-6))) O.push(...M.map(p => p.slice(0, 3))); i = j; } return O;
 }
 // egy egyenesre eső fölösleges pontok ki (a síklapok háromszögeléséből jönnek)
 function tidy(L) {
@@ -99,4 +105,40 @@ export function nearZ(loops, r, z, tol) {
   let b = null; const put = (d, o) => { if (d < tol && (!b || d < b.d)) b = { d, ...o }; };
   for (const P of loops) P.forEach((p, i) => { const q = P[(i + 1) % P.length]; put(Math.hypot(p[0] - r, p[1] - z), { r: p[0], z: p[1] }); if (Math.abs(p[1] - q[1]) < .002 && Math.abs(p[0] - q[0]) > .3) { const x = Math.max(Math.min(p[0], q[0]), Math.min(Math.max(p[0], q[0]), r)); put(Math.hypot(x - r, p[1] - z) - 1e-6, { r: x, z: p[1] }); } });
   return b;
+}
+
+// ---- beforgatás kattintással: f a lap sorszáma az összes test lapjai között ----
+export const faceBase = (S, k) => S.slice(0, k).reduce((n, s) => n + s.n, 0);
+const facePts = (S, f) => { let b = 0; for (const s of S) { if (f < b + s.n) { const T = s.T.filter(t => t.f === f - b); return { s, T }; } b += s.n; } return { s: null, T: [] }; };
+// a lap fajtája: sík (normálissal), vagy görbe; a pontjai és a területtel súlyozott normálisai
+export function faceOf(S, f) {
+  const { s, T } = facePts(S, f); if (!T.length) return null; const n = unit(T.reduce((a, t) => a.map((v, i) => v + t.n[i] * t.a), [0, 0, 0])), flat = T.every(t => dot(t.n, n) > 1 - 1e-6), P = [...new Set(T.flatMap(t => t.v))].map(i => s.P[i]);
+  return { f, flat, n, P, T, s, c: P[0].map((_, i) => P.reduce((a, p) => a + p[i], 0) / P.length) };
+}
+const canon = d => { const k = near(d), g = d.reduce((a, v) => (Math.abs(v) > Math.abs(a) + 1e-9 ? v : a), 0); return { k, d: k ? AX[k] : g < 0 ? d.map(v => -v) : d }; };
+// a lap forgástengelye (hengernél, kúpnál a saját tengelye, síknál a legnagyobb körének tengelye), a teljes darabra pontozva; null: nincs
+export function faceAxis(S, mem, f) {
+  const F = faceOf(S, f); if (!F) return null; const N = F.T.flatMap(t => t.v.map((v, k) => ({ x: F.s.P[v], n: t.N ? t.N[k] : t.n, a: t.a / 3 }))), all = N.reduce((a, q) => a + q.a, 0);
+  const good = c => { let bad = 0; for (const q of N) if (Math.abs(dot(c.d, cross(q.x.map((v, i) => v - c.p[i]), q.n))) > .02 + off(q.x, c) * .08) bad += q.a; return bad < all * .02; };
+  const c = mem.K.filter(q => q.f.includes(f) && (!F.flat || Math.abs(dot(q.d, F.n)) > .9999) && good(q)).sort((a, b) => b.r - a.r)[0]; if (!c) return null; const { k, d } = canon(c.d); return { ...score(mem.Q, mem.K, { d, p: c.p }), k, r: c.r };
+}
+export const sameAxis = (a, b) => !!a && !!b && Math.abs(dot(a.d, b.d)) > .99999 && off(a.p, b) < .01 && off(b.p, a) < .01;
+// a beforgatott rendszer: z a tengely mentén (megfordítva is jobbsodrású), a C nulla az X+ irány. to: pont, dir: irány
+export function frame(ax, { flip = false, z = 0, c = 0 } = {}) {
+  const u = perp(ax.d), v = cross(ax.d, u), g = flip ? -1 : 1, C = Math.cos(c), N = Math.sin(c), X = u.map((w, i) => w * C + g * v[i] * N), Y = u.map((w, i) => -w * N + g * v[i] * C), Z = ax.d.map(w => w * g), o = [dot(ax.p, X), dot(ax.p, Y), z];
+  return { X, Y, Z, o, to: p => [dot(p, X) - o[0], dot(p, Y) - o[1], dot(p, Z) - o[2]], dir: d => [dot(d, X), dot(d, Y), dot(d, Z)] };
+}
+// a beforgatott rendszerben mért metszetszög (fok) és a section() szöge (radián) között
+export const toSection = (deg, { flip = false, c = 0 } = {}) => (flip ? -1 : 1) * (deg * Math.PI / 180 + c);
+export const fromSection = (rad, { flip = false, c = 0 } = {}) => (((flip ? -rad : rad) - c) * 180 / Math.PI % 360 + 720) % 360;
+// a kattintott lap homloka: a tengelyre merőleges síknál a sík helye, különben a kattintáshoz legközelebbi sarok
+export function faceZ(S, f, hit, F) { const q = faceOf(S, f); if (!q) return null; if (q.flat && Math.abs(dot(q.n, F.Z)) > .99999) return dot(q.P[0], F.Z); const d = p => Math.hypot(...p.map((v, i) => v - hit[i])); return dot(q.P.reduce((a, p) => (d(p) < d(a) ? p : a)), F.Z); }
+// merre van a furat, zseb vagy lapolás a tengely körül (radián a beforgatott rendszerben); kind: radial, axial, flat; null: nincs szöge
+export function faceAngle(S, mem, f, F) {
+  const q = faceOf(S, f); if (!q) return null; const ang = (x, y) => Math.atan2(y, x), c = F.to(q.c);
+  if (q.flat) { const n = F.dir(q.n), l = Math.hypot(n[0], n[1]); if (l > .02) return { a: ang(n[0], n[1]), kind: 'flat' }; }
+  const a = faceAxis(S, mem, f), d = a && F.dir(a.d), p = a && F.to(a.p), par = d && Math.abs(d[2]) > .9999;
+  if (par && Math.hypot(p[0], p[1]) > .02) return { a: ang(p[0], p[1]), kind: 'axial' };
+  if (d && !par) { const l = Math.hypot(d[0], d[1]), s = c[0] * d[0] + c[1] * d[1] < 0 ? -1 : 1; return { a: ang(d[0] * s / l, d[1] * s / l), kind: 'radial' }; }
+  if (par || Math.hypot(c[0], c[1]) < .05) return null; return { a: ang(c[0], c[1]), kind: 'other' };
 }
