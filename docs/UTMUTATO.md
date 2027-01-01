@@ -1,6 +1,6 @@
 # LemonNC útmutató
 
-Rövid bemutató arról, mit hogyan lehet megcsinálni a LemonNC-ben. A képeken kitalált programok és darabok vannak.
+Rövid bemutató arról, mit hogyan lehet megcsinálni a LemonNC-ben. A képeken kitalált programok és darabok vannak; a legtöbb kép az *Acél* színvilággal készült, az alapértelmezett *Citrom* sötétkék és sárga.
 
 > A szimuláció tájékoztató jellegű. Nem helyettesíti a gépen végzett ellenőrzést, a száraz futást és az ütközésvizsgálatot.
 
