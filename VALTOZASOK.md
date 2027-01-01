@@ -2,6 +2,7 @@
 
 A legfrissebb van felül. A letöltés mindig a legújabb változatot adja.
 
+- **0.75.1** (2027-01-01): az Arch-csomag, a terminálparancs és a telepítési mappa neve is **lemonnc** (`/opt/LemonNC`); ha a régi `chipline` csomag fent van, a pacman rákérdez a cserére, a beállítások megmaradnak.
 - **0.75.0** (2027-01-01): a program új neve **LemonNC** (korábban ChipLine), új **citromos ikonnal**; a fejlécben eszterga módban az esztergált citrom, maró módban a körbejárt citromszelet látszik, rámutatva megmozdul; új alap színvilág: **Citrom** (sötétkék, citromsárga, narancs figyelmeztetéssel), az eddigi *Acél* néven választható, a saját színek maradnak; a beállítások, projektek és fájlok helye nem változott.
 - **0.74.0** (2027-01-01): tervezőasztal: **nagyolás G71 / G72 ciklussal és G70 simítással** a rajzolt kontúrból, egy vagy két késsel; **két áthelyezhető eszköztár** (balra, jobbra, felülre, alulra); a háttérképek **lenyíló listából** választhatók, rejthetők és törölhetők; a **gépválasztó** a ChipLine felirat mellé került.
 - **0.73.1** (2026-12-31): leírások és licencjegyzék frissítve; az Android letöltőgombon lévő méret ezentúl magától frissül.

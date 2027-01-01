@@ -1,7 +1,7 @@
 {
-  "name": "chipline",
+  "name": "lemonnc",
   "productName": "LemonNC",
-  "version": "0.75.0",
+  "version": "0.75.1",
   "description": "CNC programszerkesztő és szerszámpálya-szimulátor esztergákhoz, marógépekhez és esztergamaró központokhoz",
   "main": "electron/main.cjs",
   "author": {
@@ -15,7 +15,7 @@
     "watch": "node build.mjs --watch",
     "start": "npm run build && electron .",
     "dist:win": "npm run build && node scripts/rust-notices.mjs && tauri build --no-bundle",
-    "dist:linux": "npm run build && electron-builder --linux AppImage pacman -c.productName=ChipLine",
+    "dist:linux": "npm run build && electron-builder --linux AppImage pacman",
     "android:sync": "npm run build && npx cap sync android",
     "test": "node build.mjs && node test/run.mjs"
   },
@@ -65,7 +65,9 @@
         "libnotify"
       ],
       "fpm": [
-        "--description=LemonNC - CNC program szerkeszto es szerszampalya szimulator"
+        "--description=LemonNC - CNC program szerkeszto es szerszampalya szimulator",
+        "--conflicts=chipline",
+        "--replaces=chipline"
       ]
     },
     "extraFiles": [
@@ -114,5 +116,5 @@
   "engines": {
     "node": ">=24"
   },
-  "desktopName": "chipline.desktop"
+  "desktopName": "lemonnc.desktop"
 }

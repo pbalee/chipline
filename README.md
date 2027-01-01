@@ -2,7 +2,7 @@
 <h1 align="center">LemonNC</h1>
 <p align="center">CNC-programszerkesztő és szerszámpálya-szimulátor esztergához, marógéphez és esztergamaróhoz.<br>Androidra, Linuxra és Windowsra, internet nélkül is működik.</p>
 <p align="center"><a href="https://github.com/pbalee/chipline/releases/download/legujabb/LemonNC-Android.apk"><img src="docs/letoltes-android.svg" width="360" alt="Letöltés Androidra (APK)"></a></p>
-<p align="center">Verzió: <b>0.75.0</b>, készítő: <b>pbalee</b>, licenc: <a href="LICENSE">MIT</a></p>
+<p align="center">Verzió: <b>0.75.1</b>, készítő: <b>pbalee</b>, licenc: <a href="LICENSE">MIT</a></p>
 
 ![Eszterga térbeli nézetben, mellette a program, alatta a mondat adatai és a lejátszócsík](docs/kepek/eszterga.png)
 
@@ -17,7 +17,7 @@ A linkek állandók, mindig a legfrissebb változatot adják.
 | Hova | Fájl | Indítás |
 |---|---|---|
 | **Android 8 vagy újabb** | [LemonNC-Android.apk](https://github.com/pbalee/chipline/releases/download/legujabb/LemonNC-Android.apk) | lásd lent |
-| Arch Linux | [LemonNC-Arch.pacman](https://github.com/pbalee/chipline/releases/download/legujabb/LemonNC-Arch.pacman) | `sudo pacman -U LemonNC-Arch.pacman` |
+| Arch Linux | [LemonNC-Arch.pacman](https://github.com/pbalee/chipline/releases/download/legujabb/LemonNC-Arch.pacman) | `sudo pacman -U LemonNC-Arch.pacman` (a régi `chipline` csomag cseréjére válaszolj igennel) |
 | Más Linux | [LemonNC-Linux.AppImage](https://github.com/pbalee/chipline/releases/download/legujabb/LemonNC-Linux.AppImage) | `chmod +x LemonNC-Linux.AppImage`, majd indítható |
 | Windows 10/11 | [LemonNC-Windows.exe](https://github.com/pbalee/chipline/releases/download/legujabb/LemonNC-Windows.exe) | egy fájl, telepítés nélkül indul |
 | Windows WebView2 nélkül | [LemonNC-Windows-kompatibilis.zip](https://github.com/pbalee/chipline/releases/download/legujabb/LemonNC-Windows-kompatibilis.zip) | kicsomagolás után indul |
