@@ -29,6 +29,15 @@ export function pathOf(L, tol = 4e-3) {
   const e = v => { const q = Math.round(v * 1e3) / 1e3; return Math.abs(q - v) < 3e-4 ? q : r4(v); };   // a háromszögelés kerekítési zaja ki
   return { k: 'path', c: true, p: out.map(p => [e(p[0]), e(p[1]), ...(p[2] ? [p[2]] : [])]) };
 }
+// a kontúr sarkai a nyersdarab rajzolójához: { d, z, r? }. Érintő ívnél az éles sarok a sugarával, másnál az ív két vége
+export function modelCorners(P) {
+  const p = P.p, n = p.length, at = i => p[(i + n) % n], out = [], skip = new Set(), rn = v => Math.round(v * 1e3) / 1e3, dir = (a, b) => { const l = hyp(b[0] - a[0], b[1] - a[1]) || 1; return [(b[0] - a[0]) / l, (b[1] - a[1]) / l]; };
+  for (let i = 0; i < n; i++) {
+    const a = at(i), b = at(i + 1); if (!a[2] || Math.abs(a[2]) > .95 || at(i - 1)[2] || b[2]) continue; const w = 4 * Math.atan(a[2]), l = hyp(b[0] - a[0], b[1] - a[1]), u = dir(at(i - 1), a), v = dir(b, at(i + 2)), cr = u[0] * v[1] - u[1] * v[0], dt = u[0] * v[0] + u[1] * v[1]; if (Math.abs(Math.atan2(cr, dt) - w) > .02) continue;
+    const t = l / 2 / Math.cos(w / 2), c = dir(a, b), h = Math.atan2(c[0] * u[1] - c[1] * u[0], c[0] * u[0] + c[1] * u[1]); if (Math.abs(h + w / 2) > .02) continue; out.push({ d: rn(2 * (a[1] + u[1] * t)), z: rn(a[0] + u[0] * t), r: rn(l / 2 / Math.sin(Math.abs(w) / 2)) }); skip.add(i); skip.add((i + 1) % n);
+  }
+  p.forEach((q, i) => { if (!skip.has(i)) out.push({ d: rn(2 * q[1]), z: rn(q[0]) }); }); return out.filter(q => q.d >= 0);
+}
 export const modelPaths = m => m.loops.map(L => pathOf(L)).filter(Boolean);
 
 // ---- összehasonlítás ----

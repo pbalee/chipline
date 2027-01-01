@@ -248,6 +248,14 @@ Ezekből számol az anyagleválasztás, a G41/G42 pálya és a *Nézet → Mi l�
 
 ![Átrajzolás: a régi alak szaggatott sablon, rajta két új test](utmutato/atrajzolas.webp)
 
+**Kész darab a rajzon:** ha be van töltve a [kész darab modellje](#7b-kész-darab-modell), a kontúrja kékkel megjelenik a nyersdarab rajzán, így a ráhagyással együtt körberajzolhatod. A rajz alján a *Kész darab* kapcsolóval vehető le és tehető vissza, a program megjegyzi.
+
+- Ha a modell egyik sarkának közelébe kattintasz, az új pont pontosan oda ugrik, lekerekített saroknál a rádiuszt is átveszi.
+- Rúdnál, csőnél, téglánál és hengernél is látszik, így rögtön kiderül, belefér-e a darab.
+- Marón felülnézetben a test élei látszanak. A *Rajzolt forgástest* fajtánál a darab legnagyobb átmérője magasságonként.
+
+![A kész darab körberajzolása a nyersdarabhoz](utmutato/nyersdarab-kesz-darab.webp)
+
 **Rádiusz és letörés:** ne az ív két végét jelöld meg, hanem egyetlen pontot, az **éles sarkot**, ahol a két vonal lekerekítés nélkül találkozna. A sugarat ennek a pontnak a *Sarok* oszlopába írd, az ívet a program rajzolja meg. Három gyakori eset:
 
 | Mit szeretnél? | Hova tedd a pontot? | Sarok |
