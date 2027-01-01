@@ -621,7 +621,8 @@ A rajz a programmal együtt megmarad, a projektbe is bekerül, így később fol
 ![Tervezőasztal](utmutato/tervezoasztal.webp)
 
 **Rajzolás**
-- Válassz eszközt balról, és kattints a lapra. Alul mindig ott a következő lépés.
+- Két eszköztár van: balra a rajzolás és a mérés, jobbra a módosítás. Válassz eszközt, és kattints a lapra. Alul mindig ott a következő lépés.
+- **Az eszköztárak áthelyezhetők**: fogd meg a felső, pontozott sorukat, és húzd a rajz másik oldalára, fölé vagy alá. Ha csak rákattintasz, gombokkal választhatsz helyet. A program megjegyzi. Telefonon minden eszköz egy görgethető sorban van felül.
 - **Beírható méret**: rajzolás közben a lap alján megadható a hossz és a szög az előző ponttól, a kör átmérője, a téglalap szélessége és magassága, vagy az X és Y. Elég elkezdeni gépelni.
 - *Egyenes* és *Görbe*: több pont egymás után; az elsőre kattintva zárul, Enter, jobb gomb vagy dupla kattintás befejezi.
 - *Segédegyenes*: végtelen szerkesztővonal. A *Segédvonal* kapcsolóval bármelyik új elem szerkesztővonal lesz: ugrani lehet rá, megmunkálásra nem kerül.
@@ -665,7 +666,7 @@ A rajz a programmal együtt megmarad, a projektbe is bekerül, így később fol
 
 **Mérés**: *Távolság* (X és Y irányban is), *Szög* két egyenes között, *Elem adatai* (hossz, terület, sugár).
 
-**Háttérkép**: fénykép vagy rajz a lap alá, méretre állítva kirajzolható. Több kép is lehet: *Új kép hozzáadása*; a kis képekre vagy magára a képre kattintva választasz, a × vagy a Delete töröl, a visszavonás visszahozza. A kép csak a program bezárásáig marad meg, a rajz utána is. **DXF**: a *Fájl… → Megnyitás* gombbal, a pontok is bejönnek.
+**Háttérkép**: fénykép vagy rajz a lap alá, méretre állítva kirajzolható. Több kép is lehet: *Új kép hozzáadása*. A *Háttérkép* gomb melletti lenyíló lista betöltési sorrendben, névvel mutatja őket: amelyikre kattintasz, azzal dolgozol tovább, akkor is, ha egy másik kép takarja. Ugyanitt egyenként elrejtheted és törölheted őket, a visszavonás a törölt képet visszahozza. A kép csak a program bezárásáig marad meg, a rajz utána is. **DXF**: a *Fájl… → Megnyitás* gombbal, a pontok is bejönnek.
 
 **Szöveg**: a *Szöveg* eszközzel bárhova írhatsz, választható betűtípussal és mérettel. A PDF-re is felkerül, és gravírozható is. *A szöveg alakja*: egyenes, köríven felül vagy alul, vagy bármilyen rajzolt vonalon, körön, görbén. Tükrözhető, forgatható, és közben szöveg marad, tehát átírható.
 
@@ -690,11 +691,21 @@ Esztergán a tervezőasztal eleve a **Z–X síkban** nyílik: vízszintesen a Z
 - Átmérőt úgy méretezel, hogy a palást vonalára, majd a tengelyvonalra kattintasz.
 - Elég a fél keresztmetszet. Ha a rajz a teljes darabot mutatja, a program a felső felét használja.
 
-**Simítás**: *Megmunkálás → Új simítás*, és kattints a kontúr vonalaira (a végeik érjenek össze).
+**Nagyolás és simítás ciklussal**: *Megmunkálás → Új nagyolás (G71, G72)*, és kattints a kontúr vonalaira.
+- *Ciklus*: a **G71** hosszában, a **G72** homlokirányban szedi le az anyagot. A fogások a rajzon előre látszanak.
+- *Nyers Ø* és *Anyag a homlok előtt*: ha meg van adva a nyersdarab, abból veszi át, különben a rajz legnagyobb átmérője. Furatnál a meglévő furat átmérőjét kell beírni. Ezekből számolja, honnan indul a ciklus; az indulópont a rajzon és a panelen is ott van.
+- *Fogásmélység*: sugárban. *Ráhagyás átmérőben* és *hosszban*: ennyi marad a simításnak.
+- *Utána simítás is (G70)*: ugyanazzal a késsel, vagy válassz külön *Simító kést*. Külön késnél a program G28-cal kiáll, M1-gyel megállítható, majd szerszámot vált. Ha a gépeden máshol van a váltási pont, írd át.
+- A kontúr két mondatszámát (P és Q) úgy választja, hogy a programban máshol ne szerepeljen.
+- **Mikor szól:** ha a kontúr visszafordul, és a ciklus nem tudja; ha zseb van benne, mert azt csak a zsebes (II. típusú) ciklust ismerő vezérlő nagyolja ki; ha a lapka oldala belemetszene; és ha a kontúr nem a homloknál kezdődik.
+
+![Nagyolás és simítás a rajzból](utmutato/tervezo-nagyolas.webp)
+
+**Csak simítás**: *Megmunkálás → Új simítás*, és kattints a kontúr vonalaira (a végeik érjenek össze).
 - *Felület*: külső vagy furat. *Kezdőpont…* és *Végpont…*: a kontúr egy része is megmunkálható.
 - *Sugárkorrekcióval*: G41 vagy G42 kerül a programba, a kontúr a rajz szerinti. Kikapcsolva a program a csúcssugárral számolja át a pályát, az elméleti csúcsra. **Vagy az egyik, vagy a másik**: ha a gépen is be van írva a sugár, és átszámolt pályát használsz, G41, G42 ne legyen bekapcsolva.
 - A lapkát a Szerszámtáblából veszi, vagy újat választasz. A kezdő- és a végpontnál látszik, és szól, ha az oldala belemetszene a kontúrba, vagy a csúcssugár nagyobb egy belső ívnél.
-- Csak simít: a nagyolást előtte el kell végezni. A forgácsolási adatok kiinduló értékek, a kész programot nézd meg a szimulációban.
+- Csak simít: a nagyolást előtte el kell végezni, például a fenti ciklussal. A forgácsolási adatok kiinduló értékek, a kész programot nézd meg a szimulációban.
 
 ![Simítás a rajzból](utmutato/tervezo-eszterga.webp)
 

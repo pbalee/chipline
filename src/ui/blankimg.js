@@ -48,7 +48,7 @@ export class BlankImage {
   async open(file) {
     let img, mm = 0; try { if (isPdf(file)) { const p = await pickPdf(this.h.app, file); if (!p) return; img = p.img; mm = p.k; } else img = await load(file); } catch (e) { return this.h.err(e.message); } if (!this.h.dlg.isConnected) return; this.h.err('');
     const [W, H] = this.h.size(), k = mm ? mm * this.h.S.k : Math.min(W * .8 / img.width, H * .8 / img.height), old = this.p;
-    this.p = { img, neg: null, inv: old ? old.inv : false, op: old ? old.op : .45, hide: false, m: null, mm: !!mm }; if (this.p.inv) this.p.neg = negative(img);
+    this.p = { img, name: String(file.name || '').slice(0, 80), neg: null, inv: old ? old.inv : false, op: old ? old.op : .45, hide: false, m: null, mm: !!mm }; if (this.p.inv) this.p.neg = negative(img);
     this.p.m = mul(inv(this.T()), [k, 0, 0, k, W / 2, H / 2]); setKept(this.h, this.p); if (this.all) this.all.push(this.p); this.u = []; this.r = []; this.tool = null; this.pts = []; this.h.wake(); this.mode(true); if (mm) this.h.fit();   // PDF: valódi méretben kerül be
   }
   pick(photo) { const i = document.createElement('input'); i.type = 'file'; i.accept = photo ? 'image/*' : 'image/*,application/pdf,.pdf'; if (photo) i.capture = 'environment'; i.onchange = () => i.files[0] && this.open(i.files[0]); i.click(); }
@@ -60,7 +60,7 @@ export class BlankImage {
     b.innerHTML = `<div class="be-bar"><button type="button" data-i="line" title="Ferde fotó vagy rajz kiegyenesítése két pontból">Egyenesbe</button><button type="button" data-i="size" title="Két pont ismert távolságából">Méretre</button><button type="button" data-i="spot" title="Egy ismert pont a megadott Ø-re és Z-re">Helyére</button>
       <button type="button" data-i="r90" title="Forgatás negyed fordulattal">90°</button><button type="button" data-i="flip" title="Tükrözés vízszintesen">Tükrözés</button><label>Forgatás ° <input type="text" inputmode="decimal" data-i="ang"></label>
       <label>Erősség <input type="range" min="5" max="100" data-i="op"></label><label title="Fehér lapra készült rajzhoz sötét felületen"><input type="checkbox" data-i="inv"> Negatív</label>
-      <button type="button" data-i="new" title="Kép vagy PDF">${this.all ? 'Új kép hozzáadása' : 'Másik kép'}</button><button type="button" data-i="photo" class="be-photo">Fotó</button><button type="button" data-i="del">Kép törlése</button></div>${this.all ? '<div class="be-pics" role="group" aria-label="Képek"></div>' : ''}`;
+      <button type="button" data-i="new" title="Kép vagy PDF">${this.all ? 'Új kép hozzáadása' : 'Másik kép'}</button><button type="button" data-i="photo" class="be-photo">Fotó</button><button type="button" data-i="del">Kép törlése</button></div>`;
     const t = this.h.dlg.querySelector('.be-tool'), q = s => b.querySelector(s) || t.querySelector(s); this.q = q; this.bt = t; t.innerHTML = '<span></span><button type="button" data-i="ok" class="primary">Alkalmaz</button><button type="button" data-i="no">Mégse</button>';
     [...b.querySelectorAll('button'), ...t.querySelectorAll('button')].forEach(x => { x.onclick = () => this.act(x.dataset.i); });
     q('[data-i=op]').oninput = e => { this.p.op = e.target.value / 100; this.p.hide = false; this.h.draw(); }; q('[data-i=inv]').onchange = e => { this.p.inv = e.target.checked; if (this.p.inv && !this.p.neg) this.p.neg = negative(this.p.img); this.h.draw(); };
@@ -72,14 +72,28 @@ export class BlankImage {
   sync() {
     const { bar, dlg } = this.h, q = this.q, p = this.p, t = TOOLS[this.tool]; bar.hidden = !this.on; dlg.classList.toggle('imgmode', this.on);
     const s = dlg.querySelector('[data-a=img]'), v = dlg.querySelector('[data-a=eye]'); s.textContent = !p ? 'Háttérkép' : this.on ? 'Vissza a rajzoláshoz' : 'Kép igazítása'; s.classList.toggle('on', this.on); v.classList.toggle('hidden', !p || this.on); v.textContent = p && p.hide ? 'Kép mutatása' : 'Kép elrejtése';
-    if (this.all) { if (p && !this.on) { s.textContent = this.all.length > 1 ? `Háttérképek (${this.all.length})` : 'Háttérkép'; v.textContent = this.all.every(z => z.hide) ? 'Képek mutatása' : 'Képek elrejtése'; } this.thumbs(); }
+    if (this.all) { if (this.all.length > 1) v.textContent = this.all.every(z => z.hide) ? 'Képek mutatása' : 'Képek elrejtése'; this.picker(); }
     if (!p) return void (this.bt.hidden = true); q('[data-i=op]').value = p.op * 100; q('[data-i=inv]').checked = p.inv; const a = q('[data-i=ang]'); if (document.activeElement !== a) a.value = +this.angle().toFixed(2) || 0;
     for (const k of Object.keys(TOOLS)) q(`[data-i=${k}]`).classList.toggle('on', this.tool === k); this.bt.hidden = !this.on || !t || this.pts.length < t.n;
   }
-  // kis képek: kattintásra kiválaszt, a × töröl
-  thumbs() {
-    const b = this.h.bar.querySelector('.be-pics'); if (!b) return; b.replaceChildren(...this.all.map((p, n) => { const d = document.createElement('span'), s = document.createElement('button'), x = document.createElement('button'); s.type = x.type = 'button'; s.className = p === this.p ? 'on' : ''; s.title = `${n + 1}. kép kiválasztása`; s.setAttribute('aria-label', s.title); x.className = 'del'; x.textContent = '×'; x.title = `${n + 1}. kép törlése`; x.setAttribute('aria-label', x.title);
-      p.th ||= (() => { const c = document.createElement('canvas'), k = Math.min(56 / p.img.width, 40 / p.img.height); c.width = Math.max(1, Math.round(p.img.width * k)); c.height = Math.max(1, Math.round(p.img.height * k)); c.getContext('2d').drawImage(p.img, 0, 0, c.width, c.height); return c; })(); s.append(p.th); s.onclick = () => this.choose(p); x.onclick = () => this.drop(p); d.append(s, x); return d; }));
+  // lenyíló képlista, betöltési sorrendben: kiválasztás, mutatás, törlés
+  picker() {
+    const b = this.h.dlg.querySelector('[data-a=pics]'); if (!b) return; const n = this.all.indexOf(this.p); b.classList.toggle('hidden', n < 0); if (n >= 0) b.querySelector('span').textContent = this.label(n); if (this.menu) this.all.length ? this.fill() : this.shut();
+  }
+  label(n) { const p = this.all[n]; return `${n + 1}. ${(p.name || 'kép').replace(/\.[^.]{1,5}$/, '')}`; }
+  shut() { if (!this.menu) return; this.menu.remove(); this.menu = null; document.removeEventListener('pointerdown', this.away, true); const b = this.h.dlg.querySelector('[data-a=pics]'); b.setAttribute('aria-expanded', 'false'); }
+  list() {
+    if (this.menu) return this.shut(); const b = this.h.dlg.querySelector('[data-a=pics]'), m = this.menu = document.createElement('div'); m.className = 'be-menu'; m.setAttribute('role', 'group'); m.setAttribute('aria-label', 'Háttérképek'); this.h.dlg.append(m); b.setAttribute('aria-expanded', 'true');
+    this.away = e => { if (!m.contains(e.target) && !b.contains(e.target)) this.shut(); }; document.addEventListener('pointerdown', this.away, true); m.onkeydown = e => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); this.shut(); b.focus(); } };
+    this.fill(); const r = b.getBoundingClientRect(), d = this.h.dlg.getBoundingClientRect(), w = m.offsetWidth; m.style.left = Math.max(8, Math.min(d.width - w - 8, r.left - d.left)) + 'px'; m.style.top = r.bottom - d.top + 6 + 'px'; const f = m.querySelector('button'); if (f) f.focus({ preventScroll: true });
+  }
+  fill() {
+    const mk = (c, t, f, l) => { const x = document.createElement('button'); x.type = 'button'; x.className = c; x.textContent = t; if (l) { x.title = l; x.setAttribute('aria-label', l); } x.onclick = f; return x; };
+    this.menu.replaceChildren(...this.all.map((p, n) => {
+      p.th ||= (() => { const c = document.createElement('canvas'), k = Math.min(56 / p.img.width, 40 / p.img.height); c.width = Math.max(1, Math.round(p.img.width * k)); c.height = Math.max(1, Math.round(p.img.height * k)); c.getContext('2d').drawImage(p.img, 0, 0, c.width, c.height); return c; })();
+      const d = document.createElement('div'), s = mk('pk' + (p === this.p ? ' on' : ''), '', () => { this.choose(p); p.hide = false; this.shut(); this.mode(true); }, `Ezzel a képpel dolgozom: ${this.label(n)}`), i = document.createElement('span'), t = document.createElement('span'); i.className = 'th'; i.append(p.th); t.textContent = this.label(n); s.append(i, t); s.setAttribute('aria-pressed', String(p === this.p));
+      d.append(s, mk('', p.hide ? 'Mutatás' : 'Elrejtés', () => { p.hide = !p.hide; this.sync(); this.h.draw(); }, `${n + 1}. kép ${p.hide ? 'mutatása' : 'elrejtése'}`), mk('del', 'Törlés', () => this.drop(p), `${n + 1}. kép törlése`)); return d;
+    }), mk('new', 'Új kép hozzáadása', () => { this.shut(); this.pick(); }));
   }
   def(k) { return k === 'spot' && this.h.spot ? { ...TOOLS.spot, ...this.h.spot } : TOOLS[k]; }
   hint() { const t = this.def(this.tool); return t ? this.pts.length < t.n ? (this.pts.length ? 'Most a másik pontra kattints.' : t.hint) : this.tool === 'size' ? 'Írd be a két pont valódi távolságát. A pontok húzhatók.' : this.tool === 'spot' ? 'Írd be, hol van ez a pont a darabon.' : 'Ha jó helyen vannak a pontok, nyomd meg az Alkalmaz gombot.' : matchMedia('(pointer: coarse)').matches ? 'Egy ujjal húzd, kettővel méretezd és forgasd.' : 'A kép húzható, a sarkainál méretezhető, a felső körnél forgatható. Pontosan az Egyenesbe, Méretre és Helyére gombokkal áll be.'; }
@@ -140,7 +154,7 @@ export const IMG_BAR = '<div class="be-img" hidden></div>', IMG_TOOL = '<div cla
 export function toolImage(h) {
   const { dlg, S, app, cv } = h, pic = new BlankImage({ ...h, doc: h.doc || app, bar: dlg.querySelector('.be-img'), colors: () => app.theme.colors, err: t => { dlg.querySelector('.be-err').textContent = t; if (t) app.status(t); }, wake() {}, changed: on => { if (on) { S.dim = null; S.cur = null; } h.changed(); } });
   const imgOf = l => [...l || []].find(f => /^image\//.test(f.type) || isPdf(f)), paste = e => { const f = imgOf(e.clipboardData && e.clipboardData.files); if (f) { e.preventDefault(); pic.open(f); } };
-  document.addEventListener('paste', paste); dlg.addEventListener('close', () => document.removeEventListener('paste', paste));
+  document.addEventListener('paste', paste); dlg.addEventListener('close', () => { document.removeEventListener('paste', paste); pic.shut(); });
   dlg.addEventListener('dragover', e => { e.preventDefault(); e.stopPropagation(); }); dlg.addEventListener('drop', e => { e.preventDefault(); e.stopPropagation(); const f = imgOf(e.dataTransfer.files); if (f) pic.open(f); });
   // igazítás közben a mozdulatok a képé: igaz, ha a kép kezelte
   const P = new Map(); let g = null, pin = null; const two = () => { const [a, b] = [...P.values()]; return [Math.hypot(a[0] - b[0], a[1] - b[1]), (a[0] + b[0]) / 2, (a[1] + b[1]) / 2, Math.atan2(b[1] - a[1], b[0] - a[0])]; };
@@ -169,7 +183,7 @@ export function toolImage(h) {
   pic.at = m => { if (m === undefined) return pic.p ? pic.p.m : null; if (pic.p) pic.p.m = m; }; pic.move = (dx, dy) => { if (pic.p) { pic.p.m = mul([1, 0, 0, 1, dx, dy], pic.p.m); pic.u = []; pic.r = []; } };
   // gombok; igaz, ha elintézte
   pic.button = a => {
-    if (a === 'img') { if (pic.p) pic.mode(!pic.on); else pic.pick(); return true; } if (a === 'eye') { if (pic.all) { const v = !pic.all.every(p => p.hide); for (const p of pic.all) p.hide = v; } else pic.p.hide = !pic.p.hide; pic.sync(); h.draw(); return true; }
+    if (a === 'pics') { pic.list(); return true; } if (a === 'img') { if (pic.p) pic.mode(!pic.on); else pic.pick(); return true; } if (a === 'eye') { if (pic.all) { const v = !pic.all.every(p => p.hide); for (const p of pic.all) p.hide = v; } else pic.p.hide = !pic.p.hide; pic.sync(); h.draw(); return true; }
     if (!pic.on || a === 'fit') return false; if (a === 'undo' || a === 'redo') { pic.undo(a === 'redo'); h.changed(); return true; } pic.mode(false); return false;
   };
   return pic;

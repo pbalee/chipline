@@ -2,6 +2,7 @@
 // A rajz vízszintes tengelye a Z, a függőleges a sugár; a programban az X átmérő. A szerszám adatai: { re, c: [sugárirány, tengelyirány], poly }, c a csúcssugár közepe a programozott ponttól.
 import * as G from './geom2d.js';
 import { join } from './engrave.js';
+import { roughCycle } from './lathecycles.js';
 const hyp = Math.hypot, r3 = v => Math.round(v * 1000) / 1000 + 0, dist = (a, b) => hyp(a[0] - b[0], a[1] - b[1]), num = v => { const s = String(r3(v)); return s.includes('.') ? s.replace(/^(-?)0\./, '$1.') : s + '.'; }, E = 1e-6;
 export const TURN = { t: 1, s: 200, css: true, smax: 2500, f: .12, dir: 'M3', inner: false, rev: false, flip: false, comp: true, al: 0, ext: 0, lead: 2, clr: 2, cool: true, home: false, w: '', nt: 'D55', nr: 0, k: 'turn' };
 const open = (s, a, b) => G.piece(s, a, b), len = s => G.length(s), P0 = p => [p[0], p[1]];
@@ -27,11 +28,18 @@ const inside = (P, p) => { let c = false; for (let i = 0, j = P.length - 1; i < 
 const walk = (s, step, max) => { const L = len(s), n = Math.max(2, Math.min(max, Math.ceil(L / step))), S = G.segsOf(s), o = []; for (const g of S) { const l = G.segLen(g), k = Math.max(1, Math.round(n * l / L)); for (let i = 0; i <= k; i++) o.push(G.pointAt(g, i / k)); } return o; };
 const T4 = t => 'T' + String(t > 99 ? t : t * 100 + t).padStart(4, '0');
 
-export function turn(list, o, tool) {
-  const e = check(o); if (e) return { error: e }; if (!tool || !tool.c) return { error: 'A szerszám lapkáját add meg a Szerszámtáblában, vagy válassz új kést.' }; const q = contour(list, o); if (q.error) return q; const K0 = q.path, A = K0.p[0], B = K0.p.at(-1), re = tool.re || 0, back = B[0] - A[0];
+// közös mértan: a kontúr, a csúcssugár közepének pályája és a programozott csúcs pályája
+function geo(q, o, tool) {
+  const K0 = q.path, A = K0.p[0], B = K0.p.at(-1), re = tool.re || 0, back = B[0] - A[0];
   let sg = Math.abs(back) > E ? (back < 0 ? -1 : 1) : B[1] > A[1] ? -1 : 1; if (o.inner && Math.abs(back) > E) sg = -sg; if (o.flip) sg = -sg;   // −1: a kés a haladás jobb oldalán (G42)
   const K = o.al ? G.offset(K0, sg * o.al) : K0; if (!K) return { error: 'Ekkora ráhagyás nem fér el a kontúron.' }; const tight = G.segsOf(K).map(g => G.arcOf(...g)).filter(g => g && Math.sign(g.w) === sg && g.r < re - 1e-4); if (tight.length) return { error: `A kontúron R${r3(Math.min(...tight.map(g => g.r)))} belső ív van, a kés csúcssugara viszont R${re}. Kisebb sugarú kés kell.` };
   const C = re > 0 ? G.offset(K, sg * re) : K; if (!C) return { error: 'A csúcssugár nem fér el a kontúron. Kisebb sugarú kés kell.' }; const sh = [-tool.c[1], -tool.c[0]], tip = { k: 'path', c: false, p: C.p.map(p => [p[0] + sh[0], p[1] + sh[1], ...(p[2] ? [p[2]] : [])]) }, out = o.comp ? K : tip;
+  return { K0, K, C, tip, out, sg, re };
+}
+// belemetsz-e a lapka háta: a kontúr pontjai a lapka sokszögén belül
+function gouge(K, tip, poly) { if (!poly || poly.length < 3) return null; const pts = walk(K, .5, 300), pos = walk(tip, .7, 220); for (const p of pos) { const Q = poly.map(([r, a]) => [p[0] + a, p[1] + r]), x0 = Math.min(...Q.map(v => v[0])), x1 = Math.max(...Q.map(v => v[0])), h = pts.find(v => v[0] > x0 && v[0] < x1 && inside(Q, v) && edge(Q, v) > .05); if (h) return h; } return null; }
+export function turn(list, o, tool) {
+  const e = check(o); if (e) return { error: e }; if (!tool || !tool.c) return { error: 'A szerszám lapkáját add meg a Szerszámtáblában, vagy válassz új kést.' }; const q = contour(list, o); if (q.error) return q; const g0 = geo(q, o, tool); if (g0.error) return g0; const { K0, K, C, tip, out, sg, re } = g0;
   const S = out.p[0], F = out.p.at(-1), up = o.inner ? -1 : 1, body = [q.body, K].flatMap(k => G.segsOf(k)), W = body.flatMap(g => [P0(g[0]), ...G.flat(...g, .02)]), X = W.map(p => p[1]), zmax = Math.max(...W.map(p => p[0])), safeX = o.inner ? Math.max(0, Math.min(...X) - o.clr) : Math.max(...X) + o.clr, zs = zmax + Math.max(o.lead, re * 1.5), ld = Math.max(o.lead, re * 1.5), t0 = G.dirAt(G.segsOf(out)[0], 0), shy = p => [p[0], p[1] + up * .05];
   // ráállás: ha elölről szabad, a kontúr irányában vagy tengelyirányban, különben sugárirányban
   const free = P => { const c = P => body.some(g => G.cross(g, P).some(z => dist(z.at, K.p[0]) > .1)); return !c([shy(P), shy(K.p[0])]) && !c([[P[0], safeX], shy(P)]); }, cand = [...(t0[0] < -.3 && S[1] - t0[1] * ld / -t0[0] >= 0 ? [[S[0] + ld, S[1] - t0[1] * ld / -t0[0]]] : []), [S[0] + ld, S[1]]], lead0 = cand.find(free), front = !!lead0, lead = lead0 || [S[0], S[1] + up * Math.max(o.clr, re * 1.5)];
@@ -40,7 +48,37 @@ export function turn(list, o, tool) {
   let x = null, z = null, l = 0; const G4 = sg < 0 ? 'G42' : 'G41', go = (w, p, arc) => { const Xx = r3(2 * p[1]), Zz = r3(p[0]); if (x === Xx && z === Zz) return; L.push(`${w}${arc || Xx !== x ? 'X' + num(Xx) : ''}${arc || Zz !== z ? 'Z' + num(Zz) : ''}${arc ? 'R' + num(arc) : ''}`); x = Xx; z = Zz; }; L.push(`G1${o.comp ? G4 : ''}X${num(2 * S[1])}Z${num(S[0])}F${r3(o.f)}`); x = r3(2 * S[1]); z = r3(S[0]);
   for (const g of G.segsOf(out)) { const a = G.arcOf(...g); l += G.segLen(g); if (!a || Math.abs(a.w) * a.r < .01) { go('G1', g[1]); continue; } const n = Math.max(1, Math.ceil(Math.abs(a.w) / 2.6)); for (let i = 1; i <= n; i++) go(a.w > 0 ? 'G3' : 'G2', G.pointAt(g, i / n), a.r); }
   const ex = Math.max(o.inner ? 0 : -Infinity, F[1] + up * o.clr); L.push(`G1${o.comp ? 'G40' : ''}X${num(2 * ex)}`); if (o.inner) L.push(`G0Z${num(zs)}`); else if (safeX > ex + 1e-6) L.push(`G0X${num(2 * safeX)}`, `Z${num(zs)}`); else L.push(`G0Z${num(zs)}`); L.push(...(o.cool ? ['M9'] : []), 'M5', ...(o.home ? ['G28U0W0'] : []));
-  // belemetsz-e a lapka háta: a kontúr pontjai a lapka sokszögén belül
-  let hit = null; if (tool.poly && tool.poly.length > 2) { const pts = walk(K, .5, 300), pos = walk(tip, .7, 220); for (const p of pos) { const Q = tool.poly.map(([r, a]) => [p[0] + a, p[1] + r]), x0 = Math.min(...Q.map(v => v[0])), x1 = Math.max(...Q.map(v => v[0])); hit = pts.find(v => v[0] > x0 && v[0] < x1 && inside(Q, v) && edge(Q, v) > .05); if (hit) break; } }
+  const hit = gouge(K, tip, tool.poly);
   return { lines: L, n: 1, len: l, turn: { K, K0, C, tip, sg, lead, re, G4 }, hit };
+}
+
+// ---- nagyolás G71 / G72 ciklussal, utána simítás G70-nel ugyanabból a kontúrból ----
+// raw: a nyers átmérő (furatnál a meglévő furat), 0: a rajzból; rz: anyag a homlok előtt; d: fogás sugárban; u: ráhagyás átmérőben; zu: Z-ben
+// ft: a simító kés száma, 0: ugyanaz, mint a nagyoló; n: a kontúr első mondatszáma a programban
+export const ROUGH = { ...TURN, k: 'rough', cyc: 'G71', s: 180, f: .25, clr: 1, raw: 0, rz: 0, d: 2, e: .5, u: .5, zu: .1, fin: true, ft: 0, fs: 220, ff: .12, fnt: 'D55', fnr: 0, n: 901 };
+export function rawOf(list, o) { if (o.raw > 0) return o.raw; const q = contour(list, { ...o, ext: 0, rev: false }); if (q.error) return 0; const X = G.segsOf(q.body).flatMap(g => [P0(g[0]), ...G.flat(...g, .02)]).map(p => p[1]).concat(q.path.p.map(p => p[1])); return r3(2 * (o.inner ? Math.max(0, Math.min(...X)) : Math.max(...X))); }
+export function checkR(o) { const e = check(o); if (e) return e; for (const [k, n] of [['d', 'a fogás'], ['e', 'a visszahúzás'], ...(o.fin ? [['fs', o.css ? 'a simítás vágósebessége' : 'a simítás fordulata'], ['ff', 'a simítás előtolása']] : [])]) if (!(o[k] > 0)) return `Hiányzik vagy nem jó ${n}.`; for (const [k, n] of [['u', 'Az X ráhagyás'], ['zu', 'A Z ráhagyás'], ['rz', 'A homlok előtti anyag']]) if (!(o[k] >= 0)) return `${n} nem lehet negatív.`; return ''; }
+// tools: { ...nagyoló, fin: simító vagy null }
+export function rough(list, o, tool) {
+  const e = checkR(o); if (e) return { error: e }; if (!tool || !tool.c) return { error: 'A nagyoló kés lapkáját add meg a Szerszámtáblában, vagy válassz új kést.' }; const ft = o.fin ? (o.ft ? tool.fin : tool) : tool; if (!ft || !ft.c) return { error: 'A simító kés lapkáját add meg a Szerszámtáblában, vagy válassz új kést.' };
+  const face = o.cyc === 'G72', up = o.inner ? -1 : 1, two = o.fin && !!o.ft && o.ft !== o.t, q = contour(list, { ...o, rev: face, ext: face ? 0 : o.ext }); if (q.error) return q; const g = geo(q, { ...o, al: 0 }, ft); if (g.error) return g;
+  const { K0: K, C, tip, out, sg, re } = g, flat = s => G.segsOf(s).reduce((m, x) => m.concat(G.flat(...x, .02)), [P0(s.p[0])]), F = flat(out), raw = rawOf(list, o), S = out.p[0], E1 = out.p.at(-1);
+  if (!(raw > 0) && !o.inner) return { error: 'Add meg a nyers átmérőt.' }; const KX = flat(K).map(p => p[1]), far = o.inner ? Math.min(...KX) : Math.max(...KX); if (o.inner ? raw / 2 > far + 1e-3 : raw / 2 < far - 1e-3) return { error: o.inner ? `A meglévő furat (Ø${r3(raw)}) nagyobb, mint a kontúr legkisebb átmérője (Ø${r3(2 * far)}).` : `A nyers átmérő (Ø${r3(raw)}) kisebb, mint a kontúr legnagyobb átmérője (Ø${r3(2 * far)}).` };
+  // a tengely, amerre a fogás halad, nem fordulhat vissza; a másik irány visszafordulása zseb
+  const back = (i, s) => { for (let k = 1, m = F[0][i] * s; k < F.length; k++) { const v = F[k][i] * s; if (v < m - 2e-3) return F[k]; m = Math.max(m, v); } return null; };
+  const bad = face ? back(1, -up) : back(0, -1); if (bad) return { error: `A kontúr X${r3(2 * bad[1])} Z${r3(bad[0])} körül visszafordul ${face ? 'X' : 'Z'} irányban, ezt a ${o.cyc} nem tudja. ${face ? 'Próbáld G71-gyel, vagy állíts be más kezdő- és végpontot.' : 'Állíts be más kezdő- és végpontot, és azt a részt külön munkáld meg.'}` }; const pocket = face ? back(0, 1) : back(1, up);
+  const zf = Math.max(...flat(K).map(p => p[0])), zs = r3(zf + o.rz + Math.max(o.lead, re * 1.5)), xs = r3(Math.max(0, raw / 2 + up * o.clr)); if (o.inner && xs <= 0 && raw / 2 <= 0) return { error: 'Furatnál add meg a meglévő furat átmérőjét.' };
+  const P = Math.round(o.n), Q = P + 1, G4 = sg < 0 ? 'G42' : 'G41', G5 = o.comp && o.fin ? G4 : '', head = (t, s) => [T4(t), ...(o.w ? [o.w] : []), ...(o.css ? [`G50S${o.smax}`, `G96S${s}${o.dir}`] : [`G97S${s}${o.dir}`]), 'G99G40', ...(o.cool ? ['M8'] : []), ...(o.inner ? [`G0X${num(2 * xs)}Z${num(zs)}`] : [`G0X${num(2 * xs)}Z${num(zs)}`])];
+  // a kontúr: G71-nél az első mondat csak X-ben, G72-nél csak Z-ben mozog; zsebes kontúrnál a másik tengely is ki van írva
+  const B = []; let x = r3(2 * xs), z = zs, fed = false; const go = (w, p, arc) => { const X = r3(2 * p[1]), Z = r3(p[0]); if (x === X && z === Z) return; B.push(`${w}${arc || X !== x ? 'X' + num(X) : ''}${arc || Z !== z ? 'Z' + num(Z) : ''}${arc ? 'R' + num(arc) : ''}${!fed && w !== 'G0' && o.fin ? (fed = true, 'F' + r3(o.ff)) : ''}`); x = X; z = Z; };
+  B.push(face ? `G0${G5}${pocket ? `X${num(x)}` : ''}Z${num(S[0])}` : `G0${G5}X${num(2 * S[1])}${pocket ? `Z${num(z)}` : ''}`); if (face) z = r3(S[0]); else x = r3(2 * S[1]); go('G1', S);
+  for (const s of G.segsOf(out)) { const a = G.arcOf(...s); if (!a || Math.abs(a.w) * a.r < .01) { go('G1', s[1]); continue; } const n = Math.max(1, Math.ceil(Math.abs(a.w) / 2.6)); for (let i = 1; i <= n; i++) go(a.w > 0 ? 'G3' : 'G2', G.pointAt(s, i / n), a.r); }
+  const n0 = B.length; if (face) go('G1', [Math.max(zs, E1[0]), E1[1]]); else if ((xs - E1[1]) * up > 1e-6) go('G1', [E1[0], xs]); const c = o.comp && o.fin; if (B.length > n0) { if (c) B[B.length - 1] = B.at(-1).replace('G1', 'G1G40'); } else if (c) { B.push(`G1G40${face ? 'Z' : 'X'}${num(face ? z + o.clr : x + 2 * up * o.clr)}`); }
+  B[0] = `N${P}${B[0]}`; B[B.length - 1] = `N${Q}${B.at(-1)}`;
+  const end = h => [...(o.cool ? ['M9'] : []), ...(h ? ['G28U0W0'] : [])], L = [...head(o.t, o.s), face ? `G72W${num(o.d)}R${num(o.e)}` : `G71U${num(o.d)}R${num(o.e)}`, `${o.cyc}P${P}Q${Q}U${num(up * o.u)}W${num(o.zu)}F${r3(o.f)}`, ...B];
+  if (o.fin) { if (two) L.push(...end(true), 'M1', ...head(o.ft, o.fs)); else if (o.fs !== o.s) L.push(`${o.css ? 'G96' : 'G97'}S${o.fs}`); L.push(`G70P${P}Q${Q}`); } L.push(...end(false), 'M5', ...(o.home ? ['G28U0W0'] : []));
+  // előnézet: a ciklus fogásai, ahogy a szimuláció is számolja
+  const prof = [[zs, xs], face ? [S[0], xs] : [zs, S[1]], ...F, face ? [Math.max(zs, E1[0]), E1[1]] : [E1[0], (xs - E1[1]) * up > 0 ? xs : E1[1]]].map(p => ({ z: p[0], r: p[1], mo: 1 })), mv = roughCycle(prof, { r: xs, z: zs }, { face, d: o.d, e: o.e, u: up * o.u / 2, w: o.zu }), cuts = []; let l = 0, at = { r: xs, z: zs }; for (const m of mv) { if (m.t === 'feed') { cuts.push([[at.z, at.r], [m.z, m.r]]); l += hyp(m.z - at.z, m.r - at.r); } at = m; }
+  const own = two || tool !== ft ? geo(q, { ...o, al: 0 }, tool) : g, hr = own.tip ? gouge(own.K, own.tip, tool.poly) : null, hf = o.fin && two ? gouge(K, tip, ft.poly) : null;
+  return { lines: L, n: 1, len: l, turn: { K, K0: K, C, tip, sg, lead: [zs, xs], re, G4, cuts, raw, pocket, zs, xs }, hit: hr || hf, hitBy: hr ? 'r' : 'f', two, ahead: !face && r3(Math.max(...G.segsOf(q.body).flatMap(s => [P0(s[0]), ...G.flat(...s, .02)]).map(p => p[0])) - Math.max(...flat(K).map(p => p[0]))) > .01 };
 }

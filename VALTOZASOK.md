@@ -2,6 +2,7 @@
 
 A legfrissebb van felül. A letöltés mindig a legújabb változatot adja.
 
+- **0.74.0** (2027-01-01): tervezőasztal: **nagyolás G71 / G72 ciklussal és G70 simítással** a rajzolt kontúrból, egy vagy két késsel; **két áthelyezhető eszköztár** (balra, jobbra, felülre, alulra); a háttérképek **lenyíló listából** választhatók, rejthetők és törölhetők; a **gépválasztó** a ChipLine felirat mellé került.
 - **0.73.1** (2026-12-31): leírások és licencjegyzék frissítve; az Android letöltőgombon lévő méret ezentúl magától frissül.
 - **0.73.0** (2026-12-31): tervezőasztal: a **méretek tartják egymást**, **lakat**, **egybeesés**, **érintő** egyenes, mérésből megmaradó méret; beírt hossz a kurzor irányában, kiemelt nullpont, célkereszt; **több háttérkép**; szöveg köríven, görbén és tükrözve; a **görbék pontjai is méretezhetők**, egy gombbal minden méret felrakható.
 - **0.72.0** (2026-12-31): tervezőasztal **esztergára, Z–X síkban**: rajzolás és méretezés átmérőben, papírrajz vagy DXF átrajzolása, a kontúrból **simítás** G41/G42-vel vagy a csúcssugárral átszámolva; új **Nullpont** eszköz.

@@ -2,7 +2,7 @@
 <h1 align="center">ChipLine</h1>
 <p align="center">CNC-programszerkesztő és szerszámpálya-szimulátor esztergához, marógéphez és esztergamaróhoz.<br>Androidra, Linuxra és Windowsra, internet nélkül is működik.</p>
 <p align="center"><a href="https://github.com/pbalee/chipline/releases/download/legujabb/ChipLine-Android.apk"><img src="docs/letoltes-android.svg" width="360" alt="Letöltés Androidra (APK)"></a></p>
-<p align="center">Verzió: <b>0.73.1</b>, készítő: <b>pbalee</b>, licenc: <a href="LICENSE">MIT</a></p>
+<p align="center">Verzió: <b>0.74.0</b>, készítő: <b>pbalee</b>, licenc: <a href="LICENSE">MIT</a></p>
 
 ![Eszterga térbeli nézetben, mellette a program, alatta a mondat adatai és a lejátszócsík](docs/kepek/eszterga.png)
 
@@ -102,7 +102,7 @@ A ChipLine az [Eszterga CNC Editor](https://github.com/pbalee/Eszterga) újragon
 - **Tervezőasztal** (Eszközök menü): önálló rajzlap felülnézetben vagy esztergált darabhoz Z–X síkban, átmérőben. Pontos ugrás végpontra, metszésre, érintőre; levágás, lekerekítés, párhuzamos, tükrözés, sokszorozás; távolság- és szögmérés; több háttérkép papírrajz átrajzolásához.
 - **Méretek, amelyekhez a rajz igazodik**: a szám átírható, a méretek tartják egymást, az elemek lakattal rögzíthetők, az összeérő pontok együtt mozdulnak. Egy gombbal az összes méret felrakható.
 - **A rajz mentése**: saját `.rajz` formátumban, DXF-ben, méretarányos PDF-ben (céglogóval is) és a projektfájlban.
-- **Megmunkálás a rajzból**: marón fúrás pontokra és körökre, kontúrmarás kívül, belül vagy a vonalon; esztergán a kontúr simítása G41 / G42-vel vagy a csúcssugárral átszámolva. Ha a rajz változik, egy gombbal frissül a programban.
+- **Megmunkálás a rajzból**: marón fúrás pontokra és körökre, kontúrmarás kívül, belül vagy a vonalon; esztergán nagyolás G71 / G72 ciklussal és G70 simítással, vagy csak simítás G41 / G42-vel vagy a csúcssugárral átszámolva. Ha a rajz változik, egy gombbal frissül a programban.
 - **Gravírozás marón**: rajzolt vonal, szöveg, DXF vagy kétszínű képből készült vonal a darab felülnézetén, ebből programrész szerszámcserével, több fogással.
 - **Szöveg gravírozása**: körvonallal, kitöltve vagy egyetlen vonallal, több sorban, köríven vagy rajzolt görbén is; beépített kézírásos betűkkel, bármelyik telepített betűtípussal vagy betűfájllal. Utólag is átírható.
 - **Domborzat és árnyalat**: fényképből változó mélységű vonalak, magasságképből vagy STL-ből domborzat, állítható mélységgel, több fogással. A szimuláció több százezer soros programot is elbír.
@@ -177,7 +177,7 @@ src/ui/diskwatch.js  a megnyitott fájlok figyelése · src/ui/appfile.js  a pro
 src/ui/toollist.js  beállítólap, szerszámlista · src/ui/sketch.js  a lap méretezett skicce
 src/ui/desk.js      tervezőasztal · src/cnc/geom2d.js  síkgeometria · src/cnc/dims.js  méretek
 src/cnc/constrain.js  egymást tartó méretek, lakat · src/cnc/drawio.js  .rajz, DXF, PDF
-src/cnc/machining.js, src/cnc/turning.js  fúrás, kontúrmarás és simítás a rajzból
+src/cnc/machining.js, src/cnc/turning.js  fúrás, kontúrmarás, nagyolás és simítás a rajzból
 src/ui/engrave.js, src/cnc/engrave.js  gravírozás · src/cnc/imgtrace.js, relief.js  kép, domborzat
 src/ui/fonts.js     betűtípusok · src/ui/millsketch.js  beállítólap marón
 src/ui/project.js   projektfájl · src/ui/tooling.js  szerszámozás programonként
