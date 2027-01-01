@@ -2,6 +2,7 @@
 
 A legfrissebb van felül. A letöltés mindig a legújabb változatot adja.
 
+- **0.75.3** (2027-01-01): a *Példaprogram megnyitása* marón is marós programot nyit (kontúr, zseb, furatok, letörés, nyersdarabbal), és nem vált át esztergára.
 - **0.75.2** (2027-01-01): a használati útmutató és a README képein is az új név és fejléc látszik.
 - **0.75.1** (2027-01-01): az Arch-csomag, a terminálparancs és a telepítési mappa neve is **lemonnc** (`/opt/LemonNC`); ha a régi `chipline` csomag fent van, a pacman rákérdez a cserére, a beállítások megmaradnak.
 - **0.75.0** (2027-01-01): a program új neve **LemonNC** (korábban ChipLine), új **citromos ikonnal**; a fejlécben eszterga módban az esztergált citrom, maró módban a körbejárt citromszelet látszik, rámutatva megmozdul; új alap színvilág: **Citrom** (sötétkék, citromsárga, narancs figyelmeztetéssel), az eddigi *Acél* néven választható, a saját színek maradnak; a beállítások, projektek és fájlok helye nem változott.

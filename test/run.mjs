@@ -372,6 +372,14 @@ M30
   const { guessProgMode } = await import('../src/cnc/guessmode.js');
   assert.equal(guessProgMode('O1(MARO)\nG17G90G54\nT1M6\nG43H1Z50.\nG0X10.Y20.\nM30').mode, 'mill');
   assert.equal(guessProgMode(readFileSync(new URL('../samples/pelda/tengely.nc', import.meta.url), 'utf8')).mode, 'lathe');
+  {   // a marós példaprogram: marósnak látszik, figyelmeztetés nélkül lefut, és a várt alak marad
+    const txt = readFileSync(new URL('../samples/pelda/maro.nc', import.meta.url), 'utf8'); assert.equal(guessProgMode(txt).mode, 'mill');
+    const { guessMillTool } = await import('../src/cnc/toolnames.js'), { millBase, millRemoval, solidAt } = await import('../src/cnc/millstock.js');
+    const TL = [...txt.matchAll(/^\(T0(\d) ([^)]*)\)/gm)].map(q => ({ t: +q[1], name: q[2], len: 60, tipDia: 0, dz: 0, ...guessMillTool(q[2]) })); assert.deepEqual(TL.map(q => [q.dia, q.shape]), [[20, 'flat'], [10, 'flat'], [8.5, 'drill'], [16, 'chamfer']]);
+    for (const control of ['fanuc', 'mazak']) { const r = interpretMill(txt, { control, tools: TL }); assert.deepEqual(r.warnings, [], control);
+      let u = 0; const st = r.trace.map(e => { const q = u; u += e.dur || 0; return q; }), k = millRemoval(r, st, millBase(null, { shape: 'box', x0: -50, x1: 50, y0: -35, y1: 35, z: 0, h: 20 }), e => TL.find(q => 'T' + q.t === e.tool));
+      assert.equal(k.hits.length, 0, 'gyorsjárat nem ér a darabba'); for (const [q, s] of [[[0, 0, -7.9], 0], [[0, 0, -8.2], 1], [[24, 0, -4], 0], [[49, 0, -3], 0], [[49, 0, -6], 1], [[30, 0, -1], 1], [[38, 23, -19], 0], [[38, 23 + 4.6, -.2], 0], [[38, 23 + 4.6, -2], 1]]) assert.equal(!!solidAt(k, q), !!s, `${control} ${q}`); }
+  }
   assert.equal(guessProgMode('G0X10.Z5.\nG1Z-5.F0.2\nM30'), null, 'kétes esetben nem kérdez');
   console.log('OK – üzemmód felismerése');
 }

@@ -13,6 +13,7 @@ writeFileSync('src/samples.gen.js',
     R: readFileSync('samples/pelda/jobb.nc', 'utf8'),
     MT: readFileSync('samples/pelda/esztergamaro.nc', 'utf8'),
     H: readFileSync('samples/pelda/tengely.nc', 'utf8'),
+    M: readFileSync('samples/pelda/maro.nc', 'utf8'),
   }) + ';\n');
 const copy = () => { copyFileSync('src/index.html', 'www/index.html'); copyFileSync('src/app.css', 'www/app.css'); copyFileSync('LICENSE', 'www/LICENSE.txt'); copyFileSync('build-res/icon.png', 'www/icon.png'); copyFileSync('build-res/avatar.webp', 'www/avatar.webp'); copyFonts(); copyOcr(); copyStep(); };
 // betűtípusok (SIL Open Font License) – a csomagban, internet nélkül is

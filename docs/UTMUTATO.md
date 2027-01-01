@@ -7,7 +7,7 @@ Rövid bemutató arról, mit hogyan lehet megcsinálni a LemonNC-ben. A képeken
 ## 1. Az első öt perc
 
 1. Fent, a **gépválasztóban** válaszd ki a gépet: sima eszterga, két revolveres eszterga, maró vagy esztergamaró. Nyolcnál több gépnél a lista tetején kereső van: írd be a nevének egy részét, és Enter. Ebből tudja a program, hogyan olvassa a kódot, és milyen állásban rajzoljon.
-2. Nyiss meg egy programot: **Fájl → Megnyitás**, vagy húzd a fájlt az ablakba. Ha csak nézelődnél: **Fájl → Példaprogram megnyitása**. Amit egyszer már megnyitottál, a **Fájl → Legutóbbi fájlok** alatt névvel és mappával megtalálod.
+2. Nyiss meg egy programot: **Fájl → Megnyitás**, vagy húzd a fájlt az ablakba. Ha csak nézelődnél: **Fájl → Példaprogram megnyitása**; a kiválasztott géphez illő példát kapsz. Amit egyszer már megnyitottál, a **Fájl → Legutóbbi fájlok** alatt névvel és mappával megtalálod.
 3. Nyomd meg a **lejátszás** gombot (F5 vagy szóköz).
 4. Kattints a rajzon egy vonalra: a kódban a hozzá tartozó sor lesz kijelölve. Dupla kattintásra a szimuláció is odaugrik.
 
