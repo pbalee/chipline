@@ -2,6 +2,7 @@
 
 A legfrissebb van felül. A letöltés mindig a legújabb változatot adja.
 
+- **0.75.0** (2027-01-01): a program új neve **LemonNC** (korábban ChipLine), új **citromos ikonnal**; a fejlécben eszterga módban az esztergált citrom, maró módban a körbejárt citromszelet látszik, rámutatva megmozdul; új alap színvilág: **Citrom** (sötétkék, citromsárga, narancs figyelmeztetéssel), az eddigi *Acél* néven választható, a saját színek maradnak; a beállítások, projektek és fájlok helye nem változott.
 - **0.74.0** (2027-01-01): tervezőasztal: **nagyolás G71 / G72 ciklussal és G70 simítással** a rajzolt kontúrból, egy vagy két késsel; **két áthelyezhető eszköztár** (balra, jobbra, felülre, alulra); a háttérképek **lenyíló listából** választhatók, rejthetők és törölhetők; a **gépválasztó** a ChipLine felirat mellé került.
 - **0.73.1** (2026-12-31): leírások és licencjegyzék frissítve; az Android letöltőgombon lévő méret ezentúl magától frissül.
 - **0.73.0** (2026-12-31): tervezőasztal: a **méretek tartják egymást**, **lakat**, **egybeesés**, **érintő** egyenes, mérésből megmaradó méret; beírt hossz a kurzor irányában, kiemelt nullpont, célkereszt; **több háttérkép**; szöveg köríven, görbén és tükrözve; a **görbék pontjai is méretezhetők**, egy gombbal minden méret felrakható.

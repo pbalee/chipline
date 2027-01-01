@@ -308,9 +308,9 @@ export class Shell {
     hook($('#tabsTop'), async (el, x, y) => { const A = this.app, t = el.closest('.tab'), i = t ? +t.querySelector('.tn').dataset.u : -1; this.closePopups(); if (t && i !== A.unitIndex(A.curUnit())) await A.showUnit(A.units()[i]); if (t) this.tabMenu(); else this.popup({ x, y }, this.unitItems()); });
     for (const s of ['L', 'R']) hook($('#pn' + s).closest('.pane-head'), (el, x, y) => this.popup({ x, y }, this.progItems(s)));
   }
-  // ChipLine felirat: a jelben a kés végigmegy a darabon, alatta a program saját menüje
+  // LemonNC felirat: a citromon a szerszám végigmegy egyszer, alatta a program saját menüje
   logoMenu(btn) {
-    const m = btn.querySelector('.mark'); m.classList.remove('run'); void m.getBoundingClientRect(); m.classList.add('run');
+    btn.classList.add('run'); clearTimeout(this.logoT); this.logoT = setTimeout(() => btn.classList.remove('run'), 2000);
     const C = this.commands(), pick = (n, o) => { const c = C.find(q => q.n === n); return c && { ...c, d: '', sep: 0, ...o }; };
     this.popup(btn, [pick('Stílus és színek'), pick('Beállítások'), pick('Használati útmutató', { sep: 1 }), pick('Billentyűk és mozdulatok'), pick('Biztonsági figyelmeztetés'), pick('Névjegy'), pick('Kilépés', { sep: 1 })].filter(Boolean));
   }
@@ -900,7 +900,7 @@ export class Shell {
     const draw = () => {
       const top = P.querySelector('.sp-body')?.scrollTop || 0, open = only ? [only] : [...P.querySelectorAll('details[open]')].map(d => d.dataset.g), cur = resolveTheme(S), st = cur.xp === 'klasszik' ? 'xp' : cur.ui || S.uiStyle === 'xp' ? '' : S.uiStyle || 'chipline', dk = document.documentElement.style.colorScheme === 'dark', user = Object.entries(S.userThemes || {}), n = Object.keys(S.colors || {}).length;
       const card = (k, t) => { const c = resolveTheme({ ...S, theme: k, colors: {} }).colors; return `<button type="button" class="th ${k === S.theme ? 'on' : ''}" data-th="${esc(k)}" style="background:${c.uiPanel};color:${c.uiText}"><i style="background:${c.simBg1}"><u style="background:${c.feed}"></u><u style="background:${c.rapid}"></u><u style="background:${c.uiAccent}"></u></i><span>${esc(t.name)}</span></button>`; };
-      const grp = (g, inner, on) => `<details data-g="${esc(g)}" ${on ? 'open' : ''}><summary>${esc(g)}</summary>${inner}</details>`, isOpen = g => (P.dataset.ready || only ? open.includes(g) : /^(ChipLine|Asztali környezetek|Saját színvilágok)$/.test(g));
+      const grp = (g, inner, on) => `<details data-g="${esc(g)}" ${on ? 'open' : ''}><summary>${esc(g)}</summary>${inner}</details>`, isOpen = g => (P.dataset.ready || only ? open.includes(g) : /^(LemonNC|Asztali környezetek|Saját színvilágok)$/.test(g));
       P.innerHTML = `<div class="mp-head"><b>Stílus és színek</b><span class="flex"></span><button type="button" class="ib" data-close aria-label="Bezárás">${icon('close')}</button></div><div class="sp-body">
         <h3>Stílus</h3><div class="sts">${STYLES.map(([k, n, d, l]) => { const c = THEMES[dk ? d : l].colors; return `<button type="button" class="st st-${k} ${st === k ? 'on' : ''}" data-st="${k}" aria-pressed="${st === k}"><i style="background:${c.uiBg};--p:${c.uiPanel};--a:${c.uiAccent};--b:${c.uiBorder}"><u></u><u></u><u></u></i><span>${n}</span></button>`; }).join('')}</div>
         <div class="st-l"><button type="button" class="btn ${S.sys ? 'on' : ''}" data-sl="sys" aria-pressed="${!!S.sys}" title="Sötét vagy világos, ahogy a gépeden vagy a telefonodon be van állítva">Rendszer szerint</button><button type="button" class="btn ${!S.sys && dk ? 'on' : ''}" data-sl="">Sötét</button><button type="button" class="btn ${!S.sys && !dk ? 'on' : ''}" data-sl="1">Világos</button></div>

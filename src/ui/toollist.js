@@ -179,7 +179,7 @@ export function sheetHtml(app, standalone) {
     ${o.note.trim() ? `<div class="note">${esc(o.note)}</div>` : ''}
     ${tables(app, vis, false)}
     ${o.note.trim() ? '' : '<div class="lines"><div></div><div></div></div>'}
-    <p style="font-size:9px;color:#555;margin:2mm 0 0">ChipLine – a pálya és az idők szimulációs becslések; a gépen mindig ellenőrizd!</p>
+    <p style="font-size:9px;color:#555;margin:2mm 0 0">LemonNC – a pálya és az idők szimulációs becslések; a gépen mindig ellenőrizd!</p>
   </div>`;
   if (!standalone) return { inner, css };
   return `<!DOCTYPE html><html lang="hu"><head><meta charset="utf-8"><title>Beállítólap${names ? ' – ' + esc(names) : ''}</title><style>body{margin:0}${css} @media screen{.sheet{box-sizing:border-box;max-width:${o.page === 'p' ? 210 : 297}mm;margin:0 auto;padding:10mm}}</style></head><body>${inner}</body></html>`;

@@ -1,14 +1,14 @@
 <p align="center"><img src="docs/icon.png" width="96" alt=""></p>
-<h1 align="center">ChipLine</h1>
+<h1 align="center">LemonNC</h1>
 <p align="center">CNC-programszerkesztő és szerszámpálya-szimulátor esztergához, marógéphez és esztergamaróhoz.<br>Androidra, Linuxra és Windowsra, internet nélkül is működik.</p>
-<p align="center"><a href="https://github.com/pbalee/chipline/releases/download/legujabb/ChipLine-Android.apk"><img src="docs/letoltes-android.svg" width="360" alt="Letöltés Androidra (APK)"></a></p>
-<p align="center">Verzió: <b>0.74.0</b>, készítő: <b>pbalee</b>, licenc: <a href="LICENSE">MIT</a></p>
+<p align="center"><a href="https://github.com/pbalee/chipline/releases/download/legujabb/LemonNC-Android.apk"><img src="docs/letoltes-android.svg" width="360" alt="Letöltés Androidra (APK)"></a></p>
+<p align="center">Verzió: <b>0.75.0</b>, készítő: <b>pbalee</b>, licenc: <a href="LICENSE">MIT</a></p>
 
 ![Eszterga térbeli nézetben, mellette a program, alatta a mondat adatai és a lejátszócsík](docs/kepek/eszterga.png)
 
 > **FIGYELMEZTETÉS: a szimuláció kizárólag tájékoztató jellegű.** Nem garantálja a program tényleges gépi végrehajtásának helyességét vagy biztonságosságát, és nem helyettesíti a gépgyártói dokumentációt, az ütközésvizsgálatot és a szakmai ellenőrzést.
 
-**[Használati útmutató képekkel](docs/UTMUTATO.md)** ([PDF](docs/ChipLine-utmutato.pdf)). A programban is megvan: *Súgó → Használati útmutató*. A változások listája: [VALTOZASOK.md](VALTOZASOK.md).
+**[Használati útmutató képekkel](docs/UTMUTATO.md)** ([PDF](docs/LemonNC-utmutato.pdf)). A programban is megvan: *Súgó → Használati útmutató*. A változások listája: [VALTOZASOK.md](VALTOZASOK.md).
 
 ## Letöltés
 
@@ -16,11 +16,11 @@ A linkek állandók, mindig a legfrissebb változatot adják.
 
 | Hova | Fájl | Indítás |
 |---|---|---|
-| **Android 8 vagy újabb** | [ChipLine-Android.apk](https://github.com/pbalee/chipline/releases/download/legujabb/ChipLine-Android.apk) | lásd lent |
-| Arch Linux | [ChipLine-Arch.pacman](https://github.com/pbalee/chipline/releases/download/legujabb/ChipLine-Arch.pacman) | `sudo pacman -U ChipLine-Arch.pacman` |
-| Más Linux | [ChipLine-Linux.AppImage](https://github.com/pbalee/chipline/releases/download/legujabb/ChipLine-Linux.AppImage) | `chmod +x ChipLine-Linux.AppImage`, majd indítható |
-| Windows 10/11 | [ChipLine-Windows.exe](https://github.com/pbalee/chipline/releases/download/legujabb/ChipLine-Windows.exe) | egy fájl, telepítés nélkül indul |
-| Windows WebView2 nélkül | [ChipLine-Windows-kompatibilis.zip](https://github.com/pbalee/chipline/releases/download/legujabb/ChipLine-Windows-kompatibilis.zip) | kicsomagolás után indul |
+| **Android 8 vagy újabb** | [LemonNC-Android.apk](https://github.com/pbalee/chipline/releases/download/legujabb/LemonNC-Android.apk) | lásd lent |
+| Arch Linux | [LemonNC-Arch.pacman](https://github.com/pbalee/chipline/releases/download/legujabb/LemonNC-Arch.pacman) | `sudo pacman -U LemonNC-Arch.pacman` |
+| Más Linux | [LemonNC-Linux.AppImage](https://github.com/pbalee/chipline/releases/download/legujabb/LemonNC-Linux.AppImage) | `chmod +x LemonNC-Linux.AppImage`, majd indítható |
+| Windows 10/11 | [LemonNC-Windows.exe](https://github.com/pbalee/chipline/releases/download/legujabb/LemonNC-Windows.exe) | egy fájl, telepítés nélkül indul |
+| Windows WebView2 nélkül | [LemonNC-Windows-kompatibilis.zip](https://github.com/pbalee/chipline/releases/download/legujabb/LemonNC-Windows-kompatibilis.zip) | kicsomagolás után indul |
 | **Böngészőben** | **[pbalee.github.io/Eszterga](https://pbalee.github.io/Eszterga/)** | telepítés nélkül, telefonon is |
 
 A **böngészős változatban** is minden a saját gépeden fut, a programjaid nem kerülnek fel sehová. Chrome-ban és Edge-ben a megnyitott fájlt a helyére menti, Firefoxban és Safariban a mentés letöltésként érkezik.
@@ -28,12 +28,12 @@ A **böngészős változatban** is minden a saját gépeden fut, a programjaid n
 ### Telepítés Androidra
 
 1. Nyisd meg ezt az oldalt a telefonon, és koppints a sárga **Letöltés Androidra** gombra.
-2. Nyisd meg a letöltött `ChipLine-Android.apk` fájlt.
+2. Nyisd meg a letöltött `LemonNC-Android.apk` fájlt.
 3. Ha a telefon kéri, engedélyezd a böngészőnek az ismeretlen forrásból származó appok telepítését.
 
-Ha a gomb nem működne, ugyanez az APK a repóban is megvan: [apk/ChipLine.apk](https://github.com/pbalee/chipline/raw/main/apk/ChipLine.apk).
+Ha a gomb nem működne, ugyanez az APK a repóban is megvan: [apk/LemonNC.apk](https://github.com/pbalee/chipline/raw/main/apk/LemonNC.apk).
 
-A ChipLine az [Eszterga CNC Editor](https://github.com/pbalee/Eszterga) újragondolt utódja: a számoló rész onnan jön, a felület új. A régi program mellett is használható. Ugyanazt a `CNC-Editor` adatmappát használja a programokhoz, a saját beállításai a `chipline.json` fájlban vannak. Első indításkor átveszi a régi program gépeit, referenciapontjait és makróit.
+A LemonNC (0.74.0-ig ChipLine) az [Eszterga CNC Editor](https://github.com/pbalee/Eszterga) újragondolt utódja: a számoló rész onnan jön, a felület új. A régi program mellett is használható. Ugyanazt a `CNC-Editor` adatmappát használja a programokhoz, a saját beállításai a `chipline.json` fájlban vannak. Első indításkor átveszi a régi program gépeit, referenciapontjait és makróit.
 
 ## Képek
 
@@ -88,7 +88,7 @@ A ChipLine az [Eszterga CNC Editor](https://github.com/pbalee/Eszterga) újragon
 - **A megnyitott fájl figyelése**: ha a lemezen vagy a pendrive-on megváltozik, szól, megmutatja az eltérést, és egy gombbal frissít.
 - **Megállás-próba** (Program menü): végigpróbálja a makró számlálókhoz (például lapkacsere) kötött `#3000` riasztásokat, és megmutatja, hogy ha az egyik oldal kiáll, a másik vár vagy tovább dolgozik. A makrótáblázat nem változik.
 - **Összehasonlítás**: egymás mellett szerkeszthetően, vagy egy oszlopban, csak az eltérésekkel.
-- **Stílus és színek** (Nézet menü): ChipLine, Windows klasszikus, GNOME-os, KDE-s vagy Windows 11-es forma, sötét és világos változatban, akár a rendszer beállításához igazodva; ettől függetlenül kész színvilágok (köztük Windows XP, a hozzá illő gombokkal és buborékokkal), minden szín külön is átírható, és saját színvilágként elmenthető.
+- **Stílus és színek** (Nézet menü): LemonNC, Windows klasszikus, GNOME-os, KDE-s vagy Windows 11-es forma, sötét és világos változatban, akár a rendszer beállításához igazodva; ettől függetlenül kész színvilágok (köztük Windows XP, a hozzá illő gombokkal és buborékokkal), minden szín külön is átírható, és saját színvilágként elmenthető.
 - **Számológép** és vágósebesség-számoló egy ablakban (Eszközök menü).
 - **Telefonon nézetválasztó** a felső sávban: rajz, egy vagy két program, bármilyen párosításban. Állóban a két program a rajz alatt, fektetve a két oldalán van.
 - **Telefonon saját fájltallózó**: a megadott mappákban lapoz, oldalanként megjegyzi, hol jártál, és egy érintéssel bezárható. A telefon tallózója is elérhető belőle.
@@ -188,7 +188,7 @@ src/platform/       fájlkezelés: böngésző, Electron, Tauri, Android
 
 ## Licenc
 
-A ChipLine saját kódja MIT-licencű (Copyright (c) 2026-2027 pbalee), lásd a [LICENSE](LICENSE) fájlt. A program „ahogy van” (AS IS) kerül átadásra, mindennemű garancia nélkül.
+A LemonNC saját kódja MIT-licencű (Copyright (c) 2026-2027 pbalee), lásd a [LICENSE](LICENSE) fájlt. A program „ahogy van” (AS IS) kerül átadásra, mindennemű garancia nélkül.
 
 A külső komponensek teljes licencszövege:
 
@@ -231,7 +231,7 @@ A GNOME-os, KDE-s, Windows 11-es és Windows XP-s stílus, valamint a vezérlők
 
 ### Függetlenség
 
-A ChipLine független fejlesztésű termék. Nem áll kapcsolatban, partnerségben vagy jóváhagyási viszonyban a benne megnevezett vezérlő-, gép- és szoftvergyártókkal. A nevek és védjegyek a jogtulajdonosaikéi, itt csak a programformátumot vagy egy színvilág hangulatát jelölik. A mellékelt példaprogramok kitaláltak.
+A LemonNC független fejlesztésű termék. Nem áll kapcsolatban, partnerségben vagy jóváhagyási viszonyban a benne megnevezett vezérlő-, gép- és szoftvergyártókkal. A nevek és védjegyek a jogtulajdonosaikéi, itt csak a programformátumot vagy egy színvilág hangulatát jelölik. A mellékelt példaprogramok kitaláltak.
 
 ### Adatkezelés
 

@@ -1,4 +1,4 @@
-// ChipLine – asztali változat (Windows, Arch Linux)
+// LemonNC – asztali változat (Windows, Arch Linux)
 const { app, BrowserWindow, ipcMain, dialog, Menu, shell } = require('electron');
 const path = require('path');
 const fs = require('fs/promises');
@@ -24,6 +24,11 @@ if (PORTABLE_DIR) {
   app.setPath('crashDumps', path.join(sys, 'crash'));
   // Windowson rejtett mappa legyen
   if (process.platform === 'win32') { try { fsSync.mkdirSync(sys, { recursive: true }); require('child_process').execFile('attrib', ['+h', sys], () => {}); } catch { /* */ } }
+} else {
+  // a program régi neve ChipLine volt: a beállítások, a jóváhagyott mappák és a munkamenet ott maradnak, ahol eddig
+  const sys = path.join(app.getPath('appData'), 'ChipLine');
+  app.setPath('userData', sys);
+  app.setPath('sessionData', sys);
 }
 
 const cfgPath = () => path.join(app.getPath('userData'), 'config.json');
@@ -115,7 +120,7 @@ ipcMain.handle('listFonts', () => new Promise(ok => { if (process.platform === '
 function createWindow() {
   const win = new BrowserWindow({
     width: 1500, height: 900, minWidth: 700, minHeight: 500,
-    title: 'ChipLine', backgroundColor: '#12171b',
+    title: 'LemonNC', backgroundColor: '#081226',
     webPreferences: { preload: path.join(__dirname, 'preload.cjs'), contextIsolation: true, nodeIntegration: false, sandbox: true },
   });
   Menu.setApplicationMenu(null);

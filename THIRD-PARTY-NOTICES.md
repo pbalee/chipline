@@ -1,6 +1,6 @@
 # Külső komponensek és licencek (THIRD-PARTY-NOTICES)
 
-ChipLine 0.74.0 · automatikusan generálva (`scripts/notices.mjs`, minden fordításkor).
+LemonNC 0.75.0 · automatikusan generálva (`scripts/notices.mjs`, minden fordításkor).
 
 A program saját kódja MIT licencű (lásd [LICENSE](LICENSE)). Az alábbi külső komponensek a saját licencük szerint használhatók; a licencszövegek lent, teljes terjedelmükben.
 
@@ -62,7 +62,7 @@ Ezek a közvetlen függőségek. A ténylegesen az APK-ba kerülő teljes, tranz
 | @fontsource/dancing-script | 6.0.2 | OFL-1.1 | Betűtípus (www/fonts), SIL Open Font License 1.1. |
 | @fontsource/great-vibes | 6.0.3 | OFL-1.1 | Betűtípus (www/fonts), SIL Open Font License 1.1. |
 | pdfjs-dist | 4.10.38 | Apache-2.0 | PDF lapjának kirajzolása a nyersdarab rajzolójának hátterébe (pdf.js). Benne: core-js (MIT), OpenJPEG (BSD-2-Clause). |
-| occt-import-js | 0.0.23 | LGPL-2.1 | STEP fájlok beolvasása (step-occt.js, step-occt.wasm): az Open CASCADE Technology WebAssembly-fordítása, © Open CASCADE SAS, LGPL-2.1 az Open CASCADE kivétellel. Külön, cserélhető fájlokban van. Forráskód: https://github.com/kovacsv/occt-import-js és https://github.com/Open-Cascade-SAS/OCCT. A step-occt.js két függvénye módosítva, a módosítás a ChipLine build.mjs és build-res/step fájljaiban olvasható. |
+| occt-import-js | 0.0.23 | LGPL-2.1 | STEP fájlok beolvasása (step-occt.js, step-occt.wasm): az Open CASCADE Technology WebAssembly-fordítása, © Open CASCADE SAS, LGPL-2.1 az Open CASCADE kivétellel. Külön, cserélhető fájlokban van. Forráskód: https://github.com/kovacsv/occt-import-js és https://github.com/Open-Cascade-SAS/OCCT. A step-occt.js két függvénye módosítva, a módosítás a LemonNC build.mjs és build-res/step fájljaiban olvasható. |
 
 ## Színvilágok palettái
 

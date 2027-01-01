@@ -26,7 +26,7 @@ const lic = (p) => {
   return out;
 };
 const pj = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'));
-let md = `# Windows-változat – külső komponensek (THIRD-PARTY-WINDOWS)\n\nChipLine ${pj.version}, Windows (Tauri). A programba ténylegesen befordított Rust-csomagok (${target} célplatform, a Cargo feloldott függőségi gráfjából, a fordításhoz használt eszközök nélkül), a csomagok saját licencfájljainak teljes szövegével. Automatikusan generálva: scripts/rust-notices.mjs.\n\n` +
+let md = `# Windows-változat – külső komponensek (THIRD-PARTY-WINDOWS)\n\nLemonNC ${pj.version}, Windows (Tauri). A programba ténylegesen befordított Rust-csomagok (${target} célplatform, a Cargo feloldott függőségi gráfjából, a fordításhoz használt eszközök nélkül), a csomagok saját licencfájljainak teljes szövegével. Automatikusan generálva: scripts/rust-notices.mjs.\n\n` +
   `Az MPL-2.0 licencű csomagokat (${rows.filter(p => /MPL/.test(p.license || '')).map(p => p.name).join(', ') || '–'}) a program változtatás nélkül használja; forráskódjuk nyilvánosan elérhető: https://crates.io/crates/<név>.\n\n` +
   `A program a Windows beépített **Microsoft Edge WebView2** motorját használja (a Windows része, a program nem tartalmazza és nem terjeszti).\n\nÖsszesen ${rows.length} csomag.\n\n| Csomag | Verzió | Licenc |\n|---|---|---|\n` +
   rows.map(p => `| ${p.name} | ${p.version} | ${p.license || (p.license_file ? 'lásd a licencfájlt' : 'ELLENŐRIZENDŐ')} |`).join('\n') + '\n\n## Licencszövegek\n\n';

@@ -34,12 +34,13 @@ jobs:
       - run: npm run build
       - name: Windows kompatibilis változat (Electron, saját böngészőmotorral – WebView2 nélküli gépekre)
         if: runner.os == 'Windows'
-        run: npx electron-builder --win zip --publish never '-c.artifactName=ChipLine-${version}-kompatibilis.${ext}'
+        run: npx electron-builder --win zip --publish never '-c.artifactName=LemonNC-${version}-kompatibilis.${ext}'
       - name: Linux AppImage + Arch (pacman) csomag
         if: runner.os == 'Linux'
         run: |
           sudo apt-get update && sudo apt-get install -y libarchive-tools rpm
-          npx electron-builder --linux AppImage pacman --publish never
+          # a telepítési mappa (/opt/ChipLine) a régi néven marad: frissítéskor a pacman nem készíti újra a /usr/bin/chipline linket
+          npx electron-builder --linux AppImage pacman --publish never -c.productName=ChipLine
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02   # v4.6.2
         with:
           name: electron-${{ runner.os }}
@@ -104,16 +105,16 @@ jobs:
         shell: pwsh
         run: |
           $v = (Get-Content package.json | ConvertFrom-Json).version
-          $d = "pack/ChipLine"
+          $d = "pack/LemonNC"
           New-Item -ItemType Directory -Force -Path $d | Out-Null
-          Copy-Item "src-tauri/target/release/chipline.exe" "$d/ChipLine.exe"
+          Copy-Item "src-tauri/target/release/chipline.exe" "$d/LemonNC.exe"
           Copy-Item LICENSE "$d/LICENSE.txt"
           Copy-Item THIRD-PARTY-NOTICES.md "$d/THIRD-PARTY-NOTICES.md"
           Copy-Item THIRD-PARTY-WINDOWS.md "$d/THIRD-PARTY-WINDOWS.md"
-          Set-Content -Encoding utf8 "$d/OLVASS-EL.txt" "ChipLine $v - Windows`r`n`r`nInditas: ChipLine.exe (telepites nelkul fut).`r`nA programok es beallitasok az .exe melletti CNC-Editor mappaba kerulnek (ha a mappa irhato), kulonben a Dokumentumok\CNC-Editor mappaba.`r`nA program a Windows beepitett WebView2 motorjat hasznalja (Windows 10/11 resze).`r`nLicenc: MIT - LICENSE.txt; kulso komponensek: THIRD-PARTY-*.md"
+          Set-Content -Encoding utf8 "$d/OLVASS-EL.txt" "LemonNC $v - Windows`r`n`r`nInditas: LemonNC.exe (telepites nelkul fut).`r`nA programok es beallitasok az .exe melletti CNC-Editor mappaba kerulnek (ha a mappa irhato), kulonben a Dokumentumok\CNC-Editor mappaba.`r`nA program a Windows beepitett WebView2 motorjat hasznalja (Windows 10/11 resze).`r`nLicenc: MIT - LICENSE.txt; kulso komponensek: THIRD-PARTY-*.md"
           New-Item -ItemType Directory -Force -Path dist | Out-Null
-          Copy-Item "$d/ChipLine.exe" "dist/ChipLine-$v-win-x64.exe"
-          Compress-Archive -Path $d -DestinationPath "dist/ChipLine-$v-win-x64.zip" -CompressionLevel Optimal
+          Copy-Item "$d/LemonNC.exe" "dist/LemonNC-$v-win-x64.exe"
+          Compress-Archive -Path $d -DestinationPath "dist/LemonNC-$v-win-x64.zip" -CompressionLevel Optimal
           Get-ChildItem dist
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02   # v4.6.2
         with:
@@ -190,17 +191,17 @@ jobs:
       - name: Átnevezés
         run: |
           VER=$(node -p "require('./package.json').version")
-          mkdir -p out && cp android/app/build/outputs/apk/release/app-release.apk "out/ChipLine-${VER}-android.apk"
+          mkdir -p out && cp android/app/build/outputs/apk/release/app-release.apk "out/LemonNC-${VER}-android.apk"
       - name: APK beírása a repó apk/ mappájába (telefonról is letölthető)
         if: github.ref == 'refs/heads/main'
         run: |
           VER=$(node -p "require('./package.json').version")
           mkdir -p apk
           rm -f apk/*.apk
-          cp android/app/build/outputs/apk/release/app-release.apk apk/ChipLine.apk
+          cp android/app/build/outputs/apk/release/app-release.apk apk/LemonNC.apk
           echo "Verzió: ${VER} · commit: ${GITHUB_SHA::7} · $(date -u '+%Y-%m-%d %H:%M UTC')" > apk/VERZIO.txt
           # a README sárga gombján lévő méret a valódi APK-é
-          MB=$(node -p "Math.round(require('fs').statSync('apk/ChipLine.apk').size / 1048576)")
+          MB=$(node -p "Math.round(require('fs').statSync('apk/LemonNC.apk').size / 1048576)")
           sed -i -E "s/apk, [0-9]+ MB/apk, ${MB} MB/" docs/letoltes-android.svg
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
@@ -229,16 +230,16 @@ jobs:
       - name: Állandó fájlnevek
         run: |
           mkdir -p rel
-          cp art/*.exe      rel/ChipLine-Windows.exe
-          cp art/*win*.zip  rel/ChipLine-Windows.zip
-          cp art/*.pacman   rel/ChipLine-Arch.pacman
-          cp art/*.AppImage rel/ChipLine-Linux.AppImage
-          cp art/*.apk      rel/ChipLine-Android.apk
+          cp art/*.exe      rel/LemonNC-Windows.exe
+          cp art/*win*.zip  rel/LemonNC-Windows.zip
+          cp art/*.pacman   rel/LemonNC-Arch.pacman
+          cp art/*.AppImage rel/LemonNC-Linux.AppImage
+          cp art/*.apk      rel/LemonNC-Android.apk
           # kompatibilis Windows-változat: egy rendezett mappába csomagolva
-          mkdir -p k/"ChipLine (kompatibilis)"
-          unzip -q art/*kompatibilis.zip -d k/"ChipLine (kompatibilis)"
-          printf 'ChipLine - kompatibilis Windows-valtozat\r\n\r\nInditas: ChipLine.exe (telepites nelkul fut).\r\nEz a valtozat a sajat beepitett bongeszomotorjaval fut, ezert nagyobb, de minden Windows 10/11 gepen elindul (WebView2 nelkul is).\r\nUgyanazt a CNC-Editor mappat hasznalja, mint a kis valtozat.\r\n' > k/"ChipLine (kompatibilis)"/OLVASS-EL.txt
-          (cd k && zip -qr -9 ../rel/ChipLine-Windows-kompatibilis.zip "ChipLine (kompatibilis)")
+          mkdir -p k/"LemonNC (kompatibilis)"
+          unzip -q art/*kompatibilis.zip -d k/"LemonNC (kompatibilis)"
+          printf 'LemonNC - kompatibilis Windows-valtozat\r\n\r\nInditas: LemonNC.exe (telepites nelkul fut).\r\nEz a valtozat a sajat beepitett bongeszomotorjaval fut, ezert nagyobb, de minden Windows 10/11 gepen elindul (WebView2 nelkul is).\r\nUgyanazt a CNC-Editor mappat hasznalja, mint a kis valtozat.\r\n' > k/"LemonNC (kompatibilis)"/OLVASS-EL.txt
+          (cd k && zip -qr -9 ../rel/LemonNC-Windows-kompatibilis.zip "LemonNC (kompatibilis)")
           ls -la rel
       - name: "„legujabb” címke a mostani commitra"
         if: github.ref == 'refs/heads/main'
@@ -253,12 +254,12 @@ jobs:
           name: Legújabb fordítás
           body: |
             Mindig a main ág legutolsó fordítása. Közvetlen linkek:
-            - Windows (egyetlen kis .exe, telepítés nélkül, azonnal indul): ChipLine-Windows.exe
-            - Windows (zip: rendezett mappa az .exe-vel és a licencekkel): ChipLine-Windows.zip
-            - Windows kompatibilis (WebView2 nélküli gépekre, nagyobb): ChipLine-Windows-kompatibilis.zip
-            - Arch Linux: ChipLine-Arch.pacman  →  sudo pacman -U ChipLine-Arch.pacman
-            - Más Linux: ChipLine-Linux.AppImage
-            - Android: ChipLine-Android.apk
+            - Windows (egyetlen kis .exe, telepítés nélkül, azonnal indul): LemonNC-Windows.exe
+            - Windows (zip: rendezett mappa az .exe-vel és a licencekkel): LemonNC-Windows.zip
+            - Windows kompatibilis (WebView2 nélküli gépekre, nagyobb): LemonNC-Windows-kompatibilis.zip
+            - Arch Linux: LemonNC-Arch.pacman  →  sudo pacman -U LemonNC-Arch.pacman
+            - Más Linux: LemonNC-Linux.AppImage
+            - Android: LemonNC-Android.apk
             Commit: ${{ github.sha }}
           files: rel/*
           make_latest: true

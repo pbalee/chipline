@@ -1,4 +1,4 @@
-// ChipLine – fő alkalmazás (programok, értelmezés, lejátszás); a felület kerete: ui/shell.js
+// LemonNC – fő alkalmazás (programok, értelmezés, lejátszás); a felület kerete: ui/shell.js
 import { MOUSE } from './ui/mouse.js';
 import { commaDecimals } from './ui/decimal.js';
 import { interpret } from './cnc/interp.js';
@@ -61,7 +61,7 @@ const SIDE_HU = { L: 'Bal', R: 'Jobb' };
 // program címke: szám → O0012, név → <O77>
 const progLabel = n => (typeof n === 'string' ? `<${n}>` : 'O' + String(n).padStart(4, '0'));
 const refKeyOf = r => (r && ((r.tree && r.tree + '|' + r.path) || r.path || r.uri)) || null;
-const VERSION = '0.74.0';
+const VERSION = '0.75.0';
 
 class App {
   constructor() {
@@ -2177,15 +2177,16 @@ class App {
     return items;
   }
   about() {
-    this.alert('ChipLine', `<p><b>Verzió ${VERSION}</b> · platform: ${esc(this.platform.label())}</p>
-      <p>Készítő: <b>pbalee</b></p>
+    this.alert('Névjegy', `<div class="ab-head"><button type="button" class="ab-logo" id="aboutLogo" aria-label="LemonNC logó, megnyomva mozog">${[...document.querySelectorAll('#btnLogo .mark')].map(m => m.outerHTML).join('').replaceAll('lemon-clip', 'lemon-clip2')}</button><div><h3>LemonNC</h3><p><b>Verzió ${VERSION}</b> · platform: ${esc(this.platform.label())}</p></div></div>
+      <p class="ab-five">${['Lapka', 'Eszterga', 'Maró', 'Orsó', 'Nullpont'].map(w => `<b><i>${w[0]}</i>${w.slice(1)}</b>`).join(' · ')}</p>
+      <p class="ab-by"><img src="avatar.webp" width="56" height="56" alt=""><span>Készítő: <b>pbalee</b></span></p>
       <p>CNC program szerkesztő és szerszámpálya-szimulátor esztergákhoz (egy vagy két revolver, M5xx szinkron), 5 tengelyes marógépekhez (A/C, Fanuc és Mazak EIA) és esztergamaró központokhoz (X Y Z, B fej, C orsó; vízszintes és függőleges kivitel, alsó revolver, ellenorsó). Makró táblázat, szerszámtábla, sorkiértékelés, összehasonlítás.</p>
       <p class="hint">Leírás, letöltés: github.com/pbalee/chipline</p>
       <details><summary><b>⚠ Biztonsági figyelmeztetés</b></summary>${App.SAFETY_HTML}</details>
       <p class="hint"><b>Függetlenségi nyilatkozat:</b> Ez a szoftver független fejlesztésű termék. Nem áll kapcsolatban, nem áll partnerségben és nem áll jóváhagyási kapcsolatban a benne megnevezett CNC-vezérlő- és gépgyártókkal. A gyártónevek és védjegyek az adott jogtulajdonosok tulajdonát képezik; a programban csak a programformátum (pl. Fanuc, Mazak EIA) megjelölésére szerepelnek. A témák színvilága csak hangulatában idéz egyes vezérlőket és szerkesztőket.</p>
       <p class="hint">Licenc: MIT, Copyright (c) 2026-2027 pbalee. A program „ahogy van” (AS IS) kerül átadásra, mindennemű garancia nélkül – a részletek a LICENSE fájlban.</p>
       <p class="hint">Felhasznált nyílt forrású komponensek: CodeMirror 6 (MIT); Tauri (MIT / Apache 2.0) a Windows-, Electron (MIT; Chromium: BSD és mások) a Linux-, Capacitor (MIT) és AndroidX (Apache 2.0) az Android-változatban; PaddleOCR-modellek és Tesseract (Apache 2.0), ONNX Runtime (MIT) a fényképes beolvasáshoz; Open CASCADE Technology (LGPL 2.1) a STEP fájlokhoz; PDF.js (Apache 2.0); Barlow, Inter, JetBrains Mono, Caveat, Dancing Script, Great Vibes betűk (OFL 1.1); és ezek függőségei – <a href="#" id="aboutNotices">teljes licencjegyzék</a>.</p>`);
-    setTimeout(() => { const a = document.getElementById('aboutNotices'); if (a) a.onclick = e => { e.preventDefault(); this.showNotices(); }; }, 0);
+    setTimeout(() => { const l = document.getElementById('aboutLogo'); if (l) l.onclick = () => l.classList.toggle('run'); const a = document.getElementById('aboutNotices'); if (a) a.onclick = e => { e.preventDefault(); this.showNotices(); }; }, 0);
   }
 
   // ---------- Párbeszédablakok ----------

@@ -1,6 +1,6 @@
-# ChipLine útmutató
+# LemonNC útmutató
 
-Rövid bemutató arról, mit hogyan lehet megcsinálni a ChipLine-ban. A képeken kitalált programok és darabok vannak.
+Rövid bemutató arról, mit hogyan lehet megcsinálni a LemonNC-ben. A képeken kitalált programok és darabok vannak.
 
 > A szimuláció tájékoztató jellegű. Nem helyettesíti a gépen végzett ellenőrzést, a száraz futást és az ütközésvizsgálatot.
 
@@ -15,7 +15,7 @@ Felül a **menüsor** hat menüje: Fájl, Szerkesztés, Nézet, Program, Eszköz
 
 Ha nem találsz valamit, nyomd meg a **Keresés** gombot (**Ctrl+K**, telefonon a nagyító), és rögtön írhatod is, mit szeretnél: „metszet”, „újraszámozás”, „N200”. A találat mellett látszik, melyik menüben van.
 
-![A ChipLine felülete](utmutato/felulet.webp)
+![A LemonNC felülete](utmutato/felulet.webp)
 
 Balra a program, mellette a rajz, alatta a futó mondat adatai, legalul a lejátszócsík a szerszámokkal. A kártyák közötti rés húzható, így mindennek akkora helyet adsz, amekkorát szeretnél.
 
@@ -731,7 +731,7 @@ A korábban mentett projektekben a mappa még nincs benne: nyisd meg a programok
 
 Minden a **CNC-Editor** mappában van. A helyét a *Beállítások → Adatmappa* fülön látod. A `chipline.json` fájlban vannak a gépek, a szerszámtáblák, a makrók és a színek.
 
-1. A másik gépen zárd be a ChipLine-t, és másold át az egész mappát.
+1. A másik gépen zárd be a LemonNC-t, és másold át az egész mappát.
 2. Indítsd el, és a *Beállítások → Adatmappa* alatt azt a mappát válaszd, **amelyikben a CNC-Editor van**.
 
 A külön kiválasztott alprogram-mappákat az új gépen újra meg kell adni. A rajzolt nyersdarabokat `.alak` fájlban vidd át.
@@ -740,7 +740,7 @@ A külön kiválasztott alprogram-mappákat az új gépen újra meg kell adni. A
 
 *Nézet → Stílus és színek*. Minden változás azonnal látszik.
 
-- **Stílus**: ChipLine (ez az alapértelmezett), Windows klasszikus, GNOME-os, KDE-s vagy Windows 11-es forma.
+- **Stílus**: LemonNC (ez az alapértelmezett), Windows klasszikus, GNOME-os, KDE-s vagy Windows 11-es forma.
 - **Rendszer szerint, Sötét, Világos**: az elsőnél a program azt követi, amit a gépeden vagy a telefonodon beállítottál, menet közben is.
 - Ha egy konkrét színvilágot választasz, az marad, amíg újra a **Rendszer szerint** gombot nem nyomod meg.
 - **Színvilág**: kész összeállítások közül választhatsz, például a szemkímélő *Palakék*, a sötétkék *Éjfél* és *Azúr*, vagy a gépvezérlők hangulatát idézők.

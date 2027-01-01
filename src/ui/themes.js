@@ -423,8 +423,9 @@ THEMES.dos.simLineText = '#000000';
 THEMES.c64.simLineText = '#ffffff';
 THEMES.hcDark.simLineText = '#ffffff';
 
-// ---------- ChipLine saját színvilágok ----------
+// ---------- LemonNC saját színvilágok ----------
 const UIMONO = '"JetBrains Mono", Consolas, "DejaVu Sans Mono", monospace';
+THEMES.citrom = { name: 'Citrom', lineMode: 'motion', font: UIMONO, colors: { ...base, uiBg: '#081226', uiPanel: '#0f2040', uiRaise: '#1a3058', uiText: '#eaf4ff', uiMuted: '#a5bbdd', uiAccent: '#ffd60a', uiBorder: '#26437a', stripBg: '#0b1830', stripDone: '#1f4f9c', codeBg: '#0b1830', codeText: '#eaf4ff', gutterBg: '#0b1830', gutterText: '#8ba3c9', simLine: '#1d4485', selLine: '#1a3058', n: '#8ba3c9', g0: '#ff9085', g1: '#8ff0ff', g23: '#c3a6ff', gref: '#8ba3c9', g: '#eaf4ff', m: '#cfdef5', msync: '#ffab5e', msyncBg: '#463228', t: '#ffd60a', s: '#cfdef5', f: '#cfdef5', ax: '#eaf4ff', p: '#cfdef5', var: '#7fe0c8', kw: '#ffb3d9', op: '#eaf4ff', cmt: '#d3c48e', num: '#eaf4ff', prog: '#ffd60a', err: '#ff9085', simBg1: '#0b1830', simBg2: '#0b1830', simStock: '#6f94cf', simRaw: '#c08a5a', simHolder: '#8ba3c9', rapid: '#ff9085', feed: '#8ff0ff', arc: '#c3a6ff', ref: '#8ba3c9', axis: '#a5bbdd', zero: '#eaf4ff', tool: '#ffd60a', simText: '#eaf4ff', boxBg: '#0f2040', boxText: '#eaf4ff', measure: '#ffd60a', future: '#8ba3c9', sync: '#ffab5e' } };
 THEMES.acel = { name: 'Acél', lineMode: 'motion', font: UIMONO, colors: { ...base, uiBg: '#12171b', uiPanel: '#20272d', uiRaise: '#2a333a', uiText: '#e6ebee', uiMuted: '#9fadb6', uiAccent: '#e6b955', uiBorder: '#35404a', stripBg: '#1a2025', stripDone: '#6b5a34', codeBg: '#1a2025', codeText: '#e6ebee', gutterBg: '#1a2025', gutterText: '#8c9aa4', simLine: '#4a4230', selLine: '#2a333a', n: '#8c9aa4', g0: '#f08a7a', g1: '#74c9a5', g23: '#7db6f2', gref: '#8c9aa4', g: '#e6ebee', m: '#d5dde2', msync: '#e6b955', msyncBg: '#4a4230', t: '#e6b955', s: '#d5dde2', f: '#d5dde2', ax: '#e6ebee', p: '#d5dde2', var: '#8fd3e0', kw: '#c9a6f0', op: '#e6ebee', cmt: '#d8b98a', num: '#e6ebee', prog: '#e6b955', err: '#f08a7a', simBg1: '#1a2025', simBg2: '#1a2025', simStock: '#8296a5', simHolder: '#8c9aa4', rapid: '#f08a7a', feed: '#74c9a5', arc: '#7db6f2', ref: '#8c9aa4', axis: '#9fadb6', zero: '#e6ebee', tool: '#e6b955', simText: '#e6ebee', boxBg: '#20272d', boxText: '#e6ebee', measure: '#e6b955', future: '#8c9aa4', sync: '#e6b955' } };
 THEMES.ejkek = { name: 'Éjkék', lineMode: 'motion', font: UIMONO, colors: { ...base, uiBg: '#0b1220', uiPanel: '#172135', uiRaise: '#1f2c45', uiText: '#e8eefb', uiMuted: '#9db0d1', uiAccent: '#6fb7ff', uiBorder: '#2a3a59', stripBg: '#101a2c', stripDone: '#2c5288', codeBg: '#101a2c', codeText: '#e8eefb', gutterBg: '#101a2c', gutterText: '#8b9ec2', simLine: '#23406a', selLine: '#1f2c45', n: '#8b9ec2', g0: '#ff9085', g1: '#6ed6b0', g23: '#c3a6ff', gref: '#8b9ec2', g: '#e8eefb', m: '#cfdcf5', msync: '#6fb7ff', msyncBg: '#23406a', t: '#6fb7ff', s: '#cfdcf5', f: '#cfdcf5', ax: '#e8eefb', p: '#cfdcf5', var: '#7fe0ea', kw: '#ffb3d9', op: '#e8eefb', cmt: '#d9c08c', num: '#e8eefb', prog: '#6fb7ff', err: '#ff9085', simBg1: '#101a2c', simBg2: '#101a2c', simStock: '#7f98c0', simHolder: '#8b9ec2', rapid: '#ff9085', feed: '#6ed6b0', arc: '#c3a6ff', ref: '#8b9ec2', axis: '#9db0d1', zero: '#e8eefb', tool: '#6fb7ff', simText: '#e8eefb', boxBg: '#172135', boxText: '#e8eefb', measure: '#6fb7ff', future: '#8b9ec2', sync: '#6fb7ff' } };
 THEMES.palakek = { name: 'Palakék', lineMode: 'motion', font: UIMONO, colors: { ...base, uiBg: '#1b212d', uiPanel: '#242e3c', uiRaise: '#2d394a', uiText: '#eef4fa', uiMuted: '#a9bacd', uiAccent: '#5a9ade', uiBorder: '#3a485b', stripBg: '#1f2632', stripDone: '#2f5884', codeBg: '#212735', codeText: '#eef4fa', gutterBg: '#212735', gutterText: '#8c9db3', simLine: '#2c4a6d', selLine: '#2d394a', n: '#8c9db3', g0: '#ff7f7a', g1: '#86dc68', g23: '#a29bff', gref: '#8c9db3', g: '#eef4fa', m: '#d3deea', msync: '#ffb95e', msyncBg: '#4a3f33', t: '#e08ad8', s: '#d3deea', f: '#d3deea', ax: '#eef4fa', p: '#d3deea', var: '#6fd3e3', kw: '#e08ad8', op: '#eef4fa', cmt: '#a3b58c', num: '#eef4fa', prog: '#7db4ee', err: '#ff7f7a', simBg1: '#212735', simBg2: '#212735', simStock: '#7f93ad', simRaw: '#c08a5a', simHolder: '#8c9db3', rapid: '#ff7f7a', feed: '#86dc68', arc: '#a29bff', ref: '#8c9db3', axis: '#a9bacd', zero: '#eef4fa', tool: '#e08ad8', simText: '#eef4fa', boxBg: '#242e3c', boxText: '#eef4fa', measure: '#ffd166', future: '#8c9db3', sync: '#ffb95e' } };
@@ -454,7 +455,7 @@ THEMES.winklasszikdark = { ...mk('Windows XP (klasszikus sötét)', 'token', 'Co
 }), ui: 'xp', xp: 'klasszik', simLineText: '#ffffff' };
 export const THEME_GROUPS = [
   ['Asztali környezetek', ['gnomesotet', 'gnomevilagos', 'breezesotet', 'breezevilagos', 'win11sotet', 'win11vilagos']],
-  ['ChipLine', ['acel', 'palakek', 'ejkek', 'ejfel', 'azur', 'muhely', 'rez', 'ibolya', 'grafitfeher', 'vilagos', 'homok']],
+  ['LemonNC', ['citrom', 'acel', 'palakek', 'ejkek', 'ejfel', 'azur', 'muhely', 'rez', 'ibolya', 'grafitfeher', 'vilagos', 'homok']],
   ['Világos', ['alap', 'npp', 'solarLight', 'latte', 'github', 'paper', 'sand', 'ice', 'sakura', 'contrast']],
   ['Sötét', ['dark', 'vscode', 'onedark', 'monokai', 'dracula', 'nord', 'tokyo', 'mocha', 'solarDark', 'gruvbox', 'forest', 'ocean', 'graphite', 'hcDark']],
   ['Gépvezérlő hangulat', ['fanuc', 'mazatrol', 'sinumerik', 'heidenhain', 'okuma', 'haas', 'edgecam']],
@@ -466,18 +467,21 @@ export const THEME_GROUPS = [
 THEMES.edgecam.simLineText = '#ffffff';
 
 // a felület stílusai: kulcs, név, sötét és világos színvilág
-export const STYLES = [['chipline', 'ChipLine', 'acel', 'vilagos'], ['xp', 'Windows klasszikus', 'winklasszikdark', 'winklasszik'], ['gnome', 'GNOME-os', 'gnomesotet', 'gnomevilagos'], ['kde', 'KDE-s', 'breezesotet', 'breezevilagos'], ['win11', 'Windows 11-es', 'win11sotet', 'win11vilagos']];
+export const STYLES = [['chipline', 'LemonNC', 'citrom', 'vilagos'], ['xp', 'Windows klasszikus', 'winklasszikdark', 'winklasszik'], ['gnome', 'GNOME-os', 'gnomesotet', 'gnomevilagos'], ['kde', 'KDE-s', 'breezesotet', 'breezevilagos'], ['win11', 'Windows 11-es', 'win11sotet', 'win11vilagos']];
 export const sysDark = () => typeof matchMedia === 'function' && matchMedia('(prefers-color-scheme: dark)').matches;
 export const themeFor = (style, dark) => (STYLES.find(x => x[0] === style) || STYLES[0])[dark ? 2 : 3];
 // régebbi beállítás átvétele: a 0.47.0 a klasszikus Windowst tette alapértelmezetté, ez visszaáll az eredeti kinézetre (utána már a választás számít)
 export function styleUpgrade(out, s) {
-  if (s.look === undefined) { if (s.sys && s.uiStyle === 'xp') { out.uiStyle = 'chipline'; out.theme = 'acel'; } if (s.sys === undefined || s.uiStyle === 'xp') out.sys = false; } out.look = 2; return out;
+  if (s.look === undefined) { if (s.sys && s.uiStyle === 'xp') { out.uiStyle = 'chipline'; out.theme = 'citrom'; } if (s.sys === undefined || s.uiStyle === 'xp') out.sys = false; }
+  // 0.75.0 (LemonNC): aki az addigi alapszínnel, átszínezés nélkül használta, az új alapszínt kapja; más választás marad
+  if (!(s.look >= 3) && out.theme === 'acel' && out.uiStyle === 'chipline' && !Object.keys(s.colors || {}).length) out.theme = 'citrom';
+  out.look = 3; return out;
 }
 export function defaultSettings() {
   return {
     version: 1,
-    look: 2,
-    theme: 'acel',
+    look: 3,
+    theme: 'citrom',
     sys: false,              // a stílus sötét vagy világos színvilága a rendszer beállítását követi
     uiStyle: 'chipline',     // a felület formája: chipline, xp, gnome, kde, win11
     userThemes: {},          // saját, elmentett színvilágok: kulcs -> { name, lineMode, font, colors }
@@ -548,7 +552,7 @@ const rgb = h => { const m = /^#([0-9a-f]{6})$/i.exec(h || ''); return m ? [0, 2
 export const mix = (a, b, t) => { const x = rgb(a), y = rgb(b); return '#' + x.map((v, i) => Math.round(v + (y[i] - v) * t).toString(16).padStart(2, '0')).join(''); };
 export function resolveTheme(settings) {
   if (settings.theme === 'cimco') settings.theme = 'alap';
-  const th = THEMES[settings.theme] || (settings.userThemes || {})[settings.theme] || THEMES.acel;
+  const th = THEMES[settings.theme] || (settings.userThemes || {})[settings.theme] || THEMES.citrom;
   const c = { ...th.colors, ...(settings.colors || {}) };
   // a régebbi témákban nem szereplő színek a többiből következnek
   const colors = {

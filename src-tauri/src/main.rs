@@ -1,4 +1,4 @@
-// ChipLine – Windows-változat (Tauri + a Windows beépített WebView2 motorja).
+// LemonNC – Windows-változat (Tauri + a Windows beépített WebView2 motorja).
 // A felület ugyanaz, mint az Electron-változaté (www/); ez a fájl a fő folyamat:
 // fájlműveletek, ablakok, és a mappaengedélyek (csak a felhasználó által kiválasztott mappák).
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
@@ -37,7 +37,7 @@ fn init_dirs() -> Dirs {
     } else { None };
     let sys = match &portable {
         Some(d) => d.join("CNC-Editor").join(".rendszer"),
-        // ugyanaz a hely, mint az Electron-változatnál, így a beállítások megmaradnak
+        // ugyanaz a hely, mint az Electron-változatnál; a program régi neve (ChipLine) marad, így a beállítások megmaradnak
         None => dirs::config_dir().unwrap_or_else(|| PathBuf::from(".")).join("ChipLine"),
     };
     let _ = fs::create_dir_all(&sys);
@@ -290,8 +290,8 @@ fn ensure_webview2() -> bool {
     }
     use windows_sys::Win32::UI::WindowsAndMessaging::{MessageBoxW, MB_ICONWARNING, MB_YESNO, IDYES};
     let w = |s: &str| s.encode_utf16().chain(std::iter::once(0)).collect::<Vec<u16>>();
-    let text = w("Ezen a gépen nincs meg a Microsoft WebView2 (a Windows beépített böngészőmotorja), ezért ez a kis változat itt nem tud elindulni.\n\nMegoldás:\n • Töltsd le a minden gépen futó „kompatibilis” változatot (ChipLine-Windows-kompatibilis.zip) – nem kell hozzá semmit telepíteni, és ugyanazt a CNC-Editor mappát használja.\n • Vagy, ha szabad: telepítsd a WebView2-t a Microsofttól.\n • Vagy: tegyél a program mellé egy „WebView2” mappát a WebView2 motorral (hordozható).\n\nMegnyissam a letöltési oldalt (kompatibilis változat)?");
-    let cap = w("ChipLine");
+    let text = w("Ezen a gépen nincs meg a Microsoft WebView2 (a Windows beépített böngészőmotorja), ezért ez a kis változat itt nem tud elindulni.\n\nMegoldás:\n • Töltsd le a minden gépen futó „kompatibilis” változatot (LemonNC-Windows-kompatibilis.zip) – nem kell hozzá semmit telepíteni, és ugyanazt a CNC-Editor mappát használja.\n • Vagy, ha szabad: telepítsd a WebView2-t a Microsofttól.\n • Vagy: tegyél a program mellé egy „WebView2” mappát a WebView2 motorral (hordozható).\n\nMegnyissam a letöltési oldalt (kompatibilis változat)?");
+    let cap = w("LemonNC");
     let r = unsafe { MessageBoxW(std::ptr::null_mut(), text.as_ptr(), cap.as_ptr(), MB_YESNO | MB_ICONWARNING) };
     if r == IDYES {
         let _ = std::process::Command::new("explorer").arg("https://github.com/pbalee/chipline/releases/tag/legujabb").spawn();
@@ -314,7 +314,7 @@ fn main() {
         ])
         .setup(|app| {
             let mut b = WebviewWindowBuilder::new(app, "main", WebviewUrl::App("index.html".into()))
-                .title("ChipLine")
+                .title("LemonNC")
                 .inner_size(1400.0, 900.0)
                 .min_inner_size(640.0, 420.0)
                 // csak a program saját oldala tölthető be – külső weboldal nem

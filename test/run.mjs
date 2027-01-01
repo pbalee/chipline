@@ -456,7 +456,7 @@ M30
   console.log('OK – kontúr eltolás');
 }
 
-// ---------- ChipLine: számológép ----------
+// ---------- LemonNC: számológép ----------
 {
   const { calcEval, calcFmt } = await import('../src/ui/calculator.js');
   const T = [['2+3×4', 14], ['200+10%', 220], ['200−10%', 180], ['200×10%', 20], ['sin(30)', 0.5], ['√(16)+2²', 8], ['−3²', -9], ['(2+3)(4)', 20], ['3,5÷2', 1.75], ['2^3^2', 512], ['asin(0.5)', 30], ['tan45', 1], ['Ans+1', 6]];
@@ -588,7 +588,7 @@ M30
   for (const s of ['5-', '5/0', '(2))']) { assert.ok(isFormula(s), s); assert.equal(formulaValue(s), null, s); } assert.equal(formulaValue('7/2', true), '4');
   console.log('OK képlet a számmezőkben');
 }
-// ---------- ChipLine: nyersdarab a megjegyzésből, régi beállítások átvétele, szinkron-jelölések ----------
+// ---------- LemonNC: nyersdarab a megjegyzésből, régi beállítások átvétele, szinkron-jelölések ----------
 {
   const { stockFromText } = await import('../src/cnc/stock.js');
   assert.deepEqual(stockFromText('%\nO1(X)\n(NYERS D60 X 105, G54 Z0 A HOMLOKON)'), { R: 30, Ri: 0, z1: 0, z0: -105 });
@@ -607,7 +607,7 @@ M30
   assert.equal(simulateStock([{ side: 'L', trace: a.trace, t0: tl.ch.L.t0 }, { side: 'R', trace: b.trace, t0: tl.ch.R.t0 }], st).hits.length, 0);
   console.log('OK – nyersdarab a megjegyzésből, beállítások átvétele, szinkron-jelölések');
 }
-// ---------- ChipLine: riasztás (#3000) és megállás-próba, kitalált programokkal ----------
+// ---------- LemonNC: riasztás (#3000) és megállás-próba, kitalált programokkal ----------
 {
   const { checkStops, scanStops, pickVar, describeStop } = await import('../src/cnc/stopcheck.js');
   const sub = (cnt, lim, extra = '') => `O900\n#${cnt}=#${cnt}+1\nIF[#${cnt}EQ${lim}]GOTO10\n${extra}M99\nN10\nM5\n#${cnt}=0\n#3000=1(CSERE)\nM99`;
@@ -1137,9 +1137,9 @@ M30
 
 {   // az új színvilágok olvashatósága
   const { THEMES } = await import('../src/ui/themes.js'), lum = h => { const v = [1, 3, 5].map(i => { const c = parseInt(h.slice(i, i + 2), 16) / 255; return c <= .03928 ? c / 12.92 : ((c + .055) / 1.055) ** 2.4; }); return .2126 * v[0] + .7152 * v[1] + .0722 * v[2]; }, cr = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + .05) / (y + .05); };
-  for (const k of ['ejfel', 'azur']) { const c = THEMES[k].colors; for (const [a, b] of [['uiText', 'uiRaise'], ['uiMuted', 'uiPanel'], ['uiAccent', 'uiPanel'], ['gutterText', 'codeBg'], ['msync', 'msyncBg'], ...['g0', 'g1', 'g23', 't', 'var', 'kw', 'cmt', 'm'].map(q => [q, 'codeBg']), ...['rapid', 'feed', 'arc', 'tool'].flatMap(q => [[q, 'simBg1'], [q, 'simBg2']])]) assert.ok(cr(c[a], c[b]) >= 4.5, `${k} ${a}/${b} ${cr(c[a], c[b]).toFixed(2)}`); }
+  for (const k of ['citrom', 'ejfel', 'azur']) { const c = THEMES[k].colors; for (const [a, b] of [['uiText', 'uiRaise'], ['uiMuted', 'uiPanel'], ['uiAccent', 'uiPanel'], ['gutterText', 'codeBg'], ['msync', 'msyncBg'], ...['g0', 'g1', 'g23', 't', 'var', 'kw', 'cmt', 'm'].map(q => [q, 'codeBg']), ...['rapid', 'feed', 'arc', 'tool'].flatMap(q => [[q, 'simBg1'], [q, 'simBg2']])]) assert.ok(cr(c[a], c[b]) >= 4.5, `${k} ${a}/${b} ${cr(c[a], c[b]).toFixed(2)}`); }
   for (const k of ['winxp', 'winxpezust', 'winklasszik', 'winklasszikdark']) { const x = THEMES[k].colors; assert.equal(THEMES[k].ui, 'xp'); assert.equal(x.simBg1, x.simBg2); for (const q of ['rapid', 'feed', 'arc']) assert.ok(cr(x[q], x.simBg1) >= 3, `${k} ${q}`); for (const q of ['uiText', 'uiMuted']) assert.ok(cr(x[q], x.uiPanel) >= 4.5, `${k} ${q}`); }
-  { const { STYLES, themeFor, styleUpgrade, defaultSettings } = await import('../src/ui/themes.js'); for (const s of STYLES) assert.ok(THEMES[s[2]] && THEMES[s[3]], s[0]); assert.equal(themeFor('xp', true), 'winklasszikdark'); const up = s => { const o = styleUpgrade({ ...defaultSettings(), ...s }, s); return [o.theme, o.uiStyle, o.sys].join(); }; assert.equal(up({}), 'acel,chipline,false'); assert.equal(up({ theme: 'winklasszik', uiStyle: 'xp', sys: true }), 'acel,chipline,false'); assert.equal(up({ theme: 'winklasszik', uiStyle: 'xp', sys: true, look: 1 }), 'winklasszik,xp,true'); assert.equal(up({ theme: 'gnomesotet', uiStyle: 'gnome', sys: true }), 'gnomesotet,gnome,true'); assert.equal(up({ theme: 'winxp', uiStyle: 'kde' }), 'winxp,kde,false'); }
+  { const { STYLES, themeFor, styleUpgrade, defaultSettings } = await import('../src/ui/themes.js'); for (const s of STYLES) assert.ok(THEMES[s[2]] && THEMES[s[3]], s[0]); assert.equal(themeFor('xp', true), 'winklasszikdark'); const up = s => { const o = styleUpgrade({ ...defaultSettings(), ...s }, s); return [o.theme, o.uiStyle, o.sys].join(); }; assert.equal(up({}), 'citrom,chipline,false'); assert.equal(up({ theme: 'winklasszik', uiStyle: 'xp', sys: true }), 'citrom,chipline,false'); assert.equal(up({ theme: 'acel', uiStyle: 'chipline', sys: false, look: 2 }), 'citrom,chipline,false', 'régi alapszín'); assert.equal(up({ theme: 'acel', uiStyle: 'chipline', sys: false, look: 2, colors: { tool: '#ff0000' } }), 'acel,chipline,false', 'átszínezett marad'); assert.equal(up({ theme: 'acel', uiStyle: 'chipline', sys: false, look: 3 }), 'acel,chipline,false', 'utólag választott Acél marad'); assert.equal(up({ theme: 'azur', uiStyle: 'chipline', sys: false, look: 2 }), 'azur,chipline,false'); assert.equal(up({ theme: 'winklasszik', uiStyle: 'xp', sys: true, look: 1 }), 'winklasszik,xp,true'); assert.equal(up({ theme: 'gnomesotet', uiStyle: 'gnome', sys: true }), 'gnomesotet,gnome,true'); assert.equal(up({ theme: 'winxp', uiStyle: 'kde' }), 'winxp,kde,false'); }
   { const { resolveTheme } = await import('../src/ui/themes.js'); assert.equal(resolveTheme({ theme: 'winxp' }).balloon, true); assert.equal(resolveTheme({ theme: 'acel' }).balloon, false); }
   console.log('OK új színvilágok');
 }

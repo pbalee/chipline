@@ -53,7 +53,7 @@ export async function scanDirByContent(cache, key, items, nums, read) {
 }
 
 export const APP_DIR = 'CNC-Editor';
-// a ChipLine beállításai külön fájlban vannak; az Eszterga CNC Editor settings.json fájljából csak olvas (első indításkor)
+// a LemonNC beállításai külön fájlban vannak; az Eszterga CNC Editor settings.json fájljából csak olvas (első indításkor)
 export const SETTINGS_FILE = 'chipline.json', OLD_SETTINGS_FILE = 'settings.json';
 export function oldSettings(s) {
   if (!s || typeof s !== 'object') return null;

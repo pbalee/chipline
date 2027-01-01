@@ -1,6 +1,6 @@
 {
   "appId": "hu.pbalee.chipline",
-  "appName": "ChipLine",
+  "appName": "LemonNC",
   "webDir": "www",
   "android": { "allowMixedContent": false }
 }
