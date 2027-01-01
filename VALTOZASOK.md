@@ -2,6 +2,7 @@
 
 A legfrissebb van felül. A letöltés mindig a legújabb változatot adja.
 
+- **0.73.1** (2026-12-31): leírások és licencjegyzék frissítve; az Android letöltőgombon lévő méret ezentúl magától frissül.
 - **0.73.0** (2026-12-31): tervezőasztal: a **méretek tartják egymást**, **lakat**, **egybeesés**, **érintő** egyenes, mérésből megmaradó méret; beírt hossz a kurzor irányában, kiemelt nullpont, célkereszt; **több háttérkép**; szöveg köríven, görbén és tükrözve; a **görbék pontjai is méretezhetők**, egy gombbal minden méret felrakható.
 - **0.72.0** (2026-12-31): tervezőasztal **esztergára, Z–X síkban**: rajzolás és méretezés átmérőben, papírrajz vagy DXF átrajzolása, a kontúrból **simítás** G41/G42-vel vagy a csúcssugárral átszámolva; új **Nullpont** eszköz.
 - **0.71.0** (2026-12-31): tervezőasztal: **fúrás és kontúrmarás a rajzból**, a rajz módosítása után egy gombbal frissíthető a programban; a PDF lapra **céglogó vagy kép** is tehető.

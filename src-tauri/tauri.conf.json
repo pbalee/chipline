@@ -16,7 +16,7 @@
   "bundle": {
     "active": false,
     "icon": ["icons/icon.ico", "icons/icon.png"],
-    "copyright": "Copyright (c) 2026 pbalee – MIT",
+    "copyright": "Copyright (c) 2026-2027 pbalee – MIT",
     "shortDescription": "CNC program szerkesztő és szerszámpálya-szimulátor",
     "windows": { "webviewInstallMode": { "type": "downloadBootstrapper" } }
   }

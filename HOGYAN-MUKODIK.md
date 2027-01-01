@@ -2,7 +2,7 @@
 
 Ez a leírás azt mutatja be, mi történik a program belsejében: hogyan lesz egy NC programból kirajzolt pálya, idő és technológiai adat. A használatról a [README](README.md) szól.
 
-Érvényes a **0.73.0**-s verzióra.
+Érvényes a **0.73.1**-s verzióra.
 
 ---
 
@@ -216,14 +216,14 @@ A lejátszás ezután csak annyi: egy adott időpontra kikeresi (bináris keres�
 
 ## Miért ilyen kicsi?
 
-A program maga szöveg és matematika: a lefordított kód kb. **1,2 MB**. A két szövegfelismerő (fényképes beolvasás: Tesseract kb. 8 MB, a neurális PaddleOCR a futtatókörnyezetével kb. 26 MB) ezen felül van, ahogy a STEP-beolvasó (kb. 8 MB) és a PDF.js (kb. 2 MB) is, de csak akkor töltődik be, ha használod.
+A program maga szöveg és matematika: a lefordított kód kb. **1,7 MB**. A két szövegfelismerő (fényképes beolvasás: Tesseract kb. 8 MB, a neurális PaddleOCR a futtatókörnyezetével kb. 26 MB) ezen felül van, ahogy a STEP-beolvasó (kb. 8 MB) és a PDF.js (kb. 2 MB) is, de csak akkor töltődik be, ha használod.
 
 | Csomag | Méret | Mi van benne a program mellett |
 |---|---|---|
-| Android APK | ~30 MB | az Android-keret – a telefon **beépített** böngészőmotorja futtatja; ~24 MB ebből a két szövegfelismerő, a STEP- és a PDF-beolvasó |
-| Windows | ~28 MB | a Windows **beépített** böngészőmotorja (WebView2) futtatja – nem kell magával vinnie; ~24 MB ebből a két szövegfelismerő, a STEP- és a PDF-beolvasó |
-| Linux | ~117–152 MB | egy **teljes Chromium böngészőmotor** (Electron) |
-| Windows kompatibilis | ~184 MB | ugyanaz az Electron, WebView2 nélküli gépekre |
+| Android APK | ~31 MB | az Android-keret – a telefon **beépített** böngészőmotorja futtatja; ~24 MB ebből a két szövegfelismerő, a STEP- és a PDF-beolvasó |
+| Windows | ~29 MB | a Windows **beépített** böngészőmotorja (WebView2) futtatja – nem kell magával vinnie; ~24 MB ebből a két szövegfelismerő, a STEP- és a PDF-beolvasó |
+| Linux | ~114–147 MB | egy **teljes Chromium böngészőmotor** (Electron) |
+| Windows kompatibilis | ~178 MB | ugyanaz az Electron, WebView2 nélküli gépekre |
 
 ## Mit használ készen, és mit nem?
 
@@ -238,6 +238,7 @@ A program maga szöveg és matematika: a lefordított kód kb. **1,2 MB**. A ké
 | nyersdarab és anyagleválasztás, gyorsjárat-ellenőrzés, határérték-figyelmeztetések | **Open CASCADE** (occt-import-js, LGPL 2.1) – STEP fájlok; **PDF.js** (Apache 2.0) – PDF lapja a háttérbe |
 | szerszámlista, ciklusidő, beállítólap, N-újraszámozás, forgácsolási számoló | |
 | a fényképről felismert sorok rendezése és javítása, programok szétválogatása, fájlfigyelés | |
+| tervezőasztal, síkgeometria, kényszermegoldó, DXF és PDF írása, gravírozás, kép vonallá alakítása | **Barlow, Inter, JetBrains Mono, Caveat, Dancing Script, Great Vibes** – betűtípusok (OFL 1.1) |
 
 ## Ellenőrzés
 

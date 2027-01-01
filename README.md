@@ -2,7 +2,7 @@
 <h1 align="center">ChipLine</h1>
 <p align="center">CNC-programszerkesztő és szerszámpálya-szimulátor esztergához, marógéphez és esztergamaróhoz.<br>Androidra, Linuxra és Windowsra, internet nélkül is működik.</p>
 <p align="center"><a href="https://github.com/pbalee/chipline/releases/download/legujabb/ChipLine-Android.apk"><img src="docs/letoltes-android.svg" width="360" alt="Letöltés Androidra (APK)"></a></p>
-<p align="center">Verzió: <b>0.73.0</b>, készítő: <b>pbalee</b>, licenc: <a href="LICENSE">MIT</a></p>
+<p align="center">Verzió: <b>0.73.1</b>, készítő: <b>pbalee</b>, licenc: <a href="LICENSE">MIT</a></p>
 
 ![Eszterga térbeli nézetben, mellette a program, alatta a mondat adatai és a lejátszócsík](docs/kepek/eszterga.png)
 
@@ -99,16 +99,14 @@ A ChipLine az [Eszterga CNC Editor](https://github.com/pbalee/Eszterga) újragon
 - **Szerszámnév átírása a programban is**: a táblázatban átírt név a szerszámhívás zárójeles szövegét is cseréli.
 - **Külön korrekciók esztergán**: a T0404 és a T0405 külön alakot és helyzetet kaphat, például egy beszúró két bemért sarkához.
 - **Alakos esztergalapka**: a körvonala pontokkal rajzolható, sarokrádiusszal; az anyagleválasztás és a kész kontúr a homorú részeket is követi.
-- **Esztergált darab rajza** (`src/cnc/turning.js`): a tervezőasztal Z–X síkban, átmérőben; a kontúrból simítás G41 / G42-vel vagy a csúcssugárral átszámolva, a lapka ütközésének jelzésével.
-- **Megmunkálás a rajzból** (`src/cnc/machining.js`): fúrás pontokra és körökre, kontúrmarás kívül, belül vagy a vonalon, G41 / G42-vel is; a rajz változása után egy gombbal frissíthető a programban.
-- **Kényszerek** (`src/cnc/constrain.js`): a méretek tartják egymást, lakat, egybeeső pontok, érintő; több háttérkép, szöveg köríven és görbén, tükrözve is.
-- **Méretek a tervezőasztalon** (`src/cnc/dims.js`, `src/cnc/drawio.js`): a szám átírására a rajz igazodik; mentés saját .rajz formátumba, DXF-be, méretarányos PDF-be és a projektfájlba.
-- **Tervezőasztal** (`src/ui/desk.js`, `src/cnc/geom2d.js`): önálló rajzlap pontos ugrással, levágással, lekerekítéssel, sokszorozással, méréssel, DXF-fel és háttérképpel.
-- **Szöveg köríven vagy rajzolt görbén**, sima görbe pontokból, szabadkézi rajzolás a gravírozásban.
-- **Szöveg gravírozása** (`src/ui/fonts.js`): körvonallal, kitöltve vagy egyetlen vonallal, dobozba tördelve, beépített kézírásos betűkkel is; több sor, bármelyik telepített betűtípus vagy betűfájl, félkövér, dőlt, igazítás, utólag is módosítható szövegdoboz.
-- **Domborzat és árnyalat** (`src/cnc/relief.js`): fényképből változó mélységű vonalak, magasságképből vagy STL-ből domborzat, állítható mélységgel, több fogással. A szimuláció több százezer soros programot is elbír.
-- **Gravírozás marón** (`src/cnc/engrave.js`, `src/cnc/imgtrace.js`, `src/ui/engrave.js`): rajzolt vonal, szöveg, DXF vagy kétszínű képből készült vonal a darab felülnézetén, ebből programrész szerszámcserével, több fogással.
-- **Beállítólap marón**: méretezhető rajzok választható nézetekben és metszetekkel (`src/ui/millsketch.js`).
+- **Tervezőasztal** (Eszközök menü): önálló rajzlap felülnézetben vagy esztergált darabhoz Z–X síkban, átmérőben. Pontos ugrás végpontra, metszésre, érintőre; levágás, lekerekítés, párhuzamos, tükrözés, sokszorozás; távolság- és szögmérés; több háttérkép papírrajz átrajzolásához.
+- **Méretek, amelyekhez a rajz igazodik**: a szám átírható, a méretek tartják egymást, az elemek lakattal rögzíthetők, az összeérő pontok együtt mozdulnak. Egy gombbal az összes méret felrakható.
+- **A rajz mentése**: saját `.rajz` formátumban, DXF-ben, méretarányos PDF-ben (céglogóval is) és a projektfájlban.
+- **Megmunkálás a rajzból**: marón fúrás pontokra és körökre, kontúrmarás kívül, belül vagy a vonalon; esztergán a kontúr simítása G41 / G42-vel vagy a csúcssugárral átszámolva. Ha a rajz változik, egy gombbal frissül a programban.
+- **Gravírozás marón**: rajzolt vonal, szöveg, DXF vagy kétszínű képből készült vonal a darab felülnézetén, ebből programrész szerszámcserével, több fogással.
+- **Szöveg gravírozása**: körvonallal, kitöltve vagy egyetlen vonallal, több sorban, köríven vagy rajzolt görbén is; beépített kézírásos betűkkel, bármelyik telepített betűtípussal vagy betűfájllal. Utólag is átírható.
+- **Domborzat és árnyalat**: fényképből változó mélységű vonalak, magasságképből vagy STL-ből domborzat, állítható mélységgel, több fogással. A szimuláció több százezer soros programot is elbír.
+- **Beállítólap marón**: méretezhető rajzok választható nézetekben és metszetekkel.
 - **Beállítólap**: bármelyik szerszám levehető a lapról, a program nem változik.
 - **Szerszámozás programonként**: a szerszámtábla a programhoz és a géphez tartozik, magától megjegyzi. Átvehető másik programból, névvel menthető, és megadható a gép alapja, amiből az új programok indulnak.
 - **G41/G42 sugárkorrekció**: a programozott kontúr mellett látszik a szerszám tényleges, sugárral eltolt útja, marón és esztergán is, és a szerszám ezen halad. A sugár a szerszámtáblából jön (marón a programban lévő D szám szerinti sor átmérőjének fele vagy a D sugár, D nélkül a szerszám saját sora, esztergán a lapka csúcssugara). Szól, ha a szerszám nem fér el egy belső sarokban vagy ívben.
@@ -177,6 +175,11 @@ src/cnc/splitprog.js, src/ui/splitfile.js  egy fájlba kimentett programok szét
 src/ui/ocr.js, src/cnc/paddle.js, ocrmerge.js, ocrfix.js  program fényképről
 src/ui/diskwatch.js  a megnyitott fájlok figyelése · src/ui/appfile.js  a program saját fájljai
 src/ui/toollist.js  beállítólap, szerszámlista · src/ui/sketch.js  a lap méretezett skicce
+src/ui/desk.js      tervezőasztal · src/cnc/geom2d.js  síkgeometria · src/cnc/dims.js  méretek
+src/cnc/constrain.js  egymást tartó méretek, lakat · src/cnc/drawio.js  .rajz, DXF, PDF
+src/cnc/machining.js, src/cnc/turning.js  fúrás, kontúrmarás és simítás a rajzból
+src/ui/engrave.js, src/cnc/engrave.js  gravírozás · src/cnc/imgtrace.js, relief.js  kép, domborzat
+src/ui/fonts.js     betűtípusok · src/ui/millsketch.js  beállítólap marón
 src/ui/project.js   projektfájl · src/ui/tooling.js  szerszámozás programonként
 src/ui/keypad.js    CNC-billentyűzet · src/ui/calculator.js  számológép
 src/ui/themes.js    színvilágok · src/app.css  megjelenés
@@ -185,7 +188,7 @@ src/platform/       fájlkezelés: böngésző, Electron, Tauri, Android
 
 ## Licenc
 
-A ChipLine saját kódja MIT-licencű (Copyright (c) 2026 pbalee), lásd a [LICENSE](LICENSE) fájlt. A program „ahogy van” (AS IS) kerül átadásra, mindennemű garancia nélkül.
+A ChipLine saját kódja MIT-licencű (Copyright (c) 2026-2027 pbalee), lásd a [LICENSE](LICENSE) fájlt. A program „ahogy van” (AS IS) kerül átadásra, mindennemű garancia nélkül.
 
 A külső komponensek teljes licencszövege:
 
@@ -204,7 +207,8 @@ A külső komponensek teljes licencszövege:
 | PaddleOCR modellek (PP-OCRv3 és a RapidOCR kiadásából PP-OCRv6, latin betűkre szűkítve), Tesseract | program fényképről | Apache 2.0 |
 | ONNX Runtime Web | a felismerő futtatása | MIT |
 | Emscripten, musl, libc++ | a WebAssembly-részek futtatókönyvtárai | MIT, Apache 2.0 az LLVM kivétellel |
-| Barlow, Inter, JetBrains Mono | betűtípusok | SIL OFL 1.1 |
+| Barlow, Inter, JetBrains Mono | a felület betűi | SIL OFL 1.1 |
+| Caveat, Dancing Script, Great Vibes | kézírásos betűk a gravírozáshoz és a tervezőasztalhoz | SIL OFL 1.1 |
 
 ### A témák eredete
 
