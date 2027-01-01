@@ -1085,6 +1085,14 @@ M30
     const m = MD.makeModel(orient(section(S, A.auto, 0, true).loops, false), { round: true }), p = MD.modelPaths(m); assert.equal(p.length, 1); const arc = p[0].p.filter(q => q[2]); assert.equal(arc.length, 1); assert.ok(Math.abs(Math.abs(arc[0][2]) - Math.tan(Math.PI / 16)) < 1e-4 && p[0].p.length === 9, 'R4 ív');
     const same = MD.compare(m, m.loops, m.loops), off = d => m.loops.map(L => L.map(q => [q[0] > 20 ? q[0] + d : q[0], q[1]])); assert.ok(same.pct[0] > 99.9); const more = MD.compare(m, off(.3), null), less = MD.compare(m, off(-.2), m.loops); assert.ok(Math.abs(more.worst[1][2] - .3) < 1e-6 && !more.worst[2]); assert.ok(Math.abs(less.worst[2][2] + .2) < 1e-6 && !less.worst[1]); assert.ok(MD.compare(m, off(-.2), off(-.2)).worst[3]); assert.ok(MD.compare(m, off(3), null).worst[4]); assert.equal(MD.cleanModel({ loops: [[[1, 2], ['x', 3]]] }), null);
   }
+  {   // lekerekítés mellett egyenes: a kettő nem olvadhat össze nagy sugarú ívvé (bármelyik irányban, finom és durva osztásnál)
+    const { modelPaths, cleanModel } = await import('../src/cnc/model.js'), { tidy } = await import('../src/cnc/step3d.js');
+    for (const n of [6, 8, 11, 14, 20]) for (const z0 of [-5, -9, -16, -40]) for (const r of [.5, 1, 2.5, 4]) for (const rev of [0, 1]) {
+      const W = i => Math.PI / 2 * i / n, L = [[0, 0]]; for (let i = 0; i <= n; i++) L.push([22 - r + r * Math.sin(W(i)), -r + r * Math.cos(W(i))]); L.push([22, z0], [30, z0], [30, z0 - 12]); for (let i = 0; i <= n; i++) L.push([30 - r + r * Math.cos(W(i)), z0 - 12 - r * Math.sin(W(i))]); L.push([0, z0 - 12 - r]); if (rev) L.reverse();
+      const p = modelPaths(cleanModel({ loops: [L] }))[0].p; assert.equal(p.length, 8, `${n} ${z0} ${r}`); assert.ok(p.filter(q => q[2]).length === 2 && p.every(q => !q[2] || Math.abs(Math.abs(q[2]) - Math.SQRT2 + 1) < 1e-6));
+    }
+    assert.ok(tidy([[26.9989, 0, 1], [13, 0, 1], [12, -1, 1], [12, -20, 1], [31, -20, 1], [31, -4, 1], [27.2326, -.0068, 1], [27, 0, 1]]).some(p => Math.abs(p[0] - 27) < .002 && p[1] === 0), 'a homlok sarka megmarad');
+  }
   console.log('OK kész darab: beforgatás, kontúr, összehasonlítás');
   {   // a nyersdarab rajzolójában a modell sarkai: érintő ívnél az éles sarok a sugarával
     const { modelPaths, modelCorners, cleanModel } = await import('../src/cnc/model.js'), L = [[0, 0]], W = i => Math.PI / 2 * i / 20; for (let i = 0; i <= 20; i++) L.push([16 + 4 * Math.sin(W(i)), -4 + 4 * Math.cos(W(i))]); for (let i = 0; i <= 20; i++) L.push([23 - 3 * Math.cos(W(i)), -22 - 3 * Math.sin(W(i))]); L.push([30, -25], [30, -38], [28, -40], [0, -40]);

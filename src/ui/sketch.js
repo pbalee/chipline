@@ -5,9 +5,11 @@ import { blankFromOutline, blankLoops } from '../cnc/blank.js';
 import { finishContour } from '../cnc/finish.js';
 import { refKey } from './tooling.js';
 import { cleanEngrave } from '../cnc/engrave.js';
+
 import { cleanView, millLayout, millSvg, snapMill, circleAt, millMain, busy } from './millsketch.js';
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])), hyp = Math.hypot, num = v => String(+(Math.round(v * 100) / 100).toFixed(2));
 const clone = x => JSON.parse(JSON.stringify(x));
+export const MODCOL = '#1f6fd6';   // a kész darab (modell) vonala
 export const SIZES = { k: 75, n: 100, g: 130, x: 160 };
 // vonalak: w vastagság mm-ben (c kontúr, r nyersdarab, d méretek), col színek (h sraffozás), fs betűméret; ST az éppen rajzolt lapé
 export const STYLE = { w: { c: .5, r: .25, d: .22 }, col: { c: '#111111', r: '#a4511a', d: '#111111', h: '#7d8790' }, fs: 3.4 }; let ST = STYLE;
@@ -20,7 +22,7 @@ const cleanItems = l => (Array.isArray(l) ? l : []).filter(i => i && N2(i.a) && 
     .map(i => ({ t: i.t, a: i.a, ...(i.t === 'z' || i.t === 'x' ? { b: i.b, ...(i.m ? { m: 1 } : {}), ...(i.o ? { o: 1 } : {}) } : {}), ...(i.t === 'c' ? { r: i.r, ...(i.n > 1 ? { n: Math.round(i.n) || 1 } : {}), ...(i.rad ? { rad: 1 } : {}) } : {}), at: i.at, ...(i.txt ? { txt: String(i.txt).slice(0, 80) } : {}), ...(i.raw ? { raw: 1 } : {}) }));
 export function cleanSheet(q) {
   q = q && typeof q === 'object' ? q : {}; const items = cleanItems(q.items);
-  const grav = cleanEngrave(q.grav); return { items, ...(grav ? { grav } : {}), ...(Array.isArray(q.mill) ? { mill: q.mill.map(v => cleanView(v, cleanItems)).filter(Boolean).slice(0, 12) } : {}), size: SIZES[q.size] ? q.size : 'n', page: q.page === 'p' ? 'p' : 'l', view: /^[vf]$/.test(q.view) ? q.view : 't', raw: q.raw !== false, ...cleanStyle(q), diff: q.diff !== false, pic: !!q.pic, note: String(q.note || '').slice(0, 500), mat: typeof q.mat === 'string' ? q.mat.replace(/\s+/g, ' ').slice(0, 60) : '', hide: (Array.isArray(q.hide) ? q.hide : []).filter(v => typeof v === 'string' && v.length < 40).slice(0, 300) };
+  const grav = cleanEngrave(q.grav); return { items, ...(grav ? { grav } : {}), ...(Array.isArray(q.mill) ? { mill: q.mill.map(v => cleanView(v, cleanItems)).filter(Boolean).slice(0, 12) } : {}), size: SIZES[q.size] ? q.size : 'n', page: q.page === 'p' ? 'p' : 'l', view: /^[vf]$/.test(q.view) ? q.view : 't', raw: q.raw !== false, mdl: !!q.mdl, ...cleanStyle(q), diff: q.diff !== false, pic: !!q.pic, note: String(q.note || '').slice(0, 500), mat: typeof q.mat === 'string' ? q.mat.replace(/\s+/g, ' ').slice(0, 60) : '', hide: (Array.isArray(q.hide) ? q.hide : []).filter(v => typeof v === 'string' && v.length < 40).slice(0, 300) };
 }
 export const sheetOf = app => { const S = app.activeSides(), d = S.map(s => app.docs[s]).find(q => q.sheet) || app.docs[S[0]]; return cleanSheet(d.sheet || app.settings.sheetStyle); };   // új lap a legutóbbi vonalakkal indul
 // a beállítólap a programhoz tartozik: a munkamenet, a mentett fájl helye és a projektfájl is őrzi
@@ -35,8 +37,8 @@ const isV = app => (app.homeView ? app.homeView() === 'v' : app.latheNamed() !==
 
 // a rajzolható darab: raw és fin hurkok [sugár, Z, …], vagy ha nincs nyersdarab, akkor a kész kontúr vonalai
 export function sketchModel(app) {
-  if (app.isMill() || !app.timeline) return null; if (app._skm && app._skm.tl === app.timeline && app._skm.v === isV(app)) return app._skm;
-  const st = app.stock(), sides = app.activeSides(), m = { tl: app.timeline, v: isV(app), dual: sides.length > 1, raw: [], fin: [], lines: [], corners: [] };
+  if (app.isMill() || !app.timeline) return null; const mo = app.modelOf ? app.modelOf() : null, mod = mo && mo.loops || null; if (app._skm && app._skm.tl === app.timeline && app._skm.mod === mod && app._skm.v === isV(app)) return app._skm;
+  const st = app.stock(), sides = app.activeSides(), m = { tl: app.timeline, v: isV(app), dual: sides.length > 1, raw: [], fin: [], lines: [], corners: [], mod };
   if (st) m.raw = st.loops ? st.loops.map(o => o.map(p => [p[0], p[1]])) : [[[st.Ri || 0, st.z0], [st.R, st.z0], [st.R, st.z1], [st.Ri || 0, st.z1]]];
   if (st && app.stockSim) { const b = blankFromOutline(app.stockSim.surface.outline(app.timeline.total + 1)); if (b.loops.length) { m.fin = blankLoops(b); m.corners.push(...arcsOf(b)); } }
   const own = app.blankDef && app.blankDef().b; if (st && st.loops && own && own.loops) m.corners.push(...arcsOf(own));
@@ -45,7 +47,7 @@ export function sketchModel(app) {
     for (const s of ch) { let L = f[s] || []; if (!L.length) L = app.timeline.ch[s].res.trace.flatMap(e => e.segs.filter(q => q.type === 'feed').map(q => [[q.from.r, q.from.z], [q.to.r, q.to.z]])); for (const l of L) m.lines.push({ s, p: l }); }
   }
   const ext = l => { let R = 0, z0 = Infinity, z1 = -Infinity; for (const o of l) for (const [r, z] of o) { R = Math.max(R, Math.abs(r)); z0 = Math.min(z0, z); z1 = Math.max(z1, z); } return R > 0 && z1 > z0 ? { R, z0, z1 } : null; }, own2 = [...m.fin, ...m.lines.map(q => q.p)], E = ext([...m.raw, ...own2]);
-  if (!E) return null; Object.assign(m, E, { own: ext(own2) }); return (app._skm = m);
+  if (!E) return null; Object.assign(m, E, { own: ext(own2), modE: mod && ext(mod) }); return (app._skm = m);
 }
 // a lekerekítések: sugár, középpont és az ív közepe [r, z]
 const arcsOf = b => b.loops.flatMap(P => P.map((p, i) => {
@@ -57,7 +59,7 @@ const arcsOf = b => b.loops.flatMap(P => P.map((p, i) => {
 const rawOn = (m, o) => m.raw.length > 0 && (o.raw !== false || !m.own);
 // papír: szélesség, magasság és leképezés; fél darabnál (view: 'f') csak a tengely egyik oldala, kétszer akkora helyen
 export function layout(m, o) {
-  const E = rawOn(m, o) || !m.own ? m : m.own, { R, z0, z1 } = E, half = o.view === 'f', D = half ? R : 2 * R, xm = half ? R / 2 : 0, W = o.page === 'p' ? 190 : m.dual ? 185 : 229, H = SIZES[o.size] || SIZES.n, w = m.v ? D : z1 - z0, h = m.v ? z1 - z0 : D, k = Math.min((W - 56) / w, (H - (m.v ? 40 : 32)) / h), zm = (z0 + z1) / 2;
+  const E0 = rawOn(m, o) || !m.own ? m : m.own, E = o.mdl && m.modE ? { R: Math.max(E0.R, m.modE.R), z0: Math.min(E0.z0, m.modE.z0), z1: Math.max(E0.z1, m.modE.z1) } : E0, { R, z0, z1 } = E, half = o.view === 'f', D = half ? R : 2 * R, xm = half ? R / 2 : 0, W = o.page === 'p' ? 190 : m.dual ? 185 : 229, H = SIZES[o.size] || SIZES.n, w = m.v ? D : z1 - z0, h = m.v ? z1 - z0 : D, k = Math.min((W - 56) / w, (H - (m.v ? 40 : 32)) / h), zm = (z0 + z1) / 2;
   return { W, H, k, R, xa: -R, xb: R, z0, z1, half, to: (x, z) => (m.v ? [W / 2 + (x - xm) * k, H / 2 - (z - zm) * k] : [W / 2 + (z - zm) * k, H / 2 - (x - xm) * k]), from: (a, b) => (m.v ? [xm + (a - W / 2) / k, zm - (b - H / 2) / k] : [xm + (H / 2 - b) / k, zm + (a - W / 2) / k]) };
 }
 // más nagyításnál a méretvonalak papíron mért távolsága maradjon a darabtól
@@ -126,6 +128,7 @@ export function sketchSvg(app, o, ed = {}) {
     ${vf ? `<path d="${vf.d}" fill="#fff" stroke="${INK}" stroke-width="${wc}" stroke-linejoin="round"/><path d="${vf.e}" fill="none" stroke="${INK}" stroke-width="${f2(wc * .6)}"/>` : ''}
     ${m.fin.length ? `<path d="${both(m.fin)}" fill="url(#sk-h-${id})" fill-rule="evenodd"/><path d="${edge(false)}" fill="none" stroke="${RAW}" stroke-width="${f2(wr * 1.2)}"/><path d="${edge(true)}" fill="none" stroke="${INK}" stroke-width="${wc}" stroke-linecap="round"/>` : ''}
     ${lines ? `<path d="${lines}" fill="none" stroke="${INK}" stroke-width="${f2(wc * .8)}"/>` : ''}
+    ${o.mdl && m.mod ? `<path d="${both(m.mod)}${view ? O(m.mod).d : ''}" fill="none" stroke="${MODCOL}" stroke-width="${f2(Math.max(.25, wc * .6))}" stroke-linejoin="round"/>` : ''}
     <path d="${ax}" fill="none" stroke="#555" stroke-width=".2" stroke-dasharray="5 1 1 1"/>
     ${lab.map(([x, y, s, a]) => `<text x="${x}" y="${y}" text-anchor="${a}" fill="#555" font-weight="bold">${s}</text>`).join('')}
     ${o.items.map((q, i) => (q.raw && !rw ? '' : itemSvg(L, q, i, ed.sel === i))).join('')}${ed.draft ? `<g opacity=".55">${itemSvg(L, ed.draft, -1)}</g>` : ''}${ed.extra || ''}</svg>`;
@@ -134,7 +137,7 @@ export function sketchSvg(app, o, ed = {}) {
 // ---- a kattintás a legközelebbi sarokra, majd élre ugrik ----
 // ax: 0 = átmérőhöz, 1 = hosszhoz keres, ilyenkor az a szakasz nyer, amelyen ez a méret állandó
 export function snap(m, x, z, tol, ax = -1) {
-  const S = [], add = (loops, raw) => { for (const P of loops) P.forEach((p, i) => { const q = P[(i + 1) % P.length]; for (const s of m.half ? [1] : [1, -1]) S.push([s * p[0], p[1], s * q[0], q[1], raw, P, i]); }); }; add(m.fin, 0); add(m.raw, 1);
+  const S = [], add = (loops, raw) => { for (const P of loops) P.forEach((p, i) => { const q = P[(i + 1) % P.length]; for (const s of m.half ? [1] : [1, -1]) S.push([s * p[0], p[1], s * q[0], q[1], raw, P, i]); }); }; add(m.fin, 0); add(m.raw, 1); if (m.modOn) add(m.mod, 0);
   for (const { s, p } of m.lines) for (let i = 0; i + 1 < p.length; i++) for (const g of m.half ? [1] : m.dual ? [s === 'L' ? -1 : 1] : [1, -1]) S.push([g * p[i][0], p[i][1], g * p[i + 1][0], p[i + 1][1], 0, p, i]);
   let b = null; const put = (d, o) => { if (d < tol && (!b || d + o.w < b.d + b.w - 1e-6)) b = { d, ...o }; };
   for (const [sx, az, bx, bz, raw, P, i] of S) {
@@ -179,9 +182,9 @@ export function bindSketch(app, root, save, warn = '', V = null) {
   root.innerHTML = `<div class="sk-bar">${TOOLS.filter(t => plan || !t[0] || t[0] === 'n').map(([k, n]) => `<button type="button" data-t="${k}">${n}</button>`).join('')}<span class="sk-gap"></span>${plan ? '<button type="button" data-a="main">Fő méretek</button>' : ''}<button type="button" data-a="undo">Visszavonás</button><button type="button" data-a="clear">Összes törlése</button></div>
     <div class="sk-paper"><div class="sk-svg"></div><div class="sk-hint"></div>${warn ? `<div class="sk-hint">${esc(warn)}</div>` : ''}</div>
     <div class="sk-sel"></div>
-    <div class="sk-bar sk-opt">${mil ? '<label>Szélesség <select data-o="w"><option value="h">fél lap</option><option value="f">egész lap</option></select></label>' : ''}<label>${mil ? 'Magasság' : 'Skicc'} <select data-o="size"><option value="k">kicsi</option><option value="n">közepes</option><option value="g">nagy</option><option value="x">egész lap</option></select></label>${mil ? '' : '<label>Ábrázolás <select data-o="view"><option value="t">teljes metszet</option><option value="v">félnézet, félmetszet</option><option value="f">csak a fél darab, nagyobban</option></select></label>'}<label>Lap <select data-o="page"><option value="l">fekvő</option><option value="p">álló</option></select></label>${plan ? '<label><input type="checkbox" data-o="raw"> Nyersdarab</label>' : ''}${mil ? `${plan ? '<label><input type="checkbox" data-o="zero"> Nullpont</label>' : ''}<label><input type="checkbox" data-o="shade"> Árnyékolva</label>` : '<label><input type="checkbox" data-o="diff"> Leválasztott anyag színezve</label>'}<label><input type="checkbox" data-o="pic"> Szerszámpálya képe is</label><button type="button" data-a="style" aria-expanded="false">Vonalak és betűk</button></div><div class="sk-style" hidden></div>`;
+    <div class="sk-bar sk-opt">${mil ? '<label>Szélesség <select data-o="w"><option value="h">fél lap</option><option value="f">egész lap</option></select></label>' : ''}<label>${mil ? 'Magasság' : 'Skicc'} <select data-o="size"><option value="k">kicsi</option><option value="n">közepes</option><option value="g">nagy</option><option value="x">egész lap</option></select></label>${mil ? '' : '<label>Ábrázolás <select data-o="view"><option value="t">teljes metszet</option><option value="v">félnézet, félmetszet</option><option value="f">csak a fél darab, nagyobban</option></select></label>'}<label>Lap <select data-o="page"><option value="l">fekvő</option><option value="p">álló</option></select></label>${plan ? '<label><input type="checkbox" data-o="raw"> Nyersdarab</label>' : ''}${m.mod ? '<label title="A betöltött STEP modell vonala kékkel"><input type="checkbox" data-o="mdl"> Kész darab (modell)</label>' : ''}${mil ? `${plan ? '<label><input type="checkbox" data-o="zero"> Nullpont</label>' : ''}<label><input type="checkbox" data-o="shade"> Árnyékolva</label>` : '<label><input type="checkbox" data-o="diff"> Leválasztott anyag színezve</label>'}<label><input type="checkbox" data-o="pic"> Szerszámpálya képe is</label><button type="button" data-a="style" aria-expanded="false">Vonalak és betűk</button></div><div class="sk-style" hidden></div>`;
   const $ = s => root.querySelector(s), box = $('.sk-svg'), H = []; let tool = '', drop = -1, dropF = false, sel = -1, first = null, hov = null, vb = null, L = lay();
-  const kind = t => (t === 'h' ? (m.v ? 'x' : 'z') : t === 'v' ? (m.v ? 'z' : 'x') : t), M = () => ({ ...m, raw: rawOn(m, o) ? m.raw : [], half: L.half });   // vízszintes és függőleges a lapon, a gép állása szerint
+  const kind = t => (t === 'h' ? (m.v ? 'x' : 'z') : t === 'v' ? (m.v ? 'z' : 'x') : t), M = () => ({ ...m, raw: rawOn(m, o) ? m.raw : [], modOn: !!(o.mdl && m.mod), half: L.half });   // vízszintes és függőleges a lapon, a gép állása szerint
   const full = () => { const w = !mil && box.clientWidth && box.clientWidth < 600 ? Math.min(L.W, Math.max(120, (m.v ? (L.half ? 1 : 2) * L.R : L.z1 - L.z0) * L.k + 62)) : L.W; return [(L.W - w) / 2, 0, w, L.H]; }, push = () => { H.push(clone(o.items)); if (H.length > 100) H.shift(); }, done = () => { save(clone(o)); draw(); };
   const svg = () => box.firstElementChild, scale = () => { const r = svg().getBoundingClientRect(); return (vb || full())[2] / (r.width || 1); };
   const at = e => { const r = svg().getBoundingClientRect(), v = vb || full(), k = scale(); return [v[0] + (e.clientX - r.left) * k, v[1] + (e.clientY - r.top) * k]; };

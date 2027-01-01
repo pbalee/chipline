@@ -602,6 +602,8 @@ A **Megjegyzés a lapra** mezőbe írt szöveg bekeretezve kerül a lapra. Ha ü
 
 **Nagy darabnál** az *Ábrázolás* listában válaszd a *csak a fél darab, nagyobban* pontot: a tengely egyik oldala kétszer akkorában látszik, az átmérők vonala ilyenkor túlnyúlik a tengelyen, de a teljes átmérőt írja. A *félnézet, félmetszet* az egyik oldalon kívülről mutatja a darabot. A **Nyersdarab** kapcsolóval a nyers alak és a barna méretei elrejthetők. A **Vonalak és betűk** gomb alatt a vonalak vastagsága, színe és a betűméret állítható; a következő új lap is ezekkel indul.
 
+**Kész darab és nyersdarab a rajzon:** a rajz alatti kapcsolókkal mindkettő külön be- és kikapcsolható. A *Nyersdarab* a barna, szaggatott körvonal. A *Kész darab (modell)* csak akkor látszik, ha be van töltve a STEP modell: a vonala kék, és méretezni is lehet rá. Marón nézetenként állítható, metszeten a modell metszete látszik.
+
 Telefonon a *Beállítólap nyomtatása* az Android nyomtatóablakát nyitja meg. Ott választhatsz nyomtatót, vagy a *Mentés PDF-ként* ponttal fájlt készíthetsz belőle. A *Beállítólap mentése (HTML)* gépen is megnyitható fájlt ad.
 
 A méretek a programhoz tartoznak: újraindítás után is megvannak, és a projektfájlba is bekerülnek. Ha a programban módosítod a kontúrt, nézd át őket, mert ott maradnak, ahova tetted.

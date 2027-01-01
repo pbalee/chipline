@@ -84,7 +84,7 @@ export function rings(L) {
 // egy egyenesre eső fölösleges pontok ki (a síklapok háromszögeléséből jönnek)
 export function tidy(L) {
   let P = L.filter((p, i) => { const q = L[(i + L.length - 1) % L.length]; return Math.hypot(p[0] - q[0], p[1] - q[1]) > 1e-4; });
-  for (let k = 0; k < 2; k++) { const O = []; P.forEach((p, i) => { const a = O[O.length - 1] || P[P.length - 1], b = P[(i + 1) % P.length], dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy); if (l > 1e-6 && Math.abs((p[0] - a[0]) * dy - (p[1] - a[1]) * dx) / l < 2e-4 && (p[0] - a[0]) * dx + (p[1] - a[1]) * dy > 0) return; O.push(p); }); P = O; }
+  for (let k = 0; k < 2; k++) { const O = []; P.forEach((p, i) => { const a = O[O.length - 1] || P[P.length - 1], b = i + 1 < P.length ? P[i + 1] : O[0] || P[0], dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy); if (l > 1e-6 && Math.abs((p[0] - a[0]) * dy - (p[1] - a[1]) * dx) / l < 2e-4 && (p[0] - a[0]) * dx + (p[1] - a[1]) * dy > 0) return; O.push(p); }); P = O; }
   return P;
 }
 // nem teljesen forgó darabnál az a szög, ahol a metszet a legtöbb anyagot adja (sarkon át, furatok mellett)

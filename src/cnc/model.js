@@ -13,7 +13,9 @@ export function modelBox(m) { const P = m.loops.flat(); return { R: Math.max(...
 function circ(a, b, c) { const d = 2 * (a[0] * (b[1] - c[1]) + b[0] * (c[1] - a[1]) + c[0] * (a[1] - b[1])); if (Math.abs(d) < 1e-9) return null; const A = a[0] ** 2 + a[1] ** 2, B = b[0] ** 2 + b[1] ** 2, C = c[0] ** 2 + c[1] ** 2, x = (A * (b[1] - c[1]) + B * (c[1] - a[1]) + C * (a[1] - b[1])) / d, y = (A * (c[0] - b[0]) + B * (a[0] - c[0]) + C * (b[0] - a[0])) / d; return { x, y, r: hyp(a[0] - x, a[1] - y) }; }
 // az i. ponttól a j.-ig egy ív-e: a pontok a körön, egy irányba fordulva, lépésenként legfeljebb 25°
 function arcFit(P, i, j, tol) {
-  const c = circ(P[i], P[(i + j) >> 1], P[j]); if (!c || c.r > 2e3 || c.r < .05) return null; let w = 0, s = 0;
+  const c = circ(P[i], P[(i + j) >> 1], P[j]); if (!c || c.r > 2e3 || c.r < .05) return null; let w = 0, s = 0, m1 = 0, m2 = 0;
+  // a háromszögelés egyenletes lépésekkel osztja az ívet: egy hosszú egyenes és a mellette lévő lekerekítés eleje nem lehet közös, nagy sugarú ív
+  for (let k = i; k < j; k++) { const l = hyp(P[k + 1][0] - P[k][0], P[k + 1][1] - P[k][1]); if (l > m1) { m2 = m1; m1 = l; } else if (l > m2) m2 = l; } if (m1 > 4 * m2 || m1 * m1 / 8 / c.r > .08) return null;
   for (let k = i; k < j; k++) { const a = P[k], b = P[k + 1], u = [a[0] - c.x, a[1] - c.y], v = [b[0] - c.x, b[1] - c.y]; if (Math.abs(hyp(...v) - c.r) > tol) return null; const g = Math.atan2(u[0] * v[1] - u[1] * v[0], u[0] * v[0] + u[1] * v[1]); if (Math.abs(g) > .44 || Math.abs(g) < 1e-5 || (s && Math.sign(g) !== s)) return null; s = Math.sign(g); w += g; }
   return Math.abs(w) < Math.PI * 1.02 ? { w, c } : null;
 }

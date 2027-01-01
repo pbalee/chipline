@@ -1,7 +1,7 @@
 {
   "name": "lemonnc",
   "productName": "LemonNC",
-  "version": "0.79.0",
+  "version": "0.80.0",
   "description": "CNC programszerkesztő és szerszámpálya-szimulátor esztergákhoz, marógépekhez és esztergamaró központokhoz",
   "main": "electron/main.cjs",
   "author": {

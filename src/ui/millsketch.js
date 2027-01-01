@@ -4,7 +4,8 @@
 import { primsAt, toLocal, toWorld } from '../cnc/millstock.js';
 import { solidImage, solidLite } from './solid.js';
 import { ringSegs, thinTo } from './revolve.js';
-import { useStyle, itemSvg, bindSketch, sheetOf, SIZES } from './sketch.js';
+import { useStyle, itemSvg, bindSketch, sheetOf, SIZES, MODCOL } from './sketch.js';
+import { meshOf, edgesOf } from '../cnc/feat3d.js';
 const RAD = Math.PI / 180, dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], hyp = Math.hypot, f2 = n => n.toFixed(2), r3 = v => Math.round(v * 1000) / 1000 + 0, esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const num = v => String(+(Math.round(v * 100) / 100).toFixed(2)), hex = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
 
@@ -13,7 +14,7 @@ export const SECS = { y: ['X irányban (XZ sík)', 'Y'], x: ['Y irányban (YZ s�
 const FROM = { y: ['front', 'back'], x: ['side', 'left'], z: ['top', 'bottom'] };
 const fin = v => typeof v === 'number' && Number.isFinite(v);
 // egy rajz: { v: nézet } vagy { s: metszet iránya, p: helye (null: középen), f: a másik oldalról nézve }, w: 'h' fél / 'f' egész lapszélesség
-export const cleanView = (q, items) => (q && (VIEWS[q.v] || SECS[q.s]) ? { ...(SECS[q.s] ? { s: q.s, p: fin(q.p) ? q.p : null, ...(q.f ? { f: 1 } : {}) } : { v: q.v }), w: q.w === 'f' ? 'f' : 'h', size: SIZES[q.size] ? q.size : 'n', raw: q.raw !== false, shade: !!q.shade, zero: q.zero !== false, items: items(q.items) } : null);
+export const cleanView = (q, items) => (q && (VIEWS[q.v] || SECS[q.s]) ? { ...(SECS[q.s] ? { s: q.s, p: fin(q.p) ? q.p : null, ...(q.f ? { f: 1 } : {}) } : { v: q.v }), w: q.w === 'f' ? 'f' : 'h', size: SIZES[q.size] ? q.size : 'n', raw: q.raw !== false, mdl: !!q.mdl, shade: !!q.shade, zero: q.zero !== false, items: items(q.items) } : null);
 export const defaultViews = () => [{ v: 'top', w: 'h', size: 'n', raw: true, zero: true, items: [] }, { s: 'y', p: null, w: 'h', size: 'n', raw: true, zero: true, items: [] }];
 export const viewsOf = o => o.mill || defaultViews();
 
@@ -45,12 +46,19 @@ function shot(m, x0, z1, k, w, h, o = {}) {   // x0, z1: a kép bal felső sarka
 // a nézet adatai; null, ha nincs nyersdarab
 export function millModel(app, q) {
   const sim = app.isMill() && !app.isMT() && app.timeline && app.millSolid(); if (!sim) return null;
-  const key = JSON.stringify([q.v, q.s, q.p, q.f]), C = app._mvm && app._mvm.sim === sim ? app._mvm : (app._mvm = { sim, m: new Map(), prims: primsAt(sim, app.timeline.total + 1).list }); if (C.m.has(key)) return C.m.get(key);
+  const key = JSON.stringify([q.v, q.s, q.p, q.f]), C = app._mvm && app._mvm.sim === sim ? app._mvm : (app._mvm = { sim, m: new Map(), prims: primsAt(sim, app.timeline.total + 1).list }); if (C.m.has(key)) return withModel(app, C.m.get(key), q);
   const b = sim.base, W = rows(q), pt = planePt(q, b), V = corners(b), pr = p => [dot(W[1], p), dot(W[0], p)];   // [függőleges, vízszintes]
   const m = { mill: 1, v: false, dual: false, base: b, prims: C.prims, W, M: W.map(r => toLocal(b, r)), pr, depth: Math.max(...V.map(p => dot(W[2], p))) + 10, cut: q.s ? [[toLocal(b, W[2]), dot(W[2], pt)]] : [], flat3: !/^iso/.test(q.v || ''), corners: [], lines: [], img: new Map(), zero: pr([0, 0, 0]), pt };
   const P = V.map(pr); Object.assign(m, { xa: Math.min(...P.map(p => p[0])), xb: Math.max(...P.map(p => p[0])), z0: Math.min(...P.map(p => p[1])), z1: Math.max(...P.map(p => p[1])) }); m.R = Math.max(Math.abs(m.xa), Math.abs(m.xb));
   m.raw = m.flat3 ? outline(m) : []; m.circ = circles(app, m, sim); m.ax = [0, 1].map(i => { const w = W[1 - i], j = w.findIndex(v => Math.abs(v) > .9999); return j < 0 ? null : ['XYZ'[j], Math.sign(w[j])]; });   // melyik tengely: [függőleges, vízszintes]
-  if (C.m.size > 40) C.m.clear(); C.m.set(key, m); return m;
+  if (C.m.size > 40) C.m.clear(); C.m.set(key, m); return withModel(app, m, q);
+}
+// a kész darab (modell) vonalai a nézetben: nézeten a test élei, metszeten a metszet
+function withModel(app, m, q) {
+  const M = app.modelOf ? meshOf(app.modelOf()) : null; if (m._mo === M) return m; m._mo = M; m.mod = null; if (!M) return m; const out = [], had = new Set(), N = m.W[2], add = (a, b) => { const p = m.pr(a).map(r3), e = m.pr(b).map(r3); if (hyp(p[0] - e[0], p[1] - e[1]) < .002) return; const k = [p, e].map(String).sort().join('|'); if (!had.has(k)) { had.add(k); out.push([p, e]); } };
+  if (q.s) { const h = dot(N, m.pt); for (const s of M.S) { const D = s.P.map(p => dot(N, p) - h || 1e-9); for (const t of s.T) { const c = []; for (const [i, j] of [[0, 1], [1, 2], [2, 0]]) { const a = t.v[i], b = t.v[j], u = D[a], v = D[b]; if (u > 0 === v > 0) continue; const f = u / (u - v); c.push(s.P[a].map((w, n) => w + (s.P[b][n] - w) * f)); } if (c.length === 2) add(c[0], c[1]); } } }
+  else { const E = edgesOf(M); if (E.length < 40000) for (const e of E) add(e.a, e.b); }
+  if (out.length) { m.mod = out; const P = out.flat(); m.modE = [Math.min(...P.map(p => p[0])), Math.max(...P.map(p => p[0])), Math.min(...P.map(p => p[1])), Math.max(...P.map(p => p[1]))]; } return m;
 }
 // a nyersdarab körvonala a nézetben
 function outline(m) {
@@ -77,8 +85,8 @@ function arcsIn(P) {
 // ---- papír ----
 export const paperW = (o, q) => { const W = o.page === 'p' ? 190 : 277; return q.w === 'f' ? W : (W - 5) / 2; };
 export function millLayout(m, o) {
-  const W = paperW(o, o), H = SIZES[o.size] || SIZES.n, w = m.z1 - m.z0, h = m.xb - m.xa, k = Math.min((W - (o.w === 'f' ? 60 : 44)) / w, (H - 36) / h), zm = (m.z0 + m.z1) / 2, xm = (m.xa + m.xb) / 2, y0 = H / 2 + 1;
-  return { W, H, k, R: m.R, xa: m.xa, xb: m.xb, z0: m.z0, z1: m.z1, half: false, to: (x, z) => [W / 2 + (z - zm) * k, y0 - (x - xm) * k], from: (a, b) => [xm + (y0 - b) / k, zm + (a - W / 2) / k] };
+  const B = o.mdl && m.mod ? m.modE : [m.xa, m.xb, m.z0, m.z1], xa = Math.min(m.xa, B[0]), xb = Math.max(m.xb, B[1]), z0 = Math.min(m.z0, B[2]), z1 = Math.max(m.z1, B[3]), W = paperW(o, o), H = SIZES[o.size] || SIZES.n, w = z1 - z0, h = xb - xa, k = Math.min((W - (o.w === 'f' ? 60 : 44)) / w, (H - 36) / h), zm = (z0 + z1) / 2, xm = (xa + xb) / 2, y0 = H / 2 + 1;
+  return { W, H, k, R: m.R, xa, xb, z0, z1, half: false, to: (x, z) => [W / 2 + (z - zm) * k, y0 - (x - xm) * k], from: (a, b) => [xm + (y0 - b) / k, zm + (a - W / 2) / k] };
 }
 // a rajz képe; s: képpont / papír mm
 function imgOf(m, L, o) {
@@ -137,6 +145,7 @@ export function snapMill(m, x, z, tol, ax, exact) {
   }
   if (m.zeroOn) put(hyp(m.zero[0] - x, m.zero[1] - z), { p: m.zero, raw: 0, w: -tol * .5, k: 'közép' });
   if (m.rawOn) for (const P of m.raw) P.forEach((p, i) => { const q = P[(i + 1) % P.length], u = q[0] - p[0], v = q[1] - p[1], l = u * u + v * v; if (P.length < 40) put(hyp(p[0] - x, p[1] - z), { p, raw: 1, w: -tol * .3, k: 'sarok' }); if (l < 1e-9) return; const t = Math.max(0, Math.min(1, ((x - p[0]) * u + (z - p[1]) * v) / l)), g = [p[0] + u * t, p[1] + v * t]; put(hyp(g[0] - x, g[1] - z), { p: g, raw: 1, w: tol * .15, k: 'él' }); });
+  if (m.modOn) for (const [p, q] of m.mod) { const u = q[0] - p[0], v = q[1] - p[1], l = u * u + v * v, t = Math.max(0, Math.min(1, ((x - p[0]) * u + (z - p[1]) * v) / l)), g = [p[0] + u * t, p[1] + v * t], d = hyp(g[0] - x, g[1] - z); if (d >= tol) continue; put(d, { p: g, raw: 0, w: tol * .1, k: 'él' }); if (l > .25) for (const e of [p, q]) put(hyp(e[0] - x, e[1] - z), { p: e, raw: 0, w: -tol * .3, k: 'sarok' }); }
   if (!b) return { p: [Math.round(x * 10) / 10, Math.round(z * 10) / 10], raw: 0, k: 'szabad' };
   return { p: exact && b.img ? refine(m, I, b.p, b.k === 'sarok', b.k === 'sarok' ? -1 : ax) : b.p.map(r3), raw: b.raw, k: b.k };
 }
@@ -170,6 +179,7 @@ export function millSvg(app, m, o, ed = {}) {
   useStyle(o); const L = millLayout(m, o), I = imgOf(m, L, { ...o, w3: o.lw || o.w3 }); m.I = I; m.rawOn = o.raw !== false && m.raw.length > 0; m.zeroOn = o.zero !== false && m.flat3; const vb = ed.vb || [0, 0, L.W, L.H], lw = o.lw || o.w3, pt = p => { const q = L.to(...p); return f2(q[0]) + ' ' + f2(q[1]); }, fs = o.fs;
   const A = I && L.to(I.z1, I.x0), im = I ? `<image href="${I.url}" x="${f2(A[0])}" y="${f2(A[1])}" width="${f2(I.w / I.k * L.k)}" height="${f2(I.h / I.k * L.k)}" preserveAspectRatio="none"/>` : `<text x="${f2(L.W / 2)}" y="${f2(L.H / 2)}" text-anchor="middle" fill="#555">A rajzhoz grafikus gyorsítás (WebGL) kell, ez itt nem érhető el.</text>`;
   const raw = m.rawOn ? `<path d="${m.raw.map(P => 'M' + P.map(pt).join('L') + 'Z').join('')}" fill="none" stroke="${o.col.r}" stroke-width="${lw.r}" stroke-dasharray="1.6 1"/>` : '';
+  m.modOn = !!(o.mdl && m.mod); const mod = m.modOn ? `<path d="${m.mod.map(q => 'M' + q.map(pt).join('L')).join('')}" fill="none" stroke="${MODCOL}" stroke-width="${f2(Math.max(.2, lw.c * .5))}" stroke-linecap="round"/>` : '';
   let z = ''; if (m.zeroOn) { const p = L.to(...m.zero); if (p[0] > 4 && p[1] > 4 && p[0] < L.W - 4 && p[1] < L.H - 4) z = `<g transform="translate(${f2(p[0])} ${f2(p[1])})" stroke="#111" stroke-width=".22"><circle r="1.7" fill="#fff"/><path d="M0 0V-1.7A1.7 1.7 0 0 1 1.7 0ZM0 0V1.7A1.7 1.7 0 0 1 -1.7 0Z" fill="#111"/><path d="M-3 0H3M0 -3V3" fill="none"/></g>`; }
   // a többi rajz metszősíkja ebben a nézetben
   m.markX = m.markZ = false; const S = !o.s && m.flat3 && ed.all ? ed.all.map((q, i) => [q, letters(ed.all)[i]]).filter(([q]) => q.s).map(([q, l]) => {
@@ -179,7 +189,7 @@ export function millSvg(app, m, o, ed = {}) {
   const T = ed.name || '', X = o.s ? (o.s === 'a' ? `${num(secPos(o, m.base))}°` : `${SECS[o.s][1]}${num(secPos(o, m.base))}`) : '';
   return `<svg xmlns="http://www.w3.org/2000/svg" class="sk" viewBox="${vb.map(f2).join(' ')}" font-family="Arial, Helvetica, sans-serif" font-size="${fs}">
     <style>.sk text{stroke:#fff;stroke-width:1;stroke-linejoin:round;paint-order:stroke}.sk .l,.sk .e{fill:none;stroke-width:${f2(lw.d)}}.sk .e{stroke-width:${f2(lw.d * .7)}}.sk .a{stroke:none}.sk .h{fill:none;stroke:transparent;stroke-width:4}</style>
-    <rect x="-999" y="-999" width="2999" height="2999" fill="#fff"/>${im}${raw}${S}${z}
+    <rect x="-999" y="-999" width="2999" height="2999" fill="#fff"/>${im}${raw}${mod}${S}${z}
     <text x="2" y="5" fill="#111" font-weight="bold" font-size="4">${esc(T)}${X ? `<tspan font-weight="normal" font-size="3.2" dx="2">${esc(X)}</tspan>` : ''}</text>
     ${o.items.map((q, i) => (q.raw && !m.rawOn ? '' : itemSvg(L, q, i, ed.sel === i))).join('')}${ed.draft ? `<g opacity=".55">${itemSvg(L, ed.draft, -1)}</g>` : ''}${ed.extra || ''}</svg>`;
 }
@@ -210,7 +220,7 @@ export function bindMill(app, root, save) {
   }
   function body() {
     const q = o.mill[cur], R = $('.mv-ed'); if (!q) { ed = null; R.innerHTML = '<p class="hint">Nincs rajz a lapon. Fent a <b>+ Nézet vagy metszet</b> listából tehetsz rá egyet.</p>'; return; } const L = letters(o.mill);
-    ed = bindSketch(app, R, n => { const { items, w, size, raw, zero, shade } = n; Object.assign(q, { items, w, size, raw, zero, shade }); o = { ...o, page: n.page, pic: n.pic, w: n.lw, col: n.col, fs: n.fs }; put(); }, '', { m: millModel(app, q), o: { ...viewOpts(o, q), pic: o.pic }, all: () => o.mill, name: viewName(q, L[cur]) });
+    ed = bindSketch(app, R, n => { const { items, w, size, raw, mdl, zero, shade } = n; Object.assign(q, { items, w, size, raw, mdl, zero, shade }); o = { ...o, page: n.page, pic: n.pic, w: n.lw, col: n.col, fs: n.fs }; put(); }, '', { m: millModel(app, q), o: { ...viewOpts(o, q), pic: o.pic }, all: () => o.mill, name: viewName(q, L[cur]) });
   }
   const draw = () => { tabs(); sec(); body(); }; draw(); return { key: e => !!ed && ed.key(e) };
 }
