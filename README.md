@@ -31,7 +31,7 @@ A **böngészős változatban** is minden a saját gépeden fut, a programjaid n
 2. Nyisd meg a letöltött `LemonNC-Android.apk` fájlt.
 3. Ha a telefon kéri, engedélyezd a böngészőnek az ismeretlen forrásból származó appok telepítését.
 
-Ha a gomb nem működne, ugyanez az APK a repóban is megvan: [apk/LemonNC.apk](https://github.com/pbalee/chipline/raw/main/apk/LemonNC.apk).
+Ha a gomb nem működne, nyisd meg a [legújabb kiadást](https://github.com/pbalee/chipline/releases/tag/legujabb), és az **Assets** listában koppints a `LemonNC-Android.apk` fájlra.
 
 A LemonNC (0.74.0-ig ChipLine) az [Eszterga CNC Editor](https://github.com/pbalee/Eszterga) újragondolt utódja: a számoló rész onnan jön, a felület új. A régi program mellett is használható. Ugyanazt a `CNC-Editor` adatmappát használja a programokhoz, a saját beállításai a `chipline.json` fájlban vannak. Első indításkor átveszi a régi program gépeit, referenciapontjait és makróit.
 

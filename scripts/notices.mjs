@@ -74,7 +74,7 @@ export function writeNotices(metafile, version) {
   md += more.map(l => `\n### ${l.name}\n\n\`\`\`\n${l.text}\n\`\`\`\n`).join('');
   writeFileSync('THIRD-PARTY-NOTICES.md', md);
   // ---- egyszerű szöveg (a kiadott programban)
-  let txt = `LemonNC ${version} - külső komponensek és licencek\n${'='.repeat(60)}\n\nA program saját kódja: MIT licenc, Copyright (c) 2026 pbalee.\n\n`;
+  let txt = `LemonNC ${version} - külső komponensek és licencek\n${'='.repeat(60)}\n\nA program saját kódja: MIT licenc, Copyright (c) 2026-2027 pbalee.\n\n`;
   txt += [...bundled, ...runtime].map(b => `${b.name} ${b.version} - ${b.license}${b.url ? '\n' + b.url : ''}${b.note ? '\n' + b.note : ''}\n\n${b.text || ''}\n\n${'-'.repeat(60)}\n`).join('\n');
   txt += ocr.map(b => `${b.name} ${b.version} - ${b.license}${b.url ? '\n' + b.url : ''}${b.note ? '\n' + b.note : ''}\n\n${b.text || ''}\n\n${'-'.repeat(60)}\n`).join('\n');
   txt += pdfLibs.map(l => `${l.name} (a pdfjs-dist része)\n\n${l.text}\n\n${'-'.repeat(60)}\n`).join('\n');

@@ -191,21 +191,17 @@ jobs:
         run: |
           VER=$(node -p "require('./package.json').version")
           mkdir -p out && cp android/app/build/outputs/apk/release/app-release.apk "out/LemonNC-${VER}-android.apk"
-      - name: APK beírása a repó apk/ mappájába (telefonról is letölthető)
+      - name: A README gombján lévő méret és az Android licencjegyzék frissítése a repóban
         if: github.ref == 'refs/heads/main'
         run: |
+          # maga az APK nem kerül a repóba, csak a kiadásba (LemonNC-Android.apk), különben minden verzió ~31 MB-tal növelné
           VER=$(node -p "require('./package.json').version")
-          mkdir -p apk
-          rm -f apk/*.apk
-          cp android/app/build/outputs/apk/release/app-release.apk apk/LemonNC.apk
-          echo "Verzió: ${VER} · commit: ${GITHUB_SHA::7} · $(date -u '+%Y-%m-%d %H:%M UTC')" > apk/VERZIO.txt
-          # a README sárga gombján lévő méret a valódi APK-é
-          MB=$(node -p "Math.round(require('fs').statSync('apk/LemonNC.apk').size / 1048576)")
+          MB=$(node -p "Math.round(require('fs').statSync('android/app/build/outputs/apk/release/app-release.apk').size / 1048576)")
           sed -i -E "s/apk, [0-9]+ MB/apk, ${MB} MB/" docs/letoltes-android.svg
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add apk docs/letoltes-android.svg THIRD-PARTY-ANDROID.md
-          git commit -m "APK frissítés ${VER} (${GITHUB_SHA::7}) [skip ci]" || exit 0
+          git add docs/letoltes-android.svg THIRD-PARTY-ANDROID.md
+          git commit -m "Android adatok frissítése ${VER} (${GITHUB_SHA::7}) [skip ci]" || exit 0
           for i in 1 2 3; do git pull --rebase origin main && git push origin HEAD:main && break; sleep 5; done
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02   # v4.6.2
         with:
