@@ -5,8 +5,12 @@ import android.content.ContentResolver;
 import android.content.Intent;
 import android.database.Cursor;
 import android.net.Uri;
+import android.print.PrintAttributes;
+import android.print.PrintManager;
 import android.provider.DocumentsContract;
 import android.provider.OpenableColumns;
+import android.webkit.WebView;
+import android.webkit.WebViewClient;
 
 import androidx.activity.result.ActivityResult;
 import androidx.documentfile.provider.DocumentFile;
@@ -89,6 +93,46 @@ public class CncFsPlugin extends Plugin {
         call.resolve();
         Activity a = getActivity();
         if (a != null) a.runOnUiThread(a::finishAndRemoveTask);
+    }
+
+    // ---------- nyomtatás ----------
+
+    // a nyomtatás végéig élnie kell, különben üres lap jön ki
+    private WebView printView;
+
+    // kész HTML lap a rendszer nyomtatóablakába (nyomtató vagy mentés PDF-ként); a WebView-ban a window.print() nem csinál semmit
+    @PluginMethod
+    public void printHtml(PluginCall call) {
+        final String html = call.getString("html", ""), title = call.getString("title", "Beállítólap");
+        final boolean wide = Boolean.TRUE.equals(call.getBoolean("landscape", false));
+        final Activity a = getActivity();
+        if (a == null) { call.reject("A nyomtatás most nem indítható."); return; }
+        a.runOnUiThread(() -> {
+            try {
+                final WebView w = new WebView(a);
+                printView = w;
+                w.getSettings().setTextZoom(100);
+                w.setWebViewClient(new WebViewClient() {
+                    private boolean sent = false;
+                    @Override
+                    public void onPageFinished(WebView v, String url) {
+                        if (sent) return;
+                        sent = true;
+                        try {
+                            PrintManager pm = (PrintManager) a.getSystemService(Activity.PRINT_SERVICE);
+                            if (pm == null) { call.reject("Ezen a készüléken nincs nyomtatási szolgáltatás."); return; }
+                            PrintAttributes.MediaSize m = PrintAttributes.MediaSize.ISO_A4;
+                            pm.print(title, v.createPrintDocumentAdapter(title), new PrintAttributes.Builder()
+                                .setMediaSize(wide ? m.asLandscape() : m.asPortrait())
+                                .setColorMode(PrintAttributes.COLOR_MODE_COLOR)
+                                .setMinMargins(PrintAttributes.Margins.NO_MARGINS).build());
+                            call.resolve();
+                        } catch (Exception e) { call.reject(e.getMessage()); }
+                    }
+                });
+                w.loadDataWithBaseURL(null, html, "text/html", "UTF-8", null);
+            } catch (Exception e) { call.reject(e.getMessage()); }
+        });
     }
 
     // ---------- egyedi fájl ----------

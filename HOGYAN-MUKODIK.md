@@ -2,7 +2,7 @@
 
 Ez a leírás azt mutatja be, mi történik a program belsejében: hogyan lesz egy NC programból kirajzolt pálya, idő és technológiai adat. A használatról a [README](README.md) szól.
 
-Érvényes a **0.77.0**-s verzióra.
+Érvényes a **0.77.1**-s verzióra.
 
 ---
 
@@ -180,7 +180,7 @@ A lejátszás ezután csak annyi: egy adott időpontra kikeresi (bináris keres�
 - **Méretezés a nyersdarabon**: `pointGap` és `setPointGap` (`src/cnc/blank.js`); a mozduló ponttal együtt mennek a vele egy síkon vagy egy hengeren fekvő szomszédai. A méretvonalakat a `drawDim` rajzolja (`src/ui/toolprofile.js`), ugyanaz, mint az alakos marónál.
 - **A felületek színe**: a körvonal minden pontja jelzi, milyen az innen induló szakasz: `p[2]` nyers, `p[3]` ez a program munkálta meg (`src/cnc/surface.js`), különben a nyersdarab már megmunkált felülete. A `freshOn()` dönti el, hogy a friss felület külön színt kapjon-e; marón a nyomok felülete a friss (`src/ui/solid.js`).
 - **Témák** (`src/ui/themes.js`): egy téma csak színek listája (CSS-változók), amit a program a felületre és a rajzra is alkalmaz. A Windows XP témák ezen felül a felület formáját is átállítják (lásd lent). A szerkesztő fejlécének gombjai rajzolt (SVG) ikonok, amelyek a téma betűszínét veszik fel – így sötét témán is látszanak, és minden rendszeren egyformák. Telefonon a ritkább gombok egy „⋯” menübe kerülnek.
-- **Szerszámlista és beállítólap** (`src/ui/toollist.js`): a lefutott pályát szerszámonként (egymás utáni, azonos T-jű mondatok) összesíti az idővonal idejeivel. Az alapanyag sorát a `src/cnc/blanktext.js` írja: a beírt név és a beállított nyersdarab fajtája, mérete. A beállítólap egy egyszerű HTML lap; nyomtatáskor a program minden mást elrejt (nyomtatási stíluslap), a szimuláció képét a rajzvászonból veszi.
+- **Szerszámlista és beállítólap** (`src/ui/toollist.js`): a lefutott pályát szerszámonként (egymás utáni, azonos T-jű mondatok) összesíti az idővonal idejeivel. Az alapanyag sorát a `src/cnc/blanktext.js` írja: a beírt név és a beállított nyersdarab fajtája, mérete. A beállítólap egy egyszerű HTML lap; Androidon a kész lapot a natív bővítmény adja át a rendszer nyomtatóablakának, máshol nyomtatáskor a program minden mást elrejt (nyomtatási stíluslap), a szimuláció képét a rajzvászonból veszi.
 - **Simítás a Z–X rajzból** (`src/cnc/turning.js`): a rajz vízszintes tengelye a Z, a függőleges a sugár. A csúcssugár közepének pályája a sugárral eltolt kontúr; G41 / G42 nélkül ebből az elméleti csúcs (`noseOf`) eltolásával lesz a program. A rá- és leállás a teljes keresztmetszethez van ellenőrizve. A rajz a `settings.deskT`-ben mentődik.
 - **Megmunkálás a rajzból** (`src/cnc/machining.js`): az elemek `op` listája mondja meg, melyik megmunkáláshoz tartoznak. A programrészt `(RAJZ n FURAS)` és `(RAJZ n FURAS VEGE)` megjegyzés határolja; az utoljára beírt szöveg ujjlenyomatából látszik, hogy a rajz változott-e vagy kézzel írták át. A kontúr pályája a sugárral és a ráhagyással eltolt vonal, negyedkör rá- és leállással; ha az ív nem fér el, kisebb lesz.
 - **Kényszerek** (`src/cnc/constrain.js`): saját megoldó, legkisebb négyzetekkel (Levenberg–Marquardt), a végén a kemény feltételekre vetítve. Kemény: a nem tájékoztató méretek, a lakat, a nullponton álló pont, a vízszintes és függőleges egyenes, az érintő csatlakozás, az összeérő pontok. Puha: a ferde egyenesek hossza és szöge, az ívek sugara. A `dims.js` várt eredményéből indul, így a legkevesebb mozdul. Legfeljebb 420 változóig számol; nagyobb rajznál csak az átírt méret érvényesül.

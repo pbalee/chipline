@@ -17,6 +17,7 @@ export class AndroidPlatform {
   }
   label() { return 'Android'; }
   quit() { return this.fs.exitApp(); }
+  printHtml(title, html, landscape) { return this.fs.printHtml({ title, html, landscape }); }   // a WebView-ban a window.print() nem működik
   dataFolderLabel() { return this.tree ? (this.treeName || 'kiválasztott mappa') + '/' + APP_DIR : 'nincs kiválasztva – válassz mappát (pl. a memóriakártyán)'; }
   async chooseDataFolder() {
     const r = await this.fs.pickFolder();

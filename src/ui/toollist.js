@@ -185,7 +185,11 @@ export function sheetHtml(app, standalone) {
   return `<!DOCTYPE html><html lang="hu"><head><meta charset="utf-8"><title>Beállítólap${names ? ' – ' + esc(names) : ''}</title><style>body{margin:0}${css} @media screen{.sheet{box-sizing:border-box;max-width:${o.page === 'p' ? 210 : 297}mm;margin:0 auto;padding:10mm}}</style></head><body>${inner}</body></html>`;
 }
 
+// a rendszer nyomtatójának szánt lap: a margót a lap maga adja, minden oldalon (a táblázat ismétlődő feje és lába), mert a nyomtatóé készülékenként más
+const pagePad = html => html.replace('margin: 10mm; }', 'margin: 0; }').replace('<body>', '<body><style>.pg{width:100%;border-collapse:collapse}.pg>*>tr>td{padding:0 10mm;border:0}.pg>thead>tr>td,.pg>tfoot>tr>td{height:10mm}@media print{.sheet{max-width:none!important;padding:0!important}}</style><table class="pg"><thead><tr><td></td></tr></thead><tfoot><tr><td></td></tr></tfoot><tbody><tr><td>').replace('</body>', '</td></tr></tbody></table></body>');
+
 export function printSheet(app) {
+  if (app.platform.printHtml) { const html = sheetHtml(app, true); return app.platform.printHtml((/<title>(.*?)<\/title>/.exec(html) || [])[1] || 'Beállítólap', pagePad(html), sheetOf(app).page !== 'p').catch(e => app.status(`A nyomtatás nem indult el: ${(e && e.message) || e}. Mentsd el HTML-ként, és nyomtasd böngészőből.`)); }
   const { inner, css } = sheetHtml(app, false);
   let host = document.getElementById('printSheet');
   if (!host) { host = document.createElement('div'); host.id = 'printSheet'; document.body.appendChild(host); }
