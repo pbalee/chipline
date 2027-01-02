@@ -2,6 +2,7 @@
 
 A legfrissebb van felül. A letöltés mindig a legújabb változatot adja.
 
+- **0.81.0** (2027-01-02): javítva: a *Gyorsjárat a nyersdarabba* jelzés esztergán a **lapka valódi alakjával** számol, így kör- és lekerekített lapkánál nincs téves riasztás; marón a **forgáspont-kereső a kész darab (modell) furataiból** is dolgozik, így egyértelműen megtalálja a helyet, az A tengely Y helyét is.
 - **0.80.1** (2027-01-02): javítva: **nagy gravírozó program után a Nyersdarab ablak nem működött** (üres maradt, a fajták gombjaira nem történt semmi).
 - **0.80.0** (2027-01-01): javítva: a STEP modellből vett kontúron a lekerekítés melletti **egyenes szakasz néha enyhén íves lett** (púp, alámetszés), a tervezőasztalon és a belőle írt programban is; a **beállítólapra a kész darab (modell) is rátehető**, kapcsolóval, esztergán és marón.
 - **0.79.0** (2027-01-01): a nyersdarab **áttetsző vagy tömör** is lehet, ha kész darab van betöltve: az *Áttetsző* gomb a rajz fölött kapcsolja; a **tervezőasztalon van *Kész darab* gomb**, és esztergán üres lapra a modell kontúrja magától felkerül.

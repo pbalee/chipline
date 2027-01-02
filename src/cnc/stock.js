@@ -96,6 +96,12 @@ export function simulateStock(chs, st, opts = {}) {
     const dp = opts.deep ?? 1;
     return isMat(r, z) && isMat(r + dp, z) && isMat(r - dp, z) && isMat(r, z + dp) && isMat(r, z - dp);
   };
+  // gyorsjárat ismert lapkával: a lapka valódi körvonala ér-e legalább „deep” mélyen az anyagba. Az elméleti csúcs (kör és lekerekített lapkánál) a lapkán kívül van, az nem számít
+  const cores = new Map(), coreOf = poly => {
+    if (cores.has(poly)) return cores.get(poly); const n = poly.length, sg = Math.sign(poly.reduce((a, p, i) => { const q = poly[(i + 1) % n]; return a + p[0] * q[1] - q[0] * p[1]; }, 0)) || 1, B = [0, 1].map(k => Math.max(...poly.map(p => p[k])) - Math.min(...poly.map(p => p[k]))), dp = Math.min(opts.deep ?? 1, Math.min(...B) * 0.3), o = [];
+    poly.forEach((a, i) => { const b = poly[(i + 1) % n], l = Math.hypot(b[0] - a[0], b[1] - a[1]); if (l < 1e-9) return; const m = Math.max(1, Math.ceil(l / 1)), u = -(b[1] - a[1]) / l * sg * dp, v = (b[0] - a[0]) / l * sg * dp; for (let k = 0; k < m; k++) { const t = (k + .5) / m; o.push([a[0] + (b[0] - a[0]) * t + u, a[1] + (b[1] - a[1]) * t + v]); } });
+    const inP = q => { let c = false; for (let i = 0, j = n - 1; i < n; j = i++) if ((poly[i][1] > q[1]) !== (poly[j][1] > q[1]) && q[0] < (poly[j][0] - poly[i][0]) * (q[1] - poly[i][1]) / (poly[j][1] - poly[i][1]) + poly[i][0]) c = !c; return c; }, r = o.filter(inP); cores.set(poly, r); return r;
+  };
   const along = (sg, t0, f) => {
     const L = sg.len || Math.hypot(sg.to.r - sg.from.r, sg.to.z - sg.from.z);
     const n = Math.max(1, Math.ceil(L / (Math.min(hr, hz) * 0.5)));
@@ -125,7 +131,8 @@ export function simulateStock(chs, st, opts = {}) {
       if (sg.type === 'ref') return;
       if (isRapid(sg.type)) {
         let hit = null; const pf = opts.shape && opts.shape(side, e), o = pf && pf.form ? pf.reduce((m, q) => (q[0] * pf.axis[0] + q[1] * pf.axis[1] < m[0] * pf.axis[0] + m[1] * pf.axis[1] ? q : m)) : [0, 0];   // rajzolt lapkánál a legkiállóbb pontja számít, a bemérési pont mellette is lehet
-        along(sg, t0, p => { if (inside(p.r + o[0], p.z + o[1])) { hit = p; return false; } });
+        const core = pf && !pf.form ? coreOf(pf) : null;
+        along(sg, t0, p => { if (core ? core.some(q => isMat(p.r + q[0], p.z + q[1])) : inside(p.r + o[0], p.z + o[1])) { hit = p; return false; } });
         if (hit) hits.push({ side, idx, seg: si, line: e.prog === 0 ? e.line : (e.callLine ?? e.line), at: hit, e });
       } else {
         const poly = opts.shape ? opts.shape(side, e) : null;

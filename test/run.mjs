@@ -1206,3 +1206,22 @@ M30
   assert.deepEqual(P.programs[0].prod, prod); assert.equal(parseProject(projectText({ format: 'cnc-projekt', v: 1, machine: { type: 'mill' }, programs: [{ side: 'L', text: 'M30' }] })).programs[0].prod, null);
   console.log('OK főprogram: melyik makró hív, termékek a projektfájlban');
 }
+{   // gyorsjárat az anyagba a lapka alakjával: a körlapka elméleti csúcsa a lapkán kívül van
+  const { simulateStock } = await import('../src/cnc/stock.js'), { toolShape } = await import('../src/cnc/lathetool.js'), { interpret } = await import('../src/cnc/interp.js');
+  const st = { R: 60, Ri: 20, z0: -60, z1: 0 }, ins = toolShape({ shape: 'R', size: 12, pose: 'bo' }).insert, run = (nc, shape) => simulateStock([{ side: 'L', trace: interpret('T0101\nG97S500M3\n' + nc + '\nM30', { ref: { x: 300, z: 100 } }).trace }], st, { shape });
+  // zsebben, a fal mellett 1 mm-t emelve: a csúcs az érintetlen sarokban jár, a lapka nem
+  const P = 'G0X70.Z5.\nG1Z-10.F0.2\nX90.\nG0Z-9.\nX70.\nZ5.'; assert.equal(run(P, () => ins).hits.length, 0, 'téves jelzés');
+  assert.equal(run('G0X90.Z5.\nZ-10.', () => ins).hits.length, 1); assert.equal(run('G0X70.Z5.\nG1Z-10.F0.2\nG0X100.', () => ins).hits.length, 1);
+  const g = toolShape({ shape: 'G', size: 3, re: .2, pose: 'ko' }).insert; assert.equal(run('G0X130.Z-20.\nX110.', () => g).hits.length, 1); assert.equal(run('G0X130.Z-20.\nX120.\nZ-40.', () => g).hits.length, 0);
+  console.log('OK gyorsjárat a lapka alakjával');
+}
+{   // forgáspont a kész darab furataiból: kitalált furatok, A 180 mm-rel a Z0 alatt, az Y 0,4-del elállítva
+  const { findPivotModel } = await import('../src/cnc/findpivot.js'), { interpretMill } = await import('../src/cnc/mill.js'), G = [-300, -200, -400], pv = [0.4, -180], R = Math.PI / 180;
+  const zero = (y, z, a) => { const t = -a * R, dy = y - pv[0], dz = z - pv[1]; return [G[1] + pv[0] + dy * Math.cos(t) - dz * Math.sin(t), G[2] + pv[1] + dy * Math.sin(t) + dz * Math.cos(t)].map(v => v.toFixed(4)); };
+  const H = [[85, -14, -30, 12], [110, -45, -90, 4]], Z = H.map(h => zero(...h)), P = [], T = [];   // y, z, A döntés, sugár
+  H.forEach(([y, z, a, r], f) => { const d = [0, Math.sin(-a * R), Math.cos(a * R)], e = [0, d[2], -d[1]], N = 48, b = P.length; for (let k = 0; k < N; k++) { const g = 2 * Math.PI * k / N; for (const h of [0, -20]) P.push([r * Math.cos(g), y + d[1] * h + e[1] * r * Math.sin(g), z + d[2] * h + e[2] * r * Math.sin(g)]); } for (let k = 0; k < N; k++) { const g = 2 * Math.PI * (k + .5) / N, n = [-Math.cos(g), -e[1] * Math.sin(g), -e[2] * Math.sin(g)], q = (k + 1) % N; for (const v of [[2 * k, 2 * k + 1, 2 * q], [2 * q, 2 * k + 1, 2 * q + 1]]) T.push({ v: v.map(i => b + i), n, a: r, f }); } });
+  const nc = `G90G10L2P1X${G[0]}.Y${G[1]}.Z${G[2]}.\nG10L2P2X${G[0]}.Y${Z[0][0]}Z${Z[0][1]}\nG10L2P3X${G[0]}.Y${Z[1][0]}Z${Z[1][1]}\nT1M6\nG90G55G0X0Y0A-30.C0\nG43Z5.H1\nG1Z-20.F200\nG0Z100.\nT2M6\nG56X0Y0A-90.\nG43Z5.H2\nG1Z-15.\nG0Z100.\nM30\n`, M = { S: [{ P, T, n: 2 }] };
+  const r = interpretMill(nc, { kin: {}, tools: [] }), F = findPivotModel(r, null, M, e => ({ dia: e.tool === 'T1' ? 24 : 8, shape: 'flat' })); assert.equal(F.fits.length, 1); assert.equal(F.fits[0].aSign, -1); assert.ok(Math.abs(F.fits[0].y - .4) < .02 && Math.abs(F.fits[0].z + 180) < .05, JSON.stringify(F.fits));
+  assert.equal(findPivotModel(r, null, M, () => ({ dia: 30, shape: 'flat' })).fits.length, 0);
+  console.log('OK forgáspont a kész darab furataiból');
+}

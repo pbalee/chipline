@@ -535,7 +535,9 @@ Ehhez a programnak tudnia kell, hol van az **A tengely forgáspontja**. Ha a fur
 2. **Döntés → Forgáspont megkeresése a darabból**. A program megkeresi azt a helyet, ahol minden döntött furat a darab felületén kezdődik, és az A irányát is ellenőrzi.
 3. **Beállítás**. Gépenként egyszer kell; ha a program G10-zel beírja a nullpontokat, a gép többi programjánál is jó.
 
-Két különböző döntésnél általában egyetlen jó hely van. Egyetlen döntésnél több hely is szóba jöhet, ott nézd meg, jó helyre kerültek-e a furatok. Ez csak a rajzot állítja, a program számaihoz nem nyúl.
+**Pontosabb a kész darabbal:** ha a kész darab STEP fájlja is be van töltve (*Program → Kész darab*), a program a modell furataihoz igazítja a forgáspontot. Ehhez a Szerszámtáblában a döntve dolgozó szerszámok átmérője is kell.
+
+Modell nélkül, két különböző döntésnél általában egyetlen jó hely van. Egyetlen döntésnél több hely is szóba jöhet, ott nézd meg, jó helyre kerültek-e a furatok. Ez csak a rajzot állítja, a program számaihoz nem nyúl.
 
 **Honnan vedd a forgáspontot?** A gép vezérlőjéből, gépkoordinátában. Csak nézd meg, ne írd át:
 

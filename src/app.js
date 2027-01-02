@@ -26,7 +26,8 @@ import { buildSurface } from './cnc/surface.js';
 import { blankStock, parseBlank, blankText, blankFromOutline, latheDef, millDef, isDrawn } from './cnc/blank.js';
 import { millBase, millRemoval, guessMillTool, parseProfile, toolBase } from './cnc/millstock.js';
 import { MillCut } from './ui/millcut.js';
-import { findPivot, pivotHits, tilted } from './cnc/findpivot.js';
+import { findPivot, findPivotModel, pivotHits, tilted } from './cnc/findpivot.js';
+import { meshOf } from './cnc/feat3d.js';
 import { openBlankEditor } from './ui/blankedit.js';
 import { useBrowser } from './ui/filebrowser.js';
 import { addRecent } from './ui/recent.js';
@@ -63,7 +64,7 @@ const SIDE_HU = { L: 'Bal', R: 'Jobb' };
 // program címke: szám → O0012, név → <O77>
 const progLabel = n => (typeof n === 'string' ? `<${n}>` : 'O' + String(n).padStart(4, '0'));
 const refKeyOf = r => (r && ((r.tree && r.tree + '|' + r.path) || r.path || r.uri)) || null;
-const VERSION = '0.80.1';
+const VERSION = '0.81.0';
 
 class App {
   constructor() {
@@ -908,13 +909,13 @@ class App {
     const res = this.docs.L.res, b = this.blankDef().b, base = isDrawn(b) ? millBase(blankStock(b)) : millBase(null, millDef(b, this.kinRel())), T = 'Forgáspont megkeresése', m = this.machine(), k = m.kin || {};
     if (!tilted(res)) return this.alert(T, '<p>Ebben a programban nincs döntött asztallal végzett megmunkálás.</p>');
     if (!base) return this.alert(T, '<p>Ehhez a darab alakja is kell. Add meg a <b>Program → Nyersdarab</b> menüben, például STEP fájlból.</p>');
-    const F = findPivot(res, base, k), hand = 'Kézzel is megadhatod: <b>Beállítások → Gép → A forgáspont</b>.';
+    const M = this.modelOf('L'), mesh = M && M.S ? meshOf(M) : null, G = mesh ? findPivotModel(res, base, mesh, e => this.toolInfo(e), k) : { fits: [] }, F = G.fits.length ? G : findPivot(res, base, k), hand = 'Kézzel is megadhatod: <b>Beállítások → Gép → A forgáspont</b>.';
     if (!F.fits.length) return this.alert(T, `<p>Nem találtam olyan forgáspontot, amelyiknél minden döntött furat a darab felületén kezdődne. Nézd meg, hogy a darab és a program nullpontja (Z0) ugyanott van-e.</p><p class="hint">${hand}</p>`);
-    const n = v => String(Math.round(v * 10) / 10).replace('.', ','), L = F.fits.slice(0, 5), o = res.offOf(res.refWcs), abs = !!(o.y || o.z), sure = L.length === 1 && F.n > 1;
+    const n = v => String(Math.round(v * 10) / 10).replace('.', ','), L = F.fits.slice(0, 5), o = res.offOf(res.refWcs), abs = !!(o.y || o.z), sure = L.length === 1 && F.n > 1, by = !!F.model;
     this.dialog({
-      title: T, body: `<p>${sure ? `Megvan. ${F.n} különböző döntésből számoltam, mindegyik furat a darab felületére esik.` : L.length > 1 ? 'Több hely is lehetséges. Válaszd ki az egyiket, és nézd meg, hogy a furatok jó helyen vannak-e.' : 'Egyetlen döntésből számoltam, ezért ellenőrizd, hogy a furatok jó helyen vannak-e.'}</p>
-        ${L.map((f, i) => `<label class="row"><span>A tengely ${n(Math.abs(f.z))} mm-rel a Z0 ${f.z < 0 ? 'alatt' : 'fölött'}${f.aSign < 0 ? ', az A iránya megfordítva' : ''} <small>(átlagos eltérés ${n(f.err)} mm)</small></span><input type="radio" name="fit" value="${i}" ${i ? '' : 'checked'} ${L.length > 1 ? '' : 'hidden'}></label>`).join('')}
-        <p class="hint">A beállítás ehhez a géphez kerül: <b>${esc(m.name)}</b>. ${abs ? 'Gépkoordinátában teszem el, ezért a gép többi programjánál is jó.' : 'A program nem írja be a nullpontokat, ezért csak ehhez a felfogáshoz jó.'} A számolás azt veszi alapul, hogy a C tengely a nullponton megy át, és metszi az A tengelyt.</p>`,
+      title: T, body: `<p>${sure && by ? `Megvan. A kész darab furataiból számoltam, ${F.n} különböző döntésből: a program furatai a modell furataiba esnek.` : sure ? `Megvan. ${F.n} különböző döntésből számoltam, mindegyik furat a darab felületére esik.` : L.length > 1 ? 'Több hely is lehetséges. Válaszd ki az egyiket, és nézd meg, hogy a furatok jó helyen vannak-e.' : 'Egyetlen döntésből számoltam, ezért ellenőrizd, hogy a furatok jó helyen vannak-e.'}</p>
+        ${L.map((f, i) => `<label class="row"><span>A tengely ${n(Math.abs(f.z))} mm-rel a Z0 ${f.z < 0 ? 'alatt' : 'fölött'}${f.aSign < 0 ? ', az A iránya megfordítva' : ''}${Math.abs(f.y) >= .05 ? `, Y ${n(f.y)}` : ''} <small>(${by ? 'a modell furataiból' : `átlagos eltérés ${n(f.err)} mm`})</small></span><input type="radio" name="fit" value="${i}" ${i ? '' : 'checked'} ${L.length > 1 ? '' : 'hidden'}></label>`).join('')}
+        <p class="hint">A beállítás ehhez a géphez kerül: <b>${esc(m.name)}</b>. ${abs ? 'Gépkoordinátában teszem el, ezért a gép többi programjánál is jó.' : 'A program nem írja be a nullpontokat, ezért csak ehhez a felfogáshoz jó.'}${by ? '' : ' A számolás azt veszi alapul, hogy a C tengely a nullponton megy át, és metszi az A tengelyt. Pontosabb, ha a kész darab STEP fájlját is betöltöd (<b>Program → Kész darab</b>): akkor a furatai helyéből számol.'}</p>`,
       buttons: [['Mégse', null], ['Beállítás', 'ok', true]],
       onClose: (v, f) => { if (v !== 'ok') return; const q = L[+(f.elements.fit.value || 0)], r = x => Math.round(x * 100) / 100; m.kin = { ...k, aSign: q.aSign, pivotY: r(abs ? o.y + q.y : q.y), pivotZ: r(abs ? o.z + q.z : q.z), pivotAbs: abs || undefined }; this.settings.view.millFrame = 'part'; this.saveSettings(); this.recalc('L').then(() => this.mview.fit()); this.status('A forgáspont beállítva.'); },
     });
