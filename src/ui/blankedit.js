@@ -12,6 +12,8 @@ const STEPS = [0, 0.1, 0.5, 1, 5, 10];
 
 const KINDS = { none: 'Nincs', rod: 'Rúd', tube: 'Cső', box: 'Tégla', cyl: 'Henger', xrod: 'Fekvő rúd', plan: 'Rajzolt felülnézet', drawn: 'Rajzolt alak' };
 const FIELDS = { plan: [['z', 'Felső Z'], ['h', 'Magasság']], xrod: [['d', 'Átmérő'], ['di', 'Furat átmérő', '0 = tömör'], ['x0', 'X-től'], ['x1', 'X-ig'], ['cy', 'Tengely Y'], ['cz', 'Tengely Z']], rod: [['d', 'Átmérő'], ['l', 'Hossz'], ['z', 'Homlok Z']], tube: [['d', 'Külső átmérő'], ['di', 'Furat átmérő'], ['l', 'Hossz'], ['z', 'Homlok Z']], box: [['x0', 'X-től'], ['x1', 'X-ig'], ['y0', 'Y-tól'], ['y1', 'Y-ig'], ['z', 'Felső Z'], ['h', 'Magasság'], ['hd', 'Furat átmérő', '0 = nincs'], ['hx', 'Furat közepe X', 'a darab közepe'], ['hy', 'Furat közepe Y', 'a darab közepe']], cyl: [['d', 'Átmérő'], ['z', 'Felső Z'], ['h', 'Magasság'], ['cx', 'Közepe X'], ['cy', 'Közepe Y'], ['hd', 'Furat átmérő', '0 = nincs'], ['hx', 'Furat közepe X', 'a darab közepe'], ['hy', 'Furat közepe Y', 'a darab közepe']] };
+// legkisebb, legnagyobb érték; a gravírozás több százezer pontja Math.max(...) paraméterként nem férne el, és az ablak megállna
+const lo = (A, f, v = Infinity) => { for (const p of A) { const q = f(p); if (q < v) v = q; } return v; }, hi = (A, f, v = -Infinity) => { for (const p of A) { const q = f(p); if (q > v) v = q; } return v; };
 export function openBlankEditor(app, side, step0 = null) {
   const def = app.blankDef(side), cur0 = def.b, mt = app.isMT(), mill = app.isMill() && !mt, kinds = mill ? ['none', 'box', 'cyl', 'xrod', 'plan', 'drawn'] : mt ? ['none', 'rod', 'tube'] : ['none', 'rod', 'tube', 'drawn'];
   const doc = app.docs[side], start = isDrawn(cur0) ? cur0 : cur0 && cur0.kind === 'plan' && mill ? planIn(cur0) : null, C = () => app.theme.colors;
@@ -49,11 +51,11 @@ export function openBlankEditor(app, side, step0 = null) {
   if (cur0 && cur0.kind && cur0.kind !== 'none' && !dr()) S.v[S.kind] = conv(cur0, S.kind);
   const fieldErr = () => { if (!FIELDS[S.kind]) return 'nincs'; const v = S.v[S.kind] || {}, n = k => +v[k] || 0; if (S.kind === 'plan') return n('h') > 0 ? null : 'Add meg a magasságot.'; if (S.kind === 'rod' || S.kind === 'tube') { if (!(n('d') > 0 && n('l') > 0)) return 'Adj meg átmérőt és hosszt.'; if (S.kind === 'tube' && !(n('di') > 0 && n('di') < n('d'))) return 'A furat átmérője 0 és a külső átmérő közé essen.'; } if (S.kind === 'xrod') return !(n('d') > 0) ? 'Adj meg átmérőt.' : n('x0') === n('x1') ? 'Az X-től és az X-ig nem lehet azonos.' : n('di') < 0 || n('di') >= n('d') ? 'A furat legyen kisebb a külső átmérőnél.' : null; if (S.kind === 'box' && !(n('x1') !== n('x0') && n('y1') !== n('y0') && n('h') > 0)) return 'Adj meg X és Y méretet és magasságot.'; if (S.kind === 'cyl' && !(n('d') > 0 && n('h') > 0)) return 'Adj meg átmérőt és magasságot.'; return null; };
   const auto = () => {
-    const A = flat, up = v => rnd(Math.ceil(v - 1e-6)), dn = v => rnd(Math.floor(v + 1e-6)), k = S.kind, v = { ...(S.v[k] || {}) }, R = A.length ? Math.max(...A.map(p => p[0])) : 30, z0 = A.length ? Math.min(...A.map(p => p[1])) : -50, top = +v.z || 0;
+    const A = flat, up = v => rnd(Math.ceil(v - 1e-6)), dn = v => rnd(Math.floor(v + 1e-6)), k = S.kind, v = { ...(S.v[k] || {}) }, R = A.length ? hi(A, p => p[0]) : 30, z0 = A.length ? lo(A, p => p[1]) : -50, top = +v.z || 0;
     if (k === 'plan') { v.z = top; v.h = Math.max(5, up(top - z0)); }
     else if (k === 'rod' || k === 'tube') { v.d = up(2 * R); v.z = top; v.l = Math.max(1, up(top - z0)); if (k === 'tube' && !(v.di > 0 && v.di < v.d)) v.di = dn(v.d / 2); }
-    else if (k === 'xrod') { const P = path.flatMap(q => q.xy || []), cy = +(v.cy ?? piv[0]), cz = +(v.cz ?? piv[1]), m = P.length ? Math.max(...P.map(p => Math.hypot(p[1] - cy, p[2] - cz))) : 25; Object.assign(v, { d: up(2 * m), x0: P.length ? dn(Math.min(...P.map(p => p[0]))) - 5 : 0, x1: P.length ? up(Math.max(...P.map(p => p[0]))) + 5 : 100 }); }
-    else { const P = path.flatMap(q => q.xy || []), x0 = P.length ? dn(Math.min(...P.map(p => p[0]))) : 0, x1 = P.length ? up(Math.max(...P.map(p => p[0]))) : 100, y0 = P.length ? dn(Math.min(...P.map(p => p[1]))) : 0, y1 = P.length ? up(Math.max(...P.map(p => p[1]))) : 60; v.z = top; v.h = Math.max(5, up(top - z0) + (k === 'box' ? 5 : 0)); if (k === 'box') Object.assign(v, { x0, x1, y0, y1 }); else { v.cx = rnd((x0 + x1) / 2); v.cy = rnd((y0 + y1) / 2); if (Math.abs(v.cx) < 2 && Math.abs(v.cy) < 2) v.cx = v.cy = 0; v.d = up(2 * Math.max(0, ...P.map(p => Math.hypot(p[0] - v.cx, p[1] - v.cy)))) || 80; } }
+    else if (k === 'xrod') { const P = path.flatMap(q => q.xy || []), cy = +(v.cy ?? piv[0]), cz = +(v.cz ?? piv[1]), m = P.length ? hi(P, p => Math.hypot(p[1] - cy, p[2] - cz)) : 25; Object.assign(v, { d: up(2 * m), x0: P.length ? dn(lo(P, p => p[0])) - 5 : 0, x1: P.length ? up(hi(P, p => p[0])) + 5 : 100 }); }
+    else { const P = path.flatMap(q => q.xy || []), x0 = P.length ? dn(lo(P, p => p[0])) : 0, x1 = P.length ? up(hi(P, p => p[0])) : 100, y0 = P.length ? dn(lo(P, p => p[1])) : 0, y1 = P.length ? up(hi(P, p => p[1])) : 60; v.z = top; v.h = Math.max(5, up(top - z0) + (k === 'box' ? 5 : 0)); if (k === 'box') Object.assign(v, { x0, x1, y0, y1 }); else { v.cx = rnd((x0 + x1) / 2); v.cy = rnd((y0 + y1) / 2); if (Math.abs(v.cx) < 2 && Math.abs(v.cy) < 2) v.cx = v.cy = 0; v.d = up(2 * hi(P, p => Math.hypot(p[0] - v.cx, p[1] - v.cy), 0)) || 80; } }
     S.v[k] = v;
   };
   const form = () => {
@@ -138,10 +140,10 @@ export function openBlankEditor(app, side, step0 = null) {
     const h = H - ($('.be-mod').hidden ? 0 : 24);   // alul a kapcsoló ne takarja a darabot
     if (top()) {
       const v = plan(), B = S.kind === 'box' || S.kind === 'xrod' ? [[+v.x0 || 0, +v.y0 || 0], [+v.x1 || 0, +v.y1 || 0]] : S.kind === 'none' ? path.flatMap(q => q.xy || []) : [[(+v.cx || 0) - v.d / 2, (+v.cy || 0) - v.d / 2], [(+v.cx || 0) + v.d / 2, (+v.cy || 0) + v.d / 2]], P = [...B.filter(q => q.every(Number.isFinite)), [0, 0], ...(mdOn() ? [mdl.box[0], mdl.box[1]] : [])]; if (P.length < 3) P.push([100, 60]);
-      const x0 = Math.min(...P.map(p => p[0])), x1 = Math.max(...P.map(p => p[0]), x0 + 5), y0 = Math.min(...P.map(p => p[1])), y1 = Math.max(...P.map(p => p[1]), y0 + 5); S.k = Math.max(0.02, Math.min(200, (W - 90) / (x1 - x0), (h - 80) / (y1 - y0))); S.ox = W / 2 - (x0 + x1) / 2 * S.k; S.oy = h / 2 + (y0 + y1) / 2 * S.k; return draw();
+      const x0 = lo(P, p => p[0]), x1 = hi(P, p => p[0], x0 + 5), y0 = lo(P, p => p[1]), y1 = hi(P, p => p[1], y0 + 5); S.k = Math.max(0.02, Math.min(200, (W - 90) / (x1 - x0), (h - 80) / (y1 - y0))); S.ox = W / 2 - (x0 + x1) / 2 * S.k; S.oy = h / 2 + (y0 + y1) / 2 * S.k; return draw();
     }
-    const sb = shape(), P = [...blankLoops(sb).flat().map(p => [p[0], p[1]]), ...sb.loops.flat().map(p => [p.d / 2, p.z])], im = dr() && (pic.on || P.length < 3) ? pic.bounds() : []; P.push(...im); if (S.tpl && dr()) P.push(...S.tpl.loops.flat().map(p => [p[0], p[1]])); if (mdOn()) for (const l of mdLines()) for (const p of l) P.push(p); if (P.length < 3) P.push(...(pl_() ? [...path.flatMap(q => q.xy || []).map(p => [p[0] + PLAN0, p[1]]), [PLAN0, 0]] : flat.map(p => [p[0], p[1]]))); if (!P.length) P.push(...(pl_() ? [[PLAN0 - 50, -40], [PLAN0 + 50, 40]] : [[0, -60], [40, 5]]));
-    const z0 = Math.min(...P.map(p => p[1])), z1 = Math.max(...P.map(p => p[1])), r0 = Math.min(...P.map(p => p[0])), r1 = Math.max(...P.map(p => p[0]), r0 + 5), low = pl_() ? r0 : im.length ? Math.min(0, r0) : r0 < (r1 - r0) * 1.2 ? 0 : r0;
+    const sb = shape(), P = [...blankLoops(sb).flat().map(p => [p[0], p[1]]), ...sb.loops.flat().map(p => [p.d / 2, p.z])], im = dr() && (pic.on || P.length < 3) ? pic.bounds() : []; P.push(...im); if (S.tpl && dr()) P.push(...S.tpl.loops.flat().map(p => [p[0], p[1]])); if (mdOn()) for (const l of mdLines()) for (const p of l) P.push(p); if (P.length < 3) for (const p of pl_() ? [...path.flatMap(q => q.xy || []).map(p => [p[0] + PLAN0, p[1]]), [PLAN0, 0]] : flat.map(p => [p[0], p[1]])) P.push(p); if (!P.length) P.push(...(pl_() ? [[PLAN0 - 50, -40], [PLAN0 + 50, 40]] : [[0, -60], [40, 5]]));
+    const z0 = lo(P, p => p[1]), z1 = hi(P, p => p[1]), r0 = lo(P, p => p[0]), r1 = hi(P, p => p[0], r0 + 5), low = pl_() ? r0 : im.length ? Math.min(0, r0) : r0 < (r1 - r0) * 1.2 ? 0 : r0;
     const zz = Math.max(5, z1 - z0), rr = r1 - low, zc = (z0 + z1) / 2, rc = (low + r1) / 2; S.k = Math.max(0.05, Math.min(200, S.up ? Math.min((W - 90) / rr, (h - 70) / zz) : Math.min((W - 90) / zz, (h - 70) / rr)));
     if (S.up) { S.ox = W / 2 - rc * S.k; S.oy = h / 2 + zc * S.k; } else { S.ox = W / 2 - zc * S.k; S.oy = h / 2 + rc * S.k; } draw();
   };
@@ -236,7 +238,7 @@ export function openBlankEditor(app, side, step0 = null) {
   };
   const toggle = h => { if (!S.m.size && S.i >= 0 && !S.multi) S.m.add(key(S.l, S.i)); const k = key(h.l, h.i); if (S.m.has(k)) S.m.delete(k); else S.m.add(k); const other = h.l !== S.l; if (S.m.has(k)) { S.l = h.l; S.i = h.i; } else { const q = sel().pop(); S.i = q ? q[1] : -1; if (q) S.l = q[0]; } if (other) table(); info(); draw(); row(); };
   // a kijelölt pontok eltolása: dd az átmérőn, dz hosszban
-  const shift = (dd, dz) => { const P = sel().map(([l, i]) => S.b.loops[l][i]); dd = Math.max(dd, -Math.min(...P.map(p => p.d))); for (const p of P) { p.d = rnd(p.d + dd); p.z = rnd(p.z + dz); } };
+  const shift = (dd, dz) => { const P = sel().map(([l, i]) => S.b.loops[l][i]); dd = Math.max(dd, -lo(P, p => p.d)); for (const p of P) { p.d = rnd(p.d + dd); p.z = rnd(p.z + dz); } };
   // méretezés két pont között
   const dims = () => {
     const ok = q => q && S.b.loops[q[0]] && S.b.loops[q[0]][q[1]]; if (S.draw || S.dim && (S.dim.a && !ok(S.dim.a) || S.dim.b && !ok(S.dim.b))) S.dim = S.dim && !S.draw ? { a: null, b: null } : null;
@@ -357,7 +359,7 @@ export function openBlankEditor(app, side, step0 = null) {
     if (pic.on && (a === 'undo' || a === 'redo')) { pic.undo(a === 'redo'); return info(); } if (pic.on && a !== 'fit' && a !== 'rot') pic.mode(false);
     if (a === 'draw') { if (S.draw) { if (L().length > 2) close(); return; } if (S.b.loops.some(l => l.length) && !(await app.confirm('Új rajz', 'A mostani alak helyett újat rajzolsz? (Visszavonható.)'))) return; keep(); S.b = { ...empty(), name: S.b.name }; S.l = 0; S.i = -1; S.draw = true; return all(); }
     if (a === 'ring') {
-      const m = S.v.rod || S.v.tube || {}, A = flat, R = A.length ? Math.max(...A.map(p => p[0])) : 30, z0 = A.length ? Math.min(...A.map(p => p[1])) : -50;
+      const m = S.v.rod || S.v.tube || {}, A = flat, R = A.length ? hi(A, p => p[0]) : 30, z0 = A.length ? lo(A, p => p[1]) : -50;
       keep(); S.b = ringBlank(+m.d || rnd(Math.ceil(2 * R)), +m.di || 0, rnd(m.l ? (+m.z || 0) - m.l : Math.floor(z0)), +m.z || 0, S.b.name); S.l = 0; S.i = -1; S.draw = false; table(); info(); return fit();
     }
     if (a === 'stp') return pickStep();
